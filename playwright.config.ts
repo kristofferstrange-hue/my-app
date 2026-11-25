@@ -9,7 +9,7 @@ import { defineConfig, devices } from '@playwright/test';
  *   the app itself: `npm run dev` locally, or a production build via `vite preview` in CI
  *   (CI runs `npm run build` first).
  *
- *   npm run test:e2e                                   # local app, desktop + mobile
+ *   npm run test:e2e                                   # local app, desktop + mobile + tablet
  *   BASE_URL=https://my-app-staging.<sub>.workers.dev npm run test:smoke
  */
 const isCI = !!process.env.CI;
@@ -34,8 +34,21 @@ export default defineConfig({
     { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
     {
+      // Kids use tablets (docs/testing.md section 7). iPad-sized viewport on Chromium (WebKit is
+      // a manual pass during sprint regression).
+      name: 'tablet-chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 820, height: 1180 },
+        deviceScaleFactor: 2,
+        hasTouch: true,
+        isMobile: true,
+      },
+    },
+    {
       name: 'smoke',
       testMatch: 'smoke/**/*.spec.ts',
+      grep: /@smoke/,
       retries: 2,
       use: { ...devices['Desktop Chrome'] },
     },

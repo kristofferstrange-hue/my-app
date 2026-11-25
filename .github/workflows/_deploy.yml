@@ -159,7 +159,12 @@ jobs:
         if: steps.specs.outputs.present == 'true'
         env:
           BASE_URL: ${{ needs.deploy.outputs.url }}
-        run: npm run test:smoke
+          # E2E_ENV=production makes write specs skip (e2e/helpers/env.ts).
+          E2E_ENV: ${{ inputs.environment }}
+        run: |
+          # Same version string the build baked in; the smoke suite checks /api/health reports it.
+          export EXPECTED_VERSION="$(git rev-parse --short=7 HEAD)"
+          npm run test:smoke
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

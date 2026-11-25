@@ -300,9 +300,8 @@ flowchart LR
 │  │  └─ tell-time/
 │  └─ shared/                # zod schemas, error codes, locales
 ├─ migrations/               # D1 SQL migrations
-├─ tests/
-│  ├─ e2e/                   # Playwright specs (local, CI)
-│  └─ smoke/                 # Playwright specs runnable with BASE_URL
+├─ e2e/                      # Playwright specs (local, CI): fixtures.ts, helpers/, *.spec.ts
+│  └─ smoke/                 # read-only specs tagged @smoke, runnable with BASE_URL
 ├─ scripts/                  # backlog.py, create-admin.ts
 ├─ docs/                     # this file, ADRs, dev/testing/runbook/user guide
 ├─ team/                     # backlog, sprints, reports (agent team)
@@ -316,6 +315,6 @@ flowchart LR
 |---|---|---|---|
 | Unit | Vitest | local, CI | clock wording en/nb, question generation, `applyResult`, PIN hash format, i18n parity |
 | Component | Vitest + Testing Library | local, CI | AnalogClock renders the given time, login form errors |
-| API integration | Vitest + `@cloudflare/vitest-pool-workers` | local, CI | login + rate limit, admin authz, account request approve |
+| API integration | Vitest + `@cloudflare/vitest-plugin` | local, CI | login + rate limit, admin authz, account request approve |
 | E2E | Playwright | local, CI | login → landing → play a round; admin approves a request |
-| Smoke | Playwright (`BASE_URL`) | after staging/prod deploy | `/api/health` ok, login page renders in en/nb |
+| Smoke | Playwright project `smoke` (`e2e/smoke/`, `@smoke`, `BASE_URL`) | after staging/prod deploy | `/api/health` ok, login page renders in en/nb |

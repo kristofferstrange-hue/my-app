@@ -17,14 +17,15 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test --project=desktop-chromium --project=mobile-chromium",
-    "test:smoke": "playwright test --project=smoke",
+    "test:e2e": "playwright test --project=desktop-chromium --project=mobile-chromium --project=tablet-chromium",
+    "test:smoke": "playwright test --project=smoke --grep @smoke",
     "e2e:install": "playwright install --with-deps chromium",
     "db:migrate:local": "wrangler d1 migrations apply DB --local --config wrangler.jsonc",
     "db:migrate:staging": "wrangler d1 migrations apply DB --remote --env staging --config wrangler.jsonc",
     "db:migrate:production": "wrangler d1 migrations apply DB --remote --env production --config wrangler.jsonc"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@cloudflare/vite-plugin": "^1.70.1",
     "@cloudflare/vitest-plugin": "^1.9.2",
     "@eslint/js": "^10.0.1",
