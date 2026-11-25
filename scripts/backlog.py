@@ -39,6 +39,26 @@ BODY_TEMPLATES = {
 
 # ---------- storage ----------
 
+def write_text(path: Path, text: str) -> None:
+    """Write UTF-8 with LF line endings on every OS.
+
+    Path.write_text translates "\\n" to CRLF on Windows; the repo is LF (.gitattributes).
+    """
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
+def safe_console() -> None:
+    """Never crash on characters the console cannot encode (BUG-0001).
+
+    Keeps the console's own encoding, so UTF-8 consoles are unchanged, but replaces
+    unencodable characters (e.g. the arrow on cp1252) with '?' instead of raising.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+
 def parse(path: Path) -> dict:
     text = path.read_text(encoding="utf-8")
     m = re.match(r"^---\n(.*?)\n---\n?(.*)$", text, re.S)
@@ -59,7 +79,7 @@ def dump(meta: dict) -> None:
         k for k in meta if k not in FIELD_ORDER and not k.startswith("_"))
     fm = "\n".join(f"{k}: {meta[k]}" for k in keys if meta[k] not in (None, ""))
     body = meta.get("_body", "")
-    meta["_path"].write_text(f"---\n{fm}\n---\n{body}", encoding="utf-8")
+    write_text(meta["_path"], f"---\n{fm}\n---\n{body}")
 
 
 def load_all() -> list[dict]:
@@ -287,7 +307,7 @@ def cmd_plan(a):
     if a.write:
         REPORTS.mkdir(parents=True, exist_ok=True)
         p = REPORTS / f"sprint-input-{date.today().isoformat()}.md"
-        p.write_text(report, encoding="utf-8")
+        write_text(p, report)
         print(f"Written: {p.relative_to(ROOT)}", file=sys.stderr)
 
 
@@ -339,6 +359,7 @@ def main():
     pl.add_argument("--write", action="store_true", help="save to team/reports/")
     pl.set_defaults(func=cmd_plan)
 
+    safe_console()
     a = p.parse_args()
     a.func(a)
 
