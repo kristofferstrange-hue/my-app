@@ -18,3 +18,5 @@ One line per done backlog item, ending with its ID.
   `main`, and a gated production deploy on Cloudflare (ADR-0002). (TASK-0001)
 - Test strategy (`docs/testing.md`) and Playwright e2e, smoke and accessibility harness in `e2e/`.
   (TASK-0003)
+- Walking skeleton: SkillQuest hello page, `GET /api/health` (D1 `SELECT 1`, build version,
+  `503 degraded` when D1 fails) and the first D1 migration. (TASK-0002)

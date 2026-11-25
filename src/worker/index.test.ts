@@ -2,7 +2,7 @@ import { env, exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 
 // Proves the Workers test pool, the D1 binding and the migrations setup are wired up.
-describe('worker (placeholder)', () => {
+describe('worker', () => {
   it('answers unknown /api routes with a JSON 404', async () => {
     const res = await exports.default.fetch('http://example.com/api/does-not-exist');
     expect(res.status).toBe(404);

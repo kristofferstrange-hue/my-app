@@ -13,7 +13,7 @@ import { expectedVersion } from '../helpers/env';
  * - Never trigger rate limits (no wrong-PIN attempts).
  *
  * TODO: smoke checks to add as features land (keep each read-only):
- * - [ ] TASK-0002  `/` shows the app name heading and "Hello" (replace with login page once ENH-0002 lands)
+ * - [x] TASK-0002  `/` shows the app name heading and "Hello" (replace with login page once ENH-0002 lands)
  * - [ ] TASK-0008  security headers on `/` and `/api/health`: CSP default-src 'self', HSTS (https only),
  *                  X-Content-Type-Options nosniff, Referrer-Policy no-referrer, frame-ancestors 'none'
  * - [ ] TASK-0008  no third-party requests while loading `/` (all requests same-origin)
@@ -43,9 +43,18 @@ test.describe('smoke', () => {
     },
   );
 
-  // TODO(TASK-0002): /api/health is built in the walking skeleton. Change test.fixme back to
-  // test in that item, so CI and the staging smoke enforce it.
-  test.fixme('GET /api/health returns ok JSON', { tag: '@smoke' }, async ({ request }) => {
+  test(
+    'home page shows the app name heading and Hello',
+    { tag: '@smoke' },
+    async ({ gotoApp, page }) => {
+      await gotoApp('/');
+
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('SkillQuest');
+      await expect(page.getByRole('main')).toContainText('Hello');
+    },
+  );
+
+  test('GET /api/health returns ok JSON', { tag: '@smoke' }, async ({ request }) => {
     const response = await request.get('/api/health');
 
     expect(response.status()).toBe(200);

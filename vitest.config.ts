@@ -39,6 +39,21 @@ export default defineConfig(async () => {
         {
           define,
           plugins: [
+            // Vitest turns `define` into globalThis assignments in the Node runner, which do not
+            // reach workerd. Replace __APP_VERSION__ statically, as `vite build` does. Whole
+            // identifier only (\b), so names that merely contain it are left alone. Same-line
+            // replacement, so `map: null` keeps the existing line mappings.
+            {
+              name: 'skillquest:app-version-in-workerd',
+              enforce: 'pre',
+              transform(code: string, id: string) {
+                if (id.includes('/node_modules/') || !code.includes('__APP_VERSION__')) return;
+                return {
+                  code: code.replace(/\b__APP_VERSION__\b/g, () => define.__APP_VERSION__),
+                  map: null,
+                };
+              },
+            },
             cloudflareTest({
               wrangler: { configPath: './wrangler.jsonc' },
               miniflare: {

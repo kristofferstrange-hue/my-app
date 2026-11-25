@@ -197,8 +197,8 @@ any URL.
   set to the environment. A failure fails the pipeline.
 - Runs on demand: `BASE_URL=<url> npm run test:smoke`.
 - Current checks (`e2e/smoke/smoke.spec.ts`): `/` returns 200 HTML without uncaught errors;
-  `/api/health` returns 200 JSON `{status:"ok", db:"ok", version}`. The health check is
-  `test.fixme` until the walking skeleton (TASK-0002) adds the route, which re-enables it.
+  `/` shows the `SkillQuest` heading and "Hello"; `/api/health` returns 200 JSON
+  `{status:"ok", db:"ok", version}` (version checked against `EXPECTED_VERSION` when set).
 - Planned checks are kept as a TODO list at the top of `e2e/smoke/smoke.spec.ts`, linked to the
   backlog items that enable them: security headers, no third-party requests, en/nb login page,
   401 on protected API routes, the CSRF origin check, axe scan, and on staging only, a learner login

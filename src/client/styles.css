@@ -1,0 +1,40 @@
+:root {
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: #1f2937;
+  background: #fef9ef;
+}
+
+body {
+  margin: 0;
+}
+
+.hello {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.hello h1 {
+  margin: 0;
+  font-size: clamp(2.25rem, 8vw, 3.5rem);
+  color: #4338ca;
+}
+
+.hello__title {
+  margin: 0;
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  font-weight: 700;
+}
+
+.hello p {
+  margin: 0;
+  max-width: 32rem;
+  font-size: 1.125rem;
+}

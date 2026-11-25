@@ -92,3 +92,11 @@ Tests: on `main` after a clean `npm ci`: lint pass, typecheck pass, `npm test` 3
 New backlog items: TASK-0012 (renumbered from devops' TASK-0010; `new`, note "Stakeholder 2026-11-25: approved for a later sprint"; uptime workflow not written).
 Blockers / needs from human: Cloudflare/GitHub first-time setup in `docs/runbook.md#first-time-setup` (now with the skillquest names) before the first push/deploy. TASK-0011 (`.env.example`) needs a human or a permission change.
 Retro note: Parallel worktrees made ID clashes and duplicate docs predictable. Reserve IDs and assign file ownership in the sprint plan before fanning out.
+
+## Handoff — developer — TASK-0002
+Outcome: partial (AC1-4 and AC6 done locally, now in-review; AC5 staging waits on Cloudflare/GitHub credentials and the first deploy)
+Changed: branch `feat/TASK-0002-walking-skeleton` (commit 35716db + log commit, not pushed): `src/worker/index.ts`, `src/worker/routes/health.ts` (+ `health.test.ts`), `src/shared/health.ts`, `src/client/{main.tsx,App.tsx,App.test.tsx,messages.ts,styles.css}`, `migrations/0001_init.sql` (no-op `SELECT 1`), `e2e/hello.spec.ts`, `e2e/smoke/smoke.spec.ts` (health `test.fixme` → `test`, heading smoke added, TODO ticked), `src/worker/index.test.ts` (describe renamed), `vitest.config.ts` (worker project: static `__APP_VERSION__` replace, because Vitest `define` becomes a Node-side globalThis assignment that does not reach workerd), `README.md`, `docs/testing.md`, `CHANGELOG.md`, `team/backlog/TASK-0002.md`. `.github/` and `wrangler.jsonc` untouched.
+Tests: `npm run lint` pass; `npm run typecheck` pass; `npm test` 8/8 pass (4 files: unit, dom, worker with real local D1 + broken-binding 503 cases); `npm run build` pass; `npm run test:e2e` 21/21 pass (desktop/mobile/tablet, 0 skipped); `CI=1 npm run test:smoke` (vite preview) 3/3 pass.
+New backlog items: none
+Blockers / needs from human: none new. AC5 needs the first-time setup in `docs/runbook.md#first-time-setup`.
+Retro note: The pre-wired Vitest worker project and e2e harness made this fast. The only snag was Vitest `define` not reaching workerd, fixed in vitest.config.ts.

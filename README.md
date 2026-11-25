@@ -27,8 +27,9 @@ npm run dev
 
 Then open <http://localhost:5173>.
 
-> Until the walking skeleton (TASK-0002) lands, `npm run dev` shows a placeholder page. See
-> [docs/development.md](docs/development.md) for the full setup and all npm scripts.
+You should see the SkillQuest hello page, and <http://localhost:5173/api/health> should answer
+`{"status":"ok","db":"ok","version":"dev"}`. See [docs/development.md](docs/development.md) for
+the full setup and all npm scripts.
 
 ## Documentation
 
