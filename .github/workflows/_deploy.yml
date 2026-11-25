@@ -1,0 +1,169 @@
+# Reusable deploy pipeline: build -> D1 migrations -> wrangler deploy -> smoke test.
+# Called by deploy-staging.yml and deploy-production.yml. Not triggered directly.
+name: Deploy (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: 'staging | production'
+        required: true
+        type: string
+      ref:
+        description: Git ref (SHA or tag) to deploy
+        required: true
+        type: string
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: false
+      CLOUDFLARE_ACCOUNT_ID:
+        required: false
+    outputs:
+      url:
+        description: Public URL of the deployed Worker
+        value: ${{ jobs.deploy.outputs.url }}
+
+permissions:
+  contents: read
+
+env:
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # GitHub environment: holds the secrets and (for production) the required-reviewer gate.
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ steps.url.outputs.url }}
+    outputs:
+      url: ${{ steps.url.outputs.url }}
+    env:
+      TARGET_ENV: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Preflight (environment name, secrets present, D1 id filled in)
+        env:
+          HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          HAS_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: |
+          case "$TARGET_ENV" in staging|production) ;; *)
+            echo "::error::Unknown environment '$TARGET_ENV'"; exit 1;; esac
+          if [ "$HAS_TOKEN" != "true" ] || [ "$HAS_ACCOUNT" != "true" ]; then
+            echo "::error::Secrets CLOUDFLARE_API_TOKEN and/or CLOUDFLARE_ACCOUNT_ID are not set for '$TARGET_ENV'. See docs/runbook.md#first-time-setup."
+            exit 1
+          fi
+          placeholder="REPLACE_WITH_$(echo "$TARGET_ENV" | tr '[:lower:]' '[:upper:]')_D1_ID"
+          if grep -q "$placeholder" wrangler.jsonc; then
+            echo "::error::wrangler.jsonc still contains $placeholder. Create the D1 database and commit its id (docs/runbook.md#first-time-setup)."
+            exit 1
+          fi
+
+      - uses: ./.github/actions/setup
+
+      - name: Gate - lint and unit tests
+        run: |
+          npm run lint
+          npm test
+
+      - name: Build for ${{ inputs.environment }}
+        env:
+          CLOUDFLARE_ENV: ${{ inputs.environment }}
+        run: |
+          # The short commit SHA is the version (also for tag deploys); /api/health reports it.
+          export APP_VERSION="$(git rev-parse --short=7 HEAD)"
+          npm run build
+
+      - name: Apply D1 migrations (remote)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler d1 migrations apply DB --remote --env "$TARGET_ENV" --config wrangler.jsonc
+
+      - name: Deploy Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ENV: ${{ inputs.environment }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
+        run: |
+          # The Vite build wrote a redirected config for $TARGET_ENV; wrangler picks it up.
+          npx wrangler deploy --message "$TARGET_ENV $(git rev-parse --short=7 HEAD) run ${GITHUB_RUN_ID}"
+
+      - name: Resolve public URL
+        id: url
+        env:
+          OUTPUT_FILE: ${{ runner.temp }}/wrangler-output.ndjson
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          if [ "$TARGET_ENV" = "production" ]; then FALLBACK_URL="$PRODUCTION_URL"; else FALLBACK_URL="$STAGING_URL"; fi
+          url="$(node -e '
+            const fs = require("fs");
+            const lines = fs.readFileSync(process.env.OUTPUT_FILE, "utf8").split("\n").filter(Boolean);
+            for (const l of lines) {
+              const e = JSON.parse(l);
+              if (e.type === "deploy" && Array.isArray(e.targets)) {
+                const t = e.targets.find((u) => u.includes(".workers.dev")) ?? e.targets[0];
+                if (t) { console.log(t.startsWith("http") ? t : "https://" + t); break; }
+              }
+            }' 2>/dev/null || true)"
+          url="${url:-$FALLBACK_URL}"
+          if [ -z "$url" ]; then
+            echo "::error::Could not determine the deployed URL. Set the repository variable STAGING_URL / PRODUCTION_URL."
+            exit 1
+          fi
+          echo "url=${url%/}" >> "$GITHUB_OUTPUT"
+          echo "Deployed $TARGET_ENV to ${url%/}"
+
+      - name: Wait until reachable
+        env:
+          URL: ${{ steps.url.outputs.url }}
+        run: |
+          # A brand-new workers.dev hostname can take a short while to resolve.
+          for i in $(seq 1 24); do
+            if curl -fsS -o /dev/null --max-time 10 "$URL/"; then echo "Up after $i attempt(s)"; exit 0; fi
+            sleep 5
+          done
+          echo "::error::$URL did not respond with 2xx within 2 minutes"; exit 1
+
+  smoke:
+    name: Smoke test ${{ inputs.environment }}
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Check for smoke specs
+        id: specs
+        run: |
+          if [ -d e2e/smoke ] && find e2e/smoke -name '*.spec.ts' | grep -q .; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No smoke specs in e2e/smoke/ yet (TASK-0003). Only reachability was checked."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Run smoke suite against ${{ needs.deploy.outputs.url }}
+        if: steps.specs.outputs.present == 'true'
+        env:
+          BASE_URL: ${{ needs.deploy.outputs.url }}
+        run: npm run test:smoke
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-smoke-${{ inputs.environment }}
+          path: playwright-report/
+          retention-days: 14

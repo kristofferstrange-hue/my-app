@@ -1,0 +1,71 @@
+// Cloudflare Worker configuration. See docs/adr/0002-hosting.md.
+//
+// - Top level = local development (`npm run dev`, Vitest, Playwright). It never deploys.
+// - env.staging    -> Worker "my-app-staging"   + D1 "my-app-staging-db"
+// - env.production -> Worker "my-app"           + D1 "my-app-db"
+//
+// With @cloudflare/vite-plugin the environment is chosen at BUILD time:
+//   CLOUDFLARE_ENV=staging npm run build && npx wrangler deploy
+// `wrangler deploy --env X` is not used; the build writes a redirected config for that env.
+// D1 commands bypass the redirect with an explicit `--config wrangler.jsonc --env X`.
+//
+// The account ID is NOT stored here; wrangler reads CLOUDFLARE_ACCOUNT_ID from the environment.
+// D1 database IDs are not secrets; replace the REPLACE_WITH_* placeholders after
+// `npx wrangler d1 create ...` (see docs/runbook.md). Deploy workflows refuse to run while a
+// placeholder is present.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "my-app-local",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-15",
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  "observability": {
+    "enabled": true,
+  },
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "ENVIRONMENT": "local",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "my-app-local-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "env": {
+    "staging": {
+      "name": "my-app-staging",
+      "vars": {
+        "ENVIRONMENT": "staging",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "my-app-staging-db",
+          "database_id": "REPLACE_WITH_STAGING_D1_ID",
+          "migrations_dir": "migrations",
+        },
+      ],
+    },
+    "production": {
+      "name": "my-app",
+      "vars": {
+        "ENVIRONMENT": "production",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "my-app-db",
+          "database_id": "REPLACE_WITH_PRODUCTION_D1_ID",
+          "migrations_dir": "migrations",
+        },
+      ],
+    },
+  },
+}

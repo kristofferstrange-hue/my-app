@@ -1,0 +1,14 @@
+# Generated / build output
+dist/
+.wrangler/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+worker-configuration.d.ts
+package-lock.json
+
+# Prose and team files are not code-formatted (agents edit them by hand)
+*.md
+team/
+.claude/

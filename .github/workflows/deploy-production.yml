@@ -1,0 +1,77 @@
+name: Deploy production
+
+# Production is NEVER deployed automatically by a merge. It needs an explicit trigger:
+#   - pushing a tag vX.Y.Z (git tag v0.1.0 && git push origin v0.1.0), or
+#   - running this workflow manually with a tag (Actions -> Deploy production -> Run workflow).
+# Extra gates (see docs/runbook.md and ADR-0002):
+#   1. Repository variable PRODUCTION_DEPLOY_ENABLED must be "true". The human sets it when giving
+#      the "go" for the FIRST release (release policy, team/PRODUCT.md). Until then every run fails.
+#   2. The tag must point to a commit that is on main (already deployed to staging).
+#   3. The GitHub environment "production" can require a reviewer (configure in repo settings).
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to deploy, e.g. v0.1.0 (must already exist and be on main)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: Release guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Resolve and validate tag
+        id: tag
+        env:
+          EVENT: ${{ github.event_name }}
+          PUSHED_TAG: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          ENABLED: ${{ vars.PRODUCTION_DEPLOY_ENABLED }}
+        run: |
+          if [ "$ENABLED" != "true" ]; then
+            echo "::error::Production deploys are disabled. The human must give the 'go' and set the repository variable PRODUCTION_DEPLOY_ENABLED=true (docs/runbook.md)."
+            exit 1
+          fi
+          if [ "$EVENT" = "workflow_dispatch" ]; then tag="$INPUT_TAG"; else tag="$PUSHED_TAG"; fi
+          if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::'$tag' is not a release tag of the form vX.Y.Z"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Tag must exist and be on main
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || { echo "::error::Tag $TAG does not exist"; exit 1; }
+          if ! git merge-base --is-ancestor "$TAG^{commit}" origin/main; then
+            echo "::error::Tag $TAG points to a commit that is not on main"
+            exit 1
+          fi
+          echo "Deploying $TAG ($(git rev-parse --short=7 "$TAG^{commit}")) to production"
+
+  production:
+    needs: guard
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: production
+      ref: ${{ needs.guard.outputs.tag }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
