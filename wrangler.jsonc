@@ -25,9 +25,14 @@
   "name": "skillquest-local",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-15",
+  // The Worker runs first for EVERY path (BUG-0002): it redirects plain http:// to https:// and
+  // sets the security headers (TASK-0008) on HTML and JS too. Non-API paths are then served
+  // through the ASSETS binding, which still applies the SPA fallback. Static asset requests now
+  // count as Worker invocations (< 10 per page load, free tier allows 100k/day).
   "assets": {
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"],
+    "run_worker_first": true,
   },
   "observability": {
     "enabled": true,
