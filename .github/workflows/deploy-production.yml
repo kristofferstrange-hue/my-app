@@ -1,20 +1,24 @@
 name: Deploy production
 
-# Production is NEVER deployed automatically by a merge. It needs an explicit trigger:
-#   - pushing a tag vX.Y.Z (git tag v0.1.0 && git push origin v0.1.0), or
-#   - running this workflow manually with a tag (Actions -> Deploy production -> Run workflow).
-# Extra gates (see docs/runbook.md and ADR-0002):
-#   1. Repository variable PRODUCTION_DEPLOY_ENABLED must be "true". The human sets it when giving
-#      the "go" for the FIRST release (release policy, team/PRODUCT.md). Until then every run fails.
-#   2. The tag must point to a commit that is on main (already deployed to staging).
-#   3. The GitHub environment "production" can require a reviewer (configure in repo settings).
+# Production is NEVER deployed by a merge. Only two explicit triggers exist:
+#   - pushing a release tag vX.Y.Z  (git tag -a v0.1.0 -m v0.1.0 && git push origin v0.1.0), or
+#   - running this workflow by hand from main with an existing tag
+#     (Actions -> Deploy production -> Run workflow -> tag).
+# Team rule (CLAUDE.md, team/PRODUCT.md): only the Scrum Master triggers it, and only after the
+# human's explicit "go".
+#
+# The release guard below enforces, without any GitHub settings, repo variables or environments:
+#   1. the tag has the form vX.Y.Z and exists;
+#   2. the tag points to a commit that is on main;
+#   3. that exact commit was deployed to staging successfully (Deploy staging run on main);
+#   4. a manual run uses the workflow definition from main (not from some other branch).
 on:
   push:
     tags: ['v*.*.*']
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to deploy, e.g. v0.1.0 (must already exist and be on main)'
+        description: 'Release tag to deploy, e.g. v0.1.0 (must already exist, be on main and be deployed to staging)'
         required: true
         type: string
 
@@ -30,6 +34,9 @@ jobs:
     name: Release guard
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # to look up the staging deploy of the tagged commit
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:
@@ -37,15 +44,22 @@ jobs:
         id: tag
         env:
           EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
           PUSHED_TAG: ${{ github.ref_name }}
           INPUT_TAG: ${{ inputs.tag }}
-          ENABLED: ${{ vars.PRODUCTION_DEPLOY_ENABLED }}
         run: |
-          if [ "$ENABLED" != "true" ]; then
-            echo "::error::Production deploys are disabled. The human must give the 'go' and set the repository variable PRODUCTION_DEPLOY_ENABLED=true (docs/runbook.md)."
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            if [ "$REF" != "refs/heads/main" ]; then
+              echo "::error::Run this workflow from main (Use workflow from: main), not from '$REF'."
+              exit 1
+            fi
+            tag="$INPUT_TAG"
+          elif [ "$EVENT" = "push" ] && [ "${REF#refs/tags/}" != "$REF" ]; then
+            tag="$PUSHED_TAG"
+          else
+            echo "::error::Production deploys only run on a release tag push or a manual dispatch."
             exit 1
           fi
-          if [ "$EVENT" = "workflow_dispatch" ]; then tag="$INPUT_TAG"; else tag="$PUSHED_TAG"; fi
           if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
             echo "::error::'$tag' is not a release tag of the form vX.Y.Z"
             exit 1
@@ -56,15 +70,30 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Tag must exist and be on main
+        id: commit
         env:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || { echo "::error::Tag $TAG does not exist"; exit 1; }
-          if ! git merge-base --is-ancestor "$TAG^{commit}" origin/main; then
+          sha="$(git rev-parse "$TAG^{commit}")"
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
             echo "::error::Tag $TAG points to a commit that is not on main"
             exit 1
           fi
-          echo "Deploying $TAG ($(git rev-parse --short=7 "$TAG^{commit}")) to production"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Tagged commit must have a successful staging deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-staging.yml \
+            --branch main --commit "$SHA" --status success --limit 1 --json databaseId --jq 'length')"
+          if [ "$runs" != "1" ]; then
+            echo "::error::Commit ${SHA:0:7} ($TAG) has no successful 'Deploy staging' run on main. Deploy it to staging first (or tag the latest main commit that passed staging)."
+            exit 1
+          fi
+          echo "Deploying $TAG (${SHA:0:7}) to production; staging deploy of this commit succeeded."
 
   production:
     needs: guard

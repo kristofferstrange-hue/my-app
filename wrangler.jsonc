@@ -10,9 +10,16 @@
 // D1 commands bypass the redirect with an explicit `--config wrangler.jsonc --env X`.
 //
 // The account ID is NOT stored here; wrangler reads CLOUDFLARE_ACCOUNT_ID from the environment.
-// D1 database IDs are not secrets; replace the REPLACE_WITH_* placeholders after
-// `npx wrangler d1 create ...` (see docs/runbook.md). Deploy workflows refuse to run while a
-// placeholder is present.
+//
+// D1 database IDs are provisioned by the deploy pipeline and are NOT committed. The
+// SET_BY_DEPLOY_PIPELINE_* values are placeholders: `.github/scripts/cf-deploy.mjs d1` looks the
+// database up by `database_name` (creating it in weur if it does not exist yet) and writes its id
+// into the CI runner's copy of this file before the build. A committed real id is also accepted;
+// the pipeline then checks that it matches the database with that name.
+//
+// `secrets.required` makes `wrangler deploy` refuse to deploy a staging/production Worker that has
+// no PIN_PEPPER. The pipeline sets the pepper before the deploy, and only if it is missing.
+// See docs/runbook.md#first-time-setup.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "skillquest-local",
@@ -44,11 +51,14 @@
       "vars": {
         "ENVIRONMENT": "staging",
       },
+      "secrets": {
+        "required": ["PIN_PEPPER"],
+      },
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "skillquest-staging-db",
-          "database_id": "REPLACE_WITH_STAGING_D1_ID",
+          "database_id": "SET_BY_DEPLOY_PIPELINE_STAGING",
           "migrations_dir": "migrations",
         },
       ],
@@ -58,11 +68,14 @@
       "vars": {
         "ENVIRONMENT": "production",
       },
+      "secrets": {
+        "required": ["PIN_PEPPER"],
+      },
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "skillquest-db",
-          "database_id": "REPLACE_WITH_PRODUCTION_D1_ID",
+          "database_id": "SET_BY_DEPLOY_PIPELINE_PRODUCTION",
           "migrations_dir": "migrations",
         },
       ],

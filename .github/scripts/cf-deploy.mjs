@@ -1,0 +1,374 @@
+#!/usr/bin/env node
+// Cloudflare provisioning helpers for .github/workflows/_deploy.yml (see docs/adr/0002-hosting.md).
+//
+//   node .github/scripts/cf-deploy.mjs <command> --env <staging|production>
+//
+// Commands (all idempotent, none of them ever deletes anything):
+//   preflight      Secrets present, API token valid, workers.dev subdomain exists. Read-only.
+//   d1             Find the env's D1 database by name; create it (location weur) only if it does not
+//                  exist; write its id into the runner's copy of wrangler.jsonc.
+//   pepper         Ensure the Worker has PIN_PEPPER. Generated and set ONLY if it is absent; an
+//                  existing pepper is never read, replaced or rotated.
+//   pepper-verify  Fail unless the Worker has PIN_PEPPER (run after the deploy).
+//   url            Resolve the public workers.dev URL (wrangler deploy output, else the API).
+//
+// Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the environment. Values of secrets are
+// never printed. CLOUDFLARE_API_BASE_URL (also honoured by wrangler) can point at a mock API.
+import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { unstable_readConfig } from 'wrangler';
+
+const CONFIG = 'wrangler.jsonc';
+const ENVS = ['staging', 'production'];
+const D1_BINDING = 'DB';
+const D1_LOCATION = 'weur';
+const PEPPER = 'PIN_PEPPER';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const API = (process.env.CLOUDFLARE_API_BASE_URL || 'https://api.cloudflare.com/client/v4').replace(
+  /\/+$/,
+  '',
+);
+const WRANGLER_BIN = path.resolve('node_modules', 'wrangler', 'bin', 'wrangler.js');
+const SETUP_DOC = 'docs/runbook.md#first-time-setup';
+
+class Failure extends Error {}
+
+function fail(message) {
+  throw new Failure(message);
+}
+
+function setOutput(name, value) {
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
+}
+
+function summary(line) {
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`);
+}
+
+function parseArgs(argv) {
+  const [command, ...rest] = argv;
+  let env;
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i] === '--env') env = rest[++i];
+    else if (rest[i].startsWith('--env=')) env = rest[i].slice('--env='.length);
+    else fail(`Unknown argument '${rest[i]}'`);
+  }
+  if (!ENVS.includes(env)) fail(`--env must be one of ${ENVS.join(', ')} (got '${env ?? ''}')`);
+  return { command, env };
+}
+
+function credentials() {
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+  const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+  if (!token || !account) {
+    fail(
+      `GitHub secrets CLOUDFLARE_API_TOKEN and/or CLOUDFLARE_ACCOUNT_ID are not set. See ${SETUP_DOC}.`,
+    );
+  }
+  return { token, account };
+}
+
+function readEnvConfig(env) {
+  const config = unstable_readConfig({ config: CONFIG, env });
+  const db = (config.d1_databases ?? []).find((b) => b.binding === D1_BINDING);
+  if (!config.name) fail(`${CONFIG}: env.${env} has no Worker name`);
+  if (!db?.database_name) fail(`${CONFIG}: env.${env} has no D1 binding '${D1_BINDING}'`);
+  return { workerName: config.name, db, requiredSecrets: config.secrets?.required ?? [] };
+}
+
+/** Calls the Cloudflare API. Returns { status, body } and never throws on HTTP errors. */
+async function api(method, apiPath, body) {
+  const { token } = credentials();
+  const res = await fetch(`${API}${apiPath}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  let json = null;
+  try {
+    json = await res.json();
+  } catch {
+    // non-JSON body (e.g. an HTML error page); callers only look at the status then
+  }
+  return { status: res.status, body: json };
+}
+
+function apiErrors(res) {
+  const errors = res.body?.errors ?? [];
+  const text = errors.map((e) => `${e.code}: ${e.message}`).join('; ');
+  return `HTTP ${res.status}${text ? ` (${text})` : ''}`;
+}
+
+function hasErrorCode(res, ...codes) {
+  return (res.body?.errors ?? []).some((e) => codes.includes(e.code));
+}
+
+/** Runs the repo's pinned wrangler. `input` (if given) is passed on stdin, never on argv. */
+function wrangler(args, { input } = {}) {
+  const result = spawnSync(process.execPath, [WRANGLER_BIN, ...args], {
+    input,
+    encoding: 'utf8',
+    stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'inherit'],
+    env: { ...process.env, CI: process.env.CI ?? 'true' },
+  });
+  if (result.error) fail(`Could not run wrangler: ${result.error.message}`);
+  return { code: result.status, stdout: result.stdout ?? '' };
+}
+
+// --- preflight --------------------------------------------------------------------------------
+
+async function workersDevSubdomain(account) {
+  const res = await api('GET', `/accounts/${account}/workers/subdomain`);
+  if (res.status === 200 && res.body?.result?.subdomain) return res.body.result.subdomain;
+  if (res.status === 404 || hasErrorCode(res, 10007)) {
+    fail(
+      'This Cloudflare account has no workers.dev subdomain yet. Log in to the Cloudflare ' +
+        `dashboard and open "Workers & Pages" once; that creates it. See ${SETUP_DOC}.`,
+    );
+  }
+  fail(
+    `Could not read the workers.dev subdomain: ${apiErrors(res)}. Check that the API token has ` +
+      `"Account Settings: Read" and "Workers Scripts: Edit" for this account. See ${SETUP_DOC}.`,
+  );
+}
+
+async function preflight(env) {
+  const { account } = credentials();
+  const { workerName, db, requiredSecrets } = readEnvConfig(env);
+  if (!requiredSecrets.includes(PEPPER)) {
+    fail(`${CONFIG}: env.${env}.secrets.required must list ${PEPPER} (fail-closed deploys).`);
+  }
+
+  // User tokens verify at /user/tokens/verify, account-owned tokens at /accounts/:id/tokens/verify.
+  let verify = await api('GET', '/user/tokens/verify');
+  if (verify.status !== 200) verify = await api('GET', `/accounts/${account}/tokens/verify`);
+  if (verify.status !== 200 || verify.body?.result?.status !== 'active') {
+    fail(
+      `CLOUDFLARE_API_TOKEN is not valid or not active (${apiErrors(verify)}). ` +
+        `Create a new token and update the GitHub secret. See ${SETUP_DOC}.`,
+    );
+  }
+
+  const subdomain = await workersDevSubdomain(account);
+  setOutput('subdomain', subdomain);
+  console.log(
+    `Preflight OK: env=${env}, Worker=${workerName}, D1=${db.database_name}, ` +
+      `workers.dev subdomain=${subdomain}`,
+  );
+}
+
+// --- d1 ---------------------------------------------------------------------------------------
+
+async function findDatabases(account, name) {
+  const found = [];
+  const perPage = 10;
+  for (let page = 1; page <= 100; page++) {
+    const query = new URLSearchParams({ name, page: String(page), per_page: String(perPage) });
+    const res = await api('GET', `/accounts/${account}/d1/database?${query}`);
+    if (res.status !== 200 || !Array.isArray(res.body?.result)) {
+      fail(`Could not list D1 databases: ${apiErrors(res)}. The token needs "D1: Edit".`);
+    }
+    found.push(...res.body.result.filter((d) => d.name === name));
+    if (res.body.result.length < perPage) break;
+  }
+  return found;
+}
+
+async function resolveDatabase(account, name) {
+  let matches = await findDatabases(account, name);
+  if (matches.length > 1) fail(`More than one D1 database is named '${name}'. Resolve by hand.`);
+  if (matches.length === 1) {
+    console.log(`D1 database '${name}' exists (${matches[0].uuid}); reusing it.`);
+    return { id: matches[0].uuid, created: false };
+  }
+
+  console.log(`D1 database '${name}' does not exist yet; creating it in ${D1_LOCATION}.`);
+  const res = await api('POST', `/accounts/${account}/d1/database`, {
+    name,
+    primary_location_hint: D1_LOCATION,
+  });
+  if (res.status === 200 && res.body?.result?.uuid) {
+    console.log(`Created D1 database '${name}' (${res.body.result.uuid}).`);
+    return { id: res.body.result.uuid, created: true };
+  }
+  if (hasErrorCode(res, 7502)) {
+    // Created concurrently by someone else between our list and create: use that one.
+    matches = await findDatabases(account, name);
+    if (matches.length === 1) return { id: matches[0].uuid, created: false };
+  }
+  fail(`Could not create D1 database '${name}': ${apiErrors(res)}`);
+}
+
+async function d1(env) {
+  const { account } = credentials();
+  const { db } = readEnvConfig(env);
+  const { id, created } = await resolveDatabase(account, db.database_name);
+  if (!UUID.test(id)) fail(`Cloudflare returned an unexpected D1 id '${id}'`);
+
+  const committed = db.database_id;
+  if (UUID.test(committed ?? '')) {
+    if (committed.toLowerCase() !== id.toLowerCase()) {
+      fail(
+        `${CONFIG} env.${env} pins database_id ${committed}, but the D1 database named ` +
+          `'${db.database_name}' has id ${id}. Refusing to deploy against the wrong database.`,
+      );
+    }
+    console.log(`${CONFIG} already pins the matching database_id.`);
+  } else {
+    // Replace the env's placeholder in the runner's working copy only (never committed by CI).
+    const text = readFileSync(CONFIG, 'utf8');
+    const needle = `"${committed}"`;
+    const count = text.split(needle).length - 1;
+    if (count !== 1)
+      fail(`${CONFIG}: expected the placeholder ${needle} exactly once, found ${count}`);
+    writeFileSync(CONFIG, text.replace(needle, `"${id}"`));
+    const check = readEnvConfig(env).db.database_id;
+    if (check !== id) fail(`Injecting the D1 id into ${CONFIG} failed (read back '${check}')`);
+    console.log(`Injected database_id for env.${env} into the runner's ${CONFIG}.`);
+  }
+
+  setOutput('database_id', id);
+  setOutput('database_name', db.database_name);
+  summary(`- D1 \`${db.database_name}\`: ${created ? 'created now' : 'existing'} (\`${id}\`)`);
+}
+
+// --- pepper -----------------------------------------------------------------------------------
+
+/**
+ * Returns true/false only when Cloudflare is unambiguous. Both endpoints must answer 404 / "not
+ * found" before we treat the Worker as missing; anything else fails closed.
+ */
+async function workerExists(account, workerName) {
+  const notFound = (res) => res.status === 404 || hasErrorCode(res, 10007, 10090);
+  const secrets = await api('GET', `/accounts/${account}/workers/scripts/${workerName}/secrets`);
+  const service = await api('GET', `/accounts/${account}/workers/services/${workerName}`);
+  if (secrets.status === 200 && service.status === 200) return true;
+  if (notFound(secrets) && notFound(service)) return false;
+  fail(
+    `Could not tell whether Worker '${workerName}' exists (secrets: ${apiErrors(secrets)}, ` +
+      `service: ${apiErrors(service)}). Not touching ${PEPPER}.`,
+  );
+}
+
+function listSecretNames(env) {
+  const res = wrangler(['secret', 'list', '--format', 'json', '--env', env, '--config', CONFIG]);
+  if (res.code !== 0)
+    fail(`wrangler secret list failed (exit ${res.code}). Not touching ${PEPPER}.`);
+  const start = res.stdout.indexOf('[');
+  let parsed;
+  try {
+    parsed = JSON.parse(res.stdout.slice(start));
+  } catch {
+    parsed = undefined;
+  }
+  if (start < 0 || !Array.isArray(parsed)) {
+    fail(`Could not parse 'wrangler secret list' output. Not touching ${PEPPER}.`);
+  }
+  return parsed.map((s) => s.name);
+}
+
+async function pepperIsSet(env) {
+  const { account } = credentials();
+  const { workerName } = readEnvConfig(env);
+  const exists = await workerExists(account, workerName);
+  return { workerName, exists, present: exists && listSecretNames(env).includes(PEPPER) };
+}
+
+async function pepper(env) {
+  const { workerName, exists, present } = await pepperIsSet(env);
+  if (present) {
+    console.log(`${PEPPER} is already set on '${workerName}'; keeping it (never rotated by CI).`);
+    setOutput('status', 'kept');
+    summary(`- \`${PEPPER}\` on \`${workerName}\`: already set, kept`);
+    return;
+  }
+
+  if (!exists) {
+    console.log(
+      `Worker '${workerName}' does not exist yet. wrangler creates an empty placeholder Worker ` +
+        `that serves nothing, attaches ${PEPPER} to it, and the next step deploys the real code.`,
+    );
+  }
+  console.log(`${PEPPER} is not set on '${workerName}'; generating a new random value.`);
+  let value = randomBytes(32).toString('base64url');
+  // Mask before anything else could print it. The value is only ever passed on stdin.
+  console.log(`::add-mask::${value}`);
+  const res = wrangler(['secret', 'put', PEPPER, '--env', env, '--config', CONFIG], {
+    input: value,
+  });
+  value = undefined;
+  if (res.code !== 0) fail(`wrangler secret put ${PEPPER} failed (exit ${res.code})`);
+  // wrangler's output never contains the value; show it for traceability.
+  process.stdout.write(res.stdout);
+
+  if (!listSecretNames(env).includes(PEPPER)) fail(`${PEPPER} is still missing after secret put`);
+  console.log(`${PEPPER} set on '${workerName}'. Its value cannot be read back by anyone.`);
+  setOutput('status', 'created');
+  summary(`- \`${PEPPER}\` on \`${workerName}\`: was missing, generated and set now`);
+}
+
+async function pepperVerify(env) {
+  const { workerName, present } = await pepperIsSet(env);
+  if (!present) fail(`${PEPPER} is missing on '${workerName}' after the deploy`);
+  console.log(`${PEPPER} is present on '${workerName}'.`);
+}
+
+// --- url --------------------------------------------------------------------------------------
+
+function urlFromWranglerOutput() {
+  const file = process.env.WRANGLER_OUTPUT_FILE_PATH;
+  if (!file || !existsSync(file)) return undefined;
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    if (!line.trim()) continue;
+    let entry;
+    try {
+      entry = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (entry.type === 'deploy' && Array.isArray(entry.targets) && entry.targets.length) {
+      const target = entry.targets.find((t) => t.includes('.workers.dev')) ?? entry.targets[0];
+      return target.startsWith('http') ? target : `https://${target}`;
+    }
+  }
+  return undefined;
+}
+
+async function url(env) {
+  const { account } = credentials();
+  const { workerName } = readEnvConfig(env);
+  let resolved = urlFromWranglerOutput();
+  let source = 'wrangler deploy output';
+  if (!resolved) {
+    resolved = `https://${workerName}.${await workersDevSubdomain(account)}.workers.dev`;
+    source = 'Cloudflare API (workers.dev subdomain)';
+  }
+  resolved = resolved.replace(/\/+$/, '');
+  if (!/^https:\/\/[a-z0-9.-]+$/i.test(resolved)) fail(`Unexpected deploy URL '${resolved}'`);
+  setOutput('url', resolved);
+  summary(`- URL: ${resolved}`);
+  console.log(`Deployed ${env} URL (from ${source}): ${resolved}`);
+}
+
+// --- main -------------------------------------------------------------------------------------
+
+const COMMANDS = { preflight, d1, pepper, 'pepper-verify': pepperVerify, url };
+
+try {
+  const { command, env } = parseArgs(process.argv.slice(2));
+  const run = COMMANDS[command];
+  if (!run) fail(`Unknown command '${command}'. Use one of: ${Object.keys(COMMANDS).join(', ')}`);
+  await run(env);
+} catch (err) {
+  if (err instanceof Failure) {
+    console.log(`::error::${err.message}`);
+  } else {
+    console.log(`::error::Unexpected error: ${err?.message ?? err}`);
+  }
+  process.exit(1);
+}

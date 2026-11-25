@@ -1,6 +1,8 @@
 name: Deploy staging
 
 # Every merge to main deploys to staging, then runs the smoke suite against the staging URL.
+# Manual runs are allowed only from main, so staging always reflects main.
+# First run on a fresh Cloudflare account creates the D1 database and PIN_PEPPER automatically.
 on:
   push:
     branches: [main]
@@ -16,6 +18,7 @@ concurrency:
 
 jobs:
   staging:
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/_deploy.yml
     with:
       environment: staging

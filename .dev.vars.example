@@ -1,9 +1,9 @@
 # Worker secrets/vars for LOCAL development (`npm run dev`, `vite preview`, Vitest worker tests).
 # Copy to `.dev.vars` (gitignored) and change the values:
 #   cp .dev.vars.example .dev.vars
-# Staging/production values are NEVER put in files: they are Worker secrets set with
-#   npx wrangler secret put PIN_PEPPER --env staging --config wrangler.jsonc
-# (see docs/runbook.md).
+# Staging/production values are NEVER put in files: they are Worker secrets that the deploy
+# pipeline generates once per environment (only if missing) and nobody knows
+# (see docs/runbook.md#first-time-setup).
 
 # Server-side pepper for PIN hashing (ADR-0001). Any long random string locally, e.g.
 #   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
