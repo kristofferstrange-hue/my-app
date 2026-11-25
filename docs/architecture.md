@@ -1,0 +1,321 @@
+# Architecture
+
+Owner: tech-lead. Decisions are recorded in `docs/adr/` (stack in [ADR-0001](adr/0001-stack.md),
+hosting and CI/CD in ADR-0002 by devops). This document describes the **target v1 design**.
+Sections marked *(planned)* are not built yet.
+
+## 1. Overview
+
+The whole system is **one Cloudflare Worker per environment**. It does two things:
+
+- It serves the **React SPA** (built by Vite) as static assets. This is free and unlimited.
+- It runs a **Hono JSON API** under `/api/*`, which talks to a **D1** (SQLite) database.
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser (tablet / phone / laptop)"]
+    SPA["React SPA<br/>core shell + lazy-loaded learning apps"]
+  end
+  subgraph CF["Cloudflare Worker (free tier)"]
+    ASSETS["Static assets<br/>(index.html, JS chunks, i18n)"]
+    API["Hono API /api/*<br/>auth · admin · apps · health"]
+  end
+  D1[("D1 database<br/>users, requests, sessions,<br/>login_attempts, progress")]
+  SEC["Worker secret<br/>PIN_PEPPER"]
+
+  SPA -- "GET /, /assets/*" --> ASSETS
+  SPA -- "fetch /api/* (cookie sid)" --> API
+  API --> D1
+  SEC -. binding .-> API
+```
+
+### Components
+
+| Component | Location | Responsibility |
+|---|---|---|
+| SPA shell | `src/client/` | Routing, login/request pages, landing page, settings, admin console, i18n setup, calls the API |
+| Learning apps | `src/apps/<appId>/` | One self-contained game per folder: UI, game logic, translations, server-side scoring reducer |
+| App registry | `src/apps/registry.ts` | The single list of installed apps, used by both client and server |
+| API | `src/worker/` | Hono app: middleware (session, auth, origin check, security headers), routes, D1 repositories |
+| Shared | `src/shared/` | Zod schemas, API types, error codes, locale list, used by client and worker |
+| Migrations | `migrations/` | Plain SQL D1 migrations (`NNNN_name.sql`) |
+| Scripts | `scripts/` | `backlog.py` (team), `create-admin.ts` (first admin) *(planned)* |
+
+### Request flow: login
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant W as Worker (Hono)
+  participant D as D1
+  B->>W: POST /api/auth/login {username, pin}
+  W->>W: origin + content-type check, Zod validate
+  W->>D: check login_attempts (username key, client key)
+  alt locked
+    W-->>B: 429 {code: RATE_LIMITED, retryAfter}
+  else
+    W->>D: SELECT user by username
+    W->>W: PBKDF2(HMAC(pepper, pin), salt) and constant-time compare
+    alt mismatch or no user
+      W->>D: increment login_attempts
+      W-->>B: 401 {code: AUTH_INVALID}
+    else ok
+      W->>D: INSERT session (sha256(token)), clear attempts
+      W-->>B: 200 {user} + Set-Cookie sid=token; HttpOnly; Secure; SameSite=Lax
+    end
+  end
+```
+
+## 2. API surface (v1)
+
+All responses are JSON. Errors are `{ "error": { "code": "AUTH_INVALID", "details"?: … } }` and
+the client translates codes to text.
+
+| Method & path | Auth | Purpose |
+|---|---|---|
+| `GET /api/health` | none | `{status:"ok", version, db:"ok"}`. Runs `SELECT 1` on D1. Used by smoke tests. |
+| `POST /api/auth/login` | none | Username + PIN → session cookie |
+| `POST /api/auth/logout` | user | Delete session, clear cookie |
+| `GET /api/me` | user | Current user `{id, username, role, language}` |
+| `PATCH /api/me` | user | Change own `language` |
+| `POST /api/account-requests` | none | Submit request `{username, pin, language}` |
+| `GET /api/apps` | user | Installed learning apps + the user's progress summary per app |
+| `GET /api/apps/:appId/progress` | user | Full progress for one app |
+| `POST /api/apps/:appId/results` | user | Submit a finished round. The server validates it with the app's `resultSchema`, runs `applyResult`, and stores it. |
+| `GET /api/admin/users` | admin | List users |
+| `POST /api/admin/users` | admin | Create user |
+| `PATCH /api/admin/users/:id` | admin | Edit username / PIN / role / language |
+| `DELETE /api/admin/users/:id` | admin | Delete user (cascades sessions + progress). An admin cannot delete themselves or the last admin. |
+| `GET /api/admin/account-requests` | admin | List pending requests |
+| `POST /api/admin/account-requests/:id/approve` | admin | Create a user from the request |
+| `POST /api/admin/account-requests/:id/reject` | admin | Delete the request |
+
+## 3. Data model (D1 / SQLite)
+
+```mermaid
+erDiagram
+  users ||--o{ sessions : has
+  users ||--o{ app_progress : has
+  users ||--o{ app_results : has
+  users {
+    INTEGER id PK
+    TEXT username UK "lowercase, 3-20 [a-z0-9_-]"
+    TEXT pin_hash "pbkdf2-sha256$iter$salt$hash"
+    TEXT role "learner | admin"
+    TEXT language "en | nb"
+    TEXT created_at
+    TEXT updated_at
+  }
+  account_requests {
+    INTEGER id PK
+    TEXT username "unique among pending + users"
+    TEXT pin_hash
+    TEXT language
+    TEXT created_at
+  }
+  sessions {
+    TEXT token_hash PK "sha256(token), hex"
+    INTEGER user_id FK
+    TEXT created_at
+    TEXT expires_at
+    TEXT refreshed_at
+  }
+  login_attempts {
+    TEXT key PK "u:<username> | c:<hmac(ip+date)> | r:<client> (requests)"
+    INTEGER count
+    TEXT window_start
+    TEXT locked_until
+  }
+  app_progress {
+    INTEGER user_id PK,FK
+    TEXT app_id PK
+    INTEGER schema_version
+    INTEGER xp
+    INTEGER level
+    TEXT data "JSON, app-specific (e.g. per-skill mastery, streak)"
+    TEXT updated_at
+  }
+  app_results {
+    INTEGER id PK
+    INTEGER user_id FK
+    TEXT app_id
+    TEXT result "JSON validated by app resultSchema"
+    INTEGER xp_awarded
+    TEXT created_at
+  }
+```
+
+Notes:
+
+- Foreign keys use `ON DELETE CASCADE` so deleting a user removes their sessions, progress and results.
+- Timestamps are ISO-8601 UTC strings.
+- **No personal data:** usernames are nicknames, and there are no emails, names, birth dates or
+  raw IPs. `login_attempts` client keys are HMACs that rotate daily and are purged after 24 h.
+- `app_results` is kept small: a scheduled purge (cron trigger, free tier) of rows older than
+  180 days *(planned)*.
+- Write budget: a game round costs about 2 row writes, and a login about 2 or 3. That is far below
+  100k/day.
+
+## 4. Learning-app module interface
+
+Each app lives in `src/apps/<appId>/`:
+
+```
+src/apps/tell-time/
+  manifest.ts        # AppManifest (below), imported by the registry
+  server.ts          # resultSchema + applyResult. Pure, no DOM, runs in the Worker.
+  logic/             # pure game logic (question generation, clock math, wording), unit-tested
+  client/App.tsx     # default export: React component implementing AppComponentProps
+  client/…           # app-specific components (AnalogClock, DigitalClock, …)
+  i18n/en.json
+  i18n/nb.json
+  *.test.ts
+```
+
+Contract (`src/apps/types.ts`):
+
+```ts
+import type { ComponentType } from 'react';
+import type { ZodType } from 'zod';
+
+export type Locale = 'en' | 'nb';
+
+export interface AppManifest<Result = unknown, Data = unknown> {
+  id: string;                 // kebab-case, stable forever (used in DB + URLs)
+  version: number;            // bump when the shape of progress `data` changes
+  titleKey: string;           // key in the app's own i18n namespace "app.<id>"
+  descriptionKey: string;
+  icon: string;               // path to a bundled SVG
+  i18n: Record<Locale, Record<string, unknown>>;
+  loadClient: () => Promise<{ default: ComponentType<AppComponentProps<Data>> }>;
+  server: AppServer<Result, Data>;
+}
+
+export interface AppServer<Result, Data> {
+  resultSchema: ZodType<Result>;          // validates POST /api/apps/:id/results body
+  initialProgress: () => AppProgress<Data>;
+  /** Pure reducer: server-authoritative scoring. Must bound XP per round. */
+  applyResult: (prev: AppProgress<Data>, result: Result, now: Date)
+    => { next: AppProgress<Data>; xpAwarded: number };
+  /** Optional: migrate stored data from an older manifest version. */
+  migrate?: (fromVersion: number, data: unknown) => Data;
+}
+
+export interface AppProgress<Data> { xp: number; level: number; data: Data; }
+
+export interface AppComponentProps<Data> {
+  locale: Locale;
+  progress: AppProgress<Data>;
+  /** Posts to /api/apps/:id/results. Resolves with the updated progress and the XP awarded. */
+  submitResult: (result: unknown) => Promise<{ progress: AppProgress<Data>; xpAwarded: number }>;
+  exit: () => void;           // back to landing page
+}
+```
+
+Rules for app authors:
+
+1. Put game logic in `logic/` as pure functions and unit-test it (question generation, answer
+   checking, wording).
+2. All user-visible text comes from the app's i18n namespace. The parity test covers app catalogs.
+3. The client sends **what happened** (e.g. questions + answers + time taken), not a score. The
+   server's `applyResult` decides XP and level. It rejects or caps implausible results.
+4. Use the shared gamification UI primitives in `src/client/components/game/` (XP bar, level badge,
+   streak counter, feedback toast) *(planned)*, so all games feel consistent.
+5. Register the app with one line in `src/apps/registry.ts`. Routes are generic
+   (`/apps/:appId` in the SPA, `/api/apps/:appId/*` in the API).
+
+### First app: "Tell the time" (`tell-time`)
+
+- Modes: **analog → choose the time**, **digital → choose the matching analog clock**, and
+  (later) "set the clock".
+- Difficulty levels unlock with XP: whole hours → half hours → quarters → 5 minutes → any minute.
+- Gamification: XP per correct answer, a streak bonus, levels, and a stars-per-round summary.
+- Educational feedback on a wrong answer shows the correct time, highlights the hour and minute
+  hands, and explains the rule ("the short hand shows the hour …") in the user's language.
+- Wording per locale (e.g. nb "kvart over tre", "halv fire", "fem på halv fire") lives in
+  `logic/wording.ts` with exhaustive unit tests.
+
+## 5. i18n approach
+
+- `i18next` + `react-i18next`. Core namespaces are in `src/client/i18n/<locale>/*.json`. Each app
+  namespace `app.<id>` is registered from its manifest when the registry loads.
+- Language resolution: after login, `users.language`. Before login, the `lang` cookie, then
+  `navigator.language` (`nb`, `no` and `nn` map to `nb`), then `en`.
+- Changing language in settings calls `PATCH /api/me` and switches i18next at once without a reload.
+- `<html lang>` follows the active language (accessibility).
+- The CI parity test checks that every key exists in every locale and that no value is empty.
+- The API returns error **codes** only, and the client maps them in `common.errors.*`.
+
+## 6. Security baseline
+
+- PIN hashing, sessions, CSRF, rate limiting and authz are described in ADR-0001.
+- Security headers are set by Worker middleware on all responses: CSP (`default-src 'self'`,
+  no third-party origins), HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+  `Permissions-Policy`, and `frame-ancestors 'none'`.
+- No third-party scripts, fonts, analytics or trackers (a product constraint). Fonts and icons are bundled.
+- All inputs are validated with Zod on the server. Client validation is UX only.
+
+## 7. Environments
+
+| Env | Runs as | Database | URL | Deployed by |
+|---|---|---|---|---|
+| local | `npm run dev` (Vite + `@cloudflare/vite-plugin`, workerd) | local D1 (Miniflare, `.wrangler/state`) | `http://localhost:5173` | developer |
+| staging | Worker `<app>-staging` | D1 `<app>-staging-db` | `https://<app>-staging.<subdomain>.workers.dev` | CI on every merge to `main` |
+| production | Worker `<app>` | D1 `<app>-db` | `https://<app>.<subdomain>.workers.dev` | manual workflow / tag after human "go" |
+
+- Exact names and the CI/CD pipeline are in ADR-0002 (devops).
+- Migrations run in CI before deploy (`wrangler d1 migrations apply --remote --env <env>`).
+  Migrations are additive and backward compatible within one deploy.
+- `PIN_PEPPER` is set per environment with `wrangler secret put`. Locally it is in `.dev.vars`
+  (gitignored), with an example in `.dev.vars.example`.
+- `/api/health` returns `version` (git SHA injected at build) so smoke tests can confirm what
+  is deployed.
+
+```mermaid
+flowchart LR
+  DEV["Developer branch<br/>feat/ID-slug"] -->|PR| CI["GitHub Actions ci.yml<br/>lint · unit · build · e2e"]
+  CI -->|tech-lead squash-merge| MAIN["main"]
+  MAIN -->|deploy-staging.yml| STG["Worker &lt;app&gt;-staging + D1"]
+  STG -->|smoke + QA verdict GO| PRODGATE{"first release:<br/>human go"}
+  PRODGATE -->|deploy-production.yml| PROD["Worker &lt;app&gt; + D1"]
+```
+
+## 8. Repo layout (target)
+
+```
+.
+├─ src/
+│  ├─ client/                # React SPA shell
+│  │  ├─ main.tsx, App.tsx, routes/
+│  │  ├─ components/         # shared UI (+ game/ primitives)
+│  │  ├─ i18n/{en,nb}/*.json, i18n.ts
+│  │  └─ api.ts              # typed fetch client
+│  ├─ worker/                # Hono API (Worker entry: index.ts)
+│  │  ├─ routes/             # auth.ts, me.ts, apps.ts, admin.ts, health.ts
+│  │  ├─ middleware/         # session, requireUser/Admin, origin check, headers
+│  │  ├─ auth/               # pin hashing, sessions, rate limit
+│  │  └─ db/                 # typed repositories over D1
+│  ├─ apps/                  # learning apps (plug-ins)
+│  │  ├─ types.ts, registry.ts
+│  │  └─ tell-time/
+│  └─ shared/                # zod schemas, error codes, locales
+├─ migrations/               # D1 SQL migrations
+├─ tests/
+│  ├─ e2e/                   # Playwright specs (local, CI)
+│  └─ smoke/                 # Playwright specs runnable with BASE_URL
+├─ scripts/                  # backlog.py, create-admin.ts
+├─ docs/                     # this file, ADRs, dev/testing/runbook/user guide
+├─ team/                     # backlog, sprints, reports (agent team)
+├─ wrangler.jsonc, vite.config.ts, vitest.config.ts, playwright.config.ts
+└─ package.json, .nvmrc, .dev.vars.example
+```
+
+## 9. Testing levels (summary; QA owns `docs/testing.md`)
+
+| Level | Tool | Runs | Examples |
+|---|---|---|---|
+| Unit | Vitest | local, CI | clock wording en/nb, question generation, `applyResult`, PIN hash format, i18n parity |
+| Component | Vitest + Testing Library | local, CI | AnalogClock renders the given time, login form errors |
+| API integration | Vitest + `@cloudflare/vitest-pool-workers` | local, CI | login + rate limit, admin authz, account request approve |
+| E2E | Playwright | local, CI | login → landing → play a round; admin approves a request |
+| Smoke | Playwright (`BASE_URL`) | after staging/prod deploy | `/api/health` ok, login page renders in en/nb |
