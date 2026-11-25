@@ -44,6 +44,19 @@ while using gamification (points, streaks, levels, rewards) to keep them focused
 - **Audience:** children aged 10–14. Use clear, friendly UI, large touch targets, and no external
   trackers.
 
+## How the stakeholder works with the team (standing rule, 2026-11-25)
+- The stakeholder is **non-technical**. Requests, bugs and ideas arrive in plain everyday
+  language, e.g. "the clock game is too easy for my oldest" or "make it more fun".
+- **The team translates them.** The Scrum Master files the request in the stakeholder's own
+  words. The tech-lead turns it into proper backlog items with acceptance criteria and estimates.
+  The stakeholder is never asked to write tasks, criteria or technical specs.
+- **The team translates the other way, too.** A technical challenge, risk or uncertainty that
+  needs a human decision is brought to the stakeholder as a plain-language choice. Each choice
+  states the options, what each means for the kids, cost and time, and a recommendation.
+  Avoid jargon. If a technical term is unavoidable, explain it in one short phrase.
+- Anything the stakeholder must do by hand comes as short click-by-click steps. Prefer
+  automating it away so the stakeholder doesn't have to do it at all.
+
 ## Release policy
 **Option B:** auto-release to production when the QA verdict is GO and there are no open S1/S2
 bugs. The **first** public production release still needs the human's explicit "go".

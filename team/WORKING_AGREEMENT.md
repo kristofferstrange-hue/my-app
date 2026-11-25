@@ -13,6 +13,19 @@ new ──refine (tech-lead)──▶ ready ──developer──▶ in-progress
                          │ QA fail → in-progress (+ note)
 ```
 
+## Working with the stakeholder (stakeholder directive, 2026-11-25. Takes effect now, not via retro)
+- The stakeholder writes requests in plain, non-technical language. Refining them into proper
+  items is **our** job: the Scrum Master files them, and the tech-lead writes acceptance criteria
+  and estimates. Never send a request back asking for technical detail. If intent is unclear,
+  the Scrum Master asks one plain question about the *outcome* the stakeholder wants.
+- Technical problems, risks or unknowns that need a human decision go to the Scrum Master as a
+  **decision point** in the handoff: options, their effect on the kids/cost/time, and a
+  recommendation. The Scrum Master passes it on in plain language. Every other technical choice
+  is the team's to make.
+- Anything a human must do by hand gets click-by-click steps, or better, gets automated away.
+- Agents put user-facing questions under "Blockers / needs from human" in plain words that the
+  Scrum Master can forward as-is.
+
 ## Definition of Ready
 - Clear title from the user's point of view
 - Acceptance criteria (Given/When/Then) in the item
