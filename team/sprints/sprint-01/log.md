@@ -20,3 +20,11 @@ Tests: py -3 -m unittest -v scripts/test_backlog.py: 4/4 pass on main after the 
 New backlog items: none filed. Proposed: chore "gitignore Python __pycache__/" (running the tests creates untracked scripts/__pycache__/; I deleted it by hand this time).
 Blockers / needs from human: none. For the Scrum Master: the WORKING_AGREEMENT note "Set PYTHONIOENCODING=utf-8 until BUG-0001 is fixed" can be dropped at the next retro.
 Retro note: The branch was checked out in an agent worktree, so I could not check it out on main. Squash-merging into the index and testing there before committing worked fine.
+
+## Handoff — developer — TASK-0005
+Outcome: done
+Changed: branch `feat/TASK-0005-schema` (3 commits on dde9705, not pushed). `migrations/0002_core_schema.sql` (all 6 tables plus `admin_setup_codes` for ADR-0003, with CHECKs, cascading FKs and indexes); `src/worker/db/` (common, users, sessions, accountRequests, loginAttempts, progress, seed, index barrel, test-helpers, 7 `*.test.ts`); `scripts/seed-local.mjs`; `package.json` (`db:seed:local`); `docs/development.md` (Seed/Schema bullets only); `team/backlog/TASK-0005.md` (status/notes via CLI).
+Tests: lint ok, typecheck ok, `npm test` 64/64 (56 new Workers-pool integration tests against local D1), build ok, `npm run test:e2e` 21/21 (with `E2E_PORT=5183`, so it would not reuse another developer's dev server). Manual: empty `.wrangler/state` → `db:migrate:local` creates all tables; `db:seed:local` run twice (idempotent); `db:seed:local -- --remote` refused with exit 2.
+New backlog items: none filed. Proposed: (1) tech-writer: CHANGELOG line for the schema and `db:seed:local`. (2) enh: make `e2e` webServer seed the local DB (`db:seed:local`) once login e2e tests exist (ENH-0002).
+Blockers / needs from human: none
+Retro note: Settling the hash format and the attempt-counter API in this item makes ENH-0002/0003 easier, but they must match: verifyPin has to accept the seed's `pbkdf2-sha256$10000$<b64>$<b64>` (HMAC-SHA256(pepper, pin) → PBKDF2-SHA256, 32 bytes, standard base64).

@@ -21,6 +21,7 @@
     "test:smoke": "playwright test --project=smoke --grep @smoke",
     "e2e:install": "playwright install --with-deps chromium",
     "db:migrate:local": "wrangler d1 migrations apply DB --local --config wrangler.jsonc",
+    "db:seed:local": "node --experimental-strip-types scripts/seed-local.mjs",
     "db:migrate:staging": "wrangler d1 migrations apply DB --remote --env staging --config wrangler.jsonc",
     "db:migrate:production": "wrangler d1 migrations apply DB --remote --env production --config wrangler.jsonc"
   },

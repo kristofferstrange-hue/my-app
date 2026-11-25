@@ -93,7 +93,13 @@ secrets remotely (see the [runbook](runbook.md#secrets)):
   `migrations/NNNN_<name>.sql`. Migrations must stay additive (see the [runbook](runbook.md#d1-migrations)).
 - **Query:** `npx wrangler d1 execute DB --local --config wrangler.jsonc --command "SELECT 1"`.
 - **Reset:** stop the dev server, delete `.wrangler/state`, then `npm run dev`.
-- **Seed:** `npm run db:seed:local` arrives with TASK-0005 (one admin and one learner, local only).
+- **Seed:** `npm run db:migrate:local && npm run db:seed:local` creates (or resets) two local test
+  accounts: admin `admin` / PIN `123456` and learner `learner` / PIN `1234` (language `en`). The
+  PINs are hashed with `PIN_PEPPER` from `.dev.vars`; if you change the pepper, run the seed again.
+  The command only ever writes to the **local** D1 and refuses any argument such as `--remote`.
+  Accounts on staging/production come from a one-time setup code (ADR-0003).
+- **Schema:** `migrations/0002_core_schema.sql`. Repositories: `src/worker/db/` (plain SQL, every
+  function takes the `DB` binding first and an injectable `now` last).
 
 ## Tests
 
