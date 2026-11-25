@@ -76,3 +76,11 @@ Tests: none executed. There is no app, no package.json and no node_modules yet. 
 New backlog items: none
 Blockers / needs from human: none. Needs from devops (TASK-0001): (1) devDependencies `@axe-core/playwright`, `@playwright/test` >= 1.42 and `@types/node`; (2) `test:smoke` = `playwright test --grep @smoke --project=chromium`; (3) Playwright projects `chromium`, `mobile` (Pixel 7) and `tablet` (Chromium 820x1180, touch), with `use.baseURL` from `BASE_URL` and no `webServer` when `BASE_URL` is remote; (4) pass `EXPECTED_VERSION=<sha>` to smoke after deploy; (5) GitHub secrets `E2E_ADMIN_USERNAME`/`_PIN` and `E2E_LEARNER_USERNAME`/`_PIN` for staging later. Needs from tech-lead: align architecture section 8 and TASK-0003 AC3 (`tests/e2e`) with `e2e/`. Developer (TASK-0002): routing.spec.ts already covers the SPA fallback and API 404, so add only the heading e2e.
 Retro note: The worktree started from a stale commit without ADR-0001. Branching from `main` fixed it. Worktrees should be created from current `main`.
+
+## Handoff — tech-writer — TASK-0004 (new: TASK-0010)
+Outcome: done (stubs; set to in-review)
+Changed: branch `chore/TASK-0004-docs-skeleton`: `README.md` (product README; scaffold guide stays in `team/HOW-TO-RUN.md`), `docs/README.md`, `docs/user-guide.md`, `docs/admin-guide.md`, `docs/runbook.md`, `docs/development.md` (heading skeleton only), `CONTRIBUTING.md`, `CHANGELOG.md`, `team/backlog/TASK-0004.md`, `team/backlog/TASK-0010.md`.
+Tests: n/a (docs only). Relative links and heading anchors checked by hand.
+New backlog items: TASK-0010 (no designed path to recover admin access after a forgotten admin PIN or a `PIN_PEPPER` rotation).
+Blockers / needs from human: none.
+Retro note: ADR-0001 and architecture.md made the stubs easy to keep honest. Parallel worktrees can collide: devops may also create `docs/development.md` and `docs/runbook.md` (TASK-0001 AC), and backlog IDs such as TASK-0010 may clash at merge.

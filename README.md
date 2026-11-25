@@ -1,80 +1,49 @@
-# Agent team scaffold
+# Learning games (working title)
 
-An autonomous Claude Code software team. You talk to **one** agent, the Scrum Master. It runs the team,
-and the team plans, builds, tests, documents and publishes a public web app.
+A gamified learning web app for kids aged 10–14. It is built from small games that each train
+one skill. The first game is **Tell the time**: reading analog and digital clocks. Kids earn
+points, streaks and levels. A parent manages the accounts.
 
-> The tech-writer replaces this README with the product README during Sprint 0.
-> This guide is also kept as `team/HOW-TO-RUN.md`.
+- Sign in with a username and a PIN. There is no open sign-up. Kids can ask for an account, and a
+  parent approves it.
+- The UI is available in English and Norwegian (bokmål). Each user chooses their own language.
+- No personal data, no ads and no trackers.
+- Runs on the Cloudflare free tier: one Worker that serves a React SPA and a Hono API, with D1.
 
-## Team
+## Live app
 
-```
-              You (stakeholder / product owner)
-                          │  /sprint-start  /sprint-run  /status  /report  /release
-                          ▼
-                  scrum-master (main session)
-     ┌──────────┬─────────┼──────────────┬──────────────┐
- tech-lead  developer  qa-engineer  devops-engineer  tech-writer
-     └──────────┴─────────┴──── shared files ────┴──────────────┘
-   team/backlog  team/sprints  team/test-reports  docs/  CHANGELOG.md
-```
+- Staging: `https://my-app-staging.<account-subdomain>.workers.dev` (placeholder until the first deploy)
+- Production: not released yet
 
-| Loop | Mechanism |
-|---|---|
-| Bugs & enhancements → developers | QA (and you via `/report`) file items with `scripts/backlog.py new`. Developers pick up `ready` items. |
-| Priorities → Scrum Master | `backlog.py plan` ranks everything by severity/value, age and effort, and writes `team/reports/sprint-input-*.md` |
-| Test evidence | `team/test-reports/` with GO/NO-GO verdicts |
-| Docs | `docs/` + `CHANGELOG.md` + release notes per sprint |
-| Publishing | GitHub Actions → staging on every merge; production on your `/release` |
+## Quick start
 
-## Prerequisites (your part)
-
-The full step-by-step guide is `team/SETUP-GUIDE.md`. In short:
-1. Install **Git**, **GitHub CLI**, **Node.js LTS**, **Python 3** and **Claude Code**. Docker is optional.
-2. Create a GitHub account and a **private** repo for the project (`gh repo create`).
-3. Create a free **Cloudflare** account. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as
-   GitHub secrets. Agents never handle your passwords.
-
-## Start
+Needs Node 22 (see `.nvmrc`). No Cloudflare account is needed to run the app locally.
 
 ```bash
-cp -r agent-team/. ~/code/my-app/   # or unzip into the project folder
-cd ~/code/my-app && git init && git add -A && git commit -m "Agent team scaffold"
-claude                              # main session starts as scrum-master (see .claude/settings.json)
+git clone <repo-url> && cd <repo>
+npm install
+npm run dev
 ```
 
-Then:
+Then open <http://localhost:5173>.
 
-| You type | What happens |
+> Until the walking skeleton (TASK-0002) lands, `npm run dev` shows a placeholder page. See
+> [docs/development.md](docs/development.md) for the full setup and all npm scripts.
+
+## Documentation
+
+| Doc | For |
 |---|---|
-| `/sprint-start` | First time: product interview → stack and hosting ADRs → dev/test env, CI/CD, docs skeleton → walking skeleton on a public URL. After that: ranked sprint proposal for you to approve. |
-| `/sprint-run` | The team works through the sprint and checks in only for decisions, blockers or S1s. It finishes with a review and retro. |
-| `/status` | Status in 10 lines or fewer |
-| `/report <text>` | You file a bug or idea; you get back an ID and when it will be handled |
-| `/release` | Your "go" for production: deploy, smoke test the public URL, release notes |
+| [User guide](docs/user-guide.md) | Kids and parents using the app |
+| [Admin guide](docs/admin-guide.md) | The parent who manages accounts |
+| [Architecture](docs/architecture.md) | How the system is built, including the learning-app plug-in contract |
+| [Development](docs/development.md) | Local setup, scripts, env vars |
+| [Runbook](docs/runbook.md) | Deploy, rollback, secrets, incidents |
+| [Contributing](CONTRIBUTING.md) | Branches, commits, backlog CLI, adding games and translations |
+| [Changelog](CHANGELOG.md) | What changed |
+| [All docs](docs/README.md) | Full index, including ADRs and testing |
 
-You can also just talk to the Scrum Master in plain Norwegian or English.
+## How this repo is built
 
-## Control points (deliberate)
-
-`.claude/settings.json` makes these actions **ask** you before they run: `git push`, deploys
-(`wrangler`, `fly`, `vercel`), `gh secret`/`gh release`/`gh workflow run`, and `rm -rf`. Force-push
-and reading `.env` are **denied**. Routine work (git commit/branch/merge, npm, tests, docker compose,
-the backlog CLI) runs freely. Once you trust the pipeline, move `git push` to `allow` so the team
-can run fully unattended. Production then stays gated by the manual workflow and the Release
-policy in `team/PRODUCT.md`.
-
-## Files
-
-```
-CLAUDE.md                     shared rules every agent reads
-.claude/agents/*.md           6 role definitions (scrum-master + 5 team members)
-.claude/commands/*.md         your slash commands
-.claude/settings.json         main agent = scrum-master, permissions
-scripts/backlog.py            backlog CLI (stdlib Python, no deps)
-team/PRODUCT.md               vision and release policy (filled in during Sprint 0)
-team/WORKING_AGREEMENT.md     flow, DoR, DoD, branching, environments
-team/templates/               test report, sprint plan/review/retro, ADR
-team/{backlog,sprints,test-reports,reports}/
-docs/                         developer and user documentation
-```
+An autonomous agent team builds this app in sprints. To run the team, see
+[team/HOW-TO-RUN.md](team/HOW-TO-RUN.md).

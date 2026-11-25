@@ -1,12 +1,38 @@
 # Documentation index
 
-Maintained by `tech-writer`. Sprint 0 creates the files below.
+Maintained by `tech-writer`. Owners keep their docs technically correct. The tech-writer edits
+for clarity and consistency.
 
-| Doc | Owner | Purpose |
+"Coming soon" means a teammate is writing the file in Sprint 0. It is not on `main` yet.
+
+## For users
+
+| Doc | Owner | Read it when you want to |
 |---|---|---|
-| `architecture.md` | tech-lead | Components, data flow, deployment diagram |
-| `adr/` | tech-lead / devops | Architecture decision records |
-| `development.md` | devops | Set up and run locally, scripts, env vars |
-| `testing.md` | qa-engineer | Test strategy, suites, how to run |
-| `runbook.md` | devops | Deploy, rollback, logs, secrets, incidents |
-| `user-guide.md` | tech-writer | End-user help |
+| [User guide](user-guide.md) | tech-writer | Sign in, ask for an account, change language, play "Tell the time" |
+| [Admin guide](admin-guide.md) | tech-writer | Create, edit or delete users, and approve account requests |
+
+## For developers
+
+| Doc | Owner | Read it when you want to |
+|---|---|---|
+| [Architecture](architecture.md) | tech-lead | Understand components, API, data model, the learning-app plug-in contract |
+| [ADR-0001: Application stack](adr/0001-stack.md) | tech-lead | Know why we use Workers + React + Hono + D1, and how auth works |
+| [ADR-0002: Hosting and CI/CD](adr/0002-hosting.md) | devops | Know Worker and D1 names, pipelines, secrets |
+| [Development](development.md) | devops | Set up and run the app locally, npm scripts, env vars |
+| [Testing](testing.md) | qa-engineer | Know the test levels and how to run each suite |
+| [Contributing](../CONTRIBUTING.md) | tech-writer | Branch, commit, file backlog items, add a learning app or a translation |
+
+## For operations
+
+| Doc | Owner | Read it when you want to |
+|---|---|---|
+| [Runbook](runbook.md) | devops | Deploy, roll back, run migrations, rotate secrets, handle incidents |
+| [Changelog](../CHANGELOG.md) | tech-writer | See what changed in each release |
+
+## Other places
+
+- Release notes per sprint: `team/sprints/sprint-NN/release-notes.md`.
+- Product vision and constraints: [`team/PRODUCT.md`](../team/PRODUCT.md).
+- How the team works: [`team/WORKING_AGREEMENT.md`](../team/WORKING_AGREEMENT.md).
+- How to run the agent team: [`team/HOW-TO-RUN.md`](../team/HOW-TO-RUN.md).
