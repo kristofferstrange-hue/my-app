@@ -126,3 +126,11 @@ Staging URL: https://skillquest-staging.eikeli.workers.dev
 New backlog items: none (TASK-0013 came in with the merge, status `new`; it must be decided before TASK-0006 is built for remote environments).
 Blockers / needs from human: none. Staging is live. Production still needs the human's explicit "go" before anyone tags `vX.Y.Z`.
 Retro note: The mock-API testing paid off, because the first real deploy worked on the first try. On Windows, a stale `node_modules` can block `npm ci`, so delete it first.
+
+## Handoff — qa-engineer — TASK-0002, TASK-0003 (first staging verification)
+Outcome: done (TASK-0002 and TASK-0003 set to `done`). **Verdict: GO** to promote the walking skeleton to production. The first release still needs the human's explicit "go".
+Changed: new `team/test-reports/2026-11-25-sprint-00-walking-skeleton.md`; backlog TASK-0002 and TASK-0003 (notes, now done), TASK-0008 (security-header baseline note), new BUG-0002 and BUG-0003. No code changes.
+Tests: against staging https://skillquest-staging.eikeli.workers.dev at `aa81b59` (health version matches): smoke 3/3 passed with `EXPECTED_VERSION=aa81b59`, and a wrong version exits 1 as it should; `npm run test:e2e` 21/21 passed, 0 failed, 0 skipped (desktop/mobile/tablet, incl. axe a11y, which found 0 serious/critical); `npm test` locally 8/8. Exploratory checks: phone viewports 375 and 412 px have no horizontal scroll and load in about 0.4 s; there are no console errors, no third-party requests and no 4xx; unknown SPA paths (incl. æøå) return index.html; unknown `/api/*` returns JSON 404 `NOT_FOUND`. No security headers are present yet (recorded on TASK-0008). Lighthouse was not run because the tool download was blocked in this environment.
+New backlog items: BUG-0002 (S3: plain http:// is served without a redirect to https; becomes release-blocking once login ships), BUG-0003 (S4: no favicon, `/favicon.ico` returns HTML).
+Blockers / needs from human: none for staging. Production needs the human's "go" (first release).
+Retro note: The pre-built read-only harness made staging verification a 20-minute job. Lighthouse needs a sanctioned install path (a devDependency or a CI step).
