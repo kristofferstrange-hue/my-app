@@ -45,6 +45,23 @@ new ──refine (tech-lead)──▶ ready ──developer──▶ in-progress
 - Branches: `feat/<ID>-slug`, `fix/<ID>-slug`, `chore/<ID>-slug`.
 - Commit messages: `<ID>: <imperative summary>`. Squash-merge.
 
+## Parallel work (retro sprint 00)
+- Before fanning out, the Scrum Master gives each parallel agent an explicit list of files it
+  owns. An agent never edits files owned by another agent in the same batch.
+- Every agent starts work with `git checkout -b <branch> main` on current `main`, even inside
+  an isolated worktree.
+- Only one agent per parallel batch creates backlog items. The others list proposed items in
+  their handoff for the Scrum Master or tech-lead to file.
+
+## Local environment notes (Windows dev machine, retro sprint 00)
+- Python: `py -3 scripts/backlog.py ...` (`python3` is not on PATH). Set `PYTHONIOENCODING=utf-8`
+  until BUG-0001 is fixed.
+- npm: `NODE_OPTIONS=--use-system-ca` (corporate TLS inspection). If `npm ci` fails with
+  ENOTEMPTY, delete `node_modules` and retry.
+- curl: add `--ssl-no-revoke`.
+- The agent sandbox may reject chained heredoc shell commands. Use the editor tools or a
+  script file instead.
+
 ## Environments
 | Env | Deployed from | Who triggers | Purpose |
 |---|---|---|---|
