@@ -108,7 +108,7 @@ Test levels, conventions and how to run each suite: [testing.md](testing.md). Wh
 | `e2e/smoke/**/*.spec.ts` | Playwright `smoke` (tests tagged `@smoke`) | Any `BASE_URL`; read-only, no seeded data |
 
 Run one Vitest project: `npx vitest run --project worker`. Smoke against staging:
-`BASE_URL=https://my-app-staging.<account-subdomain>.workers.dev npm run test:smoke`.
+`BASE_URL=https://skillquest-staging.<account-subdomain>.workers.dev npm run test:smoke`.
 
 ## Config files
 

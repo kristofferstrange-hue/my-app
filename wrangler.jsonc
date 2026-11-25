@@ -1,8 +1,8 @@
 // Cloudflare Worker configuration. See docs/adr/0002-hosting.md.
 //
 // - Top level = local development (`npm run dev`, Vitest, Playwright). It never deploys.
-// - env.staging    -> Worker "my-app-staging"   + D1 "my-app-staging-db"
-// - env.production -> Worker "my-app"           + D1 "my-app-db"
+// - env.staging    -> Worker "skillquest-staging"   + D1 "skillquest-staging-db"
+// - env.production -> Worker "skillquest"           + D1 "skillquest-db"
 //
 // With @cloudflare/vite-plugin the environment is chosen at BUILD time:
 //   CLOUDFLARE_ENV=staging npm run build && npx wrangler deploy
@@ -15,7 +15,7 @@
 // placeholder is present.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "my-app-local",
+  "name": "skillquest-local",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-15",
   "assets": {
@@ -33,35 +33,35 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "my-app-local-db",
+      "database_name": "skillquest-local-db",
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations",
     },
   ],
   "env": {
     "staging": {
-      "name": "my-app-staging",
+      "name": "skillquest-staging",
       "vars": {
         "ENVIRONMENT": "staging",
       },
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "my-app-staging-db",
+          "database_name": "skillquest-staging-db",
           "database_id": "REPLACE_WITH_STAGING_D1_ID",
           "migrations_dir": "migrations",
         },
       ],
     },
     "production": {
-      "name": "my-app",
+      "name": "skillquest",
       "vars": {
         "ENVIRONMENT": "production",
       },
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "my-app-db",
+          "database_name": "skillquest-db",
           "database_id": "REPLACE_WITH_PRODUCTION_D1_ID",
           "migrations_dir": "migrations",
         },

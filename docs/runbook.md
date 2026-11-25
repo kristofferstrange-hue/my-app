@@ -17,11 +17,11 @@ commands, because it bypasses the build's redirected config.
 | Env | Runs as | Database | URL | Deployed by |
 |---|---|---|---|---|
 | local | `npm run dev` | local D1 in `.wrangler/state` | `http://localhost:5173` | developer |
-| staging | Worker `my-app-staging` | D1 `my-app-staging-db` | `https://my-app-staging.<account-subdomain>.workers.dev` | CI on every merge to `main` |
-| production | Worker `my-app` | D1 `my-app-db` | `https://my-app.<account-subdomain>.workers.dev` | manual workflow or `v*` tag, after the human's "go" |
+| staging | Worker `skillquest-staging` | D1 `skillquest-staging-db` | `https://skillquest-staging.<account-subdomain>.workers.dev` | CI on every merge to `main` |
+| production | Worker `skillquest` | D1 `skillquest-db` | `https://skillquest.<account-subdomain>.workers.dev` | manual workflow or `v*` tag, after the human's "go" |
 
-`my-app` is a placeholder (the repo name). The human confirms or renames it, and chooses
-`<account-subdomain>`, before the first deploy ([First-time setup](#first-time-setup)).
+Worker names come from the product name SkillQuest (the GitHub repo stays `my-app`). The human
+chooses `<account-subdomain>` before the first deploy ([First-time setup](#first-time-setup)).
 
 Check what is deployed: `GET /api/health` returns `{status, db, version}`. `version` is the short
 git SHA of the build.
@@ -62,8 +62,8 @@ Done once by the human (needs a Cloudflare login). Devops then commits the datab
    required reviewer if your plan allows it.
 5. **D1 databases:**
    ```bash
-   npx wrangler d1 create my-app-staging-db --location weur
-   npx wrangler d1 create my-app-db --location weur
+   npx wrangler d1 create skillquest-staging-db --location weur
+   npx wrangler d1 create skillquest-db --location weur
    ```
    Each prints a `database_id` (not secret). Replace `REPLACE_WITH_STAGING_D1_ID` and
    `REPLACE_WITH_PRODUCTION_D1_ID` in `wrangler.jsonc` with them (devops commits this). Deploys
@@ -115,8 +115,8 @@ npx wrangler deploy
 ### Verify a deployment
 
 ```bash
-curl -s https://my-app-staging.<account-subdomain>.workers.dev/api/health   # {"status":"ok","db":"ok","version":"<sha>"}
-BASE_URL=https://my-app-staging.<account-subdomain>.workers.dev npm run test:smoke
+curl -s https://skillquest-staging.<account-subdomain>.workers.dev/api/health   # {"status":"ok","db":"ok","version":"<sha>"}
+BASE_URL=https://skillquest-staging.<account-subdomain>.workers.dev npm run test:smoke
 ```
 
 ## Roll back
@@ -124,11 +124,11 @@ BASE_URL=https://my-app-staging.<account-subdomain>.workers.dev npm run test:smo
 **Code** (instant, no rebuild):
 
 ```bash
-npx wrangler deployments list --name my-app            # find the previous version id
-npx wrangler rollback <version-id> --name my-app -m "reason"
+npx wrangler deployments list --name skillquest            # find the previous version id
+npx wrangler rollback <version-id> --name skillquest -m "reason"
 ```
 
-Use `--name my-app-staging` for staging. Confirm with `GET /api/health`: `version` must show the
+Use `--name skillquest-staging` for staging. Confirm with `GET /api/health`: `version` must show the
 older SHA.
 
 Migrations are **not** rolled back by this. Migrations run before the deploy, so the previous code
@@ -143,7 +143,7 @@ compatible. A Worker rollback therefore does not need a database rollback.
 
 ## Logs
 
-- **Live:** `npx wrangler tail my-app --format pretty` (or `my-app-staging`).
+- **Live:** `npx wrangler tail skillquest --format pretty` (or `skillquest-staging`).
 - **Stored:** Workers Logs are enabled (`observability.enabled`): dashboard → Workers & Pages →
   the Worker → Logs. The free plan keeps a limited daily volume for a few days.
 - **CI:** GitHub → Actions → the run. Failed Playwright runs upload `playwright-report-*` artifacts.
@@ -174,8 +174,8 @@ compatible. A Worker rollback therefore does not need a database rollback.
 
 - **Time Travel** (built in, the last 7 days on the free plan), no setup needed:
   ```bash
-  npx wrangler d1 time-travel info my-app-db --env production --config wrangler.jsonc
-  npx wrangler d1 time-travel restore my-app-db --timestamp=2026-11-25T08:00:00Z --env production --config wrangler.jsonc
+  npx wrangler d1 time-travel info skillquest-db --env production --config wrangler.jsonc
+  npx wrangler d1 time-travel restore skillquest-db --timestamp=2026-11-25T08:00:00Z --env production --config wrangler.jsonc
   ```
   A restore overwrites everything written after that time (progress, users, sessions).
 - **Manual export** (for example before a risky migration). Never commit the file:

@@ -1,4 +1,4 @@
-# Learning games (working title)
+# SkillQuest
 
 A gamified learning web app for kids aged 10–14. It is built from small games that each train
 one skill. The first game is **Tell the time**: reading analog and digital clocks. Kids earn
@@ -12,7 +12,7 @@ points, streaks and levels. A parent manages the accounts.
 
 ## Live app
 
-- Staging: `https://my-app-staging.<account-subdomain>.workers.dev` (placeholder until the first deploy)
+- Staging: `https://skillquest-staging.<account-subdomain>.workers.dev` (placeholder until the first deploy)
 - Production: not released yet
 
 ## Quick start

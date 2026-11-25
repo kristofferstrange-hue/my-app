@@ -10,7 +10,7 @@ import { defineConfig, devices } from '@playwright/test';
  *   (CI runs `npm run build` first).
  *
  *   npm run test:e2e                                   # local app, desktop + mobile + tablet
- *   BASE_URL=https://my-app-staging.<sub>.workers.dev npm run test:smoke
+ *   BASE_URL=https://skillquest-staging.<sub>.workers.dev npm run test:smoke
  */
 const isCI = !!process.env.CI;
 const externalBaseURL = process.env.BASE_URL?.replace(/\/+$/, '');

@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 function App() {
   return (
     <main>
-      <h1>my-app</h1>
+      <h1>SkillQuest</h1>
       <p>Placeholder build {__APP_VERSION__}</p>
     </main>
   );

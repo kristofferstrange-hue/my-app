@@ -3,6 +3,8 @@
 > Filled in by the Scrum Master from the Sprint 0 interview with the human. Do not edit otherwise.
 
 ## Vision
+**Name:** SkillQuest
+
 An interactive, gamified learning app for kids aged 10–14, built from small, self-contained
 "games" (learning apps). Each game trains one skill: math, grammar, telling time on analog and
 digital clocks, and so on. The kids choose what to train. The point is to be genuinely educational
@@ -48,6 +50,9 @@ bugs. The **first** public production release still needs the human's explicit "
 
 ## Public URL / domain
 A free Cloudflare subdomain (`*.pages.dev` / `*.workers.dev`) is fine. No custom domain for now.
+
+- Production: `skillquest.<subdomain>.workers.dev`
+- Staging: `skillquest-staging.<subdomain>.workers.dev`
 
 ## Accounts & secrets provided by the human
 | Service | Provided? | GitHub secret name |

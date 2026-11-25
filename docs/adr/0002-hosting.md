@@ -33,13 +33,13 @@ how migrations run, how production is gated, and which free-tier limits we depen
 
 | Env | Worker | D1 database | URL | Deployed by |
 |---|---|---|---|---|
-| local | `my-app-local` (never deployed) | `my-app-local-db` (Miniflare, `.wrangler/state`) | `http://localhost:5173` (dev), `:4173` (preview) | `npm run dev` |
-| staging | `my-app-staging` | `my-app-staging-db` | `https://my-app-staging.<account-subdomain>.workers.dev` | `deploy-staging.yml` on every push to `main` |
-| production | `my-app` | `my-app-db` | `https://my-app.<account-subdomain>.workers.dev` | `deploy-production.yml` on tag `vX.Y.Z` or manual dispatch, after the gates below |
+| local | `skillquest-local` (never deployed) | `skillquest-local-db` (Miniflare, `.wrangler/state`) | `http://localhost:5173` (dev), `:4173` (preview) | `npm run dev` |
+| staging | `skillquest-staging` | `skillquest-staging-db` | `https://skillquest-staging.<account-subdomain>.workers.dev` | `deploy-staging.yml` on every push to `main` |
+| production | `skillquest` | `skillquest-db` | `https://skillquest.<account-subdomain>.workers.dev` | `deploy-production.yml` on tag `vX.Y.Z` or manual dispatch, after the gates below |
 
-- `my-app` is the repository name, used as a placeholder product name. Renaming means changing
-  the `name` / `database_name` values in `wrangler.jsonc` (and the URLs above) before the first
-  deploy. After the first deploy a rename creates a new Worker and URL.
+- `skillquest` is the product name (stakeholder decision 2026-11-25; the GitHub repo stays `my-app`).
+  Renaming means changing the `name` / `database_name` values in `wrangler.jsonc` (and the URLs
+  above). After the first deploy a rename creates a new Worker and URL.
 - `<account-subdomain>` is the account's workers.dev subdomain, chosen once in the Cloudflare
   dashboard (Workers & Pages). It is not secret.
 - `preview_urls` is off (no per-version public URLs). `workers_dev` is on (that is our public URL).
@@ -115,7 +115,7 @@ cancellation so a migration is never interrupted.
 | Worker requests | 100,000 / day (reset 00:00 UTC) | One family: hundreds/day. Static assets do not count. |
 | CPU time | 10 ms per request | PBKDF2 iteration count is tuned to fit (ADR-0001). Heavy work stays in the browser. |
 | Subrequests | 50 per request | A few D1 queries per request. |
-| Workers per account | 100 | 2 (`my-app-staging`, `my-app`). |
+| Workers per account | 100 | 2 (`skillquest-staging`, `skillquest`). |
 | Cron triggers | 5 per account | 0 now; 1–2 later (purge, TASK-0009). |
 | Static assets | 20,000 files per version, 25 MiB per file, free and unlimited requests | A few dozen files. |
 | D1 databases | 10 per account, 500 MB each, 5 GB total | 2 databases, a few MB. |
