@@ -100,3 +100,11 @@ Tests: `npm run lint` pass; `npm run typecheck` pass; `npm test` 8/8 pass (4 fil
 New backlog items: none
 Blockers / needs from human: none new. AC5 needs the first-time setup in `docs/runbook.md#first-time-setup`.
 Retro note: The pre-wired Vitest worker project and e2e harness made this fast. The only snag was Vitest `define` not reaching workerd, fixed in vitest.config.ts.
+
+## Handoff — tech-lead — TASK-0002 (review + merge)
+Outcome: done (review pass, merged; TASK-0002 `in-test`, AC5 staging still open)
+Changed: `main` squash commit `954266b` "TASK-0002: Walking skeleton: hello page + /api/health with D1". One review fix in `vitest.config.ts`: the worker-project plugin now replaces `__APP_VERSION__` only as a whole identifier (`/\b__APP_VERSION__\b/g`) and uses a function replacement, so `$` sequences in a version string are never expanded. Plugin verdict: sound. It is needed because Vitest turns `define` into Node-side globals that don't reach workerd. Without it, both worker test files fail with `ReferenceError: __APP_VERSION__ is not defined`. With `APP_VERSION=abc1234` the worker tests pass. `enforce: 'pre'`, the node_modules skip and `map: null` (replacements stay on the same line) are fine. Branch `feat/TASK-0002-walking-skeleton` and its worktree deleted. `.github/` and `wrangler.jsonc` untouched. Nothing pushed. The Scrum Master's uncommitted edits to `team/PRODUCT.md` and `team/WORKING_AGREEMENT.md` were left uncommitted.
+Tests: on `main` after a clean `npm ci` (0 vulnerabilities): lint pass, typecheck pass, `npm test` 8/8 (4 files), build pass (no `__APP_VERSION__` left in `dist/`), `npm run test:e2e` 21/21 passed, 0 skipped, `CI=1 npm run test:smoke` 3/3.
+New backlog items: none
+Blockers / needs from human: AC5 needs the first-time Cloudflare/GitHub setup (`docs/runbook.md#first-time-setup`), or TASK-0001 auto-provision, plus the first deploy. After that, QA runs the staging smoke and moves TASK-0002 to `done`.
+Retro note: The pre-wired `e2e/routing.spec.ts` already covered AC4 end to end, which made the review quick. Watch for `git merge --squash` plus a later edit: re-stage before committing.
