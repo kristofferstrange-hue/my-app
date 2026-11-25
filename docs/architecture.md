@@ -259,9 +259,29 @@ Rules for app authors:
 - Plain `http://` requests are redirected to `https://` by the Worker (BUG-0002). The Worker runs
   first for **every** path (`assets.run_worker_first: true`) and serves static files through the
   `ASSETS` binding, so the redirect and headers also cover HTML and JS.
-- Security headers are set by Worker middleware on all responses: CSP (`default-src 'self'`,
-  no third-party origins), HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
-  `Permissions-Policy`, and `frame-ancestors 'none'`.
+  `GET`/`HEAD` over `http://` get `301` to the same URL on `https://`; any other method gets
+  `403 {"error":{"code":"HTTPS_REQUIRED"}}` (a redirect would resend a PIN that already went out
+  unencrypted). Skipped when `ENVIRONMENT=local` (`src/worker/middleware/https-only.ts`).
+- Security headers are set by Worker middleware on **every** response (pages, assets, API, errors,
+  the http redirect). The single source of the values is
+  `src/worker/middleware/security-headers.ts` (TASK-0008); keep this list in step with it:
+
+  | Header | Value |
+  |---|---|
+  | `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests` |
+  | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` (no `preload`: workers.dev is a shared domain) |
+  | `X-Content-Type-Options` | `nosniff` |
+  | `Referrer-Policy` | `no-referrer` |
+  | `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), usb=()` |
+  | `X-Frame-Options` | `DENY` (older browsers; modern ones use `frame-ancestors`) |
+  | `Cross-Origin-Opener-Policy` | `same-origin` |
+  | `Cache-Control` (only `/api/*`) | `no-store` |
+
+  The CSP is omitted only under the Vite dev server (`npm run dev`, `import.meta.env.DEV`), whose
+  HMR client injects inline scripts. Every built bundle, including the local `vite preview` used by
+  CI e2e, sends the full CSP. No `'unsafe-inline'`: no inline scripts or `style=""` attributes
+  (React `style={{...}}` is fine, it uses the CSSOM). The e2e fixture `cspViolations`
+  (`e2e/fixtures.ts`) fails any test that triggers a CSP violation.
 - No third-party scripts, fonts, analytics or trackers (a product constraint). Fonts and icons are bundled.
 - All inputs are validated with Zod on the server. Client validation is UX only.
 

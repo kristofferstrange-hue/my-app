@@ -1,4 +1,10 @@
-import { test as base, expect, type Page, type Response } from '@playwright/test';
+import {
+  test as base,
+  expect,
+  type ConsoleMessage,
+  type Page,
+  type Response,
+} from '@playwright/test';
 import { baseUrl } from './helpers/env';
 
 /**
@@ -16,7 +22,33 @@ export interface AppFixtures {
    * Paths are relative to BASE_URL, e.g. gotoApp('/'), gotoApp('/apps/tell-time').
    */
   gotoApp: (path: string) => Promise<Response>;
+  /**
+   * Content-Security-Policy violations seen during the test (TASK-0008). Automatic: every test
+   * fails at teardown if this is not empty. Collected from `securitypolicyviolation` events in
+   * every frame and from console messages that mention "Content Security Policy".
+   * A spec that provokes a violation on purpose may inspect and then clear it (`length = 0`).
+   */
+  cspViolations: string[];
 }
+
+/** Name of the page binding the init script reports `securitypolicyviolation` events to. */
+const CSP_BINDING = '__e2eReportCspViolation';
+
+/** The parts of a `SecurityPolicyViolationEvent` the fixture reports. */
+interface CspViolationEvent {
+  effectiveDirective: string;
+  blockedURI: string;
+  sourceFile: string;
+  documentURI: string;
+  lineNumber: number;
+}
+
+/** Browser globals used inside the init script (the e2e tsconfig has no DOM lib). */
+type BrowserGlobals = Record<string, unknown> & {
+  document: {
+    addEventListener(type: 'securitypolicyviolation', cb: (e: CspViolationEvent) => void): void;
+  };
+};
 
 export const test = base.extend<AppFixtures>({
   // Fall back to BASE_URL (or the local dev server) if playwright.config.ts does not set
@@ -32,6 +64,36 @@ export const test = base.extend<AppFixtures>({
     await use(errors);
     page.off('pageerror', onError);
   },
+
+  cspViolations: [
+    async ({ page }, use) => {
+      const violations: string[] = [];
+      await page.exposeBinding(CSP_BINDING, (_source, violation: string) => {
+        violations.push(violation);
+      });
+      await page.addInitScript((binding) => {
+        // Runs in the browser. The e2e tsconfig has no DOM lib, so type the bits we use.
+        const browser = globalThis as unknown as BrowserGlobals;
+        browser.document.addEventListener('securitypolicyviolation', (event) => {
+          const report = browser[binding] as ((v: string) => void) | undefined;
+          report?.(
+            `${event.effectiveDirective} blocked ${event.blockedURI || '(inline)'}` +
+              ` at ${event.sourceFile || event.documentURI}:${event.lineNumber}`,
+          );
+        });
+      }, CSP_BINDING);
+      const onConsole = (message: ConsoleMessage) => {
+        if (message.text().includes('Content Security Policy')) violations.push(message.text());
+      };
+      page.on('console', onConsole);
+
+      await use(violations);
+
+      page.off('console', onConsole);
+      expect(violations, 'Content-Security-Policy violations').toEqual([]);
+    },
+    { auto: true },
+  ],
 
   gotoApp: async ({ page }, use) => {
     await use(async (path: string) => {

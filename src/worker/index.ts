@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { httpsOnly } from './middleware/https-only';
+import { securityHeaders } from './middleware/security-headers';
 import { health } from './routes/health';
 
 // Worker entry. The Worker runs first for every path (`assets.run_worker_first: true` in
@@ -7,7 +8,11 @@ import { health } from './routes/health';
 // through the ASSETS binding, which applies the SPA fallback (see docs/architecture.md).
 const app = new Hono<{ Bindings: Env }>();
 
-// Must stay first: plain http:// is redirected or refused before anything else runs.
+// Outermost: sets the security headers (TASK-0008) on the final response of everything below,
+// including the http redirect, ASSETS responses and error responses.
+app.use('*', securityHeaders());
+
+// Before every route: plain http:// is redirected or refused before anything else runs (BUG-0002).
 app.use('*', httpsOnly());
 
 app.route('/api/health', health);

@@ -14,8 +14,8 @@ import { expectedVersion } from '../helpers/env';
  *
  * TODO: smoke checks to add as features land (keep each read-only):
  * - [x] TASK-0002  `/` shows the app name heading and "Hello" (replace with login page once ENH-0002 lands)
- * - [ ] TASK-0008  security headers on `/` and `/api/health`: CSP default-src 'self', HSTS (https only),
- *                  X-Content-Type-Options nosniff, Referrer-Policy no-referrer, frame-ancestors 'none'
+ * - [x] TASK-0008  security headers on `/` and `/api/health` (e2e/smoke/security-headers.spec.ts)
+ * - [x] BUG-0002   http:// -> https:// 301 on `/` and `/api/health` (e2e/smoke/https-redirect.spec.ts)
  * - [ ] TASK-0008  no third-party requests while loading `/` (all requests same-origin)
  * - [ ] ENH-0001   login page renders in en and in nb (set `lang` cookie), `<html lang>` matches
  * - [ ] ENH-0002   `GET /api/me` without a cookie returns 401 AUTH_REQUIRED

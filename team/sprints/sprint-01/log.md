@@ -28,3 +28,11 @@ Tests: lint ok, typecheck ok, `npm test` 64/64 (56 new Workers-pool integration 
 New backlog items: none filed. Proposed: (1) tech-writer: CHANGELOG line for the schema and `db:seed:local`. (2) enh: make `e2e` webServer seed the local DB (`db:seed:local`) once login e2e tests exist (ENH-0002).
 Blockers / needs from human: none
 Retro note: Settling the hash format and the attempt-counter API in this item makes ENH-0002/0003 easier, but they must match: verifyPin has to accept the seed's `pbkdf2-sha256$10000$<b64>$<b64>` (HMAC-SHA256(pepper, pin) → PBKDF2-SHA256, 32 bytes, standard base64).
+
+## Handoff — developer — BUG-0002, TASK-0008
+Outcome: done (both in-review; not pushed, not merged)
+Changed: branch `fix/BUG-0002-https` (1fc8791): wrangler.jsonc (`assets.run_worker_first: true`, `assets.binding: "ASSETS"`), src/worker/index.ts (non-API paths via `env.ASSETS.fetch`), src/worker/middleware/https-only.ts (+ test), e2e/smoke/https-redirect.spec.ts. Branch `feat/TASK-0008-security-headers` stacked on it (748ca47 + this log): src/worker/middleware/security-headers.ts (+ test, import-meta-env.d.ts), src/worker/index.ts, e2e/fixtures.ts (auto `cspViolations` fixture), e2e/csp.spec.ts, e2e/helpers/security.ts, e2e/smoke/security-headers.spec.ts, e2e/smoke/smoke.spec.ts (TODO list), docs/architecture.md section 6 (exact header values). vite.config.ts not needed. No deploy-workflow change needed (.github does not read the assets config).
+Tests: lint + prettier clean; typecheck clean; `npm test` 54/54 pass (6 files); build ok (staging build config checked: ASSETS binding, run_worker_first true, ENVIRONMENT staging); `npm run test:e2e` against vite dev: 27 pass, 9 skip (http redirect smoke and CSP-violation probe skip on local dev by design); CI mode (`CI=1`, vite preview of the build, full CSP): 30 pass, 6 skip (http redirect smoke skips on local targets). The https redirect smoke has only run as "skipped" locally; it first really runs in the staging deploy smoke.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: Vitest runs with import.meta.env.DEV=true, so the CSP default is read per request and the tests stub it with vi.stubEnv; worth knowing for any other dev-only switch.
