@@ -189,7 +189,8 @@ Cloudflare dashboard (Workers & Pages → the Worker → Metrics; D1 → Metrics
 - The deploy token can create D1 databases and Workers in the account (it needs to, for
   self-provisioning). It still cannot touch DNS, zones, KV, R2 or users.
 - Nobody knows the peppers. Tools that need one outside the Worker (the admin-bootstrap script,
-  TASK-0006) must therefore not depend on a human-held copy for staging/production.
+  TASK-0006) must therefore not depend on a human-held copy for staging/production. Resolved by
+  [ADR-0003](0003-admin-bootstrap.md): one-time setup codes, the PIN is hashed inside the Worker.
 - Rollback of code is `wrangler rollback`; rollback of data is D1 Time Travel (7 days). Because
   migrations run first, a code rollback must stay compatible with the newer schema, so migrations
   stay additive.

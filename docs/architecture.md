@@ -39,7 +39,7 @@ flowchart LR
 | API | `src/worker/` | Hono app: middleware (session, auth, origin check, security headers), routes, D1 repositories |
 | Shared | `src/shared/` | Zod schemas, API types, error codes, locale list, used by client and worker |
 | Migrations | `migrations/` | Plain SQL D1 migrations (`NNNN_name.sql`) |
-| Scripts | `scripts/` | `backlog.py` (team), `create-admin.ts` (first admin) *(planned)* |
+| Scripts | `scripts/` | `backlog.py` (team), `admin-code.mjs` (one-time admin setup codes, ADR-0003) *(planned)* |
 
 ### Request flow: login
 
@@ -78,6 +78,7 @@ the client translates codes to text.
 | `POST /api/auth/logout` | user | Delete session, clear cookie |
 | `GET /api/me` | user | Current user `{id, username, role, language}` |
 | `PATCH /api/me` | user | Change own `language` |
+| `POST /api/setup` | none (one-time setup code) | Redeem a setup code `{code, username, pin}`: create the first admin, or recover admin access (ADR-0003) *(planned)* |
 | `POST /api/account-requests` | none | Submit request `{username, pin, language}` |
 | `GET /api/apps` | user | Installed learning apps + the user's progress summary per app |
 | `GET /api/apps/:appId/progress` | user | Full progress for one app |
@@ -134,6 +135,12 @@ erDiagram
     INTEGER level
     TEXT data "JSON, app-specific (e.g. per-skill mastery, streak)"
     TEXT updated_at
+  }
+  admin_setup_codes {
+    TEXT code_hash PK "sha256(code), ADR-0003"
+    TEXT purpose "bootstrap | recovery"
+    TEXT created_at
+    TEXT expires_at "24 h, single use"
   }
   app_results {
     INTEGER id PK
@@ -249,6 +256,9 @@ Rules for app authors:
 ## 6. Security baseline
 
 - PIN hashing, sessions, CSRF, rate limiting and authz are described in ADR-0001.
+- Plain `http://` requests are redirected to `https://` by the Worker (BUG-0002). The Worker runs
+  first for **every** path (`assets.run_worker_first: true`) and serves static files through the
+  `ASSETS` binding, so the redirect and headers also cover HTML and JS.
 - Security headers are set by Worker middleware on all responses: CSP (`default-src 'self'`,
   no third-party origins), HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
   `Permissions-Policy`, and `frame-ancestors 'none'`.
@@ -302,7 +312,7 @@ flowchart LR
 ├─ migrations/               # D1 SQL migrations
 ├─ e2e/                      # Playwright specs (local, CI): fixtures.ts, helpers/, *.spec.ts
 │  └─ smoke/                 # read-only specs tagged @smoke, runnable with BASE_URL
-├─ scripts/                  # backlog.py, create-admin.ts
+├─ scripts/                  # backlog.py, admin-code.mjs
 ├─ docs/                     # this file, ADRs, dev/testing/runbook/user guide
 ├─ team/                     # backlog, sprints, reports (agent team)
 ├─ wrangler.jsonc, vite.config.ts, vitest.config.ts, playwright.config.ts

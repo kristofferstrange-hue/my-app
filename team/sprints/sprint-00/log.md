@@ -144,3 +144,12 @@ Production URL: https://skillquest.eikeli.workers.dev (version v0.1.0 = `4aa5de7
 New backlog items: none. Production has no security headers (CSP, HSTS, X-Content-Type-Options, Referrer-Policy) and no http→https redirect. Both are already tracked as TASK-0008 and BUG-0002 and were accepted by QA for this release only.
 Blockers / needs from human: none.
 Retro note: The staging-SHA guard plus auto-provisioning made the first production release a single tag push. Health reports the SHA, not the semver, so the runbook table maps the two.
+
+## Handoff — tech-lead — Sprint 01 refinement (BUG-0001, BUG-0002, TASK-0008, TASK-0013, TASK-0010, TASK-0006, ENH-0007..0013; estimate check of the draft scope)
+Outcome: done
+Changed: backlog: refined and set `ready`: BUG-0001 (S), BUG-0002 (S), TASK-0008 (S, retitled), TASK-0013 (M, value 3→5, retitled), TASK-0010 (S, retitled), ENH-0007 (M, value 4→5), ENH-0008 (M), ENH-0009 (M), ENH-0010 (L), ENH-0011 (M), ENH-0012 (M), ENH-0013 (S). TASK-0006 → `wontfix` (merged into TASK-0013). Estimate and dependency notes on TASK-0005, TASK-0007, ENH-0001..0006 (PBKDF2 CPU measurement plan on ENH-0002). New `docs/adr/0003-admin-bootstrap.md` (one-time setup codes). Small updates: ADR-0001 (first-admin bullet superseded), ADR-0002 (reference), `docs/architecture.md` (`/api/setup`, `admin_setup_codes`, run_worker_first for https), `docs/runbook.md` (Create the first admin), `docs/development.md`, `docs/testing.md`.
+Tests: n/a (refinement, docs only). `prettier --check` on the changed docs passes. `backlog.py board` OK.
+New backlog items: none.
+Recommended Sprint 1 committed (20 pts): TASK-0005 3, ENH-0001 3, ENH-0002 3, BUG-0002 1, TASK-0008 1, ENH-0003 1, TASK-0013 3, ENH-0007 3, ENH-0005 1, TASK-0010 1. Stretch (7 pts): BUG-0001 1, TASK-0007 3, ENH-0004 3. Sprint 2: ENH-0006 + ENH-0009 together, ENH-0008, TASK-0007/ENH-0004 if not reached, ENH-0010, ENH-0013, ENH-0012, ENH-0011.
+Blockers / needs from human: decision on the sprint goal wording (start page with an app list vs. kids able to sign in with accounts the parent made). See the Scrum Master handoff.
+Retro note: Pipeline-generated secrets changed an already-ready item (TASK-0006) into an impossible one. Re-check ready items whenever a pipeline/ADR change lands.

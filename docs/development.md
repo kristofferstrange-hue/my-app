@@ -56,7 +56,7 @@ npm run dev          # Vite + the Worker in workerd, with HMR, on http://localho
 | `db:migrate:local` | Applies `migrations/*.sql` to the local D1 |
 | `db:migrate:staging` / `db:migrate:production` | Remote migrations. CI does this; needs Cloudflare credentials. |
 | `cf-typegen` | Regenerates `worker-configuration.d.ts` (gitignored) from `wrangler.jsonc` |
-| `admin:create` | Not built yet: creates the first admin (TASK-0006). See the [runbook](runbook.md#create-the-first-admin). |
+| `admin:code` | Not built yet: prints a one-time admin setup code for local D1 (TASK-0013, ADR-0003). See the [runbook](runbook.md#create-the-first-admin). |
 
 ## Environment variables and secrets
 

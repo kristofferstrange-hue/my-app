@@ -87,7 +87,9 @@ assets and a Hono JSON API under `/api/*`, backed by one Cloudflare D1 database 
   - Account requests: at most 3 per client key per hour, and at most 20 pending requests globally.
   - We do not use the Workers Rate Limiting binding. It is per-location and eventually consistent,
     and D1 keeps the logic testable locally. We may revisit this in a later ADR.
-- **First admin:** created by the script `npm run admin:create -- --env <local|staging|production>`.
+- **First admin:** *Superseded for staging/production by [ADR-0003](0003-admin-bootstrap.md)
+  (one-time setup codes), because the pipeline-generated pepper is unknown to everyone.* Original
+  plan: created by the script `npm run admin:create -- --env <local|staging|production>`.
   It prompts for username and PIN, hashes them locally with the same code and the pepper from
   `.env` or the environment, and inserts with `wrangler d1 execute`. There is no bootstrap HTTP
   endpoint.

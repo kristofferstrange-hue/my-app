@@ -52,14 +52,14 @@ Covered almost entirely by **integration tests with injectable time**, never by 
   **Never run lockout tests against staging or production.** The per-client limit would lock
   out the CI runner or the tester's IP.
 
-### 2.3 Admin flows (TASK-0006, ENH-0007..0009)
+### 2.3 Admin flows (TASK-0013, TASK-0010, ENH-0007..0009)
 
 - Integration, an **authz matrix**: every `/api/admin/*` route is called as anonymous (expect 401), as a learner (expect 403) and as an admin (expect 2xx). The matrix is driven from the route list, so a new admin route without a guard fails the test.
 - Create user: validation, duplicate username in a different case is rejected, the PIN is stored hashed.
 - Edit user: username / PIN / role / language. A PIN change invalidates that user's sessions.
 - Delete user: cascades sessions, progress and results. An admin **cannot delete themselves or the last admin**.
 - Approve request: creates the user with the request's hash and language, and removes the request. Reject: deletes it. A username taken in between makes the approval fail cleanly.
-- `admin:create` script: the hash it creates verifies in the Worker (unit). The script refuses to run without the pepper and refuses an existing username.
+- Admin setup codes (TASK-0013/TASK-0010, ADR-0003): single use, 24 h expiry, only the hash stored, a bootstrap code is refused once an admin exists, a parallel redeem creates exactly one admin, a recovery code never touches learners.
 - E2E: an admin creates a user, the new user logs in; a kid requests an account, the admin approves it, the kid logs in; a learner does not see the admin link and gets the "not allowed" page at `/admin`.
 
 ### 2.4 i18n en/nb (ENH-0001, ENH-0005)
@@ -101,7 +101,7 @@ Game logic lives in `src/apps/tell-time/logic/` as pure functions, so it can be 
 | Unit | In-memory fixtures and builders | Factory functions in the test files; seeded RNG for game logic |
 | Integration | Fresh local D1 per test file (Miniflare), migrations applied in setup | Helpers such as `createUser({ role, pin })` that insert through the repository layer; a test-only `PIN_PEPPER` binding |
 | Local / CI e2e | Seeded local D1 | `npm run db:migrate:local && npm run db:seed:local` (TASK-0005) creates **one admin and one learner** with documented test PINs. **Local only.** The seed must refuse to run against `--remote`. |
-| Staging | Dedicated QA accounts `qa-admin` and `qa-learner`, created once with `npm run admin:create -- --env staging` (then the learner via the admin console) | Credentials stored as GitHub Actions secrets and local `.env`: `E2E_ADMIN_USERNAME`, `E2E_ADMIN_PIN`, `E2E_LEARNER_USERNAME`, `E2E_LEARNER_PIN` |
+| Staging | Dedicated QA accounts `qa-admin` and `qa-learner`, created once by redeeming a staging setup code on `/setup` (ADR-0003; then the learner via the admin console) | Credentials stored as GitHub Actions secrets and local `.env`: `E2E_ADMIN_USERNAME`, `E2E_ADMIN_PIN`, `E2E_LEARNER_USERNAME`, `E2E_LEARNER_PIN` |
 | Production | **No test data and no writes.** | The smoke suite is read-only there. |
 
 Rules:
