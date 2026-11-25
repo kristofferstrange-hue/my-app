@@ -134,3 +134,13 @@ Tests: against staging https://skillquest-staging.eikeli.workers.dev at `aa81b59
 New backlog items: BUG-0002 (S3: plain http:// is served without a redirect to https; becomes release-blocking once login ships), BUG-0003 (S4: no favicon, `/favicon.ico` returns HTML).
 Blockers / needs from human: none for staging. Production needs the human's "go" (first release).
 Retro note: The pre-built read-only harness made staging verification a 20-minute job. Lighthouse needs a sanctioned install path (a devDependency or a CI step).
+
+## Handoff — devops-engineer — TASK-0001 (v0.1.0 production release)
+Outcome: done. v0.1.0 is live in production.
+Authorization: the human gave an explicit "go" to the Scrum Master on 2026-11-25. QA verdict GO (`team/test-reports/2026-11-25-sprint-00-walking-skeleton.md`).
+Changed: annotated tag `v0.1.0` ("v0.1.0: walking skeleton (Sprint 0)") on `4aa5de7`, pushed (only the tag). `docs/runbook.md` has a new "Release history" table under Production. Backlog note on TASK-0001. Commit "TASK-0001: record v0.1.0 production release" on main.
+Tests: Deploy staging run 45616591468 for `4aa5de7`: success (watched to the end before tagging). Deploy production run 45616955525: success. The release guard passed (tag on main, staging green). Gate lint + unit 8/8. D1 `skillquest-db` created. 1 migration applied. PIN_PEPPER generated and then verified present. Deploy OK. Smoke 3/3 passed against https://skillquest.eikeli.workers.dev. Manual check: `/api/health` returns `{"status":"ok","db":"ok","version":"4aa5de7"}`, which matches the tagged commit.
+Production URL: https://skillquest.eikeli.workers.dev (version v0.1.0 = `4aa5de7`)
+New backlog items: none. Production has no security headers (CSP, HSTS, X-Content-Type-Options, Referrer-Policy) and no http→https redirect. Both are already tracked as TASK-0008 and BUG-0002 and were accepted by QA for this release only.
+Blockers / needs from human: none.
+Retro note: The staging-SHA guard plus auto-provisioning made the first production release a single tag push. Health reports the SHA, not the semver, so the runbook table maps the two.

@@ -158,6 +158,14 @@ If the guard says the commit has no successful staging deploy: re-run Deploy sta
 delete the tag (`git push origin :refs/tags/v0.1.0`, `git tag -d v0.1.0`) and tag the latest `main`
 commit that passed staging.
 
+#### Release history
+
+`/api/health` reports the short commit SHA, not the tag, so this table maps one to the other.
+
+| Version | Date | Commit | Deploy production run | Smoke | Notes |
+|---|---|---|---|---|---|
+| v0.1.0 | 2026-11-25 | `4aa5de7` | [45616955525](https://github.com/kristofferstrange-hue/my-app/actions/runs/45616955525) | 3/3 | Walking skeleton (Sprint 0). First production deploy: created D1 `skillquest-db`, applied 1 migration, generated PIN_PEPPER. Known gaps accepted by QA: no security headers (TASK-0008), no http→https redirect (BUG-0002). |
+
 ### Manual deploy from a laptop (emergency only)
 
 With `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the shell, the same steps as CI:
