@@ -38,3 +38,41 @@ body {
   max-width: 32rem;
   font-size: 1.125rem;
 }
+
+.language-switcher {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.language-switcher button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 2px solid #4338ca;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #3730a3;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.language-switcher button[aria-pressed='true'] {
+  background: #4338ca;
+  color: #ffffff;
+}
+
+.language-switcher button:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.error-message {
+  color: #b91c1c;
+  font-weight: 600;
+}

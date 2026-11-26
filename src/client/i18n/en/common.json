@@ -1,0 +1,25 @@
+{
+  "app": {
+    "name": "SkillQuest"
+  },
+  "hello": {
+    "title": "Hello!",
+    "body": "Welcome to SkillQuest. Your learning adventure starts here."
+  },
+  "language": {
+    "label": "Language"
+  },
+  "errors": {
+    "NOT_FOUND": "We couldn't find what you were looking for.",
+    "VALIDATION": "Something you typed doesn't look right. Check it and try again.",
+    "AUTH_REQUIRED": "Please sign in first.",
+    "AUTH_INVALID": "Wrong username or PIN. Try again.",
+    "FORBIDDEN": "You're not allowed to do that.",
+    "RATE_LIMITED": "Too many tries. Wait a little while and try again.",
+    "CONFLICT": "That one is already taken. Try something else.",
+    "SETUP_INVALID": "That setup code doesn't work. Ask for a new one.",
+    "INTERNAL": "Something went wrong on our side. Try again later.",
+    "NETWORK": "Can't reach SkillQuest. Check your internet connection and try again.",
+    "UNKNOWN": "Something went wrong. Try again."
+  }
+}

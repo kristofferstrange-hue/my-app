@@ -1,0 +1,25 @@
+{
+  "app": {
+    "name": "SkillQuest"
+  },
+  "hello": {
+    "title": "Hei!",
+    "body": "Velkommen til SkillQuest. Her starter læringseventyret ditt."
+  },
+  "language": {
+    "label": "Språk"
+  },
+  "errors": {
+    "NOT_FOUND": "Vi fant ikke det du lette etter.",
+    "VALIDATION": "Noe av det du skrev ser ikke riktig ut. Sjekk og prøv igjen.",
+    "AUTH_REQUIRED": "Du må logge inn først.",
+    "AUTH_INVALID": "Feil brukernavn eller PIN-kode. Prøv igjen.",
+    "FORBIDDEN": "Du har ikke lov til å gjøre det.",
+    "RATE_LIMITED": "For mange forsøk. Vent litt og prøv igjen.",
+    "CONFLICT": "Det er allerede tatt. Prøv noe annet.",
+    "SETUP_INVALID": "Den oppsettkoden virker ikke. Be om en ny.",
+    "INTERNAL": "Noe gikk galt hos oss. Prøv igjen senere.",
+    "NETWORK": "Får ikke kontakt med SkillQuest. Sjekk internettet og prøv igjen.",
+    "UNKNOWN": "Noe gikk galt. Prøv igjen."
+  }
+}

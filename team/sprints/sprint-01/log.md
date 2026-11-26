@@ -36,3 +36,11 @@ Tests: lint + prettier clean; typecheck clean; `npm test` 54/54 pass (6 files); 
 New backlog items: none
 Blockers / needs from human: none
 Retro note: Vitest runs with import.meta.env.DEV=true, so the CSP default is read per request and the tests stub it with vi.stubEnv; worth knowing for any other dev-only switch.
+
+## Handoff — developer — ENH-0001
+Outcome: done
+Changed: branch feat/ENH-0001-i18n (not pushed or merged). New: src/shared/i18n/locales.ts (+test), src/shared/errors.ts, src/client/i18n/{index,resources,apps,errors,parity}.ts (+tests), src/client/i18n/i18next.d.ts, src/client/i18n/{en,nb}/common.json, src/client/components/{LanguageSwitcher,ErrorMessage}.tsx, e2e/i18n.spec.ts. Changed: src/client/{App,main}.tsx, App.test.tsx, styles.css, package.json/package-lock.json (i18next ^27.2.9, react-i18next ^18.0.3). Removed: src/client/messages.ts. Backlog: ENH-0001 in-review + note.
+Tests: lint green, typecheck green, build green (JS 280 kB / 88 kB gzip). npm test 73/73 pass (10 files), including the release-blocking parity test src/client/i18n/catalogs.test.ts (checked by hand that it fails naming the key: `common: "hello.title" is missing in nb`, `common: "language.label" is empty in nb`). E2E_PORT=5185 npm run test:e2e 45/45 pass (desktop, mobile, tablet), incl. 8 new i18n specs x3 projects: nb-NO browser -> Norwegian, switch without reload + <html lang> + lang cookie, cookie wins over browser, de-DE -> English, axe scan of the nb page.
+New backlog items: none
+Blockers / needs from human: none. Optional: if a Norwegian-speaking adult has a minute, ask them to read the Norwegian texts (8 short lines) and say if any sound odd for a 10-14 year old.
+Retro note: Gluing the parity test to the files on disk (import.meta.glob) instead of to a hand-kept list means new namespaces and app catalogs are covered automatically.
