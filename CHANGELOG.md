@@ -9,6 +9,8 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-26
+
 ### Added
 
 - Architecture overview and stack decision (ADR-0001). (tech-lead, Sprint 0)

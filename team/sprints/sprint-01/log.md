@@ -165,3 +165,11 @@ Verdict: GO for production (no open S1/S2). Condition for TASK-0013 done: tech-w
 New backlog items: none (no bugs found)
 Blockers / needs from human: none
 Retro note: Planning the rate-limit budget per key (s:, c:, u:) before touching staging let one tester verify redeem, lockout and the 429 paths without locking the team account. Lighthouse could not be run because the on-demand npx download was blocked, so it should become a devDependency or a CI job.
+
+## Handoff — devops-engineer — Release v0.2.0 (ENH-0002, ENH-0003, TASK-0016, TASK-0013)
+Outcome: done
+Changed: tag `v0.2.0` -> `cc7806d` (`git diff --stat f5129e5 cc7806d` touches only `team/`, so it is the code QA verified). `CHANGELOG.md` (Unreleased entries now under `## [0.2.0] - 2026-11-26`), `docs/runbook.md` (release history row).
+Tests: Deploy staging 45887421181 on cc7806d green. Deploy production 45896934012 green: guard ok, "Admin setup code (only while there is no admin)" ran and created a code, artifact `admin-setup-code` uploaded (expires 2026-11-27T21:17Z; the code is valid until 2026-11-27T21:17:33Z, works once), production smoke 11/11. Manual checks on https://skillquest.eikeli.workers.dev: `/api/health` ok, db ok, version cc7806d; `/login` 200; `/api/me` 401; POST `/api/setup` with a well-formed bogus code, JSON, same Origin -> 400 SETUP_INVALID; foreign Origin -> 403 FORBIDDEN; CSP and HSTS present.
+New backlog items: none.
+Blockers / needs from human: the Scrum Master downloads the code with `gh run download 45896934012 -n admin-setup-code` before 2026-11-27 21:17 UTC and uses it once at /setup.
+Retro note: the shared main working tree had another agent's ENH-0007 merge in progress (conflict in this log), so I committed the release from a separate worktree to stay out of it.
