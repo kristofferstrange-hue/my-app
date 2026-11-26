@@ -189,7 +189,8 @@ Each app lives in `src/apps/<appId>/`:
 
 ```
 src/apps/tell-time/
-  manifest.ts        # AppManifest (below), imported by the registry
+  manifest.ts        # defineApp(...): server-safe AppDefinition, imported by the registry
+  icon.svg           # app icon, found by file name
   server.ts          # resultSchema + applyResult. Pure, no DOM, runs in the Worker.
   logic/             # pure game logic (question generation, clock math, wording), unit-tested
   client/App.tsx     # default export: React component implementing AppComponentProps
@@ -199,7 +200,10 @@ src/apps/tell-time/
   *.test.ts
 ```
 
-Contract (`src/apps/types.ts`):
+Contract (`src/apps/types.ts`). Since TASK-0007 (ADR-0004), `manifest.ts` exports an
+`AppDefinition` (the `AppManifest` below without `icon` and `loadClient`), so the Worker never
+imports UI. `src/apps/client.ts` finds `client/App.tsx` and `icon.svg` by file name and builds the
+full `AppManifest` in the browser bundle. Import `z` from `src/shared/zod`, never from `'zod'`.
 
 ```ts
 import type { ComponentType } from 'react';

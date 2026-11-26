@@ -187,3 +187,51 @@ Docs needed (tech-writer): architecture.md section 2: mark `GET/POST /api/admin/
 New backlog items: none (not the filing agent). Proposed: (1) bug S3, QA/devops: `e2e/setup.spec.ts` "with zero admins" can hit its 30 s timeout on a loaded machine, because each `localD1()` spawn takes 5-14 s. Raise its timeout or speed up the helper (with BUG-0004). (2) enh, tech-lead: after creating a user, show the PIN rules and a "give these to the kid" summary card (username plus a reminder that the PIN is not shown again). (3) chore, QA: a cleanup step for e2e-created users (`kid-*`, `grown-*`) on staging once ENH-0008 delete exists. (4) tech-lead: ADR-0001 Amendment 1 trigger check. `/admin` is the 4th top-level route (/, /login, /setup, /admin), so the next one (TASK-0007 `/apps/:appId`) triggers React Router anyway. Router migration notes: App.tsx adds an `isAdmin` guard, and `AppLink` (components/admin/AppLink.tsx) can become React Router `<Link>`.
 Blockers / needs from human: none.
 Retro note: Most of the DB layer (listUsers, createUser vs pending requests, isUsernameTaken) already existed from TASK-0005/TASK-0013, which made this fast. Running the full e2e several times showed the /setup interference really happens, and that retries alone hid a 90 s wait.
+
+## Handoff — developer — TASK-0007
+Outcome: done (pushed on `feat/TASK-0007-app-plugins` from origin/main f5129e5, not merged; status in-review)
+Changed: package.json + lockfile (only `react-router` 8.5.3 and `zod` 4.6.7, exact). New: src/apps/{types.ts,registry.ts,client.ts,check.ts,registry.test.ts,conventions.test.ts}, src/apps/__fixtures__/demo-counter/** (test-only app), src/shared/{zod.ts,validation.ts,validation.test.ts}, src/worker/routes/{apps.ts,apps-host.ts,apps.test.ts,apps-host.test.ts}, src/client/pages/{AppHost.tsx,AppHost.test.tsx}, src/client/i18n/{en,nb}/apps.json, e2e/apps.spec.ts. Edited: src/shared/{auth.ts,setup.ts} (Zod), src/shared/errors.ts (+APP_NOT_FOUND), src/client/i18n/{en,nb}/common.json (+errors.APP_NOT_FOUND), src/client/i18n/resources.ts (+`apps` namespace), src/worker/app.ts (mount /api/apps, `apps` option), src/client/{router.ts,App.tsx,main.tsx,App.test.tsx}. No docs/, scripts/, .github/, wrangler.jsonc, CHANGELOG or admin files touched.
+Contract: types as documented in architecture §4, plus `AppDefinition` (= AppManifest without `icon`/`loadClient`), `defineApp`, `AppResultError`, `MAX_XP_PER_ROUND` (1000) and the API response types. DEVIATION from §4: `manifest.ts` exports the server-safe `AppDefinition`; `client/App.tsx` and `icon.svg` are found by convention (`src/apps/client.ts`, `import.meta.glob`) and joined into the full `AppManifest` on the client. Reason: the Worker imports the registry, and a `loadClient: () => import('./client/App')` in manifest.ts would put React and game UI into the Worker bundle and break the worker typecheck (no DOM/JSX). Verified with a temporary registered copy of the fixture: the game became its own 0.7 kB chunk, the Worker bundle had no game UI, and checkApps found the client and icon (copy removed).
+API: `GET /api/apps` {apps:[{id,version,xp,level}]}; `GET /api/apps/:appId/progress` {progress} = initialProgress() until the first result (nothing stored); `POST /api/apps/:appId/results`: body max 16 KiB, `resultSchema.safeParse` -> 400 VALIDATION {fields: dotted paths, "body" for the root}, nothing written; then applyResult (host checks whole numbers, xpAwarded <= 1000, else 500), one D1 batch (upsert app_progress with schema_version = manifest version + insert app_results with the PARSED result, so unknown keys such as a claimed score are dropped) -> 200 {progress, xpAwarded}. Unknown id -> 404 APP_NOT_FOUND on every /api/apps/:appId/*; known id + unknown sub-path -> 404 NOT_FOUND; no session -> 401 (checked first). Older stored version -> `migrate`, or initial data with xp/level kept; newer stored version (rollback) -> 500, never overwritten.
+Client: React Router (declarative `BrowserRouter`, route table in App.tsx, path constants + `appPath()` in router.ts; `usePath`/`navigate` are gone). `/apps/:appId` -> AppHost: registry lookup (not installed -> "We couldn't find that game." + link home), loads progress and the chunk in parallel, renders the app with `locale`, `progress`, `submitResult` (rejects with AppResultError(code)), `exit` (-> /). Error boundary for a chunk that fails to load.
+Zod finding: Zod 4 probes `new Function('')` by default; the browser reports that as a CSP violation (`script-src blocked eval`) even though Zod catches it. Every page of the BUILT bundle failed the e2e cspViolations fixture (the dev server sends no CSP, so dev e2e did not see it). Fix: `src/shared/zod.ts` sets `z.config({ jitless: true })`; every file imports z from there (unit test `src/apps/conventions.test.ts` enforces it).
+Tests: eslint (with .claude/** ignored) clean, prettier clean, typecheck clean, build ok (client 412 kB / 129 kB gzip, worker 268 kB). vitest 467/467 in 34 files (main had 397/28; +70: apps.test 28, apps-host.test 10, registry.test 9, conventions.test 1, validation.test 11, AppHost.test 9, App.test +2); script tests 27/27. e2e dev server (E2E_PORT=5187): 161 passed, 16 skipped. e2e on the production build like CI (CI=1, vite preview, E2E_PORT=4187, retries 0): 164 passed, 13 skipped. Existing login/setup validator tests pass unchanged.
+How to port a History-router route (ENH-0007 `/admin`): (1) router.ts: keep my file, add their `ADMIN_PATH` constant. (2) App.tsx, in the signed-in `<Routes>`: `<Route path={ADMIN_PATH} element={state.user.role === 'admin' ? <AdminPage /> : <Navigate to={HOME_PATH} replace />} />` and drop their `path === ADMIN_PATH` branch. (3) In admin components: `navigate(X)` from './router' -> `const navigate = useNavigate()` from 'react-router'; `usePath()` -> `useLocation().pathname`; links -> `<Link to=...>`. dom tests that render an admin page on its own need a `<MemoryRouter>` wrapper. (4) Amendment 1 says every new body schema uses Zod from now on: their create-user validator becomes `validateBody(z.object({ username: usernameSchema, pin: pinSchema, ... }), FIELDS, body)` with `z` from src/shared/zod. Expected merge conflicts, all additive: router.ts, App.tsx, resources.ts, common.json errors, shared/errors.ts, worker/app.ts.
+Doc text for the tech-writer (place as "How to add a learning app" in architecture §4 or development.md):
+
+> ### How to add a learning app
+> A learning app is one folder plus one line in the registry. Copy the shape of the test-only
+> fixture in `src/apps/__fixtures__/demo-counter/`.
+>
+> 1. Create `src/apps/<id>/`. The id is kebab-case, 2 to 40 characters, and never changes: it is
+>    stored in the database and used in URLs (`/apps/<id>`, `/api/apps/<id>/*`).
+> 2. `server.ts`: the `AppServer`. Pure code with no React and no DOM, because it runs in the Worker.
+>    - `resultSchema`: a Zod schema for what the game sends after a round. Send what happened
+>      (questions, answers, time taken), never a score. Bound every array and number.
+>      Import `z` from `src/shared/zod`, never from `'zod'` (a test checks this, and it keeps the CSP clean).
+>    - `initialProgress()`: progress for a kid who has never played (`{ xp: 0, level: 1, data }`).
+>    - `applyResult(prev, result, now)`: returns `{ next, xpAwarded }`. The server decides XP and
+>      level here. Whole numbers >= 0; `xpAwarded` at most 1000 per round (the host refuses more).
+>    - `migrate(fromVersion, data)` (optional): upgrades stored `data` after you bump `version`.
+> 3. `manifest.ts`: `export const myApp = defineApp({ id, version: 1, titleKey, descriptionKey, i18n: { en, nb }, server })`.
+>    This file is also server-safe: it must not import the client.
+> 4. `client/App.tsx`: `export default function App({ locale, progress, submitResult, exit }: AppComponentProps<Data>)`.
+>    `submitResult(result)` resolves with `{ progress, xpAwarded }` or rejects with an
+>    `AppResultError` (`code`, e.g. `VALIDATION`). `exit()` goes back to the start page. The host
+>    loads this file as its own chunk the first time `/apps/<id>` is opened.
+> 5. `icon.svg`: the app icon. `i18n/en.json` and `i18n/nb.json`: namespace `app.<id>`, which must
+>    contain `titleKey` and `descriptionKey`. The parity test covers these files.
+> 6. Put game logic in `logic/` as pure, unit-tested functions.
+> 7. Register it in `src/apps/registry.ts`: `import { myApp } from './<id>/manifest';` and add
+>    `myApp` to `APPS`. `npm test` (`src/apps/registry.test.ts`) checks the id, version, i18n keys,
+>    `client/App.tsx` and `icon.svg`.
+>
+> Nothing else changes: the API routes, the `/apps/:appId` page, progress storage and i18n
+> registration are generic. Test the server part with `createApp({ apps: [myApp] })` (see
+> `src/worker/routes/apps.test.ts`) and the client with `<AppHost apps={[manifest]} />` (see
+> `src/client/pages/AppHost.test.tsx`).
+
+Other doc updates: architecture §4 (manifest.ts = AppDefinition, client/icon by convention, z from src/shared/zod), §2 (the three /api/apps routes as built, APP_NOT_FOUND), §5 (`apps` namespace), §8 (router.ts is constants only; React Router), development.md "Validation and routing" (Zod + React Router are now in).
+New backlog items: none (not the filing agent). Proposed: (1) enh S: rate-limit POST /api/apps/:id/results per user (write budget). (2) bug S4: two tabs posting at once can lose one round's progress (read-modify-write; fix with a conditional update on updated_at). (3) enh S: after sign-in, return to the deep-linked path (e.g. /apps/tell-time) instead of home. (4) chore S (eslint owner): `no-restricted-imports` for 'zod' outside src/shared/zod.ts, to replace the conventions test. (5) chore S (devops): react-router 8.5.3 needs Node >= 22.22.0, but package.json engines says >= 22.12.0 (CI uses .nvmrc "22", so CI is fine).
+Blockers / needs from human: none.
+Retro note: Running e2e against the production build, not just the dev server, caught the Zod eval/CSP problem that every other check missed.

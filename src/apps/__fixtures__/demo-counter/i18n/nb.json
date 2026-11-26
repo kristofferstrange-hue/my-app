@@ -1,0 +1,8 @@
+{
+  "title": "Demoteller",
+  "description": "En app bare for tester.",
+  "progress": "XP {{xp}}, nivå {{level}}, runder {{rounds}}",
+  "play": "Spill en runde",
+  "awarded": "Du fikk {{xp}} XP",
+  "exit": "Ferdig"
+}

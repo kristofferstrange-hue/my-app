@@ -152,6 +152,13 @@ describe('App', () => {
   });
 
   describe('signed out', () => {
+    it('/apps/:appId sends a signed-out user to /login', async () => {
+      window.history.replaceState(null, '', '/apps/tell-time');
+      await renderApp('en');
+      expect(window.location.pathname).toBe('/login');
+      expect(labelText('login-username')).toBe('Username');
+    });
+
     it('shows the login page and moves the address to /login', async () => {
       window.history.replaceState(null, '', '/some/app/route');
       await renderApp('en');
@@ -309,6 +316,20 @@ describe('App', () => {
     it('/login sends a signed-in user to the home page', async () => {
       window.history.replaceState(null, '', '/login');
       await renderApp('en');
+      expect(window.location.pathname).toBe('/');
+      expect(container.textContent).toContain('Hello, ola!');
+    });
+
+    it('/apps/:appId is a route: an app that is not installed shows "not found" (TASK-0007)', async () => {
+      window.history.replaceState(null, '', '/apps/not-installed');
+      await renderApp('en');
+      expect(window.location.pathname).toBe('/apps/not-installed');
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+        "We couldn't find that game.",
+      );
+      expect(container.textContent).not.toContain('Hello, ola!');
+
+      await act(async () => (container.querySelector('a') as HTMLAnchorElement).click());
       expect(window.location.pathname).toBe('/');
       expect(container.textContent).toContain('Hello, ola!');
     });

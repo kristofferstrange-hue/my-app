@@ -1,8 +1,11 @@
-import { useSyncExternalStore } from 'react';
-
 /**
- * Minimal client-side routing on the History API (two pages so far: `/login` and the signed-in
- * home). Swap for React Router when the app grows (ADR-0001 lists it as the target).
+ * Client routes (ADR-0001 Amendment 1: React Router since TASK-0007, the first route with a
+ * path parameter). The route table itself is in `App.tsx`; this file holds the path constants.
+ *
+ * Navigate with React Router: `<Link to={HOME_PATH}>`, `<Navigate to={...} replace />` or
+ * `const navigate = useNavigate(); navigate(HOME_PATH)`. Only pass app-internal paths (these
+ * constants, or `appPath()` of a registered app id), never a value taken from the URL or the
+ * API, so navigation cannot become an open redirect.
  */
 export const LOGIN_PATH = '/login';
 export const HOME_PATH = '/';
@@ -11,27 +14,10 @@ export const SETUP_PATH = '/setup';
 /** Admin console (ENH-0007). Admins only; everyone else is sent to the home page. */
 export const ADMIN_PATH = '/admin';
 
-const EVENT = 'skillquest:navigate';
+/** A learning app (TASK-0007). The app is looked up in the registry by `appId`. */
+export const APP_PATH = '/apps/:appId';
 
-function subscribe(onChange: () => void): () => void {
-  window.addEventListener('popstate', onChange);
-  window.addEventListener(EVENT, onChange);
-  return () => {
-    window.removeEventListener('popstate', onChange);
-    window.removeEventListener(EVENT, onChange);
-  };
-}
-
-const getPath = () => window.location.pathname;
-
-/** The current path; re-renders on `navigate()` and on back/forward. */
-export function usePath(): string {
-  return useSyncExternalStore(subscribe, getPath, getPath);
-}
-
-export function navigate(path: string, { replace = false }: { replace?: boolean } = {}): void {
-  if (window.location.pathname === path) return;
-  if (replace) window.history.replaceState(null, '', path);
-  else window.history.pushState(null, '', path);
-  window.dispatchEvent(new Event(EVENT));
+/** `/apps/<id>` for a registered app id. */
+export function appPath(appId: string): string {
+  return `/apps/${encodeURIComponent(appId)}`;
 }

@@ -1,9 +1,11 @@
 import type { Locale } from '../../shared/i18n/locales';
 import enAdmin from './en/admin.json';
+import enApps from './en/apps.json';
 import enAuth from './en/auth.json';
 import enCommon from './en/common.json';
 import enSetup from './en/setup.json';
 import nbAdmin from './nb/admin.json';
+import nbApps from './nb/apps.json';
 import nbAuth from './nb/auth.json';
 import nbCommon from './nb/common.json';
 import nbSetup from './nb/setup.json';
@@ -21,12 +23,13 @@ import nbSetup from './nb/setup.json';
  * manifest (see `apps.ts`).
  */
 export const coreResources = {
-  en: { common: enCommon, auth: enAuth, setup: enSetup, admin: enAdmin },
+  en: { common: enCommon, auth: enAuth, setup: enSetup, admin: enAdmin, apps: enApps },
   nb: {
     common: nbCommon as typeof enCommon,
     auth: nbAuth as typeof enAuth,
     setup: nbSetup as typeof enSetup,
     admin: nbAdmin as typeof enAdmin,
+    apps: nbApps as typeof enApps,
   },
 } satisfies Record<Locale, Record<string, unknown>>;
 

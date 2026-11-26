@@ -1,11 +1,12 @@
-import { PIN_PATTERN, isValidUsername, type MeUser } from './auth';
-import { isLocale, type Locale } from './i18n/locales';
-import { ADMIN_PIN_PATTERN } from './setup';
+import { pinSchema, usernameSchema, type MeUser } from './auth';
+import { LOCALES, type Locale } from './i18n/locales';
+import { adminPinSchema } from './setup';
+import { validateBody, type Validation } from './validation';
+import { z } from './zod';
 
 /**
  * Input rules for the admin console (ENH-0007), shared by the `/admin` page (UX) and
- * `POST /api/admin/users` (the real check). Pure functions, no dependencies
- * (ADR-0001 Amendment 1).
+ * `POST /api/admin/users` (the real check). Zod schemas (ADR-0001 Amendment 1).
  *
  * - username: the normal rules (3 to 20 of `a-z 0-9 _ -`, any case, stored lowercase).
  * - role: `learner` (a kid) or `admin` (a grown-up).
@@ -15,8 +16,10 @@ import { ADMIN_PIN_PATTERN } from './setup';
 export const ROLES = ['learner', 'admin'] as const;
 export type Role = (typeof ROLES)[number];
 
+export const roleSchema = z.enum(ROLES);
+
 export function isRole(value: unknown): value is Role {
-  return typeof value === 'string' && (ROLES as readonly string[]).includes(value);
+  return roleSchema.safeParse(value).success;
 }
 
 /** Shortest PIN allowed for a role. */
@@ -26,11 +29,11 @@ export function pinMinLength(role: Role): number {
 
 /** True if `pin` is a valid PIN for `role` (admins need 6 to 8 digits, learners 4 to 8). */
 export function isValidPinFor(role: Role, pin: unknown): pin is string {
-  if (typeof pin !== 'string') return false;
-  return (role === 'admin' ? ADMIN_PIN_PATTERN : PIN_PATTERN).test(pin);
+  return (role === 'admin' ? adminPinSchema : pinSchema).safeParse(pin).success;
 }
 
 export type CreateUserField = 'username' | 'pin' | 'role' | 'language';
+const CREATE_USER_FIELDS: readonly CreateUserField[] = ['username', 'pin', 'role', 'language'];
 
 export interface CreateUserInput {
   /** Lowercased. */
@@ -40,32 +43,31 @@ export interface CreateUserInput {
   language: Locale;
 }
 
-export type CreateUserValidation =
-  { ok: true; value: CreateUserInput } | { ok: false; fields: CreateUserField[] };
+export type CreateUserValidation = Validation<CreateUserInput, CreateUserField>;
+
+/** Field-by-field shape. The role-aware PIN rule is applied in `validateCreateUser`. */
+export const createUserSchema = z.object({
+  username: usernameSchema,
+  pin: pinSchema,
+  role: roleSchema,
+  language: z.enum(LOCALES),
+});
 
 /**
  * Validates a create-user body `{ username, pin, role, language }`. Lists every invalid field.
- * With an invalid role, the PIN is checked against the strictest rule (admin), so a bad role
- * can never let a short PIN through.
+ * The PIN rule depends on the role, so it is checked outside the object schema (a Zod object
+ * refinement would not run when another field is already invalid). With an invalid role, the
+ * PIN is checked against the strictest rule (admin), so a bad role can never let a short PIN
+ * through.
  */
 export function validateCreateUser(body: unknown): CreateUserValidation {
+  const result = validateBody(createUserSchema, CREATE_USER_FIELDS, body);
   const record = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
-  const fields: CreateUserField[] = [];
-  const role = isRole(record.role) ? record.role : null;
-  if (!isValidUsername(record.username)) fields.push('username');
-  if (!isValidPinFor(role ?? 'admin', record.pin)) fields.push('pin');
-  if (!role) fields.push('role');
-  if (!isLocale(record.language)) fields.push('language');
-  if (fields.length > 0 || !role) return { ok: false, fields };
-  return {
-    ok: true,
-    value: {
-      username: (record.username as string).toLowerCase(),
-      pin: record.pin as string,
-      role,
-      language: record.language as Locale,
-    },
-  };
+  const pinOk = isValidPinFor(isRole(record.role) ? record.role : 'admin', record.pin);
+  if (result.ok && pinOk) return result;
+  const bad = new Set<CreateUserField>(result.ok ? [] : result.fields);
+  if (!pinOk) bad.add('pin');
+  return { ok: false, fields: CREATE_USER_FIELDS.filter((field) => bad.has(field)) };
 }
 
 /** A user as the admin API returns it. Same shape as `MeUser`: never a PIN or hash. */

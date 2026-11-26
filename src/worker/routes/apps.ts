@@ -1,0 +1,95 @@
+import { Hono, type Context } from 'hono';
+import { findApp } from '../../apps/registry';
+import type {
+  AnyAppDefinition,
+  AppsListResponse,
+  ProgressResponse,
+  SubmitResultResponse,
+} from '../../apps/types';
+import { getProgress, listProgressForUser, saveResult } from '../db/progress';
+import { apiError } from '../http/errors';
+import { requireUser } from '../middleware/session';
+import type { AppEnv } from '../types';
+import { MAX_RESULT_BYTES, applyAppResult, fieldsFromZodError, resolveProgress } from './apps-host';
+
+/**
+ * Generic learning-app API (TASK-0007, docs/architecture.md sections 2 and 4). Every installed
+ * app gets the same routes; an app only supplies its `server` part.
+ *
+ * - `GET  /api/apps`                  installed apps + the user's xp/level per app
+ * - `GET  /api/apps/:appId/progress`  `{progress}`; `initialProgress()` until the first result
+ * - `POST /api/apps/:appId/results`   validate with `resultSchema`, run `applyResult`, store the
+ *                                     progress + the result in one batch: `{progress, xpAwarded}`
+ *
+ * Signed-in users only (`401 AUTH_REQUIRED`). An app id that is not installed is
+ * `404 APP_NOT_FOUND` on every `/api/apps/:appId/*` path. A body that fails `resultSchema` is
+ * `400 VALIDATION {fields}` and nothing is written. The CSRF guard runs before these routes.
+ */
+export function createAppsRoutes(apps: readonly AnyAppDefinition[]) {
+  const routes = new Hono<AppEnv>();
+  routes.use('*', requireUser());
+
+  const appOf = (c: Context<AppEnv>) => findApp(apps, c.req.param('appId') ?? '');
+
+  routes.use('/:appId/*', async (c, next) => {
+    if (!appOf(c)) return apiError(c, 404, 'APP_NOT_FOUND');
+    return next();
+  });
+
+  routes.get('/', async (c) => {
+    const userId = c.var.user!.id;
+    const stored = new Map((await listProgressForUser(c.env.DB, userId)).map((p) => [p.appId, p]));
+    const list = apps.map((app) => {
+      const progress = resolveProgress(app, stored.get(app.id) ?? null);
+      return { id: app.id, version: app.version, xp: progress.xp, level: progress.level };
+    });
+    return c.json<AppsListResponse>({ apps: list });
+  });
+
+  routes.get('/:appId/progress', async (c) => {
+    const app = appOf(c)!;
+    const stored = await getProgress(c.env.DB, c.var.user!.id, app.id);
+    return c.json<ProgressResponse>({ progress: resolveProgress(app, stored) });
+  });
+
+  routes.post('/:appId/results', async (c) => {
+    const app = appOf(c)!;
+    const declared = Number(c.req.header('content-length') ?? 0);
+    if (declared > MAX_RESULT_BYTES) return apiError(c, 400, 'VALIDATION', { fields: ['body'] });
+    const text = await c.req.text();
+    if (text.length > MAX_RESULT_BYTES) return apiError(c, 400, 'VALIDATION', { fields: ['body'] });
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return apiError(c, 400, 'VALIDATION', { fields: ['body'] });
+    }
+
+    const parsed = app.server.resultSchema.safeParse(body);
+    if (!parsed.success) {
+      return apiError(c, 400, 'VALIDATION', { fields: fieldsFromZodError(parsed.error) });
+    }
+
+    const userId = c.var.user!.id;
+    const now = c.var.now();
+    const prev = resolveProgress(app, await getProgress(c.env.DB, userId, app.id));
+    const { next, xpAwarded } = applyAppResult(app, prev, parsed.data, now);
+    // Stores the parsed result (unknown keys stripped by the schema), not the raw body.
+    const saved = await saveResult(
+      c.env.DB,
+      {
+        userId,
+        appId: app.id,
+        schemaVersion: app.version,
+        progress: next,
+        result: parsed.data,
+        xpAwarded,
+      },
+      now,
+    );
+    const { xp, level, data } = saved.progress;
+    return c.json<SubmitResultResponse>({ progress: { xp, level, data }, xpAwarded });
+  });
+
+  return routes;
+}

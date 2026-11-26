@@ -1,11 +1,13 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
+import { APP_MANIFESTS } from '../apps/client';
 import { App } from './App';
 import { bindDocumentLanguage, createI18n, detectInitialLocale } from './i18n';
 import './styles.css';
 
-const i18n = createI18n({ lng: detectInitialLocale() });
+// Each installed learning app brings its own namespace `app.<id>` (TASK-0007).
+const i18n = createI18n({ lng: detectInitialLocale(), apps: APP_MANIFESTS });
 bindDocumentLanguage(i18n);
 
 const root = document.getElementById('root');

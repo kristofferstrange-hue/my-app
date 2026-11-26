@@ -1,10 +1,13 @@
 import { Hono } from 'hono';
+import { APPS } from '../apps/registry';
+import type { AnyAppDefinition } from '../apps/types';
 import { apiError } from './http/errors';
 import { csrfGuard } from './middleware/csrf';
 import { httpsOnly } from './middleware/https-only';
 import { securityHeaders } from './middleware/security-headers';
 import { sessionLoader } from './middleware/session';
 import { admin } from './routes/admin';
+import { createAppsRoutes } from './routes/apps';
 import { auth } from './routes/auth';
 import { health } from './routes/health';
 import { me } from './routes/me';
@@ -20,7 +23,13 @@ import type { AppEnv, AppOptions } from './types';
  * ASSETS binding, which applies the SPA fallback (see docs/architecture.md). The SPA itself
  * sends signed-out users to /login (it asks `GET /api/me`).
  */
-export function createApp({ now = () => new Date() }: AppOptions = {}) {
+export function createApp({
+  now = () => new Date(),
+  apps = APPS,
+}: AppOptions & {
+  /** Installed learning apps (TASK-0007); tests inject the fixture app. */
+  apps?: readonly AnyAppDefinition[];
+} = {}) {
   const app = new Hono<AppEnv>();
 
   // Outermost: sets the security headers (TASK-0008) on the final response of everything below,
@@ -45,6 +54,7 @@ export function createApp({ now = () => new Date() }: AppOptions = {}) {
   app.route('/api/me', me);
   app.route('/api/setup', setup);
   app.route('/api/admin', admin);
+  app.route('/api/apps', createAppsRoutes(apps));
 
   app.all('/api/*', (c) => apiError(c, 404, 'NOT_FOUND'));
 

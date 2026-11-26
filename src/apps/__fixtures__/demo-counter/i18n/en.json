@@ -1,0 +1,8 @@
+{
+  "title": "Demo counter",
+  "description": "A test-only app.",
+  "progress": "XP {{xp}}, level {{level}}, rounds {{rounds}}",
+  "play": "Play a round",
+  "awarded": "You got {{xp}} XP",
+  "exit": "Done"
+}

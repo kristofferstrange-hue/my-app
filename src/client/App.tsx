@@ -1,44 +1,33 @@
-import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AdminPage } from './pages/AdminPage';
+import { AppHost } from './pages/AppHost';
 import { LoginPage } from './pages/LoginPage';
 import { SetupPage } from './pages/SetupPage';
 import { WelcomePage } from './pages/WelcomePage';
-import { ADMIN_PATH, HOME_PATH, LOGIN_PATH, SETUP_PATH, navigate, usePath } from './router';
+import { ADMIN_PATH, APP_PATH, HOME_PATH, LOGIN_PATH, SETUP_PATH } from './router';
 import { SessionProvider, useSession } from './session';
 
-/** The SPA shell: session first, then the page for the current path. */
+/** The SPA shell: router, then the session, then the routes for the session state. */
 export function App() {
   return (
-    <SessionProvider>
-      <Routes />
-    </SessionProvider>
+    <BrowserRouter>
+      <SessionProvider>
+        <AppRoutes />
+      </SessionProvider>
+    </BrowserRouter>
   );
 }
 
-/** Paths a signed-out user may stay on; every other path goes to /login. */
-const SIGNED_OUT_PATHS: readonly string[] = [LOGIN_PATH, SETUP_PATH];
-
 /**
- * Signed out: /setup shows the setup-code page (TASK-0013); every other path shows the login
- * page, and the address becomes /login.
- * Signed in: /login and /setup go to the home page; every other path shows the home page for now.
+ * Signed out: /login and /setup (TASK-0013); every other path goes to /login.
+ * Signed in: /login and /setup go to the home page; /apps/:appId runs a learning app
+ * (TASK-0007); /admin is the admin console (ENH-0007), and a learner there goes to the home
+ * page (the API checks again); every other path shows the home page for now.
  */
-function Routes() {
+function AppRoutes() {
   const { state } = useSession();
-  const path = usePath();
   const { t } = useTranslation('auth');
-  const isAdmin = state.status === 'signed-in' && state.user.role === 'admin';
-
-  useEffect(() => {
-    if (state.status === 'signed-out' && !SIGNED_OUT_PATHS.includes(path))
-      navigate(LOGIN_PATH, { replace: true });
-    if (state.status === 'signed-in' && SIGNED_OUT_PATHS.includes(path))
-      navigate(HOME_PATH, { replace: true });
-    // /admin is for admins only (ENH-0007); the API checks again.
-    if (state.status === 'signed-in' && !isAdmin && path === ADMIN_PATH)
-      navigate(HOME_PATH, { replace: true });
-  }, [state.status, isAdmin, path]);
 
   if (state.status === 'loading') {
     return (
@@ -47,7 +36,30 @@ function Routes() {
       </main>
     );
   }
-  if (state.status === 'signed-out') return path === SETUP_PATH ? <SetupPage /> : <LoginPage />;
-  if (path === ADMIN_PATH && isAdmin) return <AdminPage />;
-  return <WelcomePage user={state.user} />;
+
+  if (state.status === 'signed-out') {
+    return (
+      <Routes>
+        <Route path={LOGIN_PATH} element={<LoginPage />} />
+        <Route path={SETUP_PATH} element={<SetupPage />} />
+        <Route path="*" element={<Navigate to={LOGIN_PATH} replace />} />
+      </Routes>
+    );
+  }
+
+  const home = <WelcomePage user={state.user} />;
+  const isAdmin = state.user.role === 'admin';
+  return (
+    <Routes>
+      <Route path={HOME_PATH} element={home} />
+      <Route path={APP_PATH} element={<AppHost />} />
+      <Route
+        path={ADMIN_PATH}
+        element={isAdmin ? <AdminPage /> : <Navigate to={HOME_PATH} replace />}
+      />
+      <Route path={LOGIN_PATH} element={<Navigate to={HOME_PATH} replace />} />
+      <Route path={SETUP_PATH} element={<Navigate to={HOME_PATH} replace />} />
+      <Route path="*" element={home} />
+    </Routes>
+  );
 }

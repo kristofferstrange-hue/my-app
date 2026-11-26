@@ -1,10 +1,12 @@
-import { isValidUsername } from './auth';
-import { isLocale, type Locale } from './i18n/locales';
+import { z } from './zod';
+import { pinSchema, usernameSchema } from './auth';
+import { LOCALES, type Locale } from './i18n/locales';
 import { normalizeSetupCode } from './setup-code';
+import { validateBody, type Validation } from './validation';
 
 /**
  * Input rules for `POST /api/setup` (ADR-0003, TASK-0013), shared by the `/setup` page (UX)
- * and the API (the real check). Pure functions, no dependencies (ADR-0001 Amendment 1).
+ * and the API (the real check). Zod schemas (ADR-0001 Amendment 1, migrated in TASK-0007).
  *
  * - code: a well-formed setup code in any accepted form (see `normalizeSetupCode`).
  * - username: the normal rules (3 to 20 of `a-z 0-9 _ -`, stored lowercase).
@@ -15,6 +17,7 @@ export const ADMIN_PIN_PATTERN = /^[0-9]{6,8}$/;
 export const ADMIN_PIN_MIN_LENGTH = 6;
 
 export type SetupField = 'code' | 'username' | 'pin' | 'language';
+const SETUP_FIELDS: readonly SetupField[] = ['code', 'username', 'pin', 'language'];
 
 export interface SetupInput {
   /** Normalised: 12 upper-case Crockford characters, no dashes. */
@@ -25,27 +28,34 @@ export interface SetupInput {
   language?: Locale;
 }
 
-export type SetupValidation = { ok: true; value: SetupInput } | { ok: false; fields: SetupField[] };
+export type SetupValidation = Validation<SetupInput, SetupField>;
+
+/** A setup code in any accepted form, normalised. */
+export const setupCodeSchema = z.unknown().transform((input, ctx) => {
+  const code = normalizeSetupCode(input);
+  if (code) return code;
+  ctx.addIssue({ code: 'custom', message: 'not a setup code' });
+  return z.NEVER;
+});
+
+export const adminPinSchema = pinSchema.regex(ADMIN_PIN_PATTERN);
+
+export const setupSchema = z.object({
+  code: setupCodeSchema,
+  username: usernameSchema,
+  pin: adminPinSchema,
+  language: z.enum(LOCALES).optional(),
+});
 
 export function isValidAdminPin(value: unknown): value is string {
-  return typeof value === 'string' && ADMIN_PIN_PATTERN.test(value);
+  return adminPinSchema.safeParse(value).success;
 }
 
 /** Validates a setup body `{ code, username, pin, language? }`. Lists every invalid field. */
 export function validateSetup(body: unknown): SetupValidation {
-  const record = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
-  const fields: SetupField[] = [];
-  const code = normalizeSetupCode(record.code);
-  if (!code) fields.push('code');
-  if (!isValidUsername(record.username)) fields.push('username');
-  if (!isValidAdminPin(record.pin)) fields.push('pin');
-  if (record.language !== undefined && !isLocale(record.language)) fields.push('language');
-  if (fields.length > 0 || !code) return { ok: false, fields };
-  const value: SetupInput = {
-    code,
-    username: (record.username as string).toLowerCase(),
-    pin: record.pin as string,
-  };
-  if (isLocale(record.language)) value.language = record.language;
-  return { ok: true, value };
+  const result = validateBody(setupSchema, SETUP_FIELDS, body);
+  if (!result.ok) return result;
+  // Leave `language` out entirely when it was not sent (not `language: undefined`).
+  const { language, ...rest } = result.value;
+  return { ok: true, value: language ? { ...rest, language } : rest };
 }

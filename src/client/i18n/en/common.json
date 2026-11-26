@@ -11,6 +11,7 @@
   },
   "errors": {
     "NOT_FOUND": "We couldn't find what you were looking for.",
+    "APP_NOT_FOUND": "We couldn't find that game.",
     "VALIDATION": "Something you typed doesn't look right. Check it and try again.",
     "AUTH_REQUIRED": "Please sign in first.",
     "AUTH_INVALID": "Wrong username or PIN. Try again.",

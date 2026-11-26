@@ -1,0 +1,6 @@
+{
+  "loading": "Loading the game…",
+  "notFound": "We couldn't find that game.",
+  "loadFailed": "The game didn't load. Check your internet connection and try again.",
+  "back": "Back to the start page"
+}

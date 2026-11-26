@@ -1,0 +1,248 @@
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { I18nextProvider } from 'react-i18next';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import type { i18n as I18n } from 'i18next';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { demoCounter } from '../../apps/__fixtures__/demo-counter/manifest';
+import type { DemoCounterData } from '../../apps/__fixtures__/demo-counter/server';
+import { toManifest } from '../../apps/client';
+import {
+  AppResultError,
+  type AnyAppManifest,
+  type AppComponentProps,
+  type AppProgress,
+} from '../../apps/types';
+import { createI18n } from '../i18n';
+import { APP_PATH, HOME_PATH } from '../router';
+import { AppHost } from './AppHost';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+type Props = AppComponentProps<DemoCounterData>;
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+const START: AppProgress<DemoCounterData> = {
+  xp: 40,
+  level: 1,
+  data: { rounds: 4, best: 3, lastPlayedAt: null },
+};
+
+interface Fake {
+  calls: { path: string; method: string; body: unknown }[];
+  progressStatus: number;
+  resultStatus: number;
+}
+
+function installFakeApi(fake: Fake) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const path = String(input);
+      const method = init.method ?? 'GET';
+      const body = init.body ? JSON.parse(String(init.body)) : undefined;
+      fake.calls.push({ path, method, body });
+      if (path === '/api/apps/demo-counter/progress') {
+        return fake.progressStatus === 200
+          ? json(200, { progress: START })
+          : json(fake.progressStatus, { error: { code: 'INTERNAL' } });
+      }
+      if (path === '/api/apps/demo-counter/results' && method === 'POST') {
+        if (fake.resultStatus !== 200) {
+          return json(400, { error: { code: 'VALIDATION', details: { fields: ['correct'] } } });
+        }
+        const { correct } = body as { correct: number };
+        const xp = START.xp + correct * 10;
+        return json(200, {
+          progress: { xp, level: 1, data: { ...START.data, rounds: 5 } },
+          xpAwarded: correct * 10,
+        });
+      }
+      return json(404, { error: { code: 'NOT_FOUND' } });
+    }),
+  );
+}
+
+async function settle() {
+  await act(async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+function Where() {
+  return <output data-testid="where">{useLocation().pathname}</output>;
+}
+
+describe('AppHost (/apps/:appId)', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  let i18n: I18n;
+  let fake: Fake;
+  let loadClient: ReturnType<typeof vi.fn>;
+  let manifest: AnyAppManifest;
+  /** The props the fixture app received on its last render. */
+  let seen: Props | null;
+
+  beforeEach(() => {
+    fake = { calls: [], progressStatus: 200, resultStatus: 200 };
+    installFakeApi(fake);
+    seen = null;
+    loadClient = vi.fn(async () => {
+      const mod = await import('../../apps/__fixtures__/demo-counter/client/App');
+      const Real = mod.default;
+      return {
+        default: (props: Props) => {
+          seen = props;
+          return <Real {...props} />;
+        },
+      };
+    });
+    manifest = toManifest(demoCounter, loadClient as AnyAppManifest['loadClient'], '');
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  });
+
+  async function render(path: string, lng: 'en' | 'nb' = 'en') {
+    i18n = createI18n({ lng, apps: [manifest] });
+    act(() =>
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route path={HOME_PATH} element={<p>home page</p>} />
+              <Route path={APP_PATH} element={<AppHost apps={[manifest]} />} />
+            </Routes>
+            <Where />
+          </MemoryRouter>
+        </I18nextProvider>,
+      ),
+    );
+    // Done when nothing is loading any more (progress fetched, chunk imported or failed).
+    await waitUntil(() => !container.querySelector('[aria-busy="true"]'));
+  }
+
+  /** Settles React until `done()` holds; the dynamic import takes longer on a busy machine. */
+  async function waitUntil(done: () => boolean, timeoutMs = 5000) {
+    const until = Date.now() + timeoutMs;
+    await settle();
+    while (!done()) {
+      if (Date.now() > until) throw new Error('timed out waiting for the app host');
+      await settle();
+    }
+  }
+
+  const text = () => container.textContent ?? '';
+  const button = (name: string) => {
+    const found = [...container.querySelectorAll('button')].find((b) => b.textContent === name);
+    if (!found) throw new Error(`no button "${name}"`);
+    return found;
+  };
+
+  it('lazy-loads the app only when its route is opened', async () => {
+    await render(HOME_PATH);
+    expect(loadClient).not.toHaveBeenCalled();
+    act(() => root.unmount());
+    root = createRoot(container);
+    await render('/apps/demo-counter');
+    expect(loadClient).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders the app with locale, the loaded progress, submitResult and exit', async () => {
+    await render('/apps/demo-counter', 'nb');
+    expect(fake.calls[0]).toMatchObject({ path: '/api/apps/demo-counter/progress', method: 'GET' });
+    expect(seen?.locale).toBe('nb');
+    expect(seen?.progress).toEqual(START);
+    expect(typeof seen?.submitResult).toBe('function');
+    expect(typeof seen?.exit).toBe('function');
+    expect(container.querySelector('h1')?.textContent).toBe('Demoteller');
+    expect(text()).toContain('XP 40, nivå 1, runder 4');
+  });
+
+  it('submitResult posts the result and the app re-renders with the new progress', async () => {
+    await render('/apps/demo-counter');
+    await act(async () => button('Play a round').click());
+    await settle();
+
+    expect(fake.calls.at(-1)).toEqual({
+      path: '/api/apps/demo-counter/results',
+      method: 'POST',
+      body: { total: 4, correct: 3 },
+    });
+    expect(text()).toContain('You got 30 XP');
+    expect(seen?.progress.xp).toBe(70);
+    expect(text()).toContain('XP 70, level 1, rounds 5');
+  });
+
+  it('submitResult rejects with AppResultError carrying the API code', async () => {
+    await render('/apps/demo-counter');
+    fake.resultStatus = 400;
+    let error: unknown;
+    await act(async () => {
+      await seen?.submitResult({ total: 4, correct: 9 }).catch((e: unknown) => (error = e));
+    });
+    expect(error).toBeInstanceOf(AppResultError);
+    expect((error as AppResultError).code).toBe('VALIDATION');
+    expect((error as AppResultError).details).toEqual({ fields: ['correct'] });
+    expect(seen?.progress).toEqual(START);
+  });
+
+  it('exit goes back to the home page', async () => {
+    await render('/apps/demo-counter');
+    await act(async () => button('Done').click());
+    await settle();
+    expect(container.querySelector('[data-testid="where"]')?.textContent).toBe('/');
+    expect(text()).toContain('home page');
+  });
+
+  it('the app gets the new locale when the language changes', async () => {
+    await render('/apps/demo-counter');
+    await act(async () => {
+      await i18n.changeLanguage('nb');
+    });
+    expect(seen?.locale).toBe('nb');
+  });
+
+  it('an unknown app id shows "not found" with a way home, and loads nothing', async () => {
+    await render('/apps/nope');
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      "We couldn't find that game.",
+    );
+    expect(container.querySelector('a')?.getAttribute('href')).toBe('/');
+    expect(fake.calls).toEqual([]);
+    expect(loadClient).not.toHaveBeenCalled();
+  });
+
+  it('a failing progress request shows the error, not the app', async () => {
+    fake.progressStatus = 500;
+    await render('/apps/demo-counter');
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      'Something went wrong on our side. Try again later.',
+    );
+    expect(seen).toBeNull();
+  });
+
+  it('a chunk that fails to load shows "did not load" with a way home', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failing: AnyAppManifest['loadClient'] = () =>
+      Promise.reject(new TypeError('Failed to fetch dynamically imported module'));
+    manifest = toManifest(demoCounter, failing, '');
+    await render('/apps/demo-counter');
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("didn't load");
+    expect(container.querySelector('a')?.getAttribute('href')).toBe('/');
+    log.mockRestore();
+  });
+});

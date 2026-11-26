@@ -1,0 +1,177 @@
+import {
+  Component,
+  Suspense,
+  use,
+  useCallback,
+  useEffect,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useNavigate, useParams } from 'react-router';
+import { APP_MANIFESTS } from '../../apps/client';
+import { findApp } from '../../apps/registry';
+import {
+  AppResultError,
+  type AnyAppManifest,
+  type AppComponentProps,
+  type AppProgress,
+  type ProgressResponse,
+  type SubmitResultResponse,
+} from '../../apps/types';
+import { api } from '../api';
+import { ErrorMessage } from '../components/ErrorMessage';
+import { appNamespace, useLanguage, type UiErrorCode } from '../i18n';
+import { HOME_PATH } from '../router';
+
+/**
+ * `/apps/:appId` (TASK-0007): runs one learning app. Looks the id up in the registry, loads the
+ * user's progress (`GET /api/apps/:appId/progress`) and the app's own chunk (`loadClient`, so a
+ * game's code is only downloaded when it is opened), then renders the app with
+ * `AppComponentProps`: `locale`, `progress`, `submitResult`, `exit`.
+ *
+ * `apps` is injectable for tests (the fixture app); the default is the real registry.
+ */
+export function AppHost({ apps = APP_MANIFESTS }: { apps?: readonly AnyAppManifest[] }) {
+  const { appId = '' } = useParams();
+  const manifest = findApp(apps, appId);
+  if (!manifest) return <HostMessage code="APP_NOT_FOUND" />;
+  return <AppRunner key={manifest.id} manifest={manifest} />;
+}
+
+type ClientModule = { default: ComponentType<AppComponentProps<unknown>> };
+
+/** One `loadClient()` per manifest, so the chunk is fetched once and the promise is stable. */
+const clientLoads = new WeakMap<AnyAppManifest, Promise<ClientModule>>();
+function loadClientOnce(manifest: AnyAppManifest): Promise<ClientModule> {
+  let load = clientLoads.get(manifest);
+  if (!load) {
+    load = manifest.loadClient() as Promise<ClientModule>;
+    clientLoads.set(manifest, load);
+  }
+  return load;
+}
+
+/** Suspends until the app chunk is loaded, then renders the app. */
+function AppClient({
+  manifest,
+  ...props
+}: AppComponentProps<unknown> & { manifest: AnyAppManifest }) {
+  const { default: Client } = use(loadClientOnce(manifest));
+  return <Client {...props} />;
+}
+
+type ProgressState =
+  | { status: 'loading' }
+  | { status: 'error'; code: UiErrorCode }
+  | { status: 'ready'; progress: AppProgress<unknown> };
+
+function AppRunner({ manifest }: { manifest: AnyAppManifest }) {
+  const { t } = useTranslation('apps');
+  const { language } = useLanguage();
+  const navigate = useNavigate();
+  const [state, setState] = useState<ProgressState>({ status: 'loading' });
+  const base = `/api/apps/${encodeURIComponent(manifest.id)}`;
+
+  useEffect(() => {
+    let cancelled = false;
+    // Fetch the game's chunk while the progress loads (a failure shows in LoadBoundary later).
+    loadClientOnce(manifest).catch(() => undefined);
+    void api<ProgressResponse>(`${base}/progress`).then((res) => {
+      if (cancelled) return;
+      setState(
+        res.ok
+          ? { status: 'ready', progress: res.data.progress }
+          : { status: 'error', code: res.code },
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [base, manifest]);
+
+  const submitResult = useCallback(
+    async (result: unknown): Promise<SubmitResultResponse<unknown>> => {
+      const res = await api<SubmitResultResponse>(`${base}/results`, {
+        method: 'POST',
+        body: result,
+      });
+      if (!res.ok) throw new AppResultError(res.code, res.details);
+      setState({ status: 'ready', progress: res.data.progress });
+      return res.data;
+    },
+    [base],
+  );
+
+  const exit = useCallback(() => navigate(HOME_PATH), [navigate]);
+
+  const title = t(manifest.titleKey as never, { ns: appNamespace(manifest.id) as never }) as string;
+  const loading = <p aria-busy="true">{t('loading')}</p>;
+
+  if (state.status === 'error') return <HostMessage code={state.code} />;
+
+  return (
+    <main className="hello app-host" data-app-id={manifest.id}>
+      <h1>{title}</h1>
+      {state.status === 'loading' ? (
+        loading
+      ) : (
+        <LoadBoundary fallback={<HostMessage text={t('loadFailed')} inline />}>
+          <Suspense fallback={loading}>
+            <AppClient
+              manifest={manifest}
+              locale={language}
+              progress={state.progress}
+              submitResult={submitResult}
+              exit={exit}
+            />
+          </Suspense>
+        </LoadBoundary>
+      )}
+    </main>
+  );
+}
+
+/** "Not found" or another error, with a way back home. */
+function HostMessage({ code, text, inline }: { code?: unknown; text?: string; inline?: boolean }) {
+  const { t } = useTranslation(['apps', 'common']);
+  const body = (
+    <>
+      {text ? (
+        <p className="error-message" role="alert">
+          {text}
+        </p>
+      ) : (
+        <ErrorMessage code={code} />
+      )}
+      <Link className="button button--secondary" to={HOME_PATH}>
+        {t('apps:back')}
+      </Link>
+    </>
+  );
+  if (inline) return body;
+  return (
+    <main className="hello app-host">
+      <h1>{t('common:app.name')}</h1>
+      {body}
+    </main>
+  );
+}
+
+/** Shows `fallback` when the app chunk fails to load (offline, new deploy) or the app throws. */
+class LoadBoundary extends Component<{ fallback: ReactNode; children: ReactNode }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.error('learning app failed', error);
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}

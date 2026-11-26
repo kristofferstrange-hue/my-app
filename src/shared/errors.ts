@@ -6,6 +6,8 @@
  */
 export const API_ERROR_CODES = [
   'NOT_FOUND',
+  /** `/api/apps/<id>/*` for an app id that is not installed (TASK-0007). */
+  'APP_NOT_FOUND',
   'VALIDATION',
   'AUTH_REQUIRED',
   'AUTH_INVALID',

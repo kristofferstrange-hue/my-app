@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link, useNavigate } from 'react-router';
 import type { AdminUser, AdminUsersResponse } from '../../shared/admin';
 import { api } from '../api';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
-import { AppLink } from '../components/admin/AppLink';
 import { NewUserForm } from '../components/admin/NewUserForm';
 import { UserList } from '../components/admin/UserList';
 import '../components/admin/admin.css';
 import type { UiErrorCode } from '../i18n';
-import { HOME_PATH, navigate } from '../router';
+import { HOME_PATH } from '../router';
 import { useSession } from '../session';
 
 type ListState =
@@ -29,6 +29,7 @@ const byUsername = (a: AdminUser, b: AdminUser) =>
 export function AdminPage() {
   const { t } = useTranslation(['admin', 'common']);
   const { signOut } = useSession();
+  const navigate = useNavigate();
   const [list, setList] = useState<ListState>({ status: 'loading' });
 
   const onSignedOut = useCallback(() => void signOut(), [signOut]);
@@ -45,7 +46,7 @@ export function AdminPage() {
     return () => {
       cancelled = true;
     };
-  }, [onSignedOut]);
+  }, [onSignedOut, navigate]);
 
   const onCreated = useCallback((user: AdminUser) => {
     setList((prev) =>
@@ -60,9 +61,9 @@ export function AdminPage() {
       <LanguageSwitcher />
       <h1>{t('admin:title')}</h1>
       <p className="admin__intro">{t('admin:intro')}</p>
-      <AppLink to={HOME_PATH} className="button button--secondary admin__back">
+      <Link to={HOME_PATH} className="button button--secondary admin__back">
         {t('admin:back')}
-      </AppLink>
+      </Link>
 
       <div className="admin__columns">
         <section className="admin__section" aria-labelledby="admin-new-user">

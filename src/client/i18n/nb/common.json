@@ -11,6 +11,7 @@
   },
   "errors": {
     "NOT_FOUND": "Vi fant ikke det du lette etter.",
+    "APP_NOT_FOUND": "Vi fant ikke det spillet.",
     "VALIDATION": "Noe av det du skrev ser ikke riktig ut. Sjekk og prøv igjen.",
     "AUTH_REQUIRED": "Du må logge inn først.",
     "AUTH_INVALID": "Feil brukernavn eller PIN-kode. Prøv igjen.",
