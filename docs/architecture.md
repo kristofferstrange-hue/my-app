@@ -52,7 +52,7 @@ sequenceDiagram
   W->>W: origin + content-type check, validate
   W->>D: check login_attempts (username key, client key)
   alt locked
-    W-->>B: 429 {code: RATE_LIMITED, retryAfter}
+    W-->>B: 429 {code: RATE_LIMITED, details.retryAfter} + Retry-After
   else
     W->>D: SELECT user by username
     W->>W: PBKDF2(HMAC(pepper, pin), salt) and constant-time compare
@@ -71,25 +71,45 @@ sequenceDiagram
 All responses are JSON. Errors are `{ "error": { "code": "AUTH_INVALID", "details"?: … } }` and
 the client translates codes to text.
 
+Rules for every route:
+
+- **Error codes.** Every code is listed in `API_ERROR_CODES` in `src/shared/errors.ts`. Today:
+  `NOT_FOUND`, `VALIDATION`, `AUTH_REQUIRED`, `AUTH_INVALID`, `FORBIDDEN`, `RATE_LIMITED`,
+  `CONFLICT`, `SETUP_INVALID`, `HTTPS_REQUIRED` and `INTERNAL`. Every error goes through
+  `apiError()` in `src/worker/http/errors.ts`. To add a code, see
+  [development.md](development.md#add-an-api-error-code).
+- **CSRF guard.** Every `/api/*` request that is not `GET`, `HEAD` or `OPTIONS` must have
+  `Content-Type: application/json` and an `Origin` header exactly equal to the deployment's own
+  origin. Otherwise the answer is `403 FORBIDDEN` before the route runs. A missing or `null`
+  Origin is refused too (`src/worker/middleware/csrf.ts`).
+- **Rate limits.** `429 RATE_LIMITED` has `details.retryAfter` (whole seconds, at least 1) and the
+  same value in a `Retry-After` header.
+- **Plain http.** A non-GET request over `http://` on staging or production gets
+  `403 HTTPS_REQUIRED` (section 6).
+- **Unknown API path:** `404 NOT_FOUND`. **Unhandled error:** `500 INTERNAL`.
+
+The user object (`MeUser` in `src/shared/auth.ts`) is
+`{user: {id, username, role, language, createdAt}}`. It never contains the PIN hash.
+
 | Method & path | Auth | Purpose |
 |---|---|---|
 | `GET /api/health` | none | `{status:"ok", version, db:"ok"}`. Runs `SELECT 1` on D1. Used by smoke tests. |
-| `POST /api/auth/login` | none | Username + PIN → session cookie |
-| `POST /api/auth/logout` | user | Delete session, clear cookie |
-| `GET /api/me` | user | Current user `{id, username, role, language}` |
-| `PATCH /api/me` | user | Change own `language` |
+| `POST /api/auth/login` | none | `{username, pin}` → `200 {user: {id, username, role, language, createdAt}}` and the `sid` cookie. `400 VALIDATION` with `details.fields`; `401 AUTH_INVALID` for a wrong PIN or unknown username (same answer); `429 RATE_LIMITED` when locked (ENH-0003); `500 INTERNAL` if `PIN_PEPPER` is missing. Replaces this browser's previous session. |
+| `POST /api/auth/logout` | none | Always `204`. Deletes the session if there is one and clears the `sid` cookie. |
+| `GET /api/me` | user | `200 {user: {id, username, role, language, createdAt}}`, or `401 AUTH_REQUIRED` |
+| `PATCH /api/me` | user | Change own `language` *(planned, ENH-0005)* |
 | `POST /api/setup` | none (one-time setup code) | Redeem a setup code `{code, username, pin}`: create the first admin, or recover admin access (ADR-0003) *(planned)* |
-| `POST /api/account-requests` | none | Submit request `{username, pin, language}` |
-| `GET /api/apps` | user | Installed learning apps + the user's progress summary per app |
-| `GET /api/apps/:appId/progress` | user | Full progress for one app |
-| `POST /api/apps/:appId/results` | user | Submit a finished round. The server validates it with the app's `resultSchema`, runs `applyResult`, and stores it. |
-| `GET /api/admin/users` | admin | List users |
-| `POST /api/admin/users` | admin | Create user |
-| `PATCH /api/admin/users/:id` | admin | Edit username / PIN / role / language |
-| `DELETE /api/admin/users/:id` | admin | Delete user (cascades sessions + progress). An admin cannot delete themselves or the last admin. |
-| `GET /api/admin/account-requests` | admin | List pending requests |
-| `POST /api/admin/account-requests/:id/approve` | admin | Create a user from the request |
-| `POST /api/admin/account-requests/:id/reject` | admin | Delete the request |
+| `POST /api/account-requests` | none | Submit request `{username, pin, language}` *(planned, ENH-0006)* |
+| `GET /api/apps` | user | Installed learning apps + the user's progress summary per app *(planned, ENH-0004, TASK-0007)* |
+| `GET /api/apps/:appId/progress` | user | Full progress for one app *(planned, TASK-0007)* |
+| `POST /api/apps/:appId/results` | user | Submit a finished round. The server validates it with the app's `resultSchema`, runs `applyResult`, and stores it. *(planned, TASK-0007)* |
+| `GET /api/admin/users` | admin | List users *(planned, ENH-0007)* |
+| `POST /api/admin/users` | admin | Create user *(planned, ENH-0007)* |
+| `PATCH /api/admin/users/:id` | admin | Edit username / PIN / role / language *(planned, ENH-0008)* |
+| `DELETE /api/admin/users/:id` | admin | Delete user (cascades sessions + progress). An admin cannot delete themselves or the last admin. *(planned, ENH-0008)* |
+| `GET /api/admin/account-requests` | admin | List pending requests *(planned, ENH-0009)* |
+| `POST /api/admin/account-requests/:id/approve` | admin | Create a user from the request *(planned, ENH-0009)* |
+| `POST /api/admin/account-requests/:id/reject` | admin | Delete the request *(planned, ENH-0009)* |
 
 ## 3. Data model (D1 / SQLite)
 
@@ -244,11 +264,23 @@ Rules for app authors:
 
 ## 5. i18n approach
 
-- `i18next` + `react-i18next`. Core namespaces are in `src/client/i18n/<locale>/*.json`. Each app
-  namespace `app.<id>` is registered from its manifest when the registry loads.
-- Language resolution: after login, `users.language`. Before login, the `lang` cookie, then
-  `navigator.language` (`nb`, `no` and `nn` map to `nb`), then `en`.
-- Changing language in settings calls `PATCH /api/me` and switches i18next at once without a reload.
+- `i18next` + `react-i18next`. Core namespaces are in `src/client/i18n/<locale>/*.json` and are
+  listed in `src/client/i18n/resources.ts`. Each app namespace `app.<id>` is registered from its
+  manifest when the registry loads.
+- Core namespaces:
+
+  | Namespace | Contents | Status |
+  |---|---|---|
+  | `common` | App name, welcome text, language switcher, `errors.<CODE>` | built (ENH-0001) |
+  | `auth` | Sign-in page, "Too many tries" message, Sign out, loading text | built (ENH-0002, ENH-0003) |
+  | `setup` | First-admin setup page | *(planned, TASK-0013)* |
+  | `admin` | Admin console | *(planned, ENH-0007)* |
+
+- Language resolution: before login, the `lang` cookie, then `navigator.language` (`nb`, `no` and
+  `nn` map to `nb`), then `en`. After login, `users.language` *(planned, ENH-0005; today the
+  signed-in app keeps the pre-login language)*.
+- Changing language in settings calls `PATCH /api/me` and switches i18next at once without a
+  reload *(planned, ENH-0005)*.
 - `<html lang>` follows the active language (accessibility).
 - The CI parity test checks that every key exists in every locale and that no value is empty.
 - The API returns error **codes** only, and the client maps them in `common.errors.*`.
@@ -316,19 +348,25 @@ flowchart LR
 .
 ├─ src/
 │  ├─ client/                # React SPA shell
-│  │  ├─ main.tsx, App.tsx, routes/
-│  │  ├─ components/         # shared UI (+ game/ primitives)
-│  │  ├─ i18n/{en,nb}/*.json, i18n.ts
-│  │  └─ api.ts              # typed fetch client
+│  │  ├─ main.tsx, App.tsx   # entry; App picks the page from the session and the path
+│  │  ├─ api.ts              # typed fetch client: sends JSON, never throws, returns error codes
+│  │  ├─ router.ts           # small History API router (ADR-0001 Amendment 1)
+│  │  ├─ session.tsx         # SessionProvider/useSession: GET /api/me, signIn, signOut
+│  │  ├─ pages/              # LoginPage.tsx, WelcomePage.tsx
+│  │  ├─ components/         # shared UI: LanguageSwitcher, ErrorMessage (+ game/ primitives, planned)
+│  │  └─ i18n/               # index.ts, resources.ts, {en,nb}/<namespace>.json
 │  ├─ worker/                # Hono API (Worker entry: index.ts)
-│  │  ├─ routes/             # auth.ts, me.ts, apps.ts, admin.ts, health.ts
-│  │  ├─ middleware/         # session, requireUser/Admin, origin check, headers
-│  │  ├─ auth/               # pin hashing, sessions, rate limit
+│  │  ├─ app.ts              # createApp(): middleware order and route mounting
+│  │  ├─ routes/             # auth.ts, me.ts, health.ts (apps.ts, admin.ts planned)
+│  │  ├─ middleware/         # csrf.ts, session.ts (sessionLoader, requireUser), https-only.ts,
+│  │  │                      #   security-headers.ts (requireAdmin planned)
+│  │  ├─ auth/               # pin-hash.ts, pin.ts, session.ts, rate-limit.ts
+│  │  ├─ http/               # errors.ts: apiError(), the only way to send an error
 │  │  └─ db/                 # typed repositories over D1
 │  ├─ apps/                  # learning apps (plug-ins)
 │  │  ├─ types.ts, registry.ts
 │  │  └─ tell-time/
-│  └─ shared/                # zod schemas, error codes, locales
+│  └─ shared/                # auth.ts (login validators, MeUser), errors.ts, i18n/locales.ts
 ├─ migrations/               # D1 SQL migrations
 ├─ e2e/                      # Playwright specs (local, CI): fixtures.ts, helpers/, *.spec.ts
 │  └─ smoke/                 # read-only specs tagged @smoke, runnable with BASE_URL

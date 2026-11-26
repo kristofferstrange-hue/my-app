@@ -26,6 +26,10 @@ One line per done backlog item, ending with its ID.
 - The app is now in English and Norwegian (bokmål). It picks the language of your browser and
   falls back to English. Switch language with the buttons at the top of the page; the app changes
   at once, without reloading, and remembers your choice on this device. (ENH-0001)
+- Sign in with your nickname and PIN, and sign out again. The app remembers you on the device
+  for 30 days after your last visit. The sign-in page is in English and Norwegian. (ENH-0002)
+- A quick check after every deploy that the sign-in page shows up in English and Norwegian.
+  (TASK-0016)
 
 ### Fixed
 
@@ -38,3 +42,6 @@ One line per done backlog item, ending with its ID.
   Forms sent over plain `http://` are refused instead of redirected. (BUG-0002)
 - Every page and API response sends security headers, including a strict Content Security
   Policy and HSTS, so browsers block injected scripts and insecure connections. (TASK-0008)
+- Guessing PINs is blocked: after 5 wrong PINs for a nickname, or 20 failed sign-ins from one
+  device or connection, sign-in pauses for 15 minutes and says "Too many tries. Wait 15 minutes
+  and try again." (ENH-0003)

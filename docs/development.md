@@ -54,6 +54,7 @@ npm run dev          # Vite + the Worker in workerd, with HMR, on http://localho
 | `test:smoke` | Playwright `smoke` project: specs in `e2e/smoke/` tagged `@smoke`, against `BASE_URL` (or the local app) |
 | `e2e:install` | Installs Playwright Chromium (+ OS dependencies) |
 | `db:migrate:local` | Applies `migrations/*.sql` to the local D1 |
+| `db:seed:local` | Creates or resets the two local test accounts (see [Database](#database-local-d1)). Local D1 only. |
 | `db:migrate:staging` / `db:migrate:production` | Remote migrations. CI does this; needs Cloudflare credentials. |
 | `cf-typegen` | Regenerates `worker-configuration.d.ts` (gitignored) from `wrangler.jsonc` |
 | `admin:code` | Not built yet: prints a one-time admin setup code for local D1 (TASK-0013, ADR-0003). See the [runbook](runbook.md#create-the-first-admin). |
@@ -70,6 +71,7 @@ secrets remotely (see the [runbook](runbook.md#secrets)):
 |---|---|
 | `PIN_PEPPER` | Server-side pepper for PIN hashing (ADR-0001). Any random string locally. Changing it invalidates every stored PIN. |
 | `ENVIRONMENT` | Not a secret. Set per environment in `wrangler.jsonc` (`local`, `staging`, `production`). |
+| `PBKDF2_ITERATIONS` | Not a secret. PBKDF2 cost for new PIN hashes, set per environment in `wrangler.jsonc` (`vars`). An integer from 1 to 100000 (the Workers limit). A missing or invalid value logs an error and falls back to 10000 (`src/worker/auth/pin.ts`). Raising it rehashes each PIN on that user's next sign-in; see the [runbook](runbook.md#change-pbkdf2_iterations). |
 
 **Tooling variables** (shell or CI). None are needed for the quick start. There is no
 `.env.example` yet (TASK-0011); this table is the reference.
@@ -98,6 +100,10 @@ secrets remotely (see the [runbook](runbook.md#secrets)):
   PINs are hashed with `PIN_PEPPER` from `.dev.vars`; if you change the pepper, run the seed again.
   The command only ever writes to the **local** D1 and refuses any argument such as `--remote`.
   Accounts on staging/production come from a one-time setup code (ADR-0003).
+- **Sign in locally:** run the seed, then `npm run dev` and sign in at `http://localhost:5173/login`
+  as `learner` / `1234` or `admin` / `123456`. Five wrong PINs lock a username for 15 minutes. To
+  unlock at once, reset the local data or run
+  `npx wrangler d1 execute DB --local --config wrangler.jsonc --command "DELETE FROM login_attempts"`.
 - **Schema:** `migrations/0002_core_schema.sql`. Repositories: `src/worker/db/` (plain SQL, every
   function takes the `DB` binding first and an injectable `now` last).
 
@@ -125,7 +131,7 @@ Contributor rules: [CONTRIBUTING.md](../CONTRIBUTING.md#add-or-change-translatio
 
 ### Add a core namespace
 
-For example `auth` (ENH-0002) or `admin` (ENH-0007).
+For example `setup` (TASK-0013) or `admin` (ENH-0007). `common` and `auth` exist already.
 
 1. Create `src/client/i18n/en/<ns>.json` and `src/client/i18n/nb/<ns>.json`.
 2. In `src/client/i18n/resources.ts`, import both files and add them to `coreResources` under `en`
@@ -181,6 +187,33 @@ Test levels, conventions and how to run each suite: [testing.md](testing.md). Wh
 
 Run one Vitest project: `npx vitest run --project worker`. Smoke against staging:
 `BASE_URL=https://skillquest-staging.<account-subdomain>.workers.dev npm run test:smoke`.
+
+### Local e2e and the seed accounts
+
+- Without `BASE_URL`, the Playwright `webServer` runs `npm run db:migrate:local && npm run
+  db:seed:local` and then starts the app (`npm run dev`, or `vite preview` when `CI` is set).
+- Local e2e signs in as the seed accounts `learner` / `1234` and `admin` / `123456`. No `E2E_*`
+  variables are needed on a local target (`credentials()` in `e2e/helpers/env.ts`).
+- Locally Playwright reuses a dev server that is already running on the port, and then the seed
+  does **not** run. Run `npm run db:seed:local` yourself first, or use a free port:
+  `E2E_PORT=5183 npm run test:e2e`.
+- On local targets only, the fixture in `e2e/fixtures.ts` sends a random `CF-Connecting-IP` for
+  each test. Without it, all tests would share one client and hit the 20-failure client lock
+  (ENH-0003). On Cloudflare the edge sets this header, so a client-supplied value has no effect.
+- CI creates `.dev.vars` (`node scripts/ensure-dev-vars.mjs`) **before** `npm run build`. The
+  build copies `.dev.vars` into `dist/`, and `vite preview` reads it from there. Without it the
+  preview Worker has no `PIN_PEPPER` and every sign-in returns `500 INTERNAL`.
+
+## Validation and routing
+
+- Input validation uses small, dependency-free validators in `src/shared/` (for sign-in:
+  `src/shared/auth.ts`). The API runs them as the real check; the client runs the same ones for
+  quick feedback.
+- Client routing is a small History API helper in `src/client/router.ts`.
+- Zod and React Router come later, when the triggers in
+  [ADR-0001 Amendment 1](adr/0001-stack.md) are reached (for example the first nested request
+  body or learning-app `resultSchema`, or the first route with a path parameter). Until then,
+  follow the "Rules until then" in that amendment.
 
 ## Config files
 

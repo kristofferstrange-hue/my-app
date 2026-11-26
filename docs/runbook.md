@@ -4,8 +4,9 @@ Owner of the content: `devops-engineer`. Edited for clarity by `tech-writer`. Ba
 rationale: [ADR-0002](adr/0002-hosting.md). Stack and auth design: [ADR-0001](adr/0001-stack.md).
 
 > **Status:** deploy, rollback, logs, secrets and migrations are filled in from TASK-0001. Sections
-> still marked **TODO** depend on features that are not built yet (TASK-0013, ENH-0003) or on an open
-> decision (TASK-0010). Do not run a command from a section that is still marked TODO.
+> still marked **TODO** or *planned* depend on features that are not built yet (for example
+> TASK-0013 and the admin console) or on an open decision (TASK-0010). Do not run a command from
+> a section that is still marked TODO.
 
 All `wrangler` commands below run from the repo root with Node 22 after `npm ci`. Run them either
 logged in (`npx wrangler login`, browser OAuth) or with `CLOUDFLARE_API_TOKEN` and
@@ -309,6 +310,8 @@ If no admin session is left, there is no designed recovery path yet (see TASK-00
 
 ## Reset a forgotten PIN
 
+*Planned (ENH-0008); the admin console is not built yet.*
+
 For a learner: an admin edits the user in the admin console and sets a new PIN. This signs the
 user out on all devices. See the [admin guide](admin-guide.md#edit-a-user).
 
@@ -317,24 +320,75 @@ there is no designed recovery path yet (see TASK-0010).
 
 ## Login is rate-limited
 
-Symptom: sign-in returns `429 RATE_LIMITED` and the UI says "Too many tries, wait N minutes".
+Symptom: sign-in returns `429 RATE_LIMITED` and the page says "Too many tries. Wait N minutes
+and try again."
 
 The limits (ADR-0001):
 
 - **Per username:** 5 failed attempts in 15 minutes lock that username for 15 minutes.
 - **Per client:** 20 failed attempts in 15 minutes block that client. The client key is an HMAC
   of IP + date, so raw IPs are never stored.
-- **Account requests:** at most 3 per client per hour, and at most 20 pending in total.
+- **Account requests** *(planned, ENH-0006)*: at most 3 per client per hour, and at most 20
+  pending in total.
+
+How it behaves (ENH-0003, `src/worker/auth/rate-limit.ts`):
+
+- The lock starts at the 5th (or 20th) failure. The next sign-in gets the 429, even with the
+  right PIN.
+- Tries during a lock do not make it longer.
+- An unknown username is locked the same way as a real one, so the answer never shows whether a
+  username exists.
+- The 429 has `details.retryAfter` (seconds) and a `Retry-After` header. The page rounds it up to
+  whole minutes.
+- A correct sign-in clears that username's failures, never the client's.
 
 What to do:
 
-1. **Wait.** Locks end by themselves after 15 minutes.
-2. **Forgot PIN?** Reset it (see above).
+1. **Wait.** Locks end by themselves after 15 minutes. Tell the kid or parent to wait.
+2. **Forgot PIN?** Reset it (see above; the admin console comes with ENH-0007 and ENH-0008).
 3. **Many locks for one username that nobody is using?** Someone may be guessing. Leave the lock
    in place and check the logs.
 
-**TODO(ENH-0003):** whether an operator may clear a lock early (for example by deleting the
-`login_attempts` row with `wrangler d1 execute`), and the exact safe command. Not decided yet.
+There is no supported way to clear a lock early on staging or production. A locked kid just waits
+15 minutes. An admin **Unlock** action in the admin console is planned (ENH-0008). Until then,
+do not delete `login_attempts` rows on staging or production by hand.
+
+Locally you may clear all locks:
+`npx wrangler d1 execute DB --local --config wrangler.jsonc --command "DELETE FROM login_attempts"`.
+
+## Change `PBKDF2_ITERATIONS`
+
+`PBKDF2_ITERATIONS` sets the cost of PIN hashing. It is a plain var (not a secret) in
+`wrangler.jsonc`, with one value per environment (`vars` at the top level for local, and under
+`env.staging` and `env.production`). The right value for staging and production is being
+measured in TASK-0018.
+
+Rules:
+
+- An integer from 1 to 100000 (the Workers limit). A missing or invalid value logs
+  `PBKDF2_ITERATIONS=... is invalid` and the Worker uses 10000.
+- A sign-in must stay inside the free-plan CPU budget of 10 ms. Higher is safer but slower.
+
+Steps:
+
+1. On a `chore/<ID>-slug` branch, change `PBKDF2_ITERATIONS` under `env.staging` and
+   `env.production` in `wrangler.jsonc`.
+2. Merge to `main`. The staging deploy picks up the new value. Production gets it with the next
+   release.
+3. Watch sign-in CPU time in the logs (`npx wrangler tail skillquest-staging --format json`,
+   field `cpuTime`) for a few sign-ins.
+
+What happens to existing PINs:
+
+- Nobody has to do anything. Old PINs keep working: each hash stores its own iteration count.
+- **Raising** the value: on each user's next successful sign-in, the Worker rehashes their PIN
+  with the new count. That one sign-in does two PBKDF2 runs (check the old hash, make the new
+  one), so it costs more CPU than a normal sign-in.
+- **Lowering** the value: existing hashes are **not** rehashed down. They keep their higher count
+  until the PIN is changed. Only new or changed PINs use the lower value.
+- Sessions are not affected. Nobody is signed out.
+
+Roll back by setting the old value again. PINs already rehashed at the higher count keep it.
 
 ## Incidents
 

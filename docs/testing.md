@@ -34,9 +34,10 @@ through a flow on a small screen.
 
 | Level | Checks |
 |---|---|
-| Unit | `hashPin` output has the format `pbkdf2-sha256$<iter>$<salt_b64>$<hash_b64>`; `verifyPin` accepts the right PIN and rejects a wrong one; the same PIN with two salts gives different hashes; a different pepper does not verify; the comparison is constant-time (compares digests); Zod schemas: username `[a-z0-9_-]{3,20}` case-insensitive and normalised to lowercase, PIN 4 to 8 digits (reject `123`, `123456789`, `12a4`, `" 1234"`, unicode digits like `١٢٣٤`, `æøå`). |
+| Unit | `hashPin` output has the format `pbkdf2-sha256$<iter>$<salt_b64>$<hash_b64>`; `verifyPin` accepts the right PIN and rejects a wrong one; the same PIN with two salts gives different hashes; a different pepper does not verify; the comparison is constant-time (compares digests); the shared validators in `src/shared/auth.ts` (ADR-0001 Amendment 1): username `[a-z0-9_-]{3,20}` case-insensitive and normalised to lowercase, PIN 4 to 8 digits (reject `123`, `123456789`, `12a4`, `" 1234"`, unicode digits like `١٢٣٤`, `æøå`). |
 | Integration | Login 200 + `Set-Cookie sid` with `HttpOnly; Secure; SameSite=Lax; Path=/`; wrong PIN and unknown user give the **identical** 401 `AUTH_INVALID` and no cookie; `/api/me` 401 `AUTH_REQUIRED` without a cookie; logout deletes the session row; the DB holds no plain PIN and sessions store only `sha256(token)`; POST without `application/json` or with a foreign `Origin` gets 403; a missing `PIN_PEPPER` fails closed with 500; deleting a user or changing a PIN deletes their sessions; a pending account request cannot log in. |
-| E2E | Login, landing page, reload (still signed in), logout, in **en and nb**; a wrong PIN shows the translated generic message; the PIN field has `inputmode="numeric"`; the whole flow works keyboard-only. |
+| E2E | `e2e/auth.spec.ts`: login, welcome page, reload (still signed in), logout, in **en and nb**; a wrong PIN and an unknown username show the same translated message and set no cookie; a too-short PIN is caught by the form; the PIN field has `inputmode="numeric"` and the controls are big enough to tap; the whole flow works keyboard-only; signed out, every app route goes to `/login`; cookie flags; foreign `Origin` and non-JSON POST get 403. Skips on production (writes sessions). |
+| Smoke | `e2e/smoke/login-page.spec.ts` (TASK-0016): the login page renders in en and nb with a matching `<html lang>`; `GET /api/me` without a cookie gives 401 `AUTH_REQUIRED`; a login POST with a foreign `Origin` gives 403 `FORBIDDEN`. Read-only, no sign-in. |
 
 ### 2.2 Rate limiting (ENH-0003, ENH-0006)
 
@@ -48,7 +49,10 @@ Covered almost entirely by **integration tests with injectable time**, never by 
 - A locked unknown username gives a response identical to a locked existing user (status, body, headers).
 - `login_attempts` contains no raw IP. Client keys are HMACs, and rows older than 24 h are purged on write.
 - Account requests: the 4th request per client per hour gets 429; when 20 are pending, `409 REQUESTS_FULL`.
-- E2E: one test (local/CI only) that the UI shows the friendly "Too many tries, wait N minutes" message.
+- Integration: `src/worker/routes/auth-rate-limit.test.ts`, with an injected clock.
+- E2E: `e2e/lockout.spec.ts` (local/CI only, en and nb): after 5 wrong PINs, the 6th try shows
+  "Too many tries. Wait 15 minutes and try again." Each test uses a fresh unknown username, so no
+  seed account is locked.
   **Never run lockout tests against staging or production.** The per-client limit would lock
   out the CI runner or the tester's IP.
 
@@ -64,7 +68,7 @@ Covered almost entirely by **integration tests with injectable time**, never by 
 
 ### 2.4 i18n en/nb (ENH-0001, ENH-0005)
 
-- Unit **parity test**: every key in every core namespace (`common`, `auth`, `admin`) and every app namespace (`app.<id>`) exists in both `en` and `nb`, and no value is empty. On failure the test names the missing key. This test is release-blocking.
+- Unit **parity test**: every key in every core namespace (today `common` and `auth`; `setup` and `admin` are planned) and every app namespace (`app.<id>`) exists in both `en` and `nb`, and no value is empty. On failure the test names the missing key. This test is release-blocking.
 - Unit: the interpolation placeholders (`{{name}}`) are the same in `en` and `nb` for each key.
 - Unit: every API error code in `src/shared` has a `common.errors.<CODE>` entry.
 - Unit: language resolution, where `nb`, `no` and `nn` map to `nb`, anything else to `en`, and the order is user setting, then `lang` cookie, then `navigator.language`.
@@ -119,9 +123,9 @@ Scripts are defined by devops in `package.json` (TASK-0001). Targets:
 # Unit + component + integration (Vitest, incl. Workers pool)
 npm test
 
-# E2E against the local app: Playwright starts `npm run dev` via webServer
-npm run db:migrate:local && npm run db:seed:local   # db:seed:local arrives with TASK-0005
+# E2E against the local app: the webServer migrates and seeds the local D1, then starts `npm run dev`
 npm run test:e2e
+E2E_PORT=5183 npm run test:e2e   # use a free port if another dev server runs on 5173
 npx playwright test e2e/routing.spec.ts --project=desktop-chromium   # one file, one project
 npx playwright test --ui                                      # debug interactively
 npx playwright show-report                                    # last HTML report
@@ -146,8 +150,9 @@ Environment variables read by the harness (`e2e/helpers/env.ts`):
 | `BASE_URL` | Target under test | `http://localhost:5173` |
 | `E2E_ENV` | `local`, `staging` or `production`. `production` makes write specs skip. | Derived from the URL. Any non-local host without "staging" counts as production (fail safe). |
 | `EXPECTED_VERSION` | Git SHA that `/api/health` must report (short or full) | Not checked |
-| `E2E_ADMIN_USERNAME` / `E2E_ADMIN_PIN` | Admin test account | Unset, so admin specs skip with a reason |
-| `E2E_LEARNER_USERNAME` / `E2E_LEARNER_PIN` | Learner test account | Unset, so learner specs skip with a reason |
+| `E2E_PORT` | Port of the app Playwright starts | 5173 locally, 4173 when `CI` is set |
+| `E2E_ADMIN_USERNAME` / `E2E_ADMIN_PIN` | Admin test account | Local target: seed `admin` / `123456`. Remote: unset, so admin specs skip with a reason |
+| `E2E_LEARNER_USERNAME` / `E2E_LEARNER_PIN` | Learner test account | Local target: seed `learner` / `1234`. Remote: unset, so learner specs skip with a reason |
 
 npm scripts (`package.json`, owned by devops):
 
@@ -158,21 +163,38 @@ npm scripts (`package.json`, owned by devops):
 | `npm run e2e:install` | Installs Playwright Chromium (once per machine) |
 
 When `BASE_URL` is set, `playwright.config.ts` does not start a `webServer`. When it is unset,
-Playwright starts `npm run dev` on port 5173 locally, or `vite preview` of the build on port 4173
-when `CI` is set (run `npm run build` first).
+Playwright runs `npm run db:migrate:local && npm run db:seed:local` and then starts `npm run dev`
+on port 5173 locally, or `vite preview` of the build on port 4173 when `CI` is set (run
+`npm run build` first). Locally an already running server on that port is reused, and then the
+seed does not run: run `npm run db:seed:local` yourself, or pick another `E2E_PORT`.
+
+On local targets the `extraHTTPHeaders` fixture in `e2e/fixtures.ts` gives each test its own
+random `CF-Connecting-IP` (from the 198.18.0.0/15 test range). Without it the whole suite would
+share one client and lock itself out after 20 failed sign-ins (ENH-0003). It is never sent to
+staging or production.
 
 ### Harness layout
 
 ```
 e2e/
-  fixtures.ts        # import { test, expect } from here: baseURL fallback, pageErrors, gotoApp()
-  helpers/env.ts     # BASE_URL, target detection, credentials, uniqueUsername()
+  fixtures.ts        # import { test, expect } from here: baseURL fallback, pageErrors, gotoApp(),
+                     #   cspViolations, random CF-Connecting-IP on local targets
+  helpers/env.ts     # BASE_URL, target detection, credentials (seed accounts locally), uniqueUsername()
   helpers/api.ts     # postJson/patchJson/deleteJson with JSON + Origin headers, errorCode()
-  helpers/auth.ts    # loginViaApi/loginViaUi/logout/loginAsAdmin/loginAsLearner (after ENH-0002)
+  helpers/auth.ts    # LABELS (en + nb), loginViaApi/loginViaUi/logout/requireCredentials/
+                     #   loginAsAdmin/loginAsLearner
   helpers/a11y.ts    # expectNoA11yViolations(page): axe gate, see section 8
-  smoke/smoke.spec.ts  # @smoke suite + TODO list of smoke checks to add
+  helpers/security.ts  # security header expectations (TASK-0008)
+  auth.spec.ts       # sign in and out, wrong PIN, keyboard, cookie flags, CSRF (ENH-0002)
+  lockout.spec.ts    # "Too many tries" after 5 wrong PINs, local only (ENH-0003)
+  i18n.spec.ts       # language detection, switcher, lang cookie (ENH-0001)
+  csp.spec.ts        # proves the cspViolations fixture catches a blocked inline script (TASK-0008)
   routing.spec.ts    # SPA fallback and API 404 contract
-  a11y.spec.ts       # axe scan per public page
+  a11y.spec.ts       # axe scan: login page, login with errors, welcome page
+  smoke/smoke.spec.ts  # @smoke: `/` loads, heading, /api/health + TODO list of smoke checks to add
+  smoke/login-page.spec.ts       # @smoke: login page en/nb, /api/me 401, CSRF 403 (TASK-0016)
+  smoke/security-headers.spec.ts # @smoke: security headers (TASK-0008)
+  smoke/https-redirect.spec.ts   # @smoke: http -> https (BUG-0002), skips on local targets
 ```
 
 Spec conventions:
@@ -196,13 +218,18 @@ any URL.
   (both through `_deploy.yml`), with `EXPECTED_VERSION` set to the deployed short SHA and `E2E_ENV`
   set to the environment. A failure fails the pipeline.
 - Runs on demand: `BASE_URL=<url> npm run test:smoke`.
-- Current checks (`e2e/smoke/smoke.spec.ts`): `/` returns 200 HTML without uncaught errors;
-  `/` shows the `SkillQuest` heading and "Hello"; `/api/health` returns 200 JSON
-  `{status:"ok", db:"ok", version}` (version checked against `EXPECTED_VERSION` when set).
+- Current checks:
+  - `e2e/smoke/smoke.spec.ts`: `/` returns 200 HTML without uncaught errors; signed out, `/`
+    goes to `/login` and shows the `SkillQuest` heading; `/api/health` returns 200 JSON
+    `{status:"ok", db:"ok", version}` (version checked against `EXPECTED_VERSION` when set).
+  - `e2e/smoke/login-page.spec.ts` (TASK-0016): the login page renders in en and nb (`lang`
+    cookie) with a matching `<html lang>`; `GET /api/me` without a cookie gives 401
+    `AUTH_REQUIRED`; a login POST with a foreign `Origin` gives 403 `FORBIDDEN`.
+  - `e2e/smoke/security-headers.spec.ts` and `e2e/smoke/https-redirect.spec.ts` (TASK-0008,
+    BUG-0002). The redirect check skips on local targets.
 - Planned checks are kept as a TODO list at the top of `e2e/smoke/smoke.spec.ts`, linked to the
-  backlog items that enable them: security headers, no third-party requests, en/nb login page,
-  401 on protected API routes, the CSRF origin check, axe scan, and on staging only, a learner login
-  and opening Tell the time.
+  backlog items that enable them: no third-party requests, axe scan, and on staging only, a
+  learner login and opening Tell the time.
 - Rules: no writes, no wrong-PIN attempts, no dependence on seed data. Anything that signs in is
   staging-only.
 
@@ -246,7 +273,8 @@ states, no double submit); offline or API errors (friendly translated error with
 - **Automated a11y:** axe through `@axe-core/playwright` on every page in the e2e suite (login,
   request account, landing, settings, admin, game), on desktop and mobile. The gate is **no
   `serious` or `critical` violations** for WCAG 2.1 A/AA tags. The helper is
-  `e2e/helpers/a11y.ts`, used by `e2e/a11y.spec.ts` (home page today):
+  `e2e/helpers/a11y.ts`, used by `e2e/a11y.spec.ts` (today: the login page, the login page with
+  validation errors, and the signed-in welcome page) and by `e2e/i18n.spec.ts` (Norwegian page):
 
   ```ts
   import AxeBuilder from '@axe-core/playwright';

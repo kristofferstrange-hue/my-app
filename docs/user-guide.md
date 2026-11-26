@@ -2,10 +2,11 @@
 
 For learners aged 10–14 and the grown-up who helps them.
 
-> **Status: draft.** Only the language switcher is in the app so far. The rest of this guide
-> describes the planned v1 design in [architecture.md](architecture.md) and the backlog items. Button names in **bold** are
-> placeholders. The tech-writer checks every step against the live app before release and
-> removes the TODO markers.
+> **Status: draft.** In the app today: signing in and out, the "Too many tries" pause, and the
+> language switcher. These sections match the app. The other sections describe the planned v1
+> design in [architecture.md](architecture.md) and the backlog items, and their button names in
+> **bold** may still change. Those sections keep a TODO marker until the tech-writer has checked
+> them against the live app.
 
 > **Translation.** This English file is the master copy. A Norwegian (bokmål) copy,
 > `user-guide.nb.md`, will be added when the Norwegian UI text exists, so that button names match
@@ -17,38 +18,73 @@ For learners aged 10–14 and the grown-up who helps them.
 It is a place to practise skills with small games. Each game trains one thing. The first game
 is **Tell the time**. You earn points, keep streaks and go up levels as you get better.
 
-You need a username and a PIN to play. A grown-up (the admin) makes your account or approves
-your request.
+You need a username and a PIN to play. Your username is your nickname. Your PIN is your secret
+code. A grown-up (the admin) makes your account or approves your request.
 
 ## Sign in
 
-<!-- TODO(tech-writer): check every step against the live sign-in page when ENH-0002 is done
-     (in progress). Button names and messages may change. -->
-
-1. Open the app in your browser. You see the sign-in page.
-2. Type your **username**. Big or small letters both work.
-3. Type your **PIN**. A PIN is 4 to 8 numbers.
+1. Open the app in your browser. You see the sign-in page with the title **SkillQuest**.
+2. In **Username**, type your nickname, for example `ola_99`. Big or small letters both work.
+3. In **PIN**, type your secret code. It is 4 to 8 numbers. On a tablet or phone you get a
+   number keypad.
 4. Tap **Sign in**.
 
-You now see your games.
+You now see the welcome page. It says hello to you by name, for example "Hello, ola_99!".
+Your games will show up here later.
 
-If you see "Wrong username or PIN", check both and try again.
+You can also press **Enter** instead of tapping **Sign in**.
+
+### If something is wrong
+
+| You see | What to do |
+|---|---|
+| "Wrong username or PIN. Try again." | Check your nickname and your PIN, then try again. The PIN box is emptied for you. |
+| "Your PIN is 4 to 8 numbers." | Your PIN is too short or has something that is not a number. Type it again. |
+| "Use 3 to 20 letters (a-z), numbers, - or _." | Your nickname has a space or a letter like æ, ø or å. Check how it is spelled. |
+| "Can't reach SkillQuest. Check your internet connection and try again." | Check that the tablet or computer is online, then try again. |
+
+Keep your PIN secret. Do not tell it to friends.
 
 ### Too many tries
 
-After 5 wrong tries in 15 minutes, the app stops you for 15 minutes. It shows how long to wait.
-This keeps your account safe. Wait, then try again with the right PIN.
+If you type a wrong PIN 5 times within 15 minutes, your nickname gets a pause. The next time you
+tap **Sign in**, you see:
 
-Forgot your PIN? Ask your grown-up. They can give you a new one.
+> Too many tries. Wait 15 minutes and try again.
+
+What this means:
+
+- Wait 15 minutes. Then sign in with the right PIN. It works again by itself.
+- During the pause, even the right PIN does not work.
+- Trying again during the pause does not make it longer. If you try later, the message tells you
+  how many minutes are left.
+- The pause keeps your account safe. Nobody can guess your PIN by trying lots of numbers.
+
+Forgot your PIN? Ask your grown-up.
 
 ### Sign out
 
-Tap **Sign out** when you are done, especially on a shared tablet or computer. If you do not sign
-out, the app remembers you on this device for up to 30 days.
+1. Go to the welcome page.
+2. Tap **Sign out**.
 
-<!-- TODO(tech-writer): confirm where the Sign out button is once ENH-0002/ENH-0004 are built. -->
+You are back on the sign-in page.
+
+Sign out when you are done, especially on a shared tablet or computer. If you do not sign out,
+the app remembers you on this device and browser. It forgets you after 30 days without a visit.
+
+### For the grown-up: about the pause
+
+- The pause is per nickname. Anyone who types that nickname with wrong PINs can start it. It
+  always ends by itself after 15 minutes.
+- There is also a limit per device or internet connection: after 20 wrong sign-ins within
+  15 minutes (any nicknames), sign-in from that connection pauses for 15 minutes. At home all
+  devices often share one connection.
+- You cannot end a pause early yet. An **Unlock** button in the admin pages is planned
+  (ENH-0008), and so is setting a new PIN for a child who forgot theirs.
 
 ## Ask for an account
+
+<!-- TODO(tech-writer): not in the app yet (ENH-0006). Check every step when it is built. -->
 
 No account yet? Ask for one.
 
@@ -68,6 +104,8 @@ A request that nobody approves disappears after 30 days. Then you can ask again.
 
 ## Choose a game
 
+<!-- TODO(tech-writer): not in the app yet (ENH-0004). Today the welcome page has no games. -->
+
 After you sign in, you see all the games you can play, with your level and points for each.
 Tap a game to start. To go back to the list, use the game's exit button.
 
@@ -83,6 +121,8 @@ The app uses the language of your browser. If your browser is set to Norwegian (
 or just "Norwegian"), you see Norwegian. Any other language gives English.
 
 ### Switch the language
+
+You can do this on the sign-in page and on the welcome page.
 
 1. Look at the top right corner of the page.
 2. Tap **English** or **Norsk (bokmål)**.
