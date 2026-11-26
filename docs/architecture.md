@@ -39,7 +39,7 @@ flowchart LR
 | API | `src/worker/` | Hono app: middleware (session, auth, origin check, security headers), routes, D1 repositories |
 | Shared | `src/shared/` | Validators (Zod later, ADR-0001 Amendment 1), API types, error codes, locale list, used by client and worker |
 | Migrations | `migrations/` | Plain SQL D1 migrations (`NNNN_name.sql`) |
-| Scripts | `scripts/` | `backlog.py` (team), `admin-code.mjs` (one-time admin setup codes, ADR-0003) *(planned)* |
+| Scripts | `scripts/` | `backlog.py` (team), `admin-code.mjs` (one-time admin setup codes, ADR-0003), `seed-local.mjs` (local test accounts) |
 
 ### Request flow: login
 
@@ -75,15 +75,27 @@ Rules for every route:
 
 - **Error codes.** Every code is listed in `API_ERROR_CODES` in `src/shared/errors.ts`. Today:
   `NOT_FOUND`, `VALIDATION`, `AUTH_REQUIRED`, `AUTH_INVALID`, `FORBIDDEN`, `RATE_LIMITED`,
-  `CONFLICT`, `SETUP_INVALID`, `HTTPS_REQUIRED` and `INTERNAL`. Every error goes through
-  `apiError()` in `src/worker/http/errors.ts`. To add a code, see
+  `CONFLICT`, `USERNAME_TAKEN`, `SETUP_INVALID`, `HTTPS_REQUIRED` and `INTERNAL`. Every error
+  goes through `apiError()` in `src/worker/http/errors.ts`. To add a code, see
   [development.md](development.md#add-an-api-error-code).
+  - `USERNAME_TAKEN` (409): a user or a pending account request already has that username.
+  - `SETUP_INVALID` (400): the setup code is wrong, expired, already used or not a bootstrap
+    code, **or** an admin already exists. All of these get the same answer, so nobody can learn
+    whether an admin exists.
 - **CSRF guard.** Every `/api/*` request that is not `GET`, `HEAD` or `OPTIONS` must have
   `Content-Type: application/json` and an `Origin` header exactly equal to the deployment's own
   origin. Otherwise the answer is `403 FORBIDDEN` before the route runs. A missing or `null`
   Origin is refused too (`src/worker/middleware/csrf.ts`).
 - **Rate limits.** `429 RATE_LIMITED` has `details.retryAfter` (whole seconds, at least 1) and the
-  same value in a `Retry-After` header.
+  same value in a `Retry-After` header. The limits (`src/worker/auth/rate-limit.ts`):
+
+  | Key | Counts | Limit |
+  |---|---|---|
+  | `u:<username>` | Failed sign-ins for one username | 5 in 15 min, then locked for 15 min |
+  | `c:<client>` | Failed sign-ins from one client (any usernames) | 20 in 15 min, then locked for 15 min |
+  | `s:<client>` | Wrong or malformed codes on `POST /api/setup` | 5 in 15 min, then locked for 15 min |
+
+  `<client>` is an HMAC of IP + date, so raw IPs are never stored.
 - **Plain http.** A non-GET request over `http://` on staging or production gets
   `403 HTTPS_REQUIRED` (section 6).
 - **Unknown API path:** `404 NOT_FOUND`. **Unhandled error:** `500 INTERNAL`.
@@ -98,7 +110,7 @@ The user object (`MeUser` in `src/shared/auth.ts`) is
 | `POST /api/auth/logout` | none | Always `204`. Deletes the session if there is one and clears the `sid` cookie. |
 | `GET /api/me` | user | `200 {user: {id, username, role, language, createdAt}}`, or `401 AUTH_REQUIRED` |
 | `PATCH /api/me` | user | Change own `language` *(planned, ENH-0005)* |
-| `POST /api/setup` | none (one-time setup code) | Redeem a setup code `{code, username, pin}`: create the first admin, or recover admin access (ADR-0003) *(planned)* |
+| `POST /api/setup` | none (one-time setup code) | Redeem a bootstrap code and create the first admin (ADR-0003, TASK-0013). Body `{code, username, pin, language?}`: `code` in any case, dashes and spaces optional; `pin` 6 to 8 digits; `language` `en` or `nb`. `201 {user}` and the `sid` cookie (replaces this browser's previous session); `400 VALIDATION` with `details.fields`; `400 SETUP_INVALID`; `409 USERNAME_TAKEN` (only reachable with a working code); `429 RATE_LIMITED` (`s:<client>`, checked before any hashing); `403` from the CSRF guard; `500 INTERNAL` if `PIN_PEPPER` is missing. The admin insert and the code delete are one D1 batch, so two parallel redeems create one admin. The only log line is `setup code redeemed (bootstrap, <env>)`. Recovery codes *(planned, TASK-0010)*. |
 | `POST /api/account-requests` | none | Submit request `{username, pin, language}` *(planned, ENH-0006)* |
 | `GET /api/apps` | user | Installed learning apps + the user's progress summary per app *(planned, ENH-0004, TASK-0007)* |
 | `GET /api/apps/:appId/progress` | user | Full progress for one app *(planned, TASK-0007)* |
@@ -142,7 +154,7 @@ erDiagram
     TEXT refreshed_at
   }
   login_attempts {
-    TEXT key PK "u:<username> | c:<hmac(ip+date)> | r:<client> (requests)"
+    TEXT key PK "u:<username> | c:<hmac(ip+date)> | s:<client> (setup) | r:<client> (requests)"
     INTEGER count
     TEXT window_start
     TEXT locked_until
@@ -277,7 +289,7 @@ Rules for app authors:
   |---|---|---|
   | `common` | App name, welcome text, language switcher, `errors.<CODE>` | built (ENH-0001) |
   | `auth` | Sign-in page, "Too many tries" message, Sign out, loading text | built (ENH-0002, ENH-0003) |
-  | `setup` | First-admin setup page | *(planned, TASK-0013)* |
+  | `setup` | First-admin setup page (`/setup`) | built (TASK-0013) |
   | `admin` | Admin console | *(planned, ENH-0007)* |
 
 - Language resolution: before login, the `lang` cookie, then `navigator.language` (`nb`, `no` and
@@ -356,25 +368,26 @@ flowchart LR
 │  │  ├─ api.ts              # typed fetch client: sends JSON, never throws, returns error codes
 │  │  ├─ router.ts           # small History API router (ADR-0001 Amendment 1)
 │  │  ├─ session.tsx         # SessionProvider/useSession: GET /api/me, signIn, signOut
-│  │  ├─ pages/              # LoginPage.tsx, WelcomePage.tsx
+│  │  ├─ pages/              # LoginPage.tsx, SetupPage.tsx (/setup, signed out only), WelcomePage.tsx
 │  │  ├─ components/         # shared UI: LanguageSwitcher, ErrorMessage (+ game/ primitives, planned)
 │  │  └─ i18n/               # index.ts, resources.ts, {en,nb}/<namespace>.json
 │  ├─ worker/                # Hono API (Worker entry: index.ts)
 │  │  ├─ app.ts              # createApp(): middleware order and route mounting
-│  │  ├─ routes/             # auth.ts, me.ts, health.ts (apps.ts, admin.ts planned)
+│  │  ├─ routes/             # auth.ts, me.ts, health.ts, setup.ts (apps.ts, admin.ts planned)
 │  │  ├─ middleware/         # csrf.ts, session.ts (sessionLoader, requireUser), https-only.ts,
 │  │  │                      #   security-headers.ts (requireAdmin planned)
 │  │  ├─ auth/               # pin-hash.ts, pin.ts, session.ts, rate-limit.ts
 │  │  ├─ http/               # errors.ts: apiError(), the only way to send an error
-│  │  └─ db/                 # typed repositories over D1
+│  │  └─ db/                 # typed repositories over D1 (users.ts, sessions.ts, setupCodes.ts, ...)
 │  ├─ apps/                  # learning apps (plug-ins)
 │  │  ├─ types.ts, registry.ts
 │  │  └─ tell-time/
-│  └─ shared/                # auth.ts (login validators, MeUser), errors.ts, i18n/locales.ts
+│  └─ shared/                # auth.ts (login validators, MeUser), setup.ts (setup validators),
+│                            #   setup-code.ts (code format, normalise, hash), errors.ts, i18n/locales.ts
 ├─ migrations/               # D1 SQL migrations
 ├─ e2e/                      # Playwright specs (local, CI): fixtures.ts, helpers/, *.spec.ts
 │  └─ smoke/                 # read-only specs tagged @smoke, runnable with BASE_URL
-├─ scripts/                  # backlog.py, admin-code.mjs
+├─ scripts/                  # backlog.py, admin-code.mjs, seed-local.mjs, *.test.mjs, testing/
 ├─ docs/                     # this file, ADRs, dev/testing/runbook/user guide
 ├─ team/                     # backlog, sprints, reports (agent team)
 ├─ wrangler.jsonc, vite.config.ts, vitest.config.ts, playwright.config.ts

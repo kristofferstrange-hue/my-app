@@ -47,9 +47,10 @@ npm run dev          # Vite + the Worker in workerd, with HMR, on http://localho
 | `dev` | Creates `.dev.vars` if missing, generates types, applies local D1 migrations, starts Vite + Worker (workerd) with HMR on port 5173 |
 | `build` | Generates Worker types, typechecks (`tsc -b`), builds SPA + Worker into `dist/`. `CLOUDFLARE_ENV=staging\|production` selects the deploy environment. |
 | `preview` | Serves the production build locally in workerd on port 4173 (run `build` first) |
-| `lint` | ESLint + Prettier check. `npm run format` fixes formatting. |
+| `lint` | ESLint + Prettier check. `npm run format` fixes formatting. With agent worktrees under `.claude/`, see [Lint](#lint). |
 | `typecheck` | `wrangler types` + `tsc -b` over the app, worker and config projects |
-| `test` | Vitest, all projects (see [Tests](#tests)). `npm run test:watch` for watch mode. |
+| `test` | Vitest, all projects, then `test:scripts` (see [Tests](#tests)). `npm run test:watch` for Vitest watch mode. |
+| `test:scripts` | Node's test runner on `scripts/*.test.mjs` (for example `admin-code.test.mjs`) |
 | `test:e2e` | Playwright specs in `e2e/` on projects `desktop-chromium`, `mobile-chromium` (Pixel 7) and `tablet-chromium` (820x1180, touch). Starts the app itself unless `BASE_URL` is set. |
 | `test:smoke` | Playwright `smoke` project: specs in `e2e/smoke/` tagged `@smoke`, against `BASE_URL` (or the local app) |
 | `e2e:install` | Installs Playwright Chromium (+ OS dependencies) |
@@ -57,7 +58,7 @@ npm run dev          # Vite + the Worker in workerd, with HMR, on http://localho
 | `db:seed:local` | Creates or resets the two local test accounts (see [Database](#database-local-d1)). Local D1 only. |
 | `db:migrate:staging` / `db:migrate:production` | Remote migrations. CI does this; needs Cloudflare credentials. |
 | `cf-typegen` | Regenerates `worker-configuration.d.ts` (gitignored) from `wrangler.jsonc` |
-| `admin:code` | Not built yet: prints a one-time admin setup code for local D1 (TASK-0013, ADR-0003). See the [runbook](runbook.md#create-the-first-admin). |
+| `admin:code` | `npm run admin:code -- --env local` prints a one-time admin setup code for the local D1 (TASK-0013, ADR-0003). See [Try the setup page locally](#try-the-setup-page-locally). Staging and production codes come from the deploy pipeline. |
 
 ## Environment variables and secrets
 
@@ -104,8 +105,33 @@ secrets remotely (see the [runbook](runbook.md#secrets)):
   as `learner` / `1234` or `admin` / `123456`. Five wrong PINs lock a username for 15 minutes. To
   unlock at once, reset the local data or run
   `npx wrangler d1 execute DB --local --config wrangler.jsonc --command "DELETE FROM login_attempts"`.
+- **Try the setup page locally:** see [below](#try-the-setup-page-locally).
 - **Schema:** `migrations/0002_core_schema.sql`. Repositories: `src/worker/db/` (plain SQL, every
   function takes the `DB` binding first and an injectable `now` last).
+
+### Try the setup page locally
+
+`/setup` creates the first admin with a one-time code (TASK-0013, ADR-0003). It only works while
+the database has **no admin**, and the seed creates one. So start from an empty local D1:
+
+1. Stop the dev server and delete `.wrangler/state`.
+2. Apply the migrations, then make a code:
+   ```bash
+   npm run db:migrate:local
+   npm run admin:code -- --env local
+   ```
+   It prints a code like `ABCD-EFGH-JKMN`, valid for 24 hours, once. Only its SHA-256 hash is
+   stored, and every older code is deleted.
+3. Run `npm run dev`, open `http://localhost:5173/setup`, and redeem the code.
+
+What `admin:code` says when it makes no code:
+
+- "already has 1 admin(s)": the local D1 has an admin (for example after `db:seed:local`).
+- "a bootstrap code for local is still valid until ...": an earlier code is still live. Use it,
+  or delete `.wrangler/state` and start again.
+- "table admin_setup_codes does not exist": run `npm run db:migrate:local` first.
+
+Put the seed accounts back afterwards with `npm run db:seed:local`.
 
 ## Translations (i18n)
 
@@ -184,9 +210,31 @@ Test levels, conventions and how to run each suite: [testing.md](testing.md). Wh
 | other `src/**/*.test.ts` | Vitest `unit` | Node (pure logic) |
 | `e2e/**/*.spec.ts` | Playwright `desktop-chromium`, `mobile-chromium`, `tablet-chromium` | Chromium, local app or `BASE_URL` |
 | `e2e/smoke/**/*.spec.ts` | Playwright `smoke` (tests tagged `@smoke`) | Any `BASE_URL`; read-only, no seeded data |
+| `scripts/*.test.mjs` | `npm run test:scripts` (Node `--test`, with `--experimental-strip-types`) | Node. `scripts/testing/fake-d1.mjs` stands in for wrangler, on `node:sqlite` with the real migrations. |
 
-Run one Vitest project: `npx vitest run --project worker`. Smoke against staging:
+`npm test` runs Vitest and then `npm run test:scripts`. Anything after `npm test --` goes to the
+script tests, not to Vitest. To filter Vitest, call it directly:
+
+```bash
+npx vitest run setup            # files whose path contains "setup"
+npx vitest run --project worker # one Vitest project
+```
+
+Smoke against staging:
 `BASE_URL=https://skillquest-staging.<account-subdomain>.workers.dev npm run test:smoke`.
+
+### Lint
+
+`npm run lint` runs `eslint .` and `prettier --check .`. Until TASK-0021 is done, ESLint also
+lints agent worktrees under `.claude/worktrees/` and reports errors there. In a checkout that has
+worktrees, run:
+
+```bash
+npx eslint . --ignore-pattern ".claude/**"
+npx prettier --check .
+```
+
+Prettier already ignores `.claude/`. CI has no worktrees, so `npm run lint` is fine there.
 
 ### Local e2e and the seed accounts
 

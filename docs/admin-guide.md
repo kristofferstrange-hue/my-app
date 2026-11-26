@@ -10,8 +10,8 @@ For the parent who manages accounts.
 ## Before you start
 
 - You need an account with the role **admin**.
-- The first admin is created with a script, not in the app. See
-  [runbook: create the first admin](runbook.md#create-the-first-admin).
+- You make the first admin account yourself, on the `/setup` page, with a one-time code you get
+  from the team. See [runbook: create the first admin](runbook.md#parent-create-the-grown-up-account).
 - The admin console is only for admins. The server checks this on every request.
 
 ## Rules for usernames and PINs
@@ -19,7 +19,7 @@ For the parent who manages accounts.
 | Field | Rule |
 |---|---|
 | Username | 3 to 20 characters: `a-z`, `0-9`, `-`, `_`. Stored in lowercase. Must be unique. |
-| PIN | 4 to 8 digits |
+| PIN | Children (`learner`): 4 to 8 digits. Grown-ups (`admin`): 6 to 8 digits. |
 | Role | `learner` or `admin` |
 | Language | English (`en`) or Norwegian bokmål (`nb`) |
 
@@ -44,7 +44,9 @@ Give the child their username and PIN in person.
 
 <!-- TODO(tech-writer): replace with real steps (ENH-0008). -->
 
-You can change a user's username, PIN, role and language.
+*Planned (ENH-0008), not in the app yet.*
+
+You will be able to change a user's username, PIN, role and language.
 
 **Reset a forgotten PIN:** edit the user and set a new PIN. This signs the user out on all their
 devices. Tell them the new PIN.
@@ -76,6 +78,28 @@ Good to know:
 
 ## If a child is locked out
 
-After 5 wrong PINs in 15 minutes, sign-in for that username is blocked for 15 minutes. Usually
-the answer is to wait. If they forgot the PIN, set a new one (see [Edit a user](#edit-a-user)).
-For more, see the [runbook](runbook.md#login-is-rate-limited).
+When a child types the wrong PIN too often, the app pauses sign-in for a while. The page says
+"Too many tries. Wait … minutes and try again.", with the minutes that are left.
+
+There are two kinds of pause:
+
+- **For one nickname.** After 5 wrong PINs for the same nickname within 15 minutes, that
+  nickname is paused for 15 minutes.
+- **For one device or internet connection.** After 20 wrong sign-ins from the same device or
+  connection within 15 minutes, with any nicknames, sign-in from that connection is paused for
+  15 minutes. At home, all your devices often share one internet connection, so this pause can
+  stop the whole family.
+
+Good to know:
+
+- The pause ends by itself after 15 minutes.
+- Trying again during the pause does not make it longer.
+
+**What you can do today:** wait 15 minutes with the child. There is no way yet to end a pause
+early or to give a child a new PIN.
+
+**Planned (ENH-0008), not in the app yet:** an **Unlock** button to end a pause early, and setting
+a new PIN for a child who forgot theirs. These will be in the admin pages, which are not built
+yet (see [Edit a user](#edit-a-user), planned).
+
+For the technical details, see the [runbook](runbook.md#login-is-rate-limited).

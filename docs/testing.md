@@ -63,12 +63,13 @@ Covered almost entirely by **integration tests with injectable time**, never by 
 - Edit user: username / PIN / role / language. A PIN change invalidates that user's sessions.
 - Delete user: cascades sessions, progress and results. An admin **cannot delete themselves or the last admin**.
 - Approve request: creates the user with the request's hash and language, and removes the request. Reject: deletes it. A username taken in between makes the approval fail cleanly.
-- Admin setup codes (TASK-0013/TASK-0010, ADR-0003): single use, 24 h expiry, only the hash stored, a bootstrap code is refused once an admin exists, a parallel redeem creates exactly one admin, a recovery code never touches learners.
+- Admin setup codes (TASK-0013/TASK-0010, ADR-0003): single use, 24 h expiry, only the hash stored, a bootstrap code is refused once an admin exists, a parallel redeem creates exactly one admin, a recovery code never touches learners *(recovery planned, TASK-0010)*.
+  - Built for TASK-0013: integration `src/worker/routes/setup.test.ts` (happy path, wrong/expired/used code, bootstrap with an admin present, parallel redeem, `s:<client>` rate limit, admin PIN length, log line); unit `src/shared/setup-code.test.ts` and `src/shared/setup.test.ts`; component `src/client/pages/SetupPage.test.tsx`; script tests `scripts/admin-code.test.mjs` (including a parity check against `src/shared/setup-code.ts`); e2e `e2e/setup.spec.ts`.
 - E2E: an admin creates a user, the new user logs in; a kid requests an account, the admin approves it, the kid logs in; a learner does not see the admin link and gets the "not allowed" page at `/admin`.
 
 ### 2.4 i18n en/nb (ENH-0001, ENH-0005)
 
-- Unit **parity test**: every key in every core namespace (today `common` and `auth`; `setup` and `admin` are planned) and every app namespace (`app.<id>`) exists in both `en` and `nb`, and no value is empty. On failure the test names the missing key. This test is release-blocking.
+- Unit **parity test**: every key in every core namespace (today `common`, `auth` and `setup`; `admin` is planned) and every app namespace (`app.<id>`) exists in both `en` and `nb`, and no value is empty. On failure the test names the missing key. This test is release-blocking.
 - Unit: the interpolation placeholders (`{{name}}`) are the same in `en` and `nb` for each key.
 - Unit: every API error code in `src/shared` has a `common.errors.<CODE>` entry.
 - Unit: language resolution, where `nb`, `no` and `nn` map to `nb`, anything else to `en`, and the order is user setting, then `lang` cookie, then `navigator.language`.
@@ -120,8 +121,10 @@ Rules:
 Scripts are defined by devops in `package.json` (TASK-0001). Targets:
 
 ```bash
-# Unit + component + integration (Vitest, incl. Workers pool)
+# Unit + component + integration (Vitest, incl. Workers pool), then the script tests
 npm test
+npx vitest run setup              # filter Vitest (args after `npm test --` go to the script tests)
+npm run test:scripts              # only scripts/*.test.mjs (Node test runner)
 
 # E2E against the local app: the webServer migrates and seeds the local D1, then starts `npm run dev`
 npm run test:e2e
@@ -185,7 +188,11 @@ e2e/
                      #   loginAsAdmin/loginAsLearner
   helpers/a11y.ts    # expectNoA11yViolations(page): axe gate, see section 8
   helpers/security.ts  # security header expectations (TASK-0008)
+  helpers/local-d1.ts  # local D1 fixture: localD1(sql), createLocalSetupCode(), reseedLocal().
+                       #   Always `wrangler d1 execute --local`; throws on a non-local target
   auth.spec.ts       # sign in and out, wrong PIN, keyboard, cookie flags, CSRF (ENH-0002)
+  setup.spec.ts      # /setup page en/nb, a11y, form checks; wrong codes and the redeem flow
+                     #   local only (TASK-0013), see "The setup redeem spec" below
   lockout.spec.ts    # "Too many tries" after 5 wrong PINs, local only (ENH-0003)
   i18n.spec.ts       # language detection, switcher, lang cookie (ENH-0001)
   csp.spec.ts        # proves the cspViolations fixture catches a blocked inline script (TASK-0008)
@@ -207,6 +214,22 @@ Spec conventions:
 - Sign in with `loginViaApi` unless the spec is about the login UI.
 - No fixed sleeps. Use web-first assertions (`await expect(locator).toBeVisible()`).
 - Each test is independent and can run in parallel. No ordering between files.
+
+### The setup redeem spec
+
+`e2e/setup.spec.ts` has one block, "redeem a setup code (local D1)", that needs **zero admins**.
+It runs only on local targets, only in `desktop-chromium`, and in serial mode:
+
+1. It deletes the local seed admin.
+2. It stores a fresh code hash with `createLocalSetupCode()` (`e2e/helpers/local-d1.ts`).
+3. It redeems the code on `/setup` in lower case with spaces, checks the new user is an admin,
+   and signs in with the new PIN.
+4. It checks that a second redeem gives `SETUP_INVALID`.
+5. `afterAll` puts the seed accounts back with `reseedLocal()` (`scripts/seed-local.mjs`).
+
+While it runs, the local D1 briefly has no `admin` seed account. A spec in another file that signs
+in as the seed admin at that moment can fail. TASK-0019 tracks keeping future admin specs away
+from this window. BUG-0004 tracks a CI flake where the reseed hit `SQLITE_BUSY`.
 
 ## 5. Smoke suite
 

@@ -32,6 +32,7 @@ One line per done backlog item, ending with its ID.
   for 30 days after your last visit. The sign-in page is in English and Norwegian. (ENH-0002)
 - A quick check after every deploy that the sign-in page shows up in English and Norwegian.
   (TASK-0016)
+- Parents can create the grown-up account on /setup with a one-time code. (TASK-0013)
 
 ### Fixed
 

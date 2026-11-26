@@ -259,20 +259,72 @@ compatible. A Worker rollback therefore does not need a database rollback.
 
 ## Create the first admin
 
-*Planned (TASK-0013, design in [ADR-0003](adr/0003-admin-bootstrap.md)); not built yet.* The
-parent never runs commands:
+Design: [ADR-0003](adr/0003-admin-bootstrap.md), built in TASK-0013. The parent never runs
+commands. They get a link and a one-time **setup code**, and make the account in the browser.
 
-1. After a deploy to an environment with **no admin**, the pipeline makes a one-time **setup code**
-   (valid 24 h, single use). The code is shown in the run's job summary and stored as the 1-day
-   artifact `admin-setup-code`. It is never printed in the step logs.
-2. The Scrum Master fetches it (`gh run download <run-id> -n admin-setup-code`) and sends the parent
-   the code and the link `https://<host>/setup`.
-3. The parent opens the link, types the code, and picks a username and a 6–8 digit PIN.
+### How the code is made
 
-Locally: `npm run db:seed:local` (TASK-0005) or `npm run admin:code -- --env local`. The old
-`admin:create` plan (TASK-0006) is dropped: nobody knows the remote peppers, so no script outside
-the Worker can hash a PIN. Recovery after a forgotten admin PIN or a pepper rotation uses a
-`recovery` code (TASK-0010).
+After every staging or production deploy, the step "Admin setup code (only while there is no
+admin)" in `_deploy.yml` checks the database:
+
+| Database state | What the step does | Job summary says |
+|---|---|---|
+| No admin, no live code | Makes a code, valid 24 hours, works once | "Admin setup code (\<env\>)" with the `/setup` link and the code |
+| An admin exists | Nothing | "not needed, \<env\> already has an admin" |
+| A code from an earlier deploy is still live | Nothing | "not generated, an earlier code is valid until X" |
+
+The code is masked and never printed in the step logs. It appears only in the job summary (with
+spaces instead of dashes) and in the artifact `admin-setup-code`, which is kept for **1 day**.
+Only its SHA-256 hash is stored in D1.
+
+### Scrum Master: fetch the code and send it
+
+1. Find the deploy run whose job summary shows **"Admin setup code (\<env\>)"**:
+   ```bash
+   gh run list --workflow deploy-staging.yml --limit 5       # or deploy-production.yml
+   ```
+   Open the run in GitHub and check its summary.
+2. If the summary says "an earlier code is valid until X", go back to the earlier run that made
+   that code and use its artifact.
+3. Download the artifact:
+   ```bash
+   gh run download <run-id> -n admin-setup-code
+   ```
+   It gives `admin-setup-code.txt` with the environment, the setup link, the code and its expiry.
+4. Send the parent the link and the code, together with the steps below. Then delete the file.
+
+The code works **once**, within **24 hours**. The artifact disappears after 1 day.
+
+### Parent: create the grown-up account
+
+1. Open the link you got. It ends in `/setup`.
+2. Type the code. Capital or small letters both work. Spaces and dashes are optional.
+3. Choose a username: a nickname, not your real name.
+4. Choose a PIN of 6 to 8 numbers. Type it again in the second box.
+5. Press **Create account**.
+
+You land on the home page, signed in as the grown-up.
+
+If the page says **"That code doesn't work. Ask for a new one."**, ask for a new code. After 5
+wrong codes, the page pauses for 15 minutes. Wait, then try again.
+
+### Limits
+
+- **A lost code cannot be replaced at once.** While a code is live, no deploy makes a new one. If
+  the code or its artifact is lost, a new code comes only with the first deploy after the old
+  code expires (24 hours). On staging, re-run "Deploy staging" then. On production, a redeploy
+  needs the human's "go" like any production deploy. A `recovery` code for this case is planned
+  (TASK-0010).
+- Once an admin exists, no more codes are made. Recovery after a forgotten admin PIN or a pepper
+  rotation is planned with `recovery` codes (TASK-0010).
+- The old `admin:create` plan (TASK-0006) is dropped: nobody knows the remote peppers, so no
+  script outside the Worker can hash a PIN.
+
+### Locally
+
+Use the seed accounts (`npm run db:seed:local`), or try `/setup` with
+`npm run admin:code -- --env local` on an empty local D1. See
+[development.md](development.md#try-the-setup-page-locally).
 
 ## Rotate `PIN_PEPPER`
 
@@ -329,6 +381,8 @@ The limits (ADR-0001):
 - **Per username:** 5 failed attempts in 15 minutes lock that username for 15 minutes.
 - **Per client:** 20 failed attempts in 15 minutes block that client. The client key is an HMAC
   of IP + date, so raw IPs are never stored.
+- **Setup codes** on `/setup`: 5 wrong codes from one client in 15 minutes block that client's
+  setup tries for 15 minutes (key `s:<client>`).
 - **Account requests** *(planned, ENH-0006)*: at most 3 per client per hour, and at most 20
   pending in total.
 
