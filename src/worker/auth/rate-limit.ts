@@ -1,0 +1,116 @@
+import type { Context } from 'hono';
+import {
+  type AttemptPolicy,
+  clearAttempts,
+  getAttempts,
+  lockedUntil,
+  recordFailure,
+} from '../db/loginAttempts';
+import { apiError } from '../http/errors';
+
+/**
+ * Rate limiting on D1 counters (ADR-0001, ENH-0003). The counters live in `login_attempts`
+ * (src/worker/db/loginAttempts.ts); this module decides the keys and limits and builds the 429.
+ *
+ * Keys (never a raw IP): `u:<username>` per username, `c:<hmac(ip+date)>` per client,
+ * `s:<client>` setup codes (TASK-0013), `r:<client>` account requests (ENH-0006).
+ *
+ * Reuse for other endpoints: `clientKey(...)` for the client part, then
+ * `lockedUntilAny` BEFORE doing the expensive or sensitive work, `recordFailures` when it
+ * fails, `rateLimited(c, until, now)` for the response.
+ */
+
+const MINUTE = 60 * 1000;
+
+/** 5 wrong PINs within 15 minutes lock that username for 15 minutes. */
+export const USERNAME_POLICY: AttemptPolicy = {
+  limit: 5,
+  windowMs: 15 * MINUTE,
+  lockMs: 15 * MINUTE,
+};
+
+/** 20 failed sign-ins from one client within 15 minutes (any usernames) lock that client. */
+export const CLIENT_POLICY: AttemptPolicy = {
+  limit: 20,
+  windowMs: 15 * MINUTE,
+  lockMs: 15 * MINUTE,
+};
+
+export function usernameKey(username: string): string {
+  return `u:${username.toLowerCase()}`;
+}
+
+/**
+ * The client's IP as Cloudflare reports it. Cloudflare sets `CF-Connecting-IP` on every request
+ * through its edge (a client cannot forge it there). Without it (some local setups) all
+ * requests share one client bucket.
+ */
+export function clientIp(c: Context): string {
+  return c.req.header('cf-connecting-ip')?.trim() || 'unknown';
+}
+
+/**
+ * Client part of a key: lowercase hex HMAC-SHA256(PIN_PEPPER, `<ip>|<YYYY-MM-DD UTC>`).
+ * Rotates daily and cannot be turned back into an IP without the pepper.
+ */
+export async function clientHash(pepper: string, ip: string, now: Date): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(pepper),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const day = now.toISOString().slice(0, 10);
+  const mac = await crypto.subtle.sign('HMAC', key, enc.encode(`${ip}|${day}`));
+  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** `<prefix>:<hmac(ip+date)>`, e.g. `c:` for sign-in, `s:` for setup codes. */
+export async function clientKey(
+  prefix: 'c' | 's' | 'r',
+  pepper: string,
+  ip: string,
+  now: Date,
+): Promise<string> {
+  return `${prefix}:${await clientHash(pepper, ip, now)}`;
+}
+
+/** The latest lock end among `keys` at `now`, or null when none of them is locked. */
+export async function lockedUntilAny(
+  db: D1Database,
+  keys: readonly string[],
+  now: Date,
+): Promise<Date | null> {
+  const states = await Promise.all(keys.map((key) => getAttempts(db, key)));
+  let latest: Date | null = null;
+  for (const state of states) {
+    const until = lockedUntil(state, now);
+    if (until && (!latest || until > latest)) latest = until;
+  }
+  return latest;
+}
+
+/** Records one failure for each `[key, policy]` (each an atomic UPSERT, stale rows purged). */
+export async function recordFailures(
+  db: D1Database,
+  entries: readonly (readonly [string, AttemptPolicy])[],
+  now: Date,
+): Promise<void> {
+  await Promise.all(entries.map(([key, policy]) => recordFailure(db, key, policy, now)));
+}
+
+export { clearAttempts };
+
+/** Whole seconds until `until` (at least 1). */
+export function retryAfterSeconds(until: Date, now: Date): number {
+  return Math.max(1, Math.ceil((until.getTime() - now.getTime()) / 1000));
+}
+
+/** `429 RATE_LIMITED` with `details.retryAfter` (seconds) and a `Retry-After` header. */
+export function rateLimited(c: Context, until: Date, now: Date): Response {
+  const retryAfter = retryAfterSeconds(until, now);
+  c.header('Retry-After', String(retryAfter));
+  return apiError(c, 429, 'RATE_LIMITED', { retryAfter });
+}

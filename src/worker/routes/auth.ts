@@ -2,6 +2,17 @@ import { Hono } from 'hono';
 import { validateLogin, type MeResponse } from '../../shared/auth';
 import { dummyVerify, hashPin, pinIterations, verifyPin } from '../auth/pin';
 import {
+  CLIENT_POLICY,
+  USERNAME_POLICY,
+  clearAttempts,
+  clientIp,
+  clientKey,
+  lockedUntilAny,
+  rateLimited,
+  recordFailures,
+  usernameKey,
+} from '../auth/rate-limit';
+import {
   clearSessionCookie,
   hashSessionToken,
   newSessionToken,
@@ -40,12 +51,34 @@ auth.post('/login', async (c) => {
   const iterations = pinIterations(c.env);
   const { username, pin } = input.value;
 
+  // ENH-0003: check both locks BEFORE any PIN work, so a locked caller costs no PBKDF2 CPU.
+  // The key depends only on the typed username, so a locked unknown username gets exactly the
+  // same 429 as a locked real one.
+  const userKey = usernameKey(username);
+  const cKey = await clientKey('c', pepper, clientIp(c), now);
+  const locked = await lockedUntilAny(c.env.DB, [userKey, cKey], now);
+  if (locked) return rateLimited(c, locked, now);
+
   const user = await findUserByUsername(c.env.DB, username);
   // Unknown username: the same PBKDF2 work and the same answer as a wrong PIN.
   const result = user
     ? await verifyPin(pin, pepper, user.pinHash, iterations)
     : { ok: await dummyVerify(pin, pepper, iterations), needsRehash: false };
-  if (!user || !result.ok) return apiError(c, 401, 'AUTH_INVALID');
+  if (!user || !result.ok) {
+    await recordFailures(
+      c.env.DB,
+      [
+        [userKey, USERNAME_POLICY],
+        [cKey, CLIENT_POLICY],
+      ],
+      now,
+    );
+    return apiError(c, 401, 'AUTH_INVALID');
+  }
+
+  // Success forgets the username's failures. Never the client key: otherwise an attacker could
+  // reset their client limit by signing in to their own account between guesses.
+  await clearAttempts(c.env.DB, userKey);
 
   if (result.needsRehash) {
     await rehashUserPin(

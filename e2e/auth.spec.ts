@@ -1,7 +1,7 @@
 import { test, expect, type Page } from './fixtures';
 import { errorCode, postJson } from './helpers/api';
 import { LABELS, loginViaApi, requireCredentials } from './helpers/auth';
-import { baseOrigin, isProductionTarget } from './helpers/env';
+import { baseOrigin, isProductionTarget, uniqueUsername } from './helpers/env';
 
 /**
  * Sign in with username + PIN (ENH-0002, docs/testing.md section 2.1). Writes sessions, so it
@@ -81,6 +81,9 @@ for (const [lang, locale] of [
     });
 
     test('a wrong PIN shows the translated message and sets no session', async ({ page }) => {
+      // Wrong PINs for the shared seed learner count towards its lock (5 per 15 min, ENH-0003),
+      // so only one language does this; the nb text is checked with an unknown username below.
+      test.skip(lang !== 'en', 'one wrong PIN per project for the shared learner account');
       const creds = requireCredentials('learner');
       await page.goto('/login');
 
@@ -94,7 +97,8 @@ for (const [lang, locale] of [
 
     test('an unknown username shows the same message', async ({ page }) => {
       await page.goto('/login');
-      await fillLogin(page, 'nobody-here', '1234');
+      // A fresh name each run, so repeated runs never reach its lock (ENH-0003).
+      await fillLogin(page, uniqueUsername('nobody'), '1234');
       await expect(page.getByRole('alert')).toHaveText(TEXT[lang].wrong);
       expect(await sidCookie(page)).toBeUndefined();
     });

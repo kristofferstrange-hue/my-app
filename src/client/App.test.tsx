@@ -26,6 +26,8 @@ interface FakeServer {
   pin: string;
   calls: { path: string; method: string; body: unknown }[];
   fail?: 'network';
+  /** When set, login answers 429 RATE_LIMITED with this retryAfter (ENH-0003). */
+  lockedForSeconds?: number;
 }
 
 function json(status: number, body: unknown): Response {
@@ -49,6 +51,11 @@ function installFakeApi(server: FakeServer) {
         : json(401, { error: { code: 'AUTH_REQUIRED' } });
     }
     if (path === '/api/auth/login') {
+      if (server.lockedForSeconds) {
+        return json(429, {
+          error: { code: 'RATE_LIMITED', details: { retryAfter: server.lockedForSeconds } },
+        });
+      }
       const { username, pin } = body as { username: string; pin: string };
       if (username === 'ola' && pin === server.pin) {
         server.signedIn = OLA;
@@ -231,6 +238,25 @@ describe('App', () => {
       expect(document.activeElement).toBe(input('login-pin'));
       expect(window.location.pathname).toBe('/login');
     });
+
+    it.each([
+      ['en', 900, 'Too many tries. Wait 15 minutes and try again.'],
+      ['en', 30, 'Too many tries. Wait 1 minute and try again.'],
+      ['nb', 61, 'For mange forsøk. Vent 2 minutter og prøv igjen.'],
+      ['nb', 60, 'For mange forsøk. Vent 1 minutt og prøv igjen.'],
+    ] as const)(
+      'too many tries (%s, retryAfter %is) shows "wait N minutes"',
+      async (lng, seconds, message) => {
+        server.lockedForSeconds = seconds;
+        await renderApp(lng);
+        type(input('login-username'), 'ola');
+        type(input('login-pin'), '1234');
+        await submit();
+
+        expect(container.querySelector('[role="alert"]')?.textContent).toBe(message);
+        expect(window.location.pathname).toBe('/login');
+      },
+    );
 
     it('no connection shows the network message', async () => {
       await renderApp('en');

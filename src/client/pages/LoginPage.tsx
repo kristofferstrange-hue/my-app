@@ -11,6 +11,16 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import type { UiErrorCode } from '../i18n';
 import { useSession } from '../session';
 
+/** `details.retryAfter` (seconds) of a 429, rounded up to whole minutes; null if absent. */
+export function minutesToWait(details: unknown): number | null {
+  const seconds =
+    details && typeof details === 'object'
+      ? (details as { retryAfter?: unknown }).retryAfter
+      : null;
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return null;
+  return Math.max(1, Math.ceil(seconds / 60));
+}
+
 /**
  * Sign-in page (ENH-0002): the front page for signed-out users. Built for kids on tablets:
  * big fields and button (at least 44 px), a number keypad for the PIN, visible labels and
@@ -23,6 +33,8 @@ export function LoginPage() {
   const [pin, setPin] = useState('');
   const [invalid, setInvalid] = useState<LoginField[]>([]);
   const [error, setError] = useState<UiErrorCode | null>(null);
+  /** Whole minutes to wait after `429 RATE_LIMITED` (ENH-0003), from `details.retryAfter`. */
+  const [waitMinutes, setWaitMinutes] = useState<number | null>(null);
   const busy = useRef(false);
   const usernameRef = useRef<HTMLInputElement>(null);
   const pinRef = useRef<HTMLInputElement>(null);
@@ -46,6 +58,7 @@ export function LoginPage() {
     if (res.ok) return; // The app switches to the signed-in home page.
 
     setError(res.code);
+    setWaitMinutes(res.code === 'RATE_LIMITED' ? minutesToWait(res.details) : null);
     if (res.code === 'VALIDATION') {
       setInvalid(['username', 'pin']);
     } else {
@@ -119,7 +132,13 @@ export function LoginPage() {
           )}
         </div>
 
-        {error && error !== 'VALIDATION' ? <ErrorMessage code={error} /> : null}
+        {error === 'RATE_LIMITED' && waitMinutes !== null ? (
+          <p className="error-message" role="alert">
+            {t('login.tooManyTries', { count: waitMinutes })}
+          </p>
+        ) : error && error !== 'VALIDATION' ? (
+          <ErrorMessage code={error} />
+        ) : null}
 
         <button type="submit" className="button button--primary">
           {t('login.submit')}

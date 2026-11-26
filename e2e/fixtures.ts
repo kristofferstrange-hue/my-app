@@ -5,7 +5,13 @@ import {
   type Page,
   type Response,
 } from '@playwright/test';
-import { baseUrl } from './helpers/env';
+import { baseUrl, isLocalTarget } from './helpers/env';
+
+/** A random address from the 198.18.0.0/15 benchmarking range (never a real client). */
+function randomTestIp(): string {
+  const n = Math.floor(Math.random() * 2 ** 17);
+  return `198.${18 + (n >> 16)}.${(n >> 8) & 255}.${n & 255}`;
+}
 
 /**
  * Shared Playwright fixtures. Every spec imports `test` and `expect` from here, not from
@@ -55,6 +61,15 @@ export const test = base.extend<AppFixtures>({
   // `use.baseURL`. Relative paths in page.goto() and request.get() then always resolve.
   baseURL: async ({ baseURL }, use) => {
     await use(baseURL ?? baseUrl());
+  },
+
+  // Rate limits (ENH-0003) count failed sign-ins per client, keyed on CF-Connecting-IP. Locally
+  // every test comes from the same machine, so the whole suite would share one budget of 20
+  // failures and lock itself out. Give each test its own made-up client address on LOCAL
+  // targets only. On Cloudflare the edge overwrites this header, so it would do nothing there.
+  extraHTTPHeaders: async ({ extraHTTPHeaders }, use) => {
+    if (!isLocalTarget()) return use(extraHTTPHeaders);
+    await use({ ...extraHTTPHeaders, 'cf-connecting-ip': randomTestIp() });
   },
 
   pageErrors: async ({ page }, use) => {
