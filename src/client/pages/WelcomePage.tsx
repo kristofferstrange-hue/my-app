@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { MeUser } from '../../shared/auth';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { AdminLink } from '../components/admin/AdminLink';
 import { useSession } from '../session';
 
 /**
@@ -17,6 +18,7 @@ export function WelcomePage({ user }: { user: MeUser }) {
       <h1>{t('app.name')}</h1>
       <p className="hello__title">{t('hello.title', { name: user.username })}</p>
       <p>{t('hello.body')}</p>
+      <AdminLink user={user} />
       <button type="button" className="button button--secondary" onClick={() => void signOut()}>
         {t('auth:signOut')}
       </button>

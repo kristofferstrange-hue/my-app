@@ -4,6 +4,7 @@ import { csrfGuard } from './middleware/csrf';
 import { httpsOnly } from './middleware/https-only';
 import { securityHeaders } from './middleware/security-headers';
 import { sessionLoader } from './middleware/session';
+import { admin } from './routes/admin';
 import { auth } from './routes/auth';
 import { health } from './routes/health';
 import { me } from './routes/me';
@@ -43,6 +44,7 @@ export function createApp({ now = () => new Date() }: AppOptions = {}) {
   app.route('/api/auth', auth);
   app.route('/api/me', me);
   app.route('/api/setup', setup);
+  app.route('/api/admin', admin);
 
   app.all('/api/*', (c) => apiError(c, 404, 'NOT_FOUND'));
 

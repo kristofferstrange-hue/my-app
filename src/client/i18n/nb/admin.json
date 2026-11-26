@@ -1,0 +1,38 @@
+{
+  "link": "Admin",
+  "title": "Admin",
+  "intro": "Her ser du alle som bruker SkillQuest, og du kan legge til en ny bruker.",
+  "back": "Tilbake til forsiden",
+  "users": {
+    "title": "Brukere",
+    "loading": "Laster brukere ...",
+    "empty": "Ingen brukere ennå.",
+    "role": "Rolle",
+    "language": "Språk",
+    "created": "Opprettet"
+  },
+  "roles": {
+    "learner": "Barn",
+    "admin": "Voksen"
+  },
+  "form": {
+    "title": "Ny bruker",
+    "intro": "Velg et kallenavn, ikke et ekte navn. Gi PIN-koden til den nye brukeren.",
+    "username": "Brukernavn",
+    "usernameHint": "3 til 20 bokstaver (a-z), tall, - eller _. For eksempel ola_99.",
+    "usernameInvalid": "Bruk 3 til 20 bokstaver (a-z), tall, - eller _.",
+    "usernameTaken": "Det brukernavnet er tatt. Velg et annet.",
+    "pin": "PIN-kode",
+    "pinHintLearner": "PIN-koden til et barn er 4 til 8 tall.",
+    "pinHintAdmin": "PIN-koden til en voksen er 6 til 8 tall.",
+    "pinInvalidLearner": "PIN-koden må være 4 til 8 tall.",
+    "pinInvalidAdmin": "PIN-koden til en voksen må være 6 til 8 tall.",
+    "pinConfirm": "Skriv PIN-koden igjen",
+    "pinConfirmHint": "Så vi vet at den er skrevet riktig.",
+    "pinMismatch": "De to PIN-kodene er ikke like. Skriv dem igjen.",
+    "role": "Hvem er den for?",
+    "language": "Språk",
+    "submit": "Opprett",
+    "created": "Brukeren {{name}} er opprettet."
+  }
+}

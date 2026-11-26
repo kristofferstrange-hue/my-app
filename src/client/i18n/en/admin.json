@@ -1,0 +1,38 @@
+{
+  "link": "Admin",
+  "title": "Admin",
+  "intro": "Here you can see everyone who uses SkillQuest and add a new user.",
+  "back": "Back to the home page",
+  "users": {
+    "title": "Users",
+    "loading": "Loading users...",
+    "empty": "No users yet.",
+    "role": "Role",
+    "language": "Language",
+    "created": "Created"
+  },
+  "roles": {
+    "learner": "Kid",
+    "admin": "Grown-up"
+  },
+  "form": {
+    "title": "New user",
+    "intro": "Choose a nickname, not a real name. Give the PIN to the new user.",
+    "username": "Username",
+    "usernameHint": "3 to 20 letters (a-z), numbers, - or _. For example ola_99.",
+    "usernameInvalid": "Use 3 to 20 letters (a-z), numbers, - or _.",
+    "usernameTaken": "That username is taken. Pick another one.",
+    "pin": "PIN",
+    "pinHintLearner": "A kid's PIN is 4 to 8 numbers.",
+    "pinHintAdmin": "A grown-up's PIN is 6 to 8 numbers.",
+    "pinInvalidLearner": "The PIN must be 4 to 8 numbers.",
+    "pinInvalidAdmin": "A grown-up's PIN must be 6 to 8 numbers.",
+    "pinConfirm": "Type the PIN again",
+    "pinConfirmHint": "So we know it is typed right.",
+    "pinMismatch": "The two PINs are not the same. Type them again.",
+    "role": "Who is it for?",
+    "language": "Language",
+    "submit": "Create",
+    "created": "User {{name}} created."
+  }
+}

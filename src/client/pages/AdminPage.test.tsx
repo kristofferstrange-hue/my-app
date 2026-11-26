@@ -1,0 +1,402 @@
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { I18nextProvider } from 'react-i18next';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AdminUser } from '../../shared/admin';
+import type { MeUser } from '../../shared/auth';
+import type { Locale } from '../../shared/i18n/locales';
+import { App } from '../App';
+import { formatCreated } from '../components/admin/UserList';
+import { bindDocumentLanguage, createI18n } from '../i18n';
+
+// React needs this flag to run act() outside a test framework integration.
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// Midday UTC, so the date is the same day in every test machine's time zone.
+const CREATED = '2026-11-26T12:00:00.000Z';
+
+const MAMMA: MeUser = {
+  id: 1,
+  username: 'mamma',
+  role: 'admin',
+  language: 'en',
+  createdAt: CREATED,
+};
+const KARI: MeUser = {
+  id: 2,
+  username: 'kari',
+  role: 'learner',
+  language: 'nb',
+  createdAt: CREATED,
+};
+
+interface Call {
+  path: string;
+  method: string;
+  body: unknown;
+}
+
+interface FakeServer {
+  me: MeUser | null;
+  users: AdminUser[];
+  calls: Call[];
+  /** Overrides the next admin API answer. */
+  answer?: [number, unknown];
+}
+
+function json(status: number, body: unknown): Response {
+  return new Response(body === undefined ? null : JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+function installFakeApi(server: FakeServer) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const path = String(input);
+      const method = init.method ?? 'GET';
+      const body = init.body ? JSON.parse(String(init.body)) : undefined;
+      server.calls.push({ path, method, body });
+      if (path === '/api/me') {
+        return server.me
+          ? json(200, { user: server.me })
+          : json(401, { error: { code: 'AUTH_REQUIRED' } });
+      }
+      if (path === '/api/auth/logout') {
+        server.me = null;
+        return new Response(null, { status: 204 });
+      }
+      if (path === '/api/admin/users') {
+        if (server.answer) {
+          const [status, answer] = server.answer;
+          server.answer = undefined;
+          return json(status, answer);
+        }
+        if (method === 'GET') return json(200, { users: server.users });
+        const b = body as { username: string; role: 'learner' | 'admin'; language: 'en' | 'nb' };
+        const user: AdminUser = {
+          id: server.users.length + 10,
+          username: b.username,
+          role: b.role,
+          language: b.language,
+          createdAt: CREATED,
+        };
+        server.users.push(user);
+        return json(201, { user });
+      }
+      return json(404, { error: { code: 'NOT_FOUND' } });
+    }),
+  );
+}
+
+async function settle() {
+  await act(async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+describe('Admin console (/admin, ENH-0007)', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  let unbind: () => void;
+  let server: FakeServer;
+
+  async function renderApp(lng: Locale, path = '/admin') {
+    window.history.replaceState(null, '', path);
+    const i18n = createI18n({ lng });
+    unbind = bindDocumentLanguage(i18n);
+    act(() =>
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <App />
+        </I18nextProvider>,
+      ),
+    );
+    await settle();
+  }
+
+  const $ = <T extends Element = HTMLElement>(selector: string) =>
+    container.querySelector<T>(selector);
+
+  function input(id: string): HTMLInputElement {
+    const el = $<HTMLInputElement>(`#${id}`);
+    if (!el) throw new Error(`no input #${id}`);
+    return el;
+  }
+
+  function byText<T extends HTMLElement>(selector: string, text: string): T {
+    const found = [...container.querySelectorAll<T>(selector)].find(
+      (el) => el.textContent?.trim() === text,
+    );
+    if (!found) throw new Error(`no ${selector} "${text}"`);
+    return found;
+  }
+
+  function radio(text: string): HTMLInputElement {
+    const label = byText<HTMLLabelElement>('label.choice__option', text);
+    return label.querySelector('input') as HTMLInputElement;
+  }
+
+  function type(el: HTMLInputElement, value: string) {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    act(() => {
+      setter?.call(el, value);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+
+  async function click(el: HTMLElement) {
+    await act(async () => el.click());
+    await settle();
+  }
+
+  async function fillAndSubmit(values: {
+    username: string;
+    pin: string;
+    pinConfirm?: string;
+    role?: string;
+    language?: string;
+  }) {
+    type(input('new-user-username'), values.username);
+    if (values.role) await click(radio(values.role));
+    type(input('new-user-pin'), values.pin);
+    type(input('new-user-pin-confirm'), values.pinConfirm ?? values.pin);
+    if (values.language) await click(radio(values.language));
+    await act(async () => {
+      $('form.admin-form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    await settle();
+  }
+
+  const usernames = () =>
+    [...container.querySelectorAll('.user-card__name')].map((el) => el.textContent);
+  const posts = () =>
+    server.calls.filter((c) => c.path === '/api/admin/users' && c.method === 'POST');
+
+  beforeEach(() => {
+    document.cookie = 'lang=; Path=/; Max-Age=0';
+    server = { me: MAMMA, users: [MAMMA, KARI], calls: [] };
+    installFakeApi(server);
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    unbind?.();
+    container.remove();
+    document.cookie = 'lang=; Path=/; Max-Age=0';
+    vi.unstubAllGlobals();
+  });
+
+  describe('home page link', () => {
+    it('an admin sees an "Admin" link that opens /admin without a reload', async () => {
+      await renderApp('en', '/');
+      const link = byText<HTMLAnchorElement>('a', 'Admin');
+      expect(link.getAttribute('href')).toBe('/admin');
+
+      await click(link);
+      expect(window.location.pathname).toBe('/admin');
+      expect($('h1')?.textContent).toBe('Admin');
+    });
+
+    it('a learner does not see it', async () => {
+      server.me = KARI;
+      await renderApp('nb', '/');
+      expect(container.textContent).toContain('Hei, kari!');
+      expect(container.querySelector('a[href="/admin"]')).toBeNull();
+    });
+  });
+
+  describe('access', () => {
+    it('a learner opening /admin is sent to the home page and the API is never asked', async () => {
+      server.me = KARI;
+      await renderApp('en');
+      expect(window.location.pathname).toBe('/');
+      expect(container.textContent).toContain('Hello, kari!');
+      expect(server.calls.some((c) => c.path.startsWith('/api/admin'))).toBe(false);
+    });
+
+    it('signed out, /admin goes to the login page', async () => {
+      server.me = null;
+      await renderApp('en');
+      expect(window.location.pathname).toBe('/login');
+      expect($('#login-username')).not.toBeNull();
+    });
+
+    it('a 401 from the list (session ended) signs out and shows the login page', async () => {
+      server.answer = [401, { error: { code: 'AUTH_REQUIRED' } }];
+      await renderApp('en');
+      await settle();
+      expect(window.location.pathname).toBe('/login');
+    });
+
+    it('a 403 from the list sends the browser home', async () => {
+      server.answer = [403, { error: { code: 'FORBIDDEN' } }];
+      await renderApp('en');
+      expect(window.location.pathname).toBe('/');
+    });
+  });
+
+  describe('user list', () => {
+    it('shows every user sorted by username with role, language and created date (en)', async () => {
+      server.users = [MAMMA, KARI];
+      await renderApp('en');
+      expect(usernames()).toEqual(['kari', 'mamma']);
+      const cards = [...container.querySelectorAll('.user-card')].map((c) => c.textContent);
+      expect(cards[0]).toContain('Kid');
+      expect(cards[0]).toContain('Norsk (bokmål)');
+      expect(cards[1]).toContain('Grown-up');
+      expect(cards[1]).toContain('English');
+      expect(cards[0]).toContain(formatCreated(CREATED, 'en'));
+      expect(container.querySelector('time')?.getAttribute('datetime')).toBe(CREATED);
+      expect(container.textContent).not.toMatch(/pbkdf2|pin_?hash/i);
+    });
+
+    it('is translated to Norwegian, including the date format', async () => {
+      await renderApp('nb');
+      expect($('h1')?.textContent).toBe('Admin');
+      expect(container.textContent).toContain('Brukere');
+      expect(container.textContent).toContain('Barn');
+      expect(container.textContent).toContain('Voksen');
+      expect(container.textContent).toContain(formatCreated(CREATED, 'nb'));
+      expect(formatCreated(CREATED, 'nb', 'UTC')).toBe('26. nov. 2026');
+      expect(formatCreated(CREATED, 'en', 'UTC')).toBe('Nov 26, 2026');
+      expect(document.documentElement.lang).toBe('nb');
+    });
+
+    it('shows a translated error if the list cannot be loaded', async () => {
+      server.answer = [500, { error: { code: 'INTERNAL' } }];
+      await renderApp('en');
+      expect($('[role="alert"]')?.textContent).toContain('Something went wrong on our side');
+    });
+  });
+
+  describe('new user form', () => {
+    it('has translated labels, a number keypad for PINs and big radio choices', async () => {
+      await renderApp('en');
+      expect($('label[for="new-user-username"]')?.textContent).toBe('Username');
+      expect($('label[for="new-user-pin"]')?.textContent).toBe('PIN');
+      expect($('label[for="new-user-pin-confirm"]')?.textContent).toBe('Type the PIN again');
+      for (const id of ['new-user-pin', 'new-user-pin-confirm']) {
+        expect(input(id).type).toBe('password');
+        expect(input(id).getAttribute('inputmode')).toBe('numeric');
+        expect(input(id).maxLength).toBe(8);
+      }
+      const legends = [...container.querySelectorAll('legend')].map((l) => l.textContent);
+      expect(legends).toEqual(['Who is it for?', 'Language']);
+      expect(radio('Kid').checked).toBe(true);
+      expect(radio('English').checked).toBe(true);
+    });
+
+    it('creates a kid: sends the right body, the user appears at once, "User ola created."', async () => {
+      await renderApp('en');
+      await fillAndSubmit({ username: ' Ola ', pin: '4321', language: 'Norsk (bokmål)' });
+
+      expect(posts()).toEqual([
+        {
+          path: '/api/admin/users',
+          method: 'POST',
+          body: { username: 'ola', pin: '4321', role: 'learner', language: 'nb' },
+        },
+      ]);
+      expect(usernames()).toEqual(['kari', 'mamma', 'ola']);
+      expect($('[role="status"]')?.textContent).toBe('User ola created.');
+      expect(input('new-user-username').value).toBe('');
+      expect(input('new-user-pin').value).toBe('');
+      expect(input('new-user-pin-confirm').value).toBe('');
+    });
+
+    it('in Norwegian: "Brukeren ola er opprettet."', async () => {
+      await renderApp('nb');
+      expect(radio('Norsk (bokmål)').checked).toBe(true);
+      await fillAndSubmit({ username: 'ola', pin: '4321' });
+      expect(posts()[0]?.body).toMatchObject({ language: 'nb', role: 'learner' });
+      expect($('[role="status"]')?.textContent).toBe('Brukeren ola er opprettet.');
+    });
+
+    it('a grown-up needs 6 to 8 digits: the hint changes and a short PIN is caught', async () => {
+      await renderApp('en');
+      expect($('#new-user-pin-hint')?.textContent).toBe("A kid's PIN is 4 to 8 numbers.");
+      await fillAndSubmit({ username: 'pappa', pin: '12345', role: 'Grown-up' });
+
+      expect($('#new-user-pin-error')?.textContent).toBe(
+        "A grown-up's PIN must be 6 to 8 numbers.",
+      );
+      expect(input('new-user-pin').getAttribute('aria-invalid')).toBe('true');
+      expect(input('new-user-pin').getAttribute('aria-describedby')).toBe('new-user-pin-error');
+      expect(document.activeElement).toBe(input('new-user-pin'));
+      expect(posts()).toHaveLength(0);
+
+      await fillAndSubmit({ username: 'pappa', pin: '135792' });
+      expect(posts()[0]?.body).toEqual({
+        username: 'pappa',
+        pin: '135792',
+        role: 'admin',
+        language: 'en',
+      });
+    });
+
+    it('different PINs or a bad username are caught before sending (nb)', async () => {
+      await renderApp('nb');
+      await fillAndSubmit({ username: 'ola', pin: '4321', pinConfirm: '4322' });
+      expect($('#new-user-pin-confirm-error')?.textContent).toBe(
+        'De to PIN-kodene er ikke like. Skriv dem igjen.',
+      );
+      expect(document.activeElement).toBe(input('new-user-pin-confirm'));
+
+      await fillAndSubmit({ username: 'o!', pin: '4321' });
+      expect($('#new-user-username-error')?.textContent).toBe(
+        'Bruk 3 til 20 bokstaver (a-z), tall, - eller _.',
+      );
+      expect(document.activeElement).toBe(input('new-user-username'));
+      expect(posts()).toHaveLength(0);
+    });
+
+    it('a taken username shows "That username is taken" and adds nobody', async () => {
+      await renderApp('en');
+      server.answer = [409, { error: { code: 'USERNAME_TAKEN' } }];
+      await fillAndSubmit({ username: 'KARI', pin: '4321' });
+
+      expect($('#new-user-username-error')?.textContent).toContain('That username is taken');
+      expect(document.activeElement).toBe(input('new-user-username'));
+      expect(usernames()).toEqual(['kari', 'mamma']);
+      expect($('[role="status"]')?.textContent).toBe('');
+    });
+
+    it('a server VALIDATION answer marks the fields it names', async () => {
+      await renderApp('en');
+      server.answer = [400, { error: { code: 'VALIDATION', details: { fields: ['pin'] } } }];
+      await fillAndSubmit({ username: 'ola', pin: '4321' });
+      expect($('#new-user-pin-error')?.textContent).toBe('The PIN must be 4 to 8 numbers.');
+    });
+
+    it('any other error is shown as translated text', async () => {
+      await renderApp('nb');
+      server.answer = [500, { error: { code: 'INTERNAL' } }];
+      await fillAndSubmit({ username: 'ola', pin: '4321' });
+      expect($('form [role="alert"]')?.textContent).toBe(
+        'Noe gikk galt hos oss. Prøv igjen senere.',
+      );
+    });
+
+    it('a 401 on create signs out and shows the login page', async () => {
+      await renderApp('en');
+      server.answer = [401, { error: { code: 'AUTH_REQUIRED' } }];
+      await fillAndSubmit({ username: 'ola', pin: '4321' });
+      await settle();
+      expect(window.location.pathname).toBe('/login');
+    });
+
+    it('the back link goes to the home page', async () => {
+      await renderApp('en');
+      await click(byText<HTMLAnchorElement>('a', 'Back to the home page'));
+      expect(window.location.pathname).toBe('/');
+      expect(container.textContent).toContain('Hello, mamma!');
+    });
+  });
+});
