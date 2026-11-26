@@ -60,3 +60,12 @@ Tests: docs only. Facts checked against src/shared/i18n/locales.ts, src/client/i
 New backlog items: none filed. Proposed: (1) docs: add `docs/user-guide.nb.md` once the sign-in page (ENH-0002) has its Norwegian text, as the user guide promises; (2) docs: architecture.md section 5 lists `auth` and `admin` namespaces as if they exist; mark them as planned (tech-lead owns the file).
 Blockers / needs from human: none
 Retro note: The tech-lead's handoff listing the exact CHANGELOG lines needed, plus the code comments in resources.ts and catalogs.test.ts, made the docs fast to verify.
+
+## Handoff — devops-engineer — ENH-0002 (CI prerequisite)
+Outcome: done
+Changed: branch `chore/ENH-0002-ci-devvars` (from origin/main), `.github/workflows/ci.yml`: the e2e job runs `node scripts/ensure-dev-vars.mjs` before `npm run build`. Permissions and the other jobs are unchanged.
+Tests: `npm run lint` passes. Root cause confirmed locally: the Cloudflare Vite plugin copies `.dev.vars` into `dist/skillquest_local/` at build time, and `vite preview` reads it from there. The seed script creates `.dev.vars` only after the build, so the preview Worker had no pepper. On an export of `feat/ENH-0002-login` I ran the CI job order with `CI=true`. Old order (no `.dev.vars` before the build): desktop project failing, with 20 HTTP 500s. New order: `npm run test:e2e` gives 117 passed, 6 skipped, 0 failed. The webServer runs `db:migrate:local && db:seed:local` before `vite preview` without problems. `act` is not installed, so the GitHub run itself was not done.
+Safety: the example pepper ends up only in `dist/skillquest_local/.dev.vars` (the Worker dir, not `dist/client` assets) and in no JS bundle. The e2e job uploads only `playwright-report/`, not dist. `_deploy.yml` never runs ensure-dev-vars or the seed. Its fresh checkout has no `.dev.vars`, and a `CLOUDFLARE_ENV=staging` build gave no `.dev.vars` in dist. `wrangler deploy` does not upload `.dev.vars` anyway, and staging/prod peppers come from `cf-deploy.mjs pepper`.
+New backlog items: none
+Blockers / needs from human: none. The tech-lead merges this before ENH-0002.
+Retro note: The plugin copying `.dev.vars` at build time (not at preview time) is easy to miss. A comment in ci.yml now explains why the order matters.

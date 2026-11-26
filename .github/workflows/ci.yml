@@ -50,6 +50,12 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
+      # The Cloudflare Vite plugin copies .dev.vars into the build output, and `vite preview`
+      # reads it from there, so it must exist BEFORE the build or the preview Worker has no
+      # PIN_PEPPER. This is the local example pepper from .dev.vars.example. This job never
+      # deploys and uploads no build output; _deploy.yml never creates .dev.vars.
+      - name: Create local .dev.vars (example values, local only)
+        run: node scripts/ensure-dev-vars.mjs
       - name: Build
         run: npm run build
       - name: Check for e2e specs
