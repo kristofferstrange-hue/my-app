@@ -151,6 +151,26 @@ export async function updateUserPin(
   return (update?.meta.changes ?? 0) > 0;
 }
 
+/**
+ * Upgrades a stored PIN hash to a new one for the SAME PIN (rehash at a higher iteration count
+ * after a successful login, ENH-0002). Unlike `updateUserPin` it keeps the user's sessions.
+ * Only applies if the stored hash is still `oldHash`, so it never overwrites a PIN that an
+ * admin changed in the meantime. Returns true if the row was updated.
+ */
+export async function rehashUserPin(
+  db: D1Database,
+  id: number,
+  oldHash: string,
+  newHash: string,
+  now = new Date(),
+): Promise<boolean> {
+  const res = await db
+    .prepare('UPDATE users SET pin_hash = ?, updated_at = ? WHERE id = ? AND pin_hash = ?')
+    .bind(newHash, toIso(now), id, oldHash)
+    .run();
+  return res.meta.changes > 0;
+}
+
 export async function updateUserLanguage(
   db: D1Database,
   id: number,

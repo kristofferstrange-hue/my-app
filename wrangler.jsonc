@@ -41,6 +41,9 @@
   "preview_urls": false,
   "vars": {
     "ENVIRONMENT": "local",
+    // PIN hashing cost (ENH-0002). Integer 1..100000 (Workers cap). Must keep login under the
+    // 10 ms free-tier CPU budget; see the measurement plan on ENH-0002. Invalid -> 10000.
+    "PBKDF2_ITERATIONS": "10000",
   },
   "d1_databases": [
     {
@@ -55,6 +58,8 @@
       "name": "skillquest-staging",
       "vars": {
         "ENVIRONMENT": "staging",
+        // Measured on staging per ENH-0002 (candidates 100000, 50000, 20000, 10000).
+        "PBKDF2_ITERATIONS": "10000",
       },
       "secrets": {
         "required": ["PIN_PEPPER"],
@@ -72,6 +77,8 @@
       "name": "skillquest",
       "vars": {
         "ENVIRONMENT": "production",
+        // Same value as staging once measured (ENH-0002).
+        "PBKDF2_ITERATIONS": "10000",
       },
       "secrets": {
         "required": ["PIN_PEPPER"],

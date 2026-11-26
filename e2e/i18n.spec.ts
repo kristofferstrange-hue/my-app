@@ -2,13 +2,13 @@ import { test, expect, type Page } from './fixtures';
 import { expectNoA11yViolations } from './helpers/a11y';
 
 /**
- * Language behaviour on the public page (ENH-0001, docs/testing.md section 2.4).
- * The hello page stands in for the login page until ENH-0002 lands; move these checks to the
- * login page then. Read-only (only sets the `lang` cookie in the test's own browser context).
+ * Language behaviour on the public page (ENH-0001, docs/testing.md section 2.4): the login page
+ * (ENH-0002), where signed-out visitors of `/` land. Read-only (only sets the `lang` cookie in
+ * the test's own browser context).
  */
 
-const EN = { title: 'Hello!', body: 'Welcome to SkillQuest.' };
-const NB = { title: 'Hei!', body: 'Velkommen til SkillQuest.' };
+const EN = { title: 'Welcome! Sign in to start your learning adventure.', body: 'Username' };
+const NB = { title: 'Velkommen! Logg inn for å starte læringseventyret ditt.', body: 'Brukernavn' };
 
 async function expectLanguage(page: Page, lang: 'en' | 'nb') {
   const text = lang === 'en' ? EN : NB;

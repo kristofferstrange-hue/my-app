@@ -13,6 +13,8 @@ export const API_ERROR_CODES = [
   'RATE_LIMITED',
   'CONFLICT',
   'SETUP_INVALID',
+  /** A non-GET request over plain http on staging/production (BUG-0002). */
+  'HTTPS_REQUIRED',
   'INTERNAL',
 ] as const;
 

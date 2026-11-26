@@ -13,13 +13,14 @@ import { expectedVersion } from '../helpers/env';
  * - Never trigger rate limits (no wrong-PIN attempts).
  *
  * TODO: smoke checks to add as features land (keep each read-only):
- * - [x] TASK-0002  `/` shows the app name heading and "Hello" (replace with login page once ENH-0002 lands)
+ * - [x] TASK-0002  `/` shows the app name heading (now the login page, see login-page.spec.ts)
  * - [x] TASK-0008  security headers on `/` and `/api/health` (e2e/smoke/security-headers.spec.ts)
  * - [x] BUG-0002   http:// -> https:// 301 on `/` and `/api/health` (e2e/smoke/https-redirect.spec.ts)
  * - [ ] TASK-0008  no third-party requests while loading `/` (all requests same-origin)
- * - [ ] ENH-0001   login page renders in en and in nb (set `lang` cookie), `<html lang>` matches
- * - [ ] ENH-0002   `GET /api/me` without a cookie returns 401 AUTH_REQUIRED
- * - [ ] ENH-0002   `POST /api/auth/login` with a foreign Origin returns 403 (CSRF check is live)
+ * - [x] TASK-0016  login page renders in en and in nb (set `lang` cookie), `<html lang>` matches
+ *                  (e2e/smoke/login-page.spec.ts)
+ * - [x] ENH-0002   `GET /api/me` without a cookie returns 401 AUTH_REQUIRED (login-page.spec.ts)
+ * - [x] ENH-0002   `POST /api/auth/login` with a foreign Origin returns 403 (login-page.spec.ts)
  * - [ ] ENH-0002   staging only (skip on production): sign in as the QA learner and see the landing page
  * - [ ] ENH-0004   staging only: landing page lists the installed apps
  * - [ ] ENH-0006   "Ask for an account" page renders (do not submit)
@@ -44,13 +45,13 @@ test.describe('smoke', () => {
   );
 
   test(
-    'home page shows the app name heading and Hello',
+    'home page shows the app name heading (signed out: the login page)',
     { tag: '@smoke' },
     async ({ gotoApp, page }) => {
       await gotoApp('/');
 
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('SkillQuest');
-      await expect(page.getByRole('main')).toContainText('Hello');
+      await expect(page).toHaveURL(/\/login$/);
     },
   );
 

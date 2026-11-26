@@ -42,7 +42,11 @@ describe('GET /api/health', () => {
   );
 
   it('answers other methods with the JSON 404', async () => {
-    const res = await exports.default.fetch('http://example.com/api/health', { method: 'POST' });
+    // Same-origin JSON, so the CSRF guard (ENH-0002) lets it through to the 404.
+    const res = await exports.default.fetch('http://example.com/api/health', {
+      method: 'POST',
+      headers: { origin: 'http://example.com', 'content-type': 'application/json' },
+    });
 
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: { code: 'NOT_FOUND' } });

@@ -135,7 +135,14 @@ describe('BUG-0002: https behaviour is unchanged', () => {
 
     const res = await app.request(
       'https://skillquest.example.workers.dev/api/health',
-      { method: 'POST' },
+      // Same-origin JSON, so the CSRF guard (ENH-0002) lets it through to the 404.
+      {
+        method: 'POST',
+        headers: {
+          origin: 'https://skillquest.example.workers.dev',
+          'content-type': 'application/json',
+        },
+      },
       bindings,
     );
 
@@ -150,7 +157,15 @@ describe('BUG-0002: local development is never redirected', () => {
     const local = { ...bindings, ENVIRONMENT: 'local' } as Env;
 
     const page = await app.request('http://localhost:5173/', {}, local);
-    const post = await app.request('http://localhost:5173/api/nope', { method: 'POST' }, local);
+    // Same-origin JSON, so the CSRF guard (ENH-0002) lets it through to the 404.
+    const post = await app.request(
+      'http://localhost:5173/api/nope',
+      {
+        method: 'POST',
+        headers: { origin: 'http://localhost:5173', 'content-type': 'application/json' },
+      },
+      local,
+    );
 
     expect(page.status).toBe(200);
     expect(assets.fetch).toHaveBeenCalledTimes(1);

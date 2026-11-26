@@ -29,8 +29,8 @@ describe('detectInitialLocale (before login)', () => {
 
 describe('createI18n', () => {
   it('is ready synchronously in the requested language', () => {
-    expect(createI18n({ lng: 'nb' }).t('hello.title')).toBe('Hei!');
-    expect(createI18n({ lng: 'en' }).t('hello.title')).toBe('Hello!');
+    expect(createI18n({ lng: 'nb' }).t('hello.title', { name: 'ola' })).toBe('Hei, ola!');
+    expect(createI18n({ lng: 'en' }).t('hello.title', { name: 'ola' })).toBe('Hello, ola!');
   });
 
   it('instances are independent', async () => {
@@ -53,7 +53,7 @@ describe('setLanguage', () => {
     const doc = fakeDoc('http:');
     await setLanguage(i18n, 'nb', { doc });
     expect(currentLocale(i18n)).toBe('nb');
-    expect(i18n.t('hello.title')).toBe('Hei!');
+    expect(i18n.t('hello.title', { name: 'ola' })).toBe('Hei, ola!');
     expect(doc.cookie).toBe('lang=nb; Path=/; Max-Age=31536000; SameSite=Lax');
   });
 

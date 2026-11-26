@@ -37,7 +37,7 @@ flowchart LR
 | Learning apps | `src/apps/<appId>/` | One self-contained game per folder: UI, game logic, translations, server-side scoring reducer |
 | App registry | `src/apps/registry.ts` | The single list of installed apps, used by both client and server |
 | API | `src/worker/` | Hono app: middleware (session, auth, origin check, security headers), routes, D1 repositories |
-| Shared | `src/shared/` | Zod schemas, API types, error codes, locale list, used by client and worker |
+| Shared | `src/shared/` | Validators (Zod later, ADR-0001 Amendment 1), API types, error codes, locale list, used by client and worker |
 | Migrations | `migrations/` | Plain SQL D1 migrations (`NNNN_name.sql`) |
 | Scripts | `scripts/` | `backlog.py` (team), `admin-code.mjs` (one-time admin setup codes, ADR-0003) *(planned)* |
 
@@ -49,7 +49,7 @@ sequenceDiagram
   participant W as Worker (Hono)
   participant D as D1
   B->>W: POST /api/auth/login {username, pin}
-  W->>W: origin + content-type check, Zod validate
+  W->>W: origin + content-type check, validate
   W->>D: check login_attempts (username key, client key)
   alt locked
     W-->>B: 429 {code: RATE_LIMITED, retryAfter}
@@ -283,7 +283,7 @@ Rules for app authors:
   (React `style={{...}}` is fine, it uses the CSSOM). The e2e fixture `cspViolations`
   (`e2e/fixtures.ts`) fails any test that triggers a CSP violation.
 - No third-party scripts, fonts, analytics or trackers (a product constraint). Fonts and icons are bundled.
-- All inputs are validated with Zod on the server. Client validation is UX only.
+- All inputs are validated on the server with the shared validators in `src/shared/` (Zod once ADR-0001 Amendment 1 triggers). Client validation is UX only.
 
 ## 7. Environments
 

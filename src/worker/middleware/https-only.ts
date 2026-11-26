@@ -1,4 +1,5 @@
 import type { MiddlewareHandler } from 'hono';
+import { apiError } from '../http/errors';
 
 /**
  * BUG-0002: never serve anything over plain `http://` on staging or production.
@@ -24,6 +25,6 @@ export function httpsOnly(): MiddlewareHandler<{ Bindings: Env }> {
       url.protocol = 'https:';
       return new Response(null, { status: 301, headers: { Location: url.toString() } });
     }
-    return c.json({ error: { code: 'HTTPS_REQUIRED' } }, 403);
+    return apiError(c, 403, 'HTTPS_REQUIRED');
   };
 }

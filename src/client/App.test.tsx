@@ -2,29 +2,94 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import type { i18n as I18n } from 'i18next';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { ErrorMessage } from './components/ErrorMessage';
 import { bindDocumentLanguage, createI18n } from './i18n';
 import type { Locale } from '../shared/i18n/locales';
+import type { MeUser } from '../shared/auth';
 
 // React needs this flag to run act() outside a test framework integration.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const OLA: MeUser = {
+  id: 1,
+  username: 'ola',
+  role: 'learner',
+  language: 'en',
+  createdAt: '2026-11-26T10:00:00.000Z',
+};
+
+interface FakeServer {
+  signedIn: MeUser | null;
+  /** PIN that works for "ola". */
+  pin: string;
+  calls: { path: string; method: string; body: unknown }[];
+  fail?: 'network';
+}
+
+function json(status: number, body: unknown): Response {
+  return new Response(body === undefined ? null : JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+/** A fake API behind `fetch`, enough for the login flow. */
+function installFakeApi(server: FakeServer) {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const path = String(input);
+    const method = init.method ?? 'GET';
+    const body = init.body ? JSON.parse(String(init.body)) : undefined;
+    server.calls.push({ path, method, body });
+    if (server.fail === 'network') throw new TypeError('Failed to fetch');
+    if (path === '/api/me') {
+      return server.signedIn
+        ? json(200, { user: server.signedIn })
+        : json(401, { error: { code: 'AUTH_REQUIRED' } });
+    }
+    if (path === '/api/auth/login') {
+      const { username, pin } = body as { username: string; pin: string };
+      if (username === 'ola' && pin === server.pin) {
+        server.signedIn = OLA;
+        return json(200, { user: OLA });
+      }
+      return json(401, { error: { code: 'AUTH_INVALID' } });
+    }
+    if (path === '/api/auth/logout') {
+      server.signedIn = null;
+      return new Response(null, { status: 204 });
+    }
+    return json(404, { error: { code: 'NOT_FOUND' } });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
 
 function clearLangCookie() {
   document.cookie = 'lang=; Path=/; Max-Age=0';
 }
 
-describe('App (hello page)', () => {
+/** Lets pending fetch promises and React updates settle. */
+async function settle() {
+  await act(async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+describe('App', () => {
   let container: HTMLDivElement;
   let root: Root;
   let i18n: I18n;
   let unbind: () => void;
+  let server: FakeServer;
 
-  function renderApp(lng: Locale, ui = <App />) {
+  async function renderApp(lng: Locale, ui = <App />) {
     i18n = createI18n({ lng });
     unbind = bindDocumentLanguage(i18n);
     act(() => root.render(<I18nextProvider i18n={i18n}>{ui}</I18nextProvider>));
+    await settle();
   }
 
   function button(name: string): HTMLButtonElement {
@@ -33,8 +98,39 @@ describe('App (hello page)', () => {
     return found;
   }
 
+  function input(id: string): HTMLInputElement {
+    const el = container.querySelector<HTMLInputElement>(`#${id}`);
+    if (!el) throw new Error(`no input #${id}`);
+    return el;
+  }
+
+  function labelText(id: string): string | null | undefined {
+    return container.querySelector(`label[for="${id}"]`)?.textContent;
+  }
+
+  /** Types into a React-controlled input. */
+  function type(el: HTMLInputElement, value: string) {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    act(() => {
+      setter?.call(el, value);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+
+  async function submit() {
+    await act(async () => {
+      container
+        .querySelector('form')
+        ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    await settle();
+  }
+
   beforeEach(() => {
     clearLangCookie();
+    window.history.replaceState(null, '', '/');
+    server = { signedIn: null, pin: '1234', calls: [] };
+    installFakeApi(server);
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -42,83 +138,188 @@ describe('App (hello page)', () => {
 
   afterEach(() => {
     act(() => root.unmount());
-    unbind();
+    unbind?.();
     container.remove();
     clearLangCookie();
+    vi.unstubAllGlobals();
   });
 
-  it('shows the app name as the only heading and a Hello message', () => {
-    renderApp('en');
+  describe('signed out', () => {
+    it('shows the login page and moves the address to /login', async () => {
+      window.history.replaceState(null, '', '/some/app/route');
+      await renderApp('en');
 
-    const headings = container.querySelectorAll('h1, h2, h3, h4, h5, h6');
-    expect(headings).toHaveLength(1);
-    expect(headings[0]?.tagName).toBe('H1');
-    expect(headings[0]?.textContent).toBe('SkillQuest');
-    expect(container.textContent).toContain('Hello');
-    expect(container.querySelector('main')).not.toBeNull();
-    expect(document.documentElement.lang).toBe('en');
-  });
-
-  it('renders in Norwegian bokmål when the language is nb', () => {
-    renderApp('nb');
-
-    expect(container.textContent).toContain('Hei!');
-    expect(container.textContent).toContain('Her starter læringseventyret ditt.');
-    expect(container.textContent).not.toContain('Hello');
-    expect(document.documentElement.lang).toBe('nb');
-  });
-
-  it('switcher shows each language in its own name and marks the active one', () => {
-    renderApp('en');
-
-    const group = container.querySelector('[role="group"]');
-    expect(group?.getAttribute('aria-label')).toBe('Language');
-    expect(button('English').getAttribute('aria-pressed')).toBe('true');
-    expect(button('Norsk (bokmål)').getAttribute('aria-pressed')).toBe('false');
-    expect(button('Norsk (bokmål)').lang).toBe('nb');
-  });
-
-  it('switching language changes all text at once, <html lang> and the lang cookie', async () => {
-    renderApp('en');
-    const heading = container.querySelector('h1');
-
-    await act(async () => button('Norsk (bokmål)').click());
-
-    expect(container.textContent).toContain('Hei!');
-    expect(container.textContent).toContain('Velkommen til SkillQuest.');
-    expect(container.textContent).not.toContain('Hello');
-    expect(container.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe('Språk');
-    expect(button('Norsk (bokmål)').getAttribute('aria-pressed')).toBe('true');
-    expect(document.documentElement.lang).toBe('nb');
-    expect(document.cookie).toContain('lang=nb');
-    // Same DOM node: the page re-rendered in place, it was not reloaded or remounted.
-    expect(container.querySelector('h1')).toBe(heading);
-
-    await act(async () => button('English').click());
-
-    expect(container.textContent).toContain('Hello!');
-    expect(document.documentElement.lang).toBe('en');
-    expect(document.cookie).toContain('lang=en');
-  });
-
-  it('shows an API error code as text in the active language', async () => {
-    renderApp('en', <ErrorMessage code="AUTH_INVALID" />);
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
-      'Wrong username or PIN. Try again.',
-    );
-
-    await act(async () => {
-      await i18n.changeLanguage('nb');
+      expect(window.location.pathname).toBe('/login');
+      const headings = container.querySelectorAll('h1, h2, h3, h4, h5, h6');
+      expect(headings).toHaveLength(1);
+      expect(headings[0]?.textContent).toBe('SkillQuest');
+      expect(container.querySelector('main')).not.toBeNull();
+      expect(labelText('login-username')).toBe('Username');
+      expect(labelText('login-pin')).toBe('PIN');
+      expect(button('Sign in').type).toBe('submit');
+      expect(document.documentElement.lang).toBe('en');
     });
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
-      'Feil brukernavn eller PIN-kode. Prøv igjen.',
-    );
+
+    it('the PIN field opens the number keypad and hides the digits', async () => {
+      await renderApp('en');
+      const pin = input('login-pin');
+      expect(pin.getAttribute('inputmode')).toBe('numeric');
+      expect(pin.type).toBe('password');
+      expect(pin.autocomplete).toBe('current-password');
+      expect(pin.maxLength).toBe(8);
+      expect(input('login-username').autocomplete).toBe('username');
+    });
+
+    it('renders in Norwegian bokmål', async () => {
+      await renderApp('nb');
+      expect(labelText('login-username')).toBe('Brukernavn');
+      expect(labelText('login-pin')).toBe('PIN-kode');
+      expect(button('Logg inn')).toBeTruthy();
+      expect(container.textContent).toContain('Velkommen!');
+      expect(container.textContent).not.toContain('Sign in');
+      expect(document.documentElement.lang).toBe('nb');
+    });
+
+    it('switching language changes all text at once, <html lang> and the lang cookie', async () => {
+      await renderApp('en');
+      const heading = container.querySelector('h1');
+
+      await act(async () => button('Norsk (bokmål)').click());
+
+      expect(labelText('login-pin')).toBe('PIN-kode');
+      expect(container.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe('Språk');
+      expect(button('Norsk (bokmål)').getAttribute('aria-pressed')).toBe('true');
+      expect(document.documentElement.lang).toBe('nb');
+      expect(document.cookie).toContain('lang=nb');
+      expect(container.querySelector('h1')).toBe(heading);
+
+      await act(async () => button('English').click());
+      expect(labelText('login-pin')).toBe('PIN');
+      expect(document.cookie).toContain('lang=en');
+    });
+
+    it('checks the input before sending: bad PIN or username shows a message, no request', async () => {
+      await renderApp('en');
+      type(input('login-username'), 'ola');
+      type(input('login-pin'), '12');
+      await submit();
+
+      expect(container.textContent).toContain('Your PIN is 4 to 8 numbers.');
+      expect(input('login-pin').getAttribute('aria-invalid')).toBe('true');
+      expect(input('login-pin').getAttribute('aria-describedby')).toBe('login-pin-error');
+      expect(document.activeElement).toBe(input('login-pin'));
+      expect(server.calls.some((c) => c.path === '/api/auth/login')).toBe(false);
+
+      type(input('login-username'), 'o!');
+      type(input('login-pin'), '1234');
+      await submit();
+      expect(container.textContent).toContain('Use 3 to 20 letters');
+      expect(document.activeElement).toBe(input('login-username'));
+      expect(server.calls.some((c) => c.path === '/api/auth/login')).toBe(false);
+    });
+
+    it('a wrong PIN shows the translated message, clears the PIN and stays on login', async () => {
+      await renderApp('nb');
+      type(input('login-username'), 'ola');
+      type(input('login-pin'), '9999');
+      await submit();
+
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+        'Feil brukernavn eller PIN-kode. Prøv igjen.',
+      );
+      expect(input('login-pin').value).toBe('');
+      expect(document.activeElement).toBe(input('login-pin'));
+      expect(window.location.pathname).toBe('/login');
+    });
+
+    it('no connection shows the network message', async () => {
+      await renderApp('en');
+      server.fail = 'network';
+      type(input('login-username'), 'ola');
+      type(input('login-pin'), '1234');
+      await submit();
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+        "Can't reach SkillQuest",
+      );
+    });
+
+    it('signing in sends the lowercased, trimmed username and lands on the welcome page', async () => {
+      await renderApp('en');
+      type(input('login-username'), ' Ola ');
+      type(input('login-pin'), '1234');
+      await submit();
+
+      const login = server.calls.find((c) => c.path === '/api/auth/login');
+      expect(login).toEqual({
+        path: '/api/auth/login',
+        method: 'POST',
+        body: { username: 'ola', pin: '1234' },
+      });
+      expect(window.location.pathname).toBe('/');
+      expect(container.textContent).toContain('Hello, ola!');
+      expect(button('Sign out')).toBeTruthy();
+    });
   });
 
-  it('shows the generic error text for an unknown code', () => {
-    renderApp('nb', <ErrorMessage code="WHAT_IS_THIS" />);
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
-      'Noe gikk galt. Prøv igjen.',
-    );
+  describe('signed in', () => {
+    beforeEach(() => {
+      server.signedIn = OLA;
+    });
+
+    it('greets the user by name on the welcome page', async () => {
+      await renderApp('en');
+      expect(container.querySelector('h1')?.textContent).toBe('SkillQuest');
+      expect(container.textContent).toContain('Hello, ola!');
+      expect(container.textContent).toContain('Welcome to SkillQuest.');
+      expect(container.querySelector('form')).toBeNull();
+    });
+
+    it('greets in Norwegian', async () => {
+      await renderApp('nb');
+      expect(container.textContent).toContain('Hei, ola!');
+      expect(button('Logg ut')).toBeTruthy();
+    });
+
+    it('/login sends a signed-in user to the home page', async () => {
+      window.history.replaceState(null, '', '/login');
+      await renderApp('en');
+      expect(window.location.pathname).toBe('/');
+      expect(container.textContent).toContain('Hello, ola!');
+    });
+
+    it('Sign out calls the API and shows the login page', async () => {
+      await renderApp('en');
+      await act(async () => button('Sign out').click());
+      await settle();
+
+      expect(server.calls.some((c) => c.path === '/api/auth/logout' && c.method === 'POST')).toBe(
+        true,
+      );
+      expect(window.location.pathname).toBe('/login');
+      expect(labelText('login-username')).toBe('Username');
+    });
+  });
+
+  describe('ErrorMessage', () => {
+    it('shows an API error code as text in the active language', async () => {
+      await renderApp('en', <ErrorMessage code="AUTH_INVALID" />);
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+        'Wrong username or PIN. Try again.',
+      );
+
+      await act(async () => {
+        await i18n.changeLanguage('nb');
+      });
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+        'Feil brukernavn eller PIN-kode. Prøv igjen.',
+      );
+    });
+
+    it('shows the generic error text for an unknown code', async () => {
+      await renderApp('nb', <ErrorMessage code="WHAT_IS_THIS" />);
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+        'Noe gikk galt. Prøv igjen.',
+      );
+    });
   });
 });

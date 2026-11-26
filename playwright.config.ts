@@ -56,9 +56,11 @@ export default defineConfig({
   webServer: externalBaseURL
     ? undefined
     : {
+        // The local D1 is migrated and seeded (ENH-0002: the login specs sign in as the seed
+        // accounts) before the server starts. The seed is local only and idempotent.
         command: isCI
-          ? `npm run db:migrate:local && npx vite preview --port ${port} --strictPort`
-          : `npm run dev -- --port ${port}`,
+          ? `npm run db:migrate:local && npm run db:seed:local && npx vite preview --port ${port} --strictPort`
+          : `npm run db:migrate:local && npm run db:seed:local && npm run dev -- --port ${port}`,
         url: localBaseURL,
         reuseExistingServer: !isCI,
         timeout: 120_000,

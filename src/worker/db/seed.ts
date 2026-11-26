@@ -1,12 +1,11 @@
 // Local development seed (TASK-0005). LOCAL ONLY: used by `npm run db:seed:local`
 // (scripts/seed-local.mjs), which refuses to touch a remote database.
 //
-// Self-contained on purpose (no imports, erasable TypeScript only): Node runs this file directly
-// with type stripping, and the Workers test pool imports it too. Only WebCrypto is used.
-//
-// The hash format follows ADR-0001: pbkdf2-sha256$<iterations>$<salt_b64>$<hash_b64>, with
-// input key HMAC-SHA256(PIN_PEPPER, pin), 16-byte salt, 32-byte derived key, standard base64.
-// ENH-0002's verifyPin must accept exactly this format (iterations are read from the hash).
+// Erasable TypeScript only: Node runs this file directly with type stripping, and the Workers
+// test pool imports it too. The only import is the shared PIN hash core, which is itself
+// self-contained (WebCrypto only), so the seed and the login route hash PINs with the SAME code
+// (ENH-0002). Keep the `.ts` extension in the import: Node needs it.
+import { hashPinWithSalt } from '../auth/pin-hash.ts';
 
 export interface SeedUser {
   username: string;
@@ -21,37 +20,20 @@ export const SEED_USERS: readonly SeedUser[] = [
   { username: 'learner', pin: '1234', role: 'learner', language: 'en' },
 ];
 
-/** Local only; the production value is tuned in ENH-0002. */
+/**
+ * Local only. When the Worker's PBKDF2_ITERATIONS (wrangler.jsonc) is higher, the first
+ * successful login rehashes the PIN at the current count (ENH-0002).
+ */
 export const SEED_PIN_ITERATIONS = 10_000;
 
-function toBase64(bytes: Uint8Array): string {
-  let binary = '';
-  for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary);
-}
-
-export async function hashPinForSeed(
+/** Hashes like the login route does (same implementation), at the seed iteration count. */
+export function hashPinForSeed(
   pin: string,
   pepper: string,
   salt: Uint8Array,
   iterations = SEED_PIN_ITERATIONS,
 ): Promise<string> {
-  const enc = new TextEncoder();
-  const hmacKey = await crypto.subtle.importKey(
-    'raw',
-    enc.encode(pepper),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const peppered = await crypto.subtle.sign('HMAC', hmacKey, enc.encode(pin));
-  const baseKey = await crypto.subtle.importKey('raw', peppered, 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations },
-    baseKey,
-    256,
-  );
-  return `pbkdf2-sha256$${iterations}$${toBase64(salt)}$${toBase64(new Uint8Array(bits))}`;
+  return hashPinWithSalt(pin, pepper, salt, iterations);
 }
 
 const sqlText = (value: string) => `'${value.replaceAll("'", "''")}'`;

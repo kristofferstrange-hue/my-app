@@ -8,10 +8,18 @@
 /** Default target when BASE_URL is not set: the local Vite dev server. */
 export const DEFAULT_BASE_URL = 'http://localhost:5173';
 
-/** The base URL under test, without a trailing slash. */
+/**
+ * The base URL under test, without a trailing slash. Without BASE_URL it is the server that
+ * playwright.config.ts starts: `E2E_PORT`, else 4173 in CI (vite preview) or 5173 (vite dev).
+ * The API helpers send this origin in the `Origin` header, so it must match exactly.
+ */
 export function baseUrl(): string {
-  const raw = process.env.BASE_URL?.trim() || DEFAULT_BASE_URL;
-  return raw.replace(/\/+$/, '');
+  const explicit = process.env.BASE_URL?.trim();
+  if (explicit) return explicit.replace(/\/+$/, '');
+  if (process.env.E2E_PORT || process.env.CI) {
+    return `http://localhost:${process.env.E2E_PORT ?? 4173}`;
+  }
+  return DEFAULT_BASE_URL;
 }
 
 /** The origin (scheme + host + port) of the target, used for the API's Origin/CSRF check. */
@@ -58,16 +66,24 @@ export interface TestCredentials {
  * Never point these at real family accounts. Returns undefined when not configured,
  * so specs can `test.skip()` with a clear reason instead of failing.
  *
- * TODO(TASK-0005): once the seed exists, add its documented local usernames/PINs here as
- * defaults for local targets only (never for staging/production).
+ * On a LOCAL target without the variables, the documented seed accounts of
+ * `npm run db:seed:local` are used (SEED_USERS in src/worker/db/seed.ts; Playwright's webServer
+ * runs the seed). Never for staging/production.
  */
 export function credentials(role: 'admin' | 'learner'): TestCredentials | undefined {
   const prefix = role === 'admin' ? 'E2E_ADMIN' : 'E2E_LEARNER';
   const username = process.env[`${prefix}_USERNAME`];
   const pin = process.env[`${prefix}_PIN`];
   if (username && pin) return { username, pin };
+  if (isLocalTarget()) return LOCAL_SEED_CREDENTIALS[role];
   return undefined;
 }
+
+/** Same values as SEED_USERS in src/worker/db/seed.ts (local D1 only, not secrets). */
+export const LOCAL_SEED_CREDENTIALS: Readonly<Record<'admin' | 'learner', TestCredentials>> = {
+  admin: { username: 'admin', pin: '123456' },
+  learner: { username: 'learner', pin: '1234' },
+};
 
 /** A unique, valid username (`[a-z0-9_-]{3,20}`) for tests that create users or requests. */
 export function uniqueUsername(prefix = 'e2e'): string {

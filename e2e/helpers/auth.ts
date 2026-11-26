@@ -3,18 +3,17 @@ import { postJson } from './api';
 import { credentials, type TestCredentials } from './env';
 
 /**
- * Login helpers. These target the planned auth API and login page from ENH-0002 and are
- * NOT usable until that item lands. Until then no spec imports them.
- *
- * TODO(ENH-0002): confirm the login form's accessible names and the landing-page heading,
- * then remove this notice. Selectors use roles and labels (en + nb), never CSS classes.
+ * Login helpers for the auth API and login page (ENH-0002). Selectors use roles and labels
+ * (en + nb), never CSS classes. On local targets the seed accounts are used by default
+ * (see `credentials()` in ./env.ts).
  */
 
 /** Accessible names on the login form, in both supported languages. */
-const LABELS = {
+export const LABELS = {
   username: /^(username|brukernavn)$/i,
   pin: /^(pin|pin-kode|pinkode)$/i,
   signIn: /^(sign in|logg inn)$/i,
+  signOut: /^(sign out|logg ut)$/i,
 };
 
 /**
@@ -32,7 +31,7 @@ export async function loginViaApi(page: Page, creds: TestCredentials): Promise<v
 
 /** Login by filling in the real form. Use only in specs that test the login flow. */
 export async function loginViaUi(page: Page, creds: TestCredentials): Promise<void> {
-  await page.goto('/');
+  await page.goto('/login');
   await page.getByLabel(LABELS.username).fill(creds.username);
   await page.getByLabel(LABELS.pin).fill(creds.pin);
   await page.getByRole('button', { name: LABELS.signIn }).click();

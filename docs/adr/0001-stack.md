@@ -40,9 +40,9 @@ assets and a Hono JSON API under `/api/*`, backed by one Cloudflare D1 database 
 | Concern | Choice |
 |---|---|
 | Language | TypeScript (strict), Node 22 LTS for tooling |
-| Frontend | React 19 + Vite + React Router (SPA, `assets.not_found_handling = "single-page-application"`) |
+| Frontend | React 19 + Vite (SPA, `assets.not_found_handling = "single-page-application"`). Routing: a small History API helper (`src/client/router.ts`) until the trigger in Amendment 1, then React Router |
 | API | Hono on Cloudflare Workers, routes under `/api/*` (`run_worker_first` for `/api/*`) |
-| Validation | Zod schemas in `src/shared/`, used by both the API and the client |
+| Validation | Pure, dependency-free validators in `src/shared/`, used by both the API and the client. Zod once the trigger in Amendment 1 is reached |
 | Database | Cloudflare D1 (SQLite). Plain SQL migrations in `migrations/`, applied with `wrangler d1 migrations apply`. A thin typed repository layer in `src/worker/db/`, with no ORM in v1. |
 | Build/dev | Vite + `@cloudflare/vite-plugin`. `wrangler` for deploy and D1. Config in `wrangler.jsonc` with `env.staging` and `env.production`. |
 | Unit tests | Vitest for pure logic (clock math, scoring, i18n parity) and for React components with Testing Library + jsdom |
@@ -124,7 +124,7 @@ changes to core routes, tables or the landing page. The interface is in `docs/ar
 
 - `manifest.ts`: `id`, `version`, `titleKey`, `descriptionKey`, `icon`, `i18n` catalogs,
   `loadClient: () => import('./client/App')` (lazy-loaded so each game is its own chunk).
-- `server.ts`: `resultSchema` (Zod) and a pure `applyResult(progress, result) => progress`
+- `server.ts`: `resultSchema` (Zod, see Amendment 1) and a pure `applyResult(progress, result) => progress`
   reducer, so the server owns scoring and progress, and can bound or validate what the client
   claims.
 - Progress is stored generically in `app_progress` (one JSON blob plus `xp` and `level` per user
@@ -148,3 +148,30 @@ changes to core routes, tables or the landing page. The interface is in `docs/ar
   Drizzle (new ADR).
 - Everything runs locally with `npm install && npm run dev`, with no Docker and no Cloudflare
   account. Only deploys need the account.
+
+## Amendment 1 (2026-11-26, tech-lead, ENH-0002 review): no Zod or React Router yet
+
+**Context.** ENH-0002 (login) needed input validation and two client routes. Neither Zod nor
+React Router was a dependency, and the developer could not edit `package.json` in that parallel
+batch. The branch uses hand-written validators in `src/shared/auth.ts` (two regexes and one
+function, unit tested) and a 30-line History API helper in `src/client/router.ts` (`usePath`,
+`navigate`).
+
+**Decision.** Accept both for now. The principle of the original decision stays: one set of
+validation rules in `src/shared/`, run on the server (authoritative) and in the client (UX only).
+The library is an implementation detail. For two flat string fields it adds a dependency and
+bundle size without adding safety.
+
+**Triggers.** Whichever comes first, handled in that item, which then owns `package.json`:
+- **Zod:** the first nested or object-shaped request body, or the first learning-app
+  `resultSchema`. From then on every new body schema uses Zod, and the login validator is
+  migrated in the same item so there is only one style.
+- **React Router:** the first route with a path parameter, a nested layout, a route guard beyond
+  signed-in/signed-out, or more than four top-level routes (expected with the admin pages).
+
+**Rules until then.** Validators are pure functions without `any`. They reject non-strings,
+return every invalid field, and have a unit test for each rule. The server never trusts client
+validation. `navigate()` only takes app-internal path constants, never a value from the URL or
+the API, so it cannot become an open redirect.
+
+**Consequences.** No new dependencies today, and a small, bounded migration later.

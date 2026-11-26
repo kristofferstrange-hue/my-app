@@ -3,7 +3,7 @@
     "name": "SkillQuest"
   },
   "hello": {
-    "title": "Hei!",
+    "title": "Hei, {{name}}!",
     "body": "Velkommen til SkillQuest. Her starter læringseventyret ditt."
   },
   "language": {
@@ -18,6 +18,7 @@
     "RATE_LIMITED": "For mange forsøk. Vent litt og prøv igjen.",
     "CONFLICT": "Det er allerede tatt. Prøv noe annet.",
     "SETUP_INVALID": "Den oppsettkoden virker ikke. Be om en ny.",
+    "HTTPS_REQUIRED": "Denne siden må åpnes med en sikker adresse (https). Sjekk adressen og prøv igjen.",
     "INTERNAL": "Noe gikk galt hos oss. Prøv igjen senere.",
     "NETWORK": "Får ikke kontakt med SkillQuest. Sjekk internettet og prøv igjen.",
     "UNKNOWN": "Noe gikk galt. Prøv igjen."
