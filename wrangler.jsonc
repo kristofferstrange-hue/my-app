@@ -42,7 +42,7 @@
   "vars": {
     "ENVIRONMENT": "local",
     // PIN hashing cost (ENH-0002). Integer 1..100000 (Workers cap). Must keep login under the
-    // 10 ms free-tier CPU budget; see the measurement plan on ENH-0002. Invalid -> 10000.
+    // 10 ms free-tier CPU budget; measured in TASK-0018, see ADR-0001 Amendment 2. Invalid -> 10000.
     "PBKDF2_ITERATIONS": "10000",
   },
   "d1_databases": [
@@ -58,7 +58,8 @@
       "name": "skillquest-staging",
       "vars": {
         "ENVIRONMENT": "staging",
-        // Measured on staging per ENH-0002 (candidates 100000, 50000, 20000, 10000).
+        // TASK-0018 staging measurement (ADR-0001 Amendment 2): 10000 = p50 6 ms, p95 15 ms CPU.
+        // No candidate (100000/50000/20000/10000) reached p95 <= 8 ms; 10000 is the lowest measured.
         "PBKDF2_ITERATIONS": "10000",
       },
       "secrets": {
@@ -77,7 +78,7 @@
       "name": "skillquest",
       "vars": {
         "ENVIRONMENT": "production",
-        // Same value as staging once measured (ENH-0002).
+        // Same value as staging (TASK-0018, ADR-0001 Amendment 2).
         "PBKDF2_ITERATIONS": "10000",
       },
       "secrets": {

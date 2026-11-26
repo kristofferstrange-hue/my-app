@@ -415,8 +415,12 @@ Locally you may clear all locks:
 
 `PBKDF2_ITERATIONS` sets the cost of PIN hashing. It is a plain var (not a secret) in
 `wrangler.jsonc`, with one value per environment (`vars` at the top level for local, and under
-`env.staging` and `env.production`). The right value for staging and production is being
-measured in TASK-0018.
+`env.staging` and `env.production`).
+
+Current value: **10000** on staging and production (TASK-0018). Measured on staging on
+2026-11-26 with 19 unknown-user sign-ins: `cpuTime` p50 6 ms, p95 15 ms, max 15 ms, no
+`exceededCpu`. None of the candidates (100000, 50000, 20000, 10000) reached the p95 target of
+8 ms, so the lowest one stays. The full table is in ADR-0001 Amendment 2.
 
 Rules:
 
@@ -430,8 +434,10 @@ Steps:
    `env.production` in `wrangler.jsonc`.
 2. Merge to `main`. The staging deploy picks up the new value. Production gets it with the next
    release.
-3. Watch sign-in CPU time in the logs (`npx wrangler tail skillquest-staging --format json`,
-   field `cpuTime`) for a few sign-ins.
+3. Watch sign-in CPU time in the logs (`npx wrangler tail skillquest-staging --format json`)
+   for a few sign-ins. Each event has a top-level `cpuTime` field in whole milliseconds
+   (confirmed in TASK-0018), next to `wallTime` and `outcome`. A request stopped for CPU has
+   `outcome` `exceededCpu`. `wrangler tail` needs Cloudflare credentials, which only CI has.
 
 What happens to existing PINs:
 

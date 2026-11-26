@@ -175,3 +175,47 @@ validation. `navigate()` only takes app-internal path constants, never a value f
 the API, so it cannot become an open redirect.
 
 **Consequences.** No new dependencies today, and a small, bounded migration later.
+
+## Amendment 2 (2026-11-26, devops, TASK-0018): PBKDF2 iterations measured on staging
+
+**Context.** The Decision says to use 100,000 iterations if a staging sign-in fits the 10 ms
+free-tier CPU budget, otherwise the highest multiple of 10,000 that does. The team target is a
+p95 of at most 8 ms. Run
+[45850410233](https://github.com/kristofferstrange-hue/my-app/actions/runs/45850410233) (a
+temporary, staging-only workflow, since removed) deployed staging once per candidate with
+`--var PBKDF2_ITERATIONS:<n>`. It confirmed the build via `/api/health`, then sent 19
+unknown-user sign-ins (HTTP 401, one `dummyVerify` PBKDF2 run each) while
+`wrangler tail --format json` was running. The CPU figure is the tail event's top-level
+`cpuTime` field (integer ms; `wallTime` is next to it). Afterwards staging was redeployed from
+main.
+
+| Iterations | PBKDF2 sign-ins (n) | cpuTime p50 | p95 | max | exceededCpu |
+|---|---|---|---|---|---|
+| 100000 | 19 | 27 ms | 61 ms | 61 ms | 0 |
+| 50000 | 27 (a) | 18 ms | 35 ms | 36 ms | 0 |
+| 20000 | 20 (b) | 13 ms | 23 ms | 29 ms | 0 |
+| 10000 | 19 | 6 ms | 15 ms | 15 ms | 0 |
+
+p50 and p95 are nearest-rank, so with 19 samples p95 is the maximum. Wall time was 290 to
+560 ms (mostly D1). (a) A tester was using staging during this window. The figures include
+their 5 failed and 3 successful sign-ins and leave out 6 requests that do no hashing (400, 403,
+429; 0 to 4 ms). (b) Includes one successful sign-in by the tester.
+
+**Decision.** No candidate meets p95 ≤ 8 ms. `PBKDF2_ITERATIONS` stays **10000** for staging
+and production. That is the lowest candidate and today's value, and its median (6 ms) is inside
+the 10 ms budget. Every sign-in also does roughly 1 ms of other CPU work (HMAC client key, JSON,
+D1 calls), so lowering the count below 10000 gains less than the numbers suggest. Going below
+10000 is not done without a new decision, because it was not measured.
+
+**Consequences.**
+
+- Cloudflare did not stop any request: `exceededCpu` was 0 for all 91 recorded sign-in events, even at
+  61 ms. The 10 ms free-plan limit is not enforced strictly per request. We still design to it
+  and do not rely on that slack.
+- The edge is about 2 to 3 times slower than the local Node reference (10000: 2.2 ms p50 on a
+  laptop, 6 ms on staging), and it varies widely between requests. Use staging numbers, not
+  local ones.
+- A sign-in that rehashes after a raise costs the old count plus the new count once.
+- Side effect on staging only: the tester's successful sign-ins during the 50000 window rehashed
+  those staging accounts to 50000. Hashes are never rehashed down, so their sign-ins cost about
+  18 ms CPU until the PIN is changed. Production was not touched.

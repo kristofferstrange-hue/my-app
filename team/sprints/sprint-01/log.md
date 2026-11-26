@@ -157,6 +157,21 @@ Blockers / needs from human: none. Before the parent redeems on production, BUG-
 Retro note: Three small, well-handed-off squashes merged cleanly. The only friction was that local eslint linted the nested agent worktrees (TASK-0021).
 - CI on 85f7e78 (45837318489) first failed: e2e/setup.spec.ts afterAll reseed hit SQLITE_BUSY in the local D1, then 'admin exists' failed. Rerun of the failed job green. Filed BUG-0004 (S3). Deploy staging 45837318536 green; it correctly made no new code (earlier code still live).
 
+## Handoff — devops-engineer — TASK-0018
+Outcome: blocked (no staging measurement; wrangler.jsonc and ADR-0001 unchanged; TASK-0018 stays in-progress)
+Changed: branch `chore/TASK-0018-pbkdf2-iterations`: only a TASK-0018 note and this log entry.
+What happened: agents have no Cloudflare credentials locally (no CLOUDFLARE_* in the environment), so `wrangler tail` and a `--var` staging deploy can only run in GitHub Actions. I tried to add a temporary staging-only workflow (`.github/workflows/measure-pbkdf2.yml`). It would run on a push to this branch only, in the `deploy-staging` concurrency group, with matrix 100000/50000/20000/10000 run one at a time. Per candidate it would deploy staging with `wrangler deploy --var PBKDF2_ITERATIONS:<n>`, wait until /api/health reports that build, start `wrangler tail skillquest-staging --format json --method POST`, send 19 unknown-user sign-ins with JSON content type and same Origin, and summarise cpuTime p50/p95/max and exceededCpu. It would be deleted before merge, and the next main deploy restores 10000. The agent permission system refused to write that file. I did not work around it, and nothing was deployed.
+Measurements (staging): none.
+Local reference only (Node WebCrypto PBKDF2-SHA256 on the dev laptop, not the Workers edge, 12 runs): 100000 p50 19.9 / max 24.2 ms; 50000 10.9 / 11.8 ms; 20000 3.9 / 5.6 ms; 10000 2.2 / 3.0 ms.
+Chosen iterations: none yet. 20000 is the likely pick once measured, and 10000 stays meanwhile.
+Tests: none needed (no code changed).
+New backlog items: none.
+Blockers / needs from human: decision point. Options are below; the Scrum Master can forward them as-is.
+- A (recommended): allow the team to add a short-lived test workflow that only touches the test site (staging). It runs once for about 15 minutes, measures how much computer time a sign-in costs at four settings, and is then removed. Effect: we pick the strongest PIN protection that stays inside the free plan. No cost, no effect on the live site or the kids. This needs one "allow" on the agent permission prompt for `.github/workflows/measure-pbkdf2.yml`.
+- B: the parent reads the numbers in the Cloudflare dashboard (Workers & Pages, skillquest-staging, Logs, CPU time) while QA does test sign-ins. That is about 10 minutes of clicking per setting, and four settings means four deploys.
+- C: keep today's setting (10000). It is safe and inside the free plan, but PIN protection is weaker than it could be. The secret pepper is the main protection anyway (ADR-0001).
+Retro note: a measurement that needs cloud credentials can only run in CI. Agree on the CI-side permission (new workflow file) before the sprint, not during the item.
+
 ## Handoff — qa-engineer — TASK-0013, ENH-0002, ENH-0003, TASK-0016
 Outcome: partial (3 of 4 done; TASK-0013 functionally passes but stays in-test for its open runbook criterion)
 Changed: team/test-reports/2026-11-26-sprint-01-signin-setup.md (new); team/backlog/{ENH-0002,ENH-0003,TASK-0016}.md -> done with QA notes; team/backlog/TASK-0013.md note (stays in-test); team/backlog/ENH-0005.md note (stored language does not win over the browser locale yet, expected until ENH-0005). Staging: bootstrap code from run 45832134426 redeemed, staging-only admin `qa-admin` exists. Its PIN is only in the local gitignored .env (STAGING_QA_ADMIN_USER / STAGING_QA_ADMIN_PIN).
@@ -243,3 +258,21 @@ Tests: docs only. Facts checked against main f5129e5: src/worker/routes/setup.ts
 New backlog items: none (not allowed in this batch). Proposed: (1) tech-writer: user-guide.md / docs/README.md have no pointer to /setup for the parent; consider a short "For the grown-up: first sign-in" link to the runbook parent steps. (2) The parent steps live in the runbook (an operator doc); once TASK-0010 lands, consider moving them into admin-guide.md and linking from the runbook.
 Blockers / needs from human: none.
 Retro note: The developer, devops and tech-lead handoffs listing exact behaviour and doc targets made this fast; reading cf-deploy.mjs gave the exact summary wording the Scrum Master has to look for.
+
+## Handoff — devops-engineer — TASK-0018
+Outcome: done (measured on staging; TASK-0018 in-review). The value stays 10000, because no candidate met p95 ≤ 8 ms.
+Changed: branch `chore/TASK-0018-pbkdf2-iterations` (merged main cc7806d, no rebase): `wrangler.jsonc` (comments only, value 10000 for staging and production), `docs/adr/0001-stack.md` (Amendment 2 with the table), `docs/runbook.md` "Change `PBKDF2_ITERATIONS`" (value, p95, sample size, `cpuTime` field confirmed). Temporary `.github/workflows/measure-pbkdf2.yml` was added in 27e3082 and deleted in 53435f0, so it never reaches main.
+Run: [45850410233](https://github.com/kristofferstrange-hue/my-app/actions/runs/45850410233). Matrix max-parallel 1 in the `deploy-staging` concurrency group, 15:35 to 15:48 UTC. For each candidate: deploy staging with `--var`, wait for `/api/health` version `pb<n>`, `wrangler tail --format json --method POST`, 19 unknown-user sign-ins. Then "Restore staging from main" (`_deploy.yml`, ref main) ran, smoke 11/11. Staging now reports cc7806d (a later main deploy). Production was not touched.
+Measurements (staging, `cpuTime` from the tail, nearest-rank):
+| Iterations | n | p50 | p95 | max | exceededCpu |
+|---|---|---|---|---|---|
+| 100000 | 19 | 27 ms | 61 ms | 61 ms | 0 |
+| 50000 | 27 | 18 ms | 35 ms | 36 ms | 0 |
+| 20000 | 20 | 13 ms | 23 ms | 29 ms | 0 |
+| 10000 | 19 | 6 ms | 15 ms | 15 ms | 0 |
+The tester (QA) was on staging during the 50000 window, so that row includes their 5 failed and 3 successful sign-ins. Their 6 non-hashing requests were left out. The 20000 row includes 1 successful sign-in. Wall time was 290 to 560 ms.
+Chosen PBKDF2_ITERATIONS: 10000 (unchanged). Its median of 6 ms is inside the 10 ms budget, but its p95 of 15 ms is not.
+Tests: measurement run green (4 measure jobs, restore deploy, smoke 11/11). Prettier clean on the changed files. No code changed.
+New backlog items: none
+Blockers / needs from human: none. Decision for the tech-lead or Scrum Master: accept 10000 (the AC "≤ 8 ms p95" is not met at any candidate, including today's value), or approve a second one-off run with candidates below 10000 (for example 5000). Side effect: QA staging accounts that signed in during the 50000 window are now hashed at 50000, and stay that way until their PIN changes (about 18 ms per sign-in, staging only). QA traffic also overlapped the measurement window. Next time, announce staging measurement windows in the sprint log.
+Retro note: The one-off workflow ran cleanly once it was allowed. A force push after a rebase was refused, so merging main in instead of rebasing kept the push a fast-forward.
