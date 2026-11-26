@@ -156,3 +156,12 @@ New backlog items: BUG-0004 (S3 CI e2e flake, see the last line of this entry), 
 Blockers / needs from human: none. Before the parent redeems on production, BUG-0002 must be live there and both TASK-0013 parts must be in the same release.
 Retro note: Three small, well-handed-off squashes merged cleanly. The only friction was that local eslint linted the nested agent worktrees (TASK-0021).
 - CI on 85f7e78 (45837318489) first failed: e2e/setup.spec.ts afterAll reseed hit SQLITE_BUSY in the local D1, then 'admin exists' failed. Rerun of the failed job green. Filed BUG-0004 (S3). Deploy staging 45837318536 green; it correctly made no new code (earlier code still live).
+
+## Handoff — qa-engineer — TASK-0013, ENH-0002, ENH-0003, TASK-0016
+Outcome: partial (3 of 4 done; TASK-0013 functionally passes but stays in-test for its open runbook criterion)
+Changed: team/test-reports/2026-11-26-sprint-01-signin-setup.md (new); team/backlog/{ENH-0002,ENH-0003,TASK-0016}.md -> done with QA notes; team/backlog/TASK-0013.md note (stays in-test); team/backlog/ENH-0005.md note (stored language does not win over the browser locale yet, expected until ENH-0005). Staging: bootstrap code from run 45832134426 redeemed, staging-only admin `qa-admin` exists. Its PIN is only in the local gitignored .env (STAGING_QA_ADMIN_USER / STAGING_QA_ADMIN_PIN).
+Tests: staging f5129e5. Smoke 11/11. E2E (3 projects) 120 passed / 0 failed / 42 skipped (remote-target skips by design). Local npm test: vitest 397/397 + script tests 27/27. Staging QA scripts 126 passed / 0 product failures (2 script-timing artefacts, re-checked 4/4). Setup rate limit: 5 wrong codes, then 429 Retry-After 900. Lockout: throwaway nickname, 6th try 429 Retry-After 900, qa-admin not locked.
+Verdict: GO for production (no open S1/S2). Condition for TASK-0013 done: tech-writer rewrites docs/runbook.md "Create the first admin" (still says "planned, not built") and adds the CHANGELOG entry.
+New backlog items: none (no bugs found)
+Blockers / needs from human: none
+Retro note: Planning the rate-limit budget per key (s:, c:, u:) before touching staging let one tester verify redeem, lockout and the 429 paths without locking the team account. Lighthouse could not be run because the on-demand npx download was blocked, so it should become a devDependency or a CI job.
