@@ -36,6 +36,13 @@ export const CLIENT_POLICY: AttemptPolicy = {
   lockMs: 15 * MINUTE,
 };
 
+/** 5 wrong setup codes from one client within 15 minutes lock `/api/setup` for it (TASK-0013). */
+export const SETUP_POLICY: AttemptPolicy = {
+  limit: 5,
+  windowMs: 15 * MINUTE,
+  lockMs: 15 * MINUTE,
+};
+
 export function usernameKey(username: string): string {
   return `u:${username.toLowerCase()}`;
 }

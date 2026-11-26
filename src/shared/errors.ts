@@ -12,6 +12,9 @@ export const API_ERROR_CODES = [
   'FORBIDDEN',
   'RATE_LIMITED',
   'CONFLICT',
+  /** The username is used by a user or a pending account request (TASK-0013 `/api/setup`). */
+  'USERNAME_TAKEN',
+  /** Wrong, expired or used setup code, or a bootstrap code while an admin exists (ADR-0003). */
   'SETUP_INVALID',
   /** A non-GET request over plain http on staging/production (BUG-0002). */
   'HTTPS_REQUIRED',

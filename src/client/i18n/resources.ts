@@ -1,8 +1,10 @@
 import type { Locale } from '../../shared/i18n/locales';
 import enAuth from './en/auth.json';
 import enCommon from './en/common.json';
+import enSetup from './en/setup.json';
 import nbAuth from './nb/auth.json';
 import nbCommon from './nb/common.json';
+import nbSetup from './nb/setup.json';
 
 /**
  * Core namespaces, bundled with the SPA. One JSON file per locale per namespace:
@@ -17,8 +19,12 @@ import nbCommon from './nb/common.json';
  * manifest (see `apps.ts`).
  */
 export const coreResources = {
-  en: { common: enCommon, auth: enAuth },
-  nb: { common: nbCommon as typeof enCommon, auth: nbAuth as typeof enAuth },
+  en: { common: enCommon, auth: enAuth, setup: enSetup },
+  nb: {
+    common: nbCommon as typeof enCommon,
+    auth: nbAuth as typeof enAuth,
+    setup: nbSetup as typeof enSetup,
+  },
 } satisfies Record<Locale, Record<string, unknown>>;
 
 export type CoreNamespace = keyof (typeof coreResources)['en'];

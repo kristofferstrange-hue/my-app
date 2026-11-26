@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { MeResponse, MeUser } from '../shared/auth';
+import type { Locale } from '../shared/i18n/locales';
 import { api, type ApiResult } from './api';
 
 /**
@@ -22,6 +23,15 @@ export interface SessionApi {
   state: SessionState;
   signIn: (username: string, pin: string) => Promise<ApiResult<MeResponse>>;
   signOut: () => Promise<void>;
+  /** Redeems a setup code (`POST /api/setup`, TASK-0013); signs in as the new admin on success. */
+  redeemSetupCode: (input: SetupRequest) => Promise<ApiResult<MeResponse>>;
+}
+
+export interface SetupRequest {
+  code: string;
+  username: string;
+  pin: string;
+  language: Locale;
 }
 
 const SessionContext = createContext<SessionApi | null>(null);
@@ -55,7 +65,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setState({ status: 'signed-out' });
   }, []);
 
-  const value = useMemo(() => ({ state, signIn, signOut }), [state, signIn, signOut]);
+  const redeemSetupCode = useCallback(async (input: SetupRequest) => {
+    const res = await api<MeResponse>('/api/setup', { method: 'POST', body: input });
+    if (res.ok) setState({ status: 'signed-in', user: res.data.user });
+    return res;
+  }, []);
+
+  const value = useMemo(
+    () => ({ state, signIn, signOut, redeemSetupCode }),
+    [state, signIn, signOut, redeemSetupCode],
+  );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 

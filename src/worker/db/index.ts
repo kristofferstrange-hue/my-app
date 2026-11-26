@@ -6,3 +6,4 @@ export * from './sessions';
 export * from './accountRequests';
 export * from './loginAttempts';
 export * from './progress';
+export * from './setupCodes';

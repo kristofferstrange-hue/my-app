@@ -21,7 +21,7 @@ export interface User {
 /** The safe subset of a user for API responses (no PIN hash). */
 export type PublicUser = Omit<User, 'pinHash' | 'updatedAt'>;
 
-interface UserRow {
+export interface UserRow {
   id: number;
   username: string;
   pin_hash: string;
@@ -31,9 +31,9 @@ interface UserRow {
   updated_at: string;
 }
 
-const COLUMNS = 'id, username, pin_hash, role, language, created_at, updated_at';
+export const USER_COLUMNS = 'id, username, pin_hash, role, language, created_at, updated_at';
 
-function fromRow(row: UserRow): User {
+export function userFromRow(row: UserRow): User {
   return {
     id: row.id,
     username: row.username,
@@ -76,7 +76,7 @@ export async function createUser(db: D1Database, input: NewUser, now = new Date(
         `INSERT INTO users (username, pin_hash, role, language, created_at, updated_at)
          SELECT ?1, ?2, ?3, ?4, ?5, ?5
          WHERE NOT EXISTS (SELECT 1 FROM account_requests WHERE username = ?1)
-         RETURNING ${COLUMNS}`,
+         RETURNING ${USER_COLUMNS}`,
       )
       .bind(username, input.pinHash, input.role ?? 'learner', input.language ?? 'en', ts)
       .first<UserRow>();
@@ -85,32 +85,32 @@ export async function createUser(db: D1Database, input: NewUser, now = new Date(
     throw err;
   }
   if (!row) throw new UsernameTakenError(username);
-  return fromRow(row);
+  return userFromRow(row);
 }
 
 export async function findUserById(db: D1Database, id: number): Promise<User | null> {
   const row = await db
-    .prepare(`SELECT ${COLUMNS} FROM users WHERE id = ?`)
+    .prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`)
     .bind(id)
     .first<UserRow>();
-  return row ? fromRow(row) : null;
+  return row ? userFromRow(row) : null;
 }
 
 /** Case-insensitive lookup (the input is lowercased; stored usernames are lowercase). */
 export async function findUserByUsername(db: D1Database, username: string): Promise<User | null> {
   const row = await db
-    .prepare(`SELECT ${COLUMNS} FROM users WHERE username = ?`)
+    .prepare(`SELECT ${USER_COLUMNS} FROM users WHERE username = ?`)
     .bind(normalizeUsername(username))
     .first<UserRow>();
-  return row ? fromRow(row) : null;
+  return row ? userFromRow(row) : null;
 }
 
 /** All users sorted by username. */
 export async function listUsers(db: D1Database): Promise<User[]> {
   const { results } = await db
-    .prepare(`SELECT ${COLUMNS} FROM users ORDER BY username`)
+    .prepare(`SELECT ${USER_COLUMNS} FROM users ORDER BY username`)
     .all<UserRow>();
-  return results.map(fromRow);
+  return results.map(userFromRow);
 }
 
 export async function countAdmins(db: D1Database): Promise<number> {

@@ -1,0 +1,17 @@
+{
+  "title": "Create the grown-up account",
+  "intro": "Type the setup code you were sent. Then choose a username and a PIN for yourself. You use them to sign in as the grown-up.",
+  "code": "Setup code",
+  "codeHint": "12 letters and numbers, for example ABCD-EFGH-JKMN.",
+  "codeInvalid": "The code has 12 letters and numbers, for example ABCD-EFGH-JKMN.",
+  "username": "Username",
+  "usernameHint": "A nickname, not your real name: 3 to 20 letters (a-z), numbers, - or _.",
+  "usernameInvalid": "Use 3 to 20 letters (a-z), numbers, - or _.",
+  "pin": "PIN",
+  "pinHint": "6 to 8 numbers. Use a different PIN than the children.",
+  "pinInvalid": "Your PIN must be 6 to 8 numbers.",
+  "pinConfirm": "Type the PIN again",
+  "pinConfirmHint": "So we know you typed it right.",
+  "pinMismatch": "The two PINs are not the same. Type them again.",
+  "submit": "Create account"
+}

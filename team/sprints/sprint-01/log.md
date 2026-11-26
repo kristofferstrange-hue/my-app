@@ -88,3 +88,43 @@ New backlog items: TASK-0018 (devops: measure sign-in CPU on staging and set PBK
 Docs needed (tech-writer, from the developer's ENH-0003 entry): architecture.md section 2: login and /api/me return {user:{id,username,role,language,createdAt}}; logout is always 204 and clears the cookie; every non-GET /api/* needs JSON + same Origin (403 FORBIDDEN); 429 RATE_LIMITED has details.retryAfter (seconds) and a Retry-After header; HTTPS_REQUIRED is in API_ERROR_CODES. Section 8 layout: src/worker/{app.ts,auth/,http/,middleware/csrf.ts,middleware/session.ts}, src/client/{api.ts,router.ts,session.tsx,pages/}. development.md: PBKDF2_ITERATIONS var; e2e webServer seeds the DB; local e2e signs in as learner/1234 and admin/123456 without env vars; the e2e fixture sets a random CF-Connecting-IP on local targets. testing.md: new specs auth, lockout, smoke/login-page; helpers/auth.ts is live. User guide + CHANGELOG: sign in with nickname + PIN, sign out, "Too many tries, wait 15 minutes" after 5 wrong PINs (no parent unlock until ENH-0008). Runbook: a locked kid waits 15 minutes; raising PBKDF2_ITERATIONS rehashes PINs on the next sign-in. Plus: mention ADR-0001 Amendment 1 in development.md where validation/routing is described.
 Blockers / needs from human: none. Real sign-in on staging cannot be tested until the parent's admin account exists (TASK-0013).
 Retro note: A stacked branch squashes cleanly by taking the later branch's files whole, and Cloudflare's edge refusing a client-set CF-Connecting-IP was a cheap, conclusive staging check.
+
+## Handoff — developer — TASK-0013 (route + page)
+Outcome: done (developer part, now in-review. The pipeline and `admin:code` part belongs to devops, the runbook to the tech-writer)
+Changed: branch feat/TASK-0013-admin-setup-code (from 67447d4; commits c5959f9, 55cfd93, 3c16508, 5572f36, ed1822a, plus the commit with this entry). New files: src/shared/setup-code.ts (code helper for the script), src/shared/setup.ts (validateSetup, admin PIN 6 to 8 digits), src/worker/db/setupCodes.ts (insertSetupCode, findLiveSetupCode, redeemBootstrapCode as one D1 batch), src/worker/routes/setup.ts (POST /api/setup), src/client/pages/SetupPage.tsx, src/client/i18n/{en,nb}/setup.json (new namespace `setup`), e2e/setup.spec.ts, e2e/helpers/local-d1.ts. Edited: src/shared/errors.ts (adds USERNAME_TAKEN), src/client/i18n/{en,nb}/common.json (USERNAME_TAKEN; the SETUP_INVALID text is now the AC wording "That code doesn't work. Ask for a new one."), src/worker/auth/rate-limit.ts (SETUP_POLICY: 5 per 15 min, 15 min lock), src/worker/app.ts, src/worker/db/{users,index}.ts (exports USER_COLUMNS and userFromRow), src/client/{App.tsx,router.ts,session.tsx,styles.css,i18n/resources.ts}. No migration was added. Table admin_setup_codes already exists in migrations/0002_core_schema.sql with exactly the AC schema (plus a 64-hex CHECK on code_hash), so a CREATE TABLE in 0003 would fail.
+API: POST /api/setup {code, username, pin, language?: 'en'|'nb'}. Answers:
+- 201 {user} plus the sid cookie. It replaces the browser's previous session.
+- 400 VALIDATION {fields}.
+- 400 SETUP_INVALID for a wrong, expired, used or recovery-purpose code, or when any admin exists.
+- 409 USERNAME_TAKEN when a user or a pending account request has the name. Only reachable with a working code.
+- 429 RATE_LIMITED {retryAfter}. Key s:<hmac(ip+date)>. 5 wrong or malformed codes per 15 min lock the client. Checked before any hashing.
+- 403 from the CSRF guard, and 500 when PIN_PEPPER is missing.
+The only log line is "setup code redeemed (bootstrap, <ENVIRONMENT>)".
+Helper API for devops: src/shared/setup-code.ts has no imports and works with `node --experimental-strip-types`. Keep the .ts extension when importing it from scripts/.
+- generateSetupCode(random?) returns 'XXXX-XXXX-XXXX': 12 bytes from crypto.getRandomValues, low 5 bits of each, Crockford base32, 60 bits.
+- normalizeSetupCode(input) returns 12 upper-case characters or null. It strips spaces and dashes, upper-cases, and maps O to 0 and I/L to 1.
+- formatSetupCode(input) returns the display form.
+- hashSetupCode(input) returns a Promise of the lowercase hex sha256 of the normalised code. This is the code_hash value. It throws on a malformed code.
+- setupCodeExpiry(now) returns the ISO string for now + 24 h.
+- Constants: SETUP_CODE_TTL_MS, SETUP_CODE_ALPHABET, SETUP_CODE_LENGTH, SETUP_CODE_PURPOSES.
+Insert: `DELETE FROM admin_setup_codes`, then `INSERT INTO admin_setup_codes (code_hash, purpose, created_at, expires_at) VALUES (<hash>, 'bootstrap', <now ISO>, <expiry ISO>)`. Live-code check for the pipeline: `SELECT COUNT(*) FROM admin_setup_codes WHERE purpose='bootstrap' AND expires_at > <now ISO>`.
+Tests:
+- lint and prettier clean, typecheck clean, build ok.
+- npm test 397/397 in 28 files. New: worker setup.test.ts 35, unit setup-code.test.ts 29 and setup.test.ts 17, dom SetupPage.test.tsx 15.
+- e2e dev (E2E_PORT=5199): 146 passed, 16 skipped. e2e CI=1 (vite preview): 149 passed, 13 skipped.
+- How the e2e redeem flow works (desktop-chromium only, serial, local only): it deletes the local seed admin, inserts a code hash with `wrangler d1 execute --local`, and redeems on /setup with the code in lower case with spaces. It checks role admin, signs in with the new PIN, and checks that a second redeem gives SETUP_INVALID. Then it puts the seed accounts back with scripts/seed-local.mjs.
+- No package.json or scripts/ change was needed.
+New backlog items: TASK-0019 (e2e: keep the zero-admin redeem spec from racing future admin specs; needs playwright.config.ts).
+Docs needed (tech-writer):
+- architecture.md section 2: the POST /api/setup contract above, the new error code USERNAME_TAKEN (409), what SETUP_INVALID means, and the s:<client> limit of 5 per 15 min.
+- architecture.md section 8 layout: src/shared/{setup.ts,setup-code.ts}, src/worker/{routes/setup.ts,db/setupCodes.ts}, src/client/pages/SetupPage.tsx, i18n namespace `setup`.
+- testing.md: e2e/setup.spec.ts and e2e/helpers/local-d1.ts (local D1 fixture). The redeem spec briefly leaves zero admins.
+- Runbook "Create the first admin", parent steps:
+  1. Open <site>/setup.
+  2. Type the code. Any case works, and dashes or spaces are optional.
+  3. Choose a nickname and a PIN of 6 to 8 digits, and type the PIN again.
+  4. Press "Create account". You land on the home page, signed in.
+  If the page says "That code doesn't work. Ask for a new one.", ask the Scrum Master for a new code (a code works once, for 24 h). After 5 wrong codes, wait 15 minutes.
+- CHANGELOG: "Parents can create the grown-up account on /setup with a one-time code."
+Blockers / needs from human: none.
+Retro note: Spotting that the table already existed in 0002 avoided a broken migration. Reading the seed script before writing the e2e showed the redeem flow needs zero admins and must clean up after itself.

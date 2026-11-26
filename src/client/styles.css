@@ -97,6 +97,11 @@ body {
   color: #4338ca;
 }
 
+.setup__title {
+  margin: 0;
+  font-size: 1.625rem;
+}
+
 .login__intro {
   margin: 0;
   max-width: 28rem;

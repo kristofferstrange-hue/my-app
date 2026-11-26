@@ -6,6 +6,8 @@ import { useSyncExternalStore } from 'react';
  */
 export const LOGIN_PATH = '/login';
 export const HOME_PATH = '/';
+/** First admin with a one-time setup code (TASK-0013, ADR-0003). Signed-out only. */
+export const SETUP_PATH = '/setup';
 
 const EVENT = 'skillquest:navigate';
 
