@@ -54,8 +54,7 @@ new ──refine (tech-lead)──▶ ready ──developer──▶ in-progress
   their handoff for the Scrum Master or tech-lead to file.
 
 ## Local environment notes (Windows dev machine, retro sprint 00)
-- Python: `py -3 scripts/backlog.py ...` (`python3` is not on PATH). Set `PYTHONIOENCODING=utf-8`
-  until BUG-0001 is fixed.
+- Python: `py -3 scripts/backlog.py ...` (`python3` is not on PATH).
 - npm: `NODE_OPTIONS=--use-system-ca` (corporate TLS inspection). If `npm ci` fails with
   ENOTEMPTY, delete `node_modules` and retry.
 - curl: add `--ssl-no-revoke`.

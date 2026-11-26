@@ -64,20 +64,14 @@ Never create backlog files or IDs by hand. Use `scripts/backlog.py` (Python 3, n
 
 ### Windows setup
 
-`python3` is usually not on PATH on Windows. Use `py -3` instead. Also set UTF-8 output first,
-otherwise `backlog.py set` crashes on the `→` arrow (BUG-0001):
+`python3` is usually not on PATH on Windows. Use `py -3` instead:
 
 ```bash
-# Git Bash
-export PYTHONIOENCODING=utf-8
 py -3 scripts/backlog.py list --status open
 ```
 
-```powershell
-# PowerShell
-$env:PYTHONIOENCODING = "utf-8"
-py -3 scripts/backlog.py list --status open
-```
+On a non-UTF-8 console the tool prints `?` instead of the `→` arrow. That is harmless. Set
+`PYTHONIOENCODING=utf-8` (PowerShell: `$env:PYTHONIOENCODING = "utf-8"`) if you want the arrow.
 
 On macOS and Linux, use `python3 scripts/backlog.py ...`. The examples below use `python3`.
 
@@ -133,24 +127,28 @@ shape of the stored progress `data` changes, and add `migrate` if old data must 
 ## Add or change translations
 
 The UI supports English (`en`) and Norwegian bokmål (`nb`). English is the fallback.
+Step-by-step instructions: [docs/development.md, Translations](docs/development.md#translations-i18n).
 
 | Text | File |
 |---|---|
-| Core UI (namespaces `common`, `auth`, `admin`) | `src/client/i18n/<locale>/<namespace>.json` |
+| Core UI (today only `common`; `auth` and `admin` are planned) | `src/client/i18n/<locale>/<namespace>.json` |
 | A learning app (namespace `app.<appId>`) | `src/apps/<appId>/i18n/<locale>.json` |
-| API error messages | `common.errors.<CODE>` in the core catalogs. The API sends only codes. |
+| API error messages | `common.errors.<CODE>` in the core catalogs. The API sends only codes (`src/shared/errors.ts`). |
 
 Rules:
 
-- Add every new key to **both** `en` and `nb` in the same commit. A parity unit test fails CI if a
-  key is missing in one locale or a value is empty.
+- Add every new key to **both** `en` and `nb` in the same commit. The parity test
+  (`src/client/i18n/catalogs.test.ts`) fails CI if a key is missing in one locale, a value is
+  empty, or the `{{placeholders}}` differ.
+- A new core namespace needs two JSON files **and** an entry in `src/client/i18n/resources.ts`.
+  The parity test fails if a file on disk is not bundled there.
+- A new API error code in `src/shared/errors.ts` needs `common.errors.<CODE>` text in both
+  locales.
 - Never hard-code user-visible text, including in games. Use `t()` with interpolation.
 - Time wording ("halv fire", "kvart over tre") is part of the Tell the time lesson. It lives in
   the app's `logic/wording.ts` with unit tests, not in generic `Intl` formatting.
 - Adding a new language needs a tech-lead decision. The locale list is in
   `src/shared/i18n/locales.ts`.
-
-> The i18n setup is built in ENH-0001. Paths follow [ADR-0001](docs/adr/0001-stack.md#i18n).
 
 **User docs:** `docs/user-guide.md` is the English master. When you change it, update
 `docs/user-guide.nb.md` too (once it exists), keeping the same headings and button names as the

@@ -2,8 +2,8 @@
 
 For learners aged 10–14 and the grown-up who helps them.
 
-> **Status: stub.** The app is not built yet. This guide describes the planned v1 design in
-> [architecture.md](architecture.md) and the backlog items. Button names in **bold** are
+> **Status: draft.** Only the language switcher is in the app so far. The rest of this guide
+> describes the planned v1 design in [architecture.md](architecture.md) and the backlog items. Button names in **bold** are
 > placeholders. The tech-writer checks every step against the live app before release and
 > removes the TODO markers.
 
@@ -21,6 +21,9 @@ You need a username and a PIN to play. A grown-up (the admin) makes your account
 your request.
 
 ## Sign in
+
+<!-- TODO(tech-writer): check every step against the live sign-in page when ENH-0002 is done
+     (in progress). Button names and messages may change. -->
 
 1. Open the app in your browser. You see the sign-in page.
 2. Type your **username**. Big or small letters both work.
@@ -74,15 +77,30 @@ Tap a game to start. To go back to the list, use the game's exit button.
 
 The app speaks English and Norwegian (bokmål).
 
-**Before you sign in:** use the language switcher on the sign-in page.
+### The first time you open the app
 
-**After you sign in:**
+The app uses the language of your browser. If your browser is set to Norwegian (bokmål, nynorsk
+or just "Norwegian"), you see Norwegian. Any other language gives English.
+
+### Switch the language
+
+1. Look at the top right corner of the page.
+2. Tap **English** or **Norsk (bokmål)**.
+
+The text changes at once. You do not need to reload the page. The language you are using now is
+the highlighted button.
+
+The app remembers your choice on this device and browser for one year. Next time you open the
+app, it starts in the language you chose, even if your browser uses another language.
+
+### After you sign in
+
+<!-- TODO(tech-writer): rewrite when ENH-0005 (settings) is built. Not in the app yet. -->
 
 1. Open **Settings**.
 2. Choose **English** or **Norsk (bokmål)**.
 
-The app switches at once, even in the middle of a game. Your choice is saved to your account, so
-it stays the same on every device you use.
+Your choice is saved to your account, so it stays the same on every device you use.
 
 ## Play "Tell the time"
 

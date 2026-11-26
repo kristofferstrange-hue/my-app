@@ -101,6 +101,72 @@ secrets remotely (see the [runbook](runbook.md#secrets)):
 - **Schema:** `migrations/0002_core_schema.sql`. Repositories: `src/worker/db/` (plain SQL, every
   function takes the `DB` binding first and an injectable `now` last).
 
+## Translations (i18n)
+
+The UI ships in English (`en`) and Norwegian bokmål (`nb`). English is the fallback and the source
+of truth for the key set. Design: [architecture.md section 5](architecture.md#5-i18n-approach).
+Contributor rules: [CONTRIBUTING.md](../CONTRIBUTING.md#add-or-change-translations).
+
+| What | Where |
+|---|---|
+| Locale list, language matching, `lang` cookie | `src/shared/i18n/locales.ts` |
+| i18next setup, `setLanguage`, `useLanguage` | `src/client/i18n/index.ts` |
+| Core catalogs | `src/client/i18n/<locale>/<namespace>.json` |
+| Bundled core namespaces | `src/client/i18n/resources.ts` |
+| Learning-app catalogs (namespace `app.<appId>`) | `src/apps/<appId>/i18n/<locale>.json` |
+| API error codes | `src/shared/errors.ts`; text in `common.errors.<CODE>` |
+
+### Add a key
+
+1. Add the key to `src/client/i18n/en/<namespace>.json`.
+2. Add the same key to `src/client/i18n/nb/<namespace>.json`, with a real Norwegian text.
+3. Use it with `t('<group>.<key>')`. Keys are typed, so a typo fails `npm run typecheck`.
+4. Run `npm test`.
+
+### Add a core namespace
+
+For example `auth` (ENH-0002) or `admin` (ENH-0007).
+
+1. Create `src/client/i18n/en/<ns>.json` and `src/client/i18n/nb/<ns>.json`.
+2. In `src/client/i18n/resources.ts`, import both files and add them to `coreResources` under `en`
+   and `nb`.
+3. Use it with `useTranslation('<ns>')` or `t('<ns>:<key>')`.
+4. Run `npm test`.
+
+### Add an API error code
+
+1. Add the code to `API_ERROR_CODES` in `src/shared/errors.ts`.
+2. Add `errors.<CODE>` to both `en/common.json` and `nb/common.json`.
+3. Run `npm test`.
+
+### Learning-app catalogs
+
+Put them in `src/apps/<appId>/i18n/en.json` and `nb.json`, and pass them in the manifest's `i18n`
+field. `registerAppNamespaces` (`src/client/i18n/apps.ts`) registers them as `app.<appId>`. Do not
+list them in `resources.ts`. For typed keys, augment `ResourceNamespaceMap` as shown in
+`src/client/i18n/i18next.d.ts`. The app registry is built in TASK-0007.
+
+### The parity test
+
+`src/client/i18n/catalogs.test.ts` is release-blocking: CI fails if it fails. It reads the
+catalog files from disk, so a new file is covered as soon as it exists. It checks that:
+
+- every key exists in both `en` and `nb`;
+- no value is empty and every value is a string;
+- the `{{placeholders}}` are the same in both languages;
+- every core namespace file on disk is bundled in `resources.ts`, and nothing else is;
+- every error code (API codes plus the client-only `NETWORK` and `UNKNOWN`) has
+  `common.errors.<CODE>` text in both languages.
+
+Run it alone:
+
+```bash
+npx vitest run src/client/i18n/catalogs.test.ts
+```
+
+Each failure names the namespace, key and locale, for example
+`common: "hello.title" is missing in nb`.
+
 ## Tests
 
 Test levels, conventions and how to run each suite: [testing.md](testing.md). Where test files go:
@@ -138,5 +204,5 @@ Run one Vitest project: `npx vitest run --project worker`. Smoke against staging
 - **Port 5173 in use:** `npm run dev -- --port 5174`.
 - **Reset local data:** stop the dev server, delete `.wrangler/state`, then `npm run dev`.
 - **Types for `env.DB` missing in the editor:** `npm run cf-typegen`.
-- **Windows: `backlog.py` crashes when printing its change summary:** set
-  `PYTHONIOENCODING=utf-8` (BUG-0001).
+- **Windows: `backlog.py` prints `?` instead of `→`:** expected on a non-UTF-8 console. The tool no
+  longer crashes (BUG-0001). Set `PYTHONIOENCODING=utf-8` if you want the arrow.
