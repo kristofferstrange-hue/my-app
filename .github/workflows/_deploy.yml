@@ -2,7 +2,8 @@
 #
 #   preflight -> lint + unit gate -> provision D1 (find or create, inject id) -> build
 #   -> D1 migrations -> ensure PIN_PEPPER (only if absent) -> wrangler deploy -> verify pepper
-#   -> resolve workers.dev URL -> wait until reachable -> smoke suite
+#   -> admin setup code (only while zero admins) -> resolve workers.dev URL -> wait until
+#   reachable -> smoke suite
 #
 # Everything Cloudflare-side is provisioned automatically and idempotently by
 # .github/scripts/cf-deploy.mjs. The only inputs are the repo secrets CLOUDFLARE_API_TOKEN and
@@ -121,6 +122,28 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node .github/scripts/cf-deploy.mjs pepper-verify --env "$TARGET_ENV"
+
+      # ADR-0003 / TASK-0013: while the environment has zero admins and no live bootstrap code,
+      # generate a one-time admin setup code. Only its sha256 goes to D1 and the wrangler command
+      # line. The code is masked and never logged; it goes to the job summary (with the /setup
+      # link) and to the 1-day artifact below. Skips with a summary note if the table is missing.
+      - name: Admin setup code (only while there is no admin)
+        id: admin_code
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
+          ADMIN_CODE_DIR: ${{ runner.temp }}/admin-setup-code
+        run: node .github/scripts/cf-deploy.mjs admin-code --env "$TARGET_ENV"
+
+      - name: Upload admin setup code (1 day)
+        if: steps.admin_code.outputs.status == 'created'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: admin-setup-code
+          path: ${{ runner.temp }}/admin-setup-code/
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Resolve public URL
         id: url

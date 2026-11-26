@@ -15,7 +15,7 @@
     "cf-typegen": "wrangler types --config wrangler.jsonc",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "test": "vitest run",
+    "test": "vitest run && npm run test:scripts",
     "test:watch": "vitest",
     "test:e2e": "playwright test --project=desktop-chromium --project=mobile-chromium --project=tablet-chromium",
     "test:smoke": "playwright test --project=smoke --grep @smoke",
@@ -23,7 +23,9 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local --config wrangler.jsonc",
     "db:seed:local": "node --experimental-strip-types scripts/seed-local.mjs",
     "db:migrate:staging": "wrangler d1 migrations apply DB --remote --env staging --config wrangler.jsonc",
-    "db:migrate:production": "wrangler d1 migrations apply DB --remote --env production --config wrangler.jsonc"
+    "db:migrate:production": "wrangler d1 migrations apply DB --remote --env production --config wrangler.jsonc",
+    "test:scripts": "node --experimental-strip-types --test \"scripts/*.test.mjs\"",
+    "admin:code": "node scripts/admin-code.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

@@ -11,14 +11,20 @@
 //                  existing pepper is never read, replaced or rotated.
 //   pepper-verify  Fail unless the Worker has PIN_PEPPER (run after the deploy).
 //   url            Resolve the public workers.dev URL (wrangler deploy output, else the API).
+//   admin-code     If the env has zero admins and no live bootstrap code, generate a one-time
+//                  admin setup code (ADR-0003, scripts/admin-code.mjs). The code is masked, never
+//                  logged, and goes only to the job summary and a file for the 1-day artifact
+//                  `admin-setup-code`. Skips (with a summary note) if the table does not exist.
 //
 // Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the environment. Values of secrets are
 // never printed. CLOUDFLARE_API_BASE_URL (also honoured by wrangler) can point at a mock API.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { unstable_readConfig } from 'wrangler';
+import { issueSetupCode, normalizeCode, setupUrl } from '../../scripts/admin-code.mjs';
 
 const CONFIG = 'wrangler.jsonc';
 const ENVS = ['staging', 'production'];
@@ -339,7 +345,7 @@ function urlFromWranglerOutput() {
   return undefined;
 }
 
-async function url(env) {
+async function resolveUrl(env) {
   const { account } = credentials();
   const { workerName } = readEnvConfig(env);
   let resolved = urlFromWranglerOutput();
@@ -350,14 +356,114 @@ async function url(env) {
   }
   resolved = resolved.replace(/\/+$/, '');
   if (!/^https:\/\/[a-z0-9.-]+$/i.test(resolved)) fail(`Unexpected deploy URL '${resolved}'`);
+  return { resolved, source };
+}
+
+async function url(env) {
+  const { resolved, source } = await resolveUrl(env);
   setOutput('url', resolved);
   summary(`- URL: ${resolved}`);
   console.log(`Deployed ${env} URL (from ${source}): ${resolved}`);
 }
 
+// --- admin-code -------------------------------------------------------------------------------
+
+const ADMIN_CODE_ARTIFACT = 'admin-setup-code';
+
+/** Shows a code as "ABCD EFGH JKMN", which is what the parent types (/setup ignores spaces). */
+function spaced(code) {
+  return normalizeCode(code).replace(/(.{4})(?=.)/g, '$1 ');
+}
+
+async function adminCode(env) {
+  credentials();
+  const outDir =
+    process.env.ADMIN_CODE_DIR ||
+    path.join(process.env.RUNNER_TEMP || os.tmpdir(), ADMIN_CODE_ARTIFACT);
+  // Resolve the link first: once a code is stored, nothing may fail before it is delivered.
+  const link = setupUrl((await resolveUrl(env)).resolved);
+  let result;
+  try {
+    result = issueSetupCode({ env, purpose: 'bootstrap', run: (args) => wrangler(args) });
+  } catch (err) {
+    fail(`Admin setup code: ${err?.message ?? err}`);
+  }
+  setOutput('status', result.status);
+
+  if (result.status === 'no-table') {
+    console.log('Table admin_setup_codes does not exist; no admin setup code generated.');
+    summary(
+      '- Admin setup code: skipped, table `admin_setup_codes` does not exist in this database',
+    );
+    return;
+  }
+  if (result.status === 'admin-exists') {
+    console.log(`${env} already has ${result.admins} admin(s); no admin setup code generated.`);
+    summary(`- Admin setup code: not needed, ${env} already has an admin`);
+    return;
+  }
+  if (result.status === 'code-live') {
+    console.log(`A bootstrap code for ${env} is valid until ${result.expiresAt}; none generated.`);
+    summary(
+      `- Admin setup code: not generated, an earlier code is valid until ${result.expiresAt} ` +
+        `(see the \`${ADMIN_CODE_ARTIFACT}\` artifact of the run that made it)`,
+    );
+    return;
+  }
+  if (result.status !== 'created') fail(`Admin setup code: unexpected status '${result.status}'`);
+
+  let { code } = result;
+  // Mask before anything else could print it, in the shown and the normalised form, so the runner
+  // hides it in every later log line. The code itself is never written to the log.
+  console.log(`::add-mask::${code}`);
+  console.log(`::add-mask::${normalizeCode(code)}`);
+
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(
+    path.join(outDir, `${ADMIN_CODE_ARTIFACT}.txt`),
+    [
+      `Environment: ${env}`,
+      `Setup link:  ${link}`,
+      `Code:        ${code}`,
+      `Valid until: ${result.expiresAt} (24 hours, works once)`,
+      '',
+      'Open the link, type the code, then choose a nickname and a 6 to 8 digit PIN.',
+      '',
+    ].join('\n'),
+    { mode: 0o600 },
+  );
+  // The summary shows the code with spaces instead of dashes. That form does not match the masked
+  // strings above, so it stays readable in the summary. /setup ignores spaces and dashes.
+  summary(
+    [
+      '',
+      `### Admin setup code (${env})`,
+      '',
+      `Open <${link}> and enter this code: **\`${spaced(code)}\`**`,
+      '',
+      `It works once and is valid until ${result.expiresAt}. ` +
+        `It is also in the 1-day artifact \`${ADMIN_CODE_ARTIFACT}\`.`,
+      '',
+    ].join('\n'),
+  );
+  code = undefined;
+  setOutput('artifact_dir', outDir);
+  console.log(
+    `Generated a bootstrap setup code for ${env} (valid until ${result.expiresAt}). ` +
+      `It is in the job summary and the '${ADMIN_CODE_ARTIFACT}' artifact, not in this log.`,
+  );
+}
+
 // --- main -------------------------------------------------------------------------------------
 
-const COMMANDS = { preflight, d1, pepper, 'pepper-verify': pepperVerify, url };
+const COMMANDS = {
+  preflight,
+  d1,
+  pepper,
+  'pepper-verify': pepperVerify,
+  url,
+  'admin-code': adminCode,
+};
 
 try {
   const { command, env } = parseArgs(process.argv.slice(2));
