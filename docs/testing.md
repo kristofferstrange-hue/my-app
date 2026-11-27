@@ -36,7 +36,7 @@ through a flow on a small screen.
 |---|---|
 | Unit | `hashPin` output has the format `pbkdf2-sha256$<iter>$<salt_b64>$<hash_b64>`; `verifyPin` accepts the right PIN and rejects a wrong one; the same PIN with two salts gives different hashes; a different pepper does not verify; the comparison is constant-time (compares digests); the shared validators in `src/shared/auth.ts` (ADR-0001 Amendment 1): username `[a-z0-9_-]{3,20}` case-insensitive and normalised to lowercase, PIN 4 to 8 digits (reject `123`, `123456789`, `12a4`, `" 1234"`, unicode digits like `١٢٣٤`, `æøå`). |
 | Integration | Login 200 + `Set-Cookie sid` with `HttpOnly; Secure; SameSite=Lax; Path=/`; wrong PIN and unknown user give the **identical** 401 `AUTH_INVALID` and no cookie; `/api/me` 401 `AUTH_REQUIRED` without a cookie; logout deletes the session row; the DB holds no plain PIN and sessions store only `sha256(token)`; POST without `application/json` or with a foreign `Origin` gets 403; a missing `PIN_PEPPER` fails closed with 500; deleting a user or changing a PIN deletes their sessions; a pending account request cannot log in. |
-| E2E | `e2e/auth.spec.ts`: login, welcome page, reload (still signed in), logout, in **en and nb**; a wrong PIN and an unknown username show the same translated message and set no cookie; a too-short PIN is caught by the form; the PIN field has `inputmode="numeric"` and the controls are big enough to tap; the whole flow works keyboard-only; signed out, every app route goes to `/login`; cookie flags; foreign `Origin` and non-JSON POST get 403. Skips on production (writes sessions). |
+| E2E | `e2e/auth.spec.ts`: login, home page, reload (still signed in), logout, in **en and nb**; a wrong PIN and an unknown username show the same translated message and set no cookie; a too-short PIN is caught by the form; the PIN field has `inputmode="numeric"` and the controls are big enough to tap; the whole flow works keyboard-only; signed out, every app route goes to `/login`; cookie flags; foreign `Origin` and non-JSON POST get 403. Skips on production (writes sessions). |
 | Smoke | `e2e/smoke/login-page.spec.ts` (TASK-0016): the login page renders in en and nb with a matching `<html lang>`; `GET /api/me` without a cookie gives 401 `AUTH_REQUIRED`; a login POST with a foreign `Origin` gives 403 `FORBIDDEN`. Read-only, no sign-in. |
 
 ### 2.2 Rate limiting (ENH-0003, ENH-0006)
@@ -63,19 +63,22 @@ Covered almost entirely by **integration tests with injectable time**, never by 
 - Edit user: username / PIN / role / language. A PIN change invalidates that user's sessions.
 - Delete user: cascades sessions, progress and results. An admin **cannot delete themselves or the last admin**.
 - Approve request: creates the user with the request's hash and language, and removes the request. Reject: deletes it. A username taken in between makes the approval fail cleanly.
-- Admin setup codes (TASK-0013/TASK-0010, ADR-0003): single use, 24 h expiry, only the hash stored, a bootstrap code is refused once an admin exists, a parallel redeem creates exactly one admin, a recovery code never touches learners *(recovery planned, TASK-0010)*.
+- Admin setup codes (TASK-0013/TASK-0010, ADR-0003): single use, 24 h expiry, only the hash stored, a bootstrap code is refused once an admin exists, a parallel redeem creates exactly one admin, a recovery code never touches learners. The rules are in [architecture.md, Setup code rules](architecture.md#setup-code-rules-post-apisetup).
   - Built for TASK-0013: integration `src/worker/routes/setup.test.ts` (happy path, wrong/expired/used code, bootstrap with an admin present, parallel redeem, `s:<client>` rate limit, admin PIN length, log line); unit `src/shared/setup-code.test.ts` and `src/shared/setup.test.ts`; component `src/client/pages/SetupPage.test.tsx`; script tests `scripts/admin-code.test.mjs` (including a parity check against `src/shared/setup-code.ts`); e2e `e2e/setup.spec.ts`.
+  - Built for TASK-0010 (recovery codes): integration `src/worker/routes/setup.test.ts` (an admin's PIN reset ends all their sessions and clears the username lock; a free username creates a new admin, also with zero admins; a learner's username gives `SETUP_INVALID` and changes nothing; a pending request gives `409`; a wrong code is invalid while a recovery code is live; parallel redeems give one `201`); component `SetupPage.test.tsx` (the "Forgot your PIN?" line); script tests `scripts/admin-code.test.mjs` (`--purpose recovery`, a live recovery code blocks a bootstrap code, `cf-deploy.mjs admin-recovery-code` with the fake wrangler: masking, no leak, summary, artifact; static checks on `admin-access.yml`: dispatch only, one choice input, `contents: read`, step-scoped secrets); e2e in `e2e/setup.spec.ts` (see [The setup redeem spec](#the-setup-redeem-spec)).
 - Built for ENH-0007 (list and create users): integration `src/worker/routes/admin.test.ts` (401 signed out and 403 for a learner on GET and POST with nothing stored, CSRF refusal, sorted list without PINs or hashes, create a learner who can then sign in, create an admin with a 6 to 8 digit PIN, the configured iteration count, 400 `VALIDATION` incl. a non-JSON body, 409 `USERNAME_TAKEN` for a pending request and for a second create, 500 without a pepper); unit `src/shared/admin.test.ts` (role-aware PIN rule); component `src/client/pages/AdminPage.test.tsx`; e2e `e2e/admin-users.spec.ts` (see [The admin console spec](#the-admin-console-spec)). The authz matrix is a hand-written list of the two routes today, not driven from the route list.
 - E2E: an admin creates a user, the new user logs in *(built, ENH-0007)*; a kid requests an account, the admin approves it, the kid logs in *(planned, ENH-0009)*; a learner does not see the admin link, and `/admin` sends them to the home page *(built, ENH-0007)*.
 
 ### 2.4 i18n en/nb (ENH-0001, ENH-0005)
 
-- Unit **parity test**: every key in every core namespace (today `common`, `auth`, `setup`, `admin` and `apps`) and every app namespace (`app.<id>`) exists in both `en` and `nb`, and no value is empty. On failure the test names the missing key. This test is release-blocking.
+- Unit **parity test**: every key in every core namespace (today `common`, `auth`, `setup`, `admin`, `apps`, `home` and `settings`) and every app namespace (`app.<id>`) exists in both `en` and `nb`, and no value is empty. On failure the test names the missing key. This test is release-blocking.
 - Unit: the interpolation placeholders (`{{name}}`) are the same in `en` and `nb` for each key.
 - Unit: every API error code in `src/shared` has a `common.errors.<CODE>` entry.
 - Unit: language resolution, where `nb`, `no` and `nn` map to `nb`, anything else to `en`, and the order is user setting, then `lang` cookie, then `navigator.language`.
 - Integration: `PATCH /api/me` accepts `en|nb` and returns 400 `VALIDATION` for anything else.
 - E2E: with `locale: 'nb-NO'` and no cookie, the login page is Norwegian; switching language changes the text without a reload, updates `<html lang>` and sets the `lang` cookie; a stored user language wins on a new browser context.
+- Built for ENH-0005: integration `src/worker/routes/me.test.ts` (`PATCH /api/me`); unit `src/shared/me.test.ts`; component `src/client/components/language/LanguagePicker.test.tsx`; e2e `e2e/language.spec.ts`: choosing Norsk in Settings switches at once and is stored; another browser uses the stored language over its browser language and `lang` cookie; a change on one device is used on the next sign-in on another; the home-page language buttons store the choice too; axe on `/settings` (en, nb); a kid with English stored gets English in an nb browser, also after a reload; `PATCH /api/me` 400 and 401. Each test signs in as its **own** new kid made through the admin API, and the spec skips on production.
+- **Rule for signed-in specs:** after sign-in the UI uses the account's stored language, not the browser language (ENH-0005). A spec that signs in as a shared seed or `E2E_*` account must not assume the browser language. If it needs a language, create its own user (as `language.spec.ts` does), or switch the page language and abort the `PATCH /api/me` so the shared account is never changed (as `home.spec.ts` and `admin-users.spec.ts` do).
 - Exploratory: look for untranslated English in nb screens, text overflow (Norwegian strings are often longer), and æøå rendering in usernames and UI.
 
 ### 2.5 "Tell the time" game logic (ENH-0010..0013)
@@ -100,6 +103,19 @@ Game logic lives in `src/apps/tell-time/logic/` as pure functions, so it can be 
 - Schema: tables, unique lowercase usernames, `ON DELETE CASCADE` verified on D1.
 - Plug-in contract with a **test-only fixture app**: a valid result upserts progress and appends a result; an invalid body gives 400 with nothing written; an unknown app gives 404 `APP_NOT_FOUND`; the app client is lazy-loaded as its own chunk.
   - Built for TASK-0007: integration `src/worker/routes/apps.test.ts` and `apps-host.test.ts` (with the fixture `src/apps/__fixtures__/demo-counter/`); unit `src/apps/registry.test.ts`, `src/apps/conventions.test.ts` (no direct `'zod'` import) and `src/shared/validation.test.ts`; component `src/client/pages/AppHost.test.tsx`; e2e `e2e/apps.spec.ts` (401 signed out, `APP_NOT_FOUND`, the "not found" page). Playing a round end to end comes with the first real app (ENH-0010).
+
+### 2.7 Home page (ENH-0004)
+
+- Component `src/client/pages/HomePage.test.tsx`, with the test-only fixture app passed in as
+  `apps`: greeting, cards with level and XP or "New!", "No games yet", the error and
+  "Try again", the Admin link for admins only, and the Settings link to `/settings`. Unit
+  `src/client/components/home/apps.test.ts` (`joinApps`).
+- E2E `e2e/home.spec.ts` in en and nb: a learner sees the greeting and "No games yet" and no
+  Admin link; when the game list fails, a friendly error, and "Try again" works by keyboard; a
+  375 px phone has no sideways scroll and 44 px touch targets; keyboard and axe; an admin sees
+  the Admin link (with the same admin-wait and `retries: 2` as `admin-users.spec.ts`). It signs
+  in, so it skips on production. Cards are covered only by the component test until the first
+  real app (ENH-0010) is installed.
 
 ## 3. Test data
 
@@ -194,8 +210,11 @@ e2e/
   helpers/local-d1.ts  # local D1 fixture: localD1(sql), createLocalSetupCode(), reseedLocal().
                        #   Always `wrangler d1 execute --local`; throws on a non-local target
   auth.spec.ts       # sign in and out, wrong PIN, keyboard, cookie flags, CSRF (ENH-0002)
-  setup.spec.ts      # /setup page en/nb, a11y, form checks; wrong codes and the redeem flow
-                     #   local only (TASK-0013), see "The setup redeem spec" below
+  setup.spec.ts      # /setup page en/nb, a11y, form checks; wrong codes, bootstrap and recovery
+                     #   redeem local only (TASK-0013, TASK-0010), see "The setup redeem spec" below
+  home.spec.ts       # home page en/nb: greeting, "No games yet", error + "Try again", Admin link,
+                     #   375 px, keyboard, a11y (ENH-0004)
+  language.spec.ts   # Settings language picker, stored language wins, PATCH /api/me (ENH-0005)
   admin-users.spec.ts  # admin console en/nb: list and create users, form checks, 400/409 API,
                        #   learner and signed-out access, 375 px, keyboard, a11y (ENH-0007);
                        #   see "The admin console spec" below
@@ -204,7 +223,7 @@ e2e/
   i18n.spec.ts       # language detection, switcher, lang cookie (ENH-0001)
   csp.spec.ts        # proves the cspViolations fixture catches a blocked inline script (TASK-0008)
   routing.spec.ts    # SPA fallback and API 404 contract
-  a11y.spec.ts       # axe scan: login page, login with errors, welcome page
+  a11y.spec.ts       # axe scan: login page, login with errors, home page
   smoke/smoke.spec.ts  # @smoke: `/` loads, heading, /api/health + TODO list of smoke checks to add
   smoke/login-page.spec.ts       # @smoke: login page en/nb, /api/me 401, CSRF 403 (TASK-0016)
   smoke/security-headers.spec.ts # @smoke: security headers (TASK-0008)
@@ -224,17 +243,28 @@ Spec conventions:
 
 ### The setup redeem spec
 
-`e2e/setup.spec.ts` has one block, "redeem a setup code (local D1)", that needs **zero admins**.
-It runs only on local targets, only in `desktop-chromium`, and in serial mode:
+`e2e/setup.spec.ts` has one block, "redeem a setup code (local D1)". It writes to the local D1
+directly, so it runs only on local targets, only in `desktop-chromium`, and in serial mode. Its
+timeout is **120 s** per test: each `localD1()` call spawns `wrangler d1 execute --local`, which
+can take 10 to 50 s on a busy Windows machine, and the default 30 s was too short. The tests, in
+order:
 
-1. It deletes the local seed admin.
-2. It stores a fresh code hash with `createLocalSetupCode()` (`e2e/helpers/local-d1.ts`).
-3. It redeems the code on `/setup` in lower case with spaces, checks the new user is an admin,
-   and signs in with the new PIN.
-4. It checks that a second redeem gives `SETUP_INVALID`.
-5. `afterAll` puts the seed accounts back with `reseedLocal()` (`scripts/seed-local.mjs`).
+1. A bootstrap code does nothing while the seed admin exists (`400 SETUP_INVALID`).
+2. Recovery (TASK-0010): a recovery code with a free username creates a new admin on `/setup`.
+3. Recovery, "I forgot my PIN": that admin is signed in on an "old device"; a second browser
+   redeems a new recovery code on the Norwegian page with a new PIN. The old device's session
+   now gets `401`, the old PIN fails, the new PIN works, the code is used up, and the admin
+   keeps the stored language (en).
+4. Recovery with a kid's username gives `SETUP_INVALID`, and the kid can still sign in.
+5. With **zero admins**: it deletes every local admin, stores a fresh bootstrap code hash with
+   `createLocalSetupCode()` (`e2e/helpers/local-d1.ts`), redeems it on `/setup` in lower case
+   with spaces, checks the new user is an admin, signs in with the new PIN, and checks that a
+   second redeem gives `SETUP_INVALID`.
 
-While it runs, the local D1 briefly has no `admin` seed account. A spec in another file that signs
+`afterAll` deletes every code and every admin, then puts the seed accounts back with
+`reseedLocal()` (`scripts/seed-local.mjs`).
+
+During test 5, the local D1 briefly has no `admin` seed account. A spec in another file that signs
 in as the seed admin at that moment can fail. TASK-0019 tracks keeping future admin specs away
 from this window. BUG-0004 tracks a CI flake where the reseed hit `SQLITE_BUSY`.
 
@@ -329,7 +359,7 @@ states, no double submit); offline or API errors (friendly translated error with
   request account, landing, settings, admin, game), on desktop and mobile. The gate is **no
   `serious` or `critical` violations** for WCAG 2.1 A/AA tags. The helper is
   `e2e/helpers/a11y.ts`, used by `e2e/a11y.spec.ts` (today: the login page, the login page with
-  validation errors, and the signed-in welcome page) and by `e2e/i18n.spec.ts` (Norwegian page):
+  validation errors, and the signed-in home page) and by `e2e/i18n.spec.ts` (Norwegian page):
 
   ```ts
   import AxeBuilder from '@axe-core/playwright';

@@ -3,15 +3,13 @@
 Maintained by `tech-writer`. Owners keep their docs technically correct. The tech-writer edits
 for clarity and consistency.
 
-"Coming soon" means a teammate is writing the file in Sprint 0. It is not on `main` yet.
-
 ## For users
 
 | Doc | Owner | Read it when you want to |
 |---|---|---|
-| [User guide](user-guide.md) | tech-writer | Sign in, ask for an account, change language, play "Tell the time" |
+| [User guide](user-guide.md) | tech-writer | Sign in, see your games, change language in Settings, play "Tell the time" |
 | [First sign-in for the grown-up](runbook.md#parent-create-the-grown-up-account) | devops | Make the first grown-up account on `/setup` with a one-time code |
-| [Admin guide](admin-guide.md) | tech-writer | Add a kid or a grown-up and see all users; later edit or delete users and approve account requests |
+| [Admin guide](admin-guide.md) | tech-writer | Add a kid or a grown-up, see all users, choose a new PIN if you forgot yours; later edit or delete users and approve account requests |
 
 ## For developers
 
@@ -28,7 +26,7 @@ for clarity and consistency.
 
 | Doc | Owner | Read it when you want to |
 |---|---|---|
-| [Runbook](runbook.md) | devops | Deploy, roll back, run migrations, rotate secrets, handle incidents |
+| [Runbook](runbook.md) | devops | Deploy, roll back, run migrations, rotate secrets, make an admin recovery code, handle incidents |
 | [Changelog](../CHANGELOG.md) | tech-writer | See what changed in each release |
 
 ## Other places

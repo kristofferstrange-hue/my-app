@@ -5,8 +5,8 @@ rationale: [ADR-0002](adr/0002-hosting.md). Stack and auth design: [ADR-0001](ad
 
 > **Status:** deploy, rollback, logs, secrets and migrations are filled in from TASK-0001. Sections
 > still marked **TODO** or *planned* depend on features that are not built yet (for example
-> TASK-0013 and the admin console) or on an open decision (TASK-0010). Do not run a command from
-> a section that is still marked TODO.
+> editing users in the admin console, ENH-0008). Do not run a command from a section that is
+> still marked TODO.
 
 All `wrangler` commands below run from the repo root with Node 22 after `npm ci`. Run them either
 logged in (`npx wrangler login`, browser OAuth) or with `CLOUDFLARE_API_TOKEN` and
@@ -272,7 +272,10 @@ admin)" in `_deploy.yml` checks the database:
 |---|---|---|
 | No admin, no live code | Makes a code, valid 24 hours, works once | "Admin setup code (\<env\>)" with the `/setup` link and the code |
 | An admin exists | Nothing | "not needed, \<env\> already has an admin" |
-| A code from an earlier deploy is still live | Nothing | "not generated, an earlier code is valid until X" |
+| A code is still live: a bootstrap code from an earlier deploy, or a recovery code from [Reset a forgotten PIN](#reset-a-forgotten-pin) | Nothing | "not generated, an earlier code is valid until X" |
+
+A live recovery code counts too, so a deploy never replaces a recovery code that was just sent
+to the parent.
 
 The code is masked and never printed in the step logs. It appears only in the job summary (with
 spaces instead of dashes) and in the artifact `admin-setup-code`, which is kept for **1 day**.
@@ -302,7 +305,7 @@ The code works **once**, within **24 hours**. The artifact disappears after 1 da
 2. Type the code. Capital or small letters both work. Spaces and dashes are optional.
 3. Choose a username: a nickname, not your real name.
 4. Choose a PIN of 6 to 8 numbers. Type it again in the second box.
-5. Press **Create account**.
+5. Press **Save and sign in** (Norwegian: **Lagre og logg inn**).
 
 You land on the home page, signed in as the grown-up.
 
@@ -311,13 +314,13 @@ wrong codes, the page pauses for 15 minutes. Wait, then try again.
 
 ### Limits
 
-- **A lost code cannot be replaced at once.** While a code is live, no deploy makes a new one. If
-  the code or its artifact is lost, a new code comes only with the first deploy after the old
-  code expires (24 hours). On staging, re-run "Deploy staging" then. On production, a redeploy
-  needs the human's "go" like any production deploy. A `recovery` code for this case is planned
-  (TASK-0010).
-- Once an admin exists, no more codes are made. Recovery after a forgotten admin PIN or a pepper
-  rotation is planned with `recovery` codes (TASK-0010).
+- **A lost code is not replaced by a deploy.** While a code is live, no deploy makes a new one.
+  Instead, make a recovery code at once with the steps in
+  [Reset a forgotten PIN](#reset-a-forgotten-pin). It replaces the lost code. With a username
+  nobody has, a recovery code creates a new grown-up account, so it also works for the first
+  admin. On production this needs the human's "go".
+- Once an admin exists, deploys make no more codes. For a forgotten admin PIN or after a pepper
+  rotation, use a recovery code ([Reset a forgotten PIN](#reset-a-forgotten-pin)).
 - The old `admin:create` plan (TASK-0006) is dropped: nobody knows the remote peppers, so no
   script outside the Worker can hash a PIN.
 
@@ -343,10 +346,15 @@ The pepper is part of every PIN hash. A new pepper means:
 
 Only rotate when the pepper may have leaked.
 
+> **Prerequisite: ENH-0008 in production.** After a rotation the parent can recover their own
+> account with a recovery code, but only ENH-0008 (edit a user in the admin console) lets them
+> give a kid a new PIN. Until ENH-0008 is live in production: **no production `PIN_PEPPER`
+> rotation**, except in a security emergency, and then only with the human's explicit "go" and a
+> plan for resetting each kid's PIN. See [Known risks](#known-risks).
+
 Steps:
 
-1. Make sure an admin is **signed in** in that environment (existing sessions survive the rotation).
-2. Generate a new value and pipe it straight into wrangler, so it is never shown or stored:
+1. Rotate. Generate a new value and pipe it straight into wrangler, so it is never shown or stored:
    ```bash
    node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64url'))" \
      | npx wrangler secret put PIN_PEPPER --env <env> --config wrangler.jsonc
@@ -355,22 +363,81 @@ Steps:
    (Alternative: `npx wrangler secret delete PIN_PEPPER --env <env> --config wrangler.jsonc`, then
    re-run the deploy workflow; the pipeline generates a new pepper because it is absent. Between the
    delete and the deploy, sign-in fails closed.)
-3. The signed-in admin sets a new PIN for every user, including themselves, in the admin console.
+2. Make a recovery code for that environment:
+   `gh workflow run admin-access.yml --ref main -f environment=<env>`. For production, get the
+   human's explicit "go" first. The full steps are in
+   [Reset a forgotten PIN](#reset-a-forgotten-pin).
+3. Send the parent the link and the code. The parent sets a new PIN for their own account on
+   `/setup` ([admin guide: I forgot my PIN](admin-guide.md#i-forgot-my-pin)). Repeat steps 2
+   and 3 for each other grown-up; a new code replaces the previous unused one.
+4. The parent sets a new PIN for every kid in the admin console *(planned, ENH-0008)*. Until
+   ENH-0008, there is no way to give a kid a new PIN: a kid who is still signed in keeps playing
+   (sessions survive), and a signed-out kid cannot sign in again.
+
+No admin session is needed before the rotation: the recovery code works without one.
 
 The deploy pipeline never rotates the pepper by itself. It only creates one when none exists, so
 the same effect as a rotation happens if the secret or the whole Worker is deleted by hand.
 
-If no admin session is left, there is no designed recovery path yet (see TASK-0010).
-
 ## Reset a forgotten PIN
 
-*Planned (ENH-0008); the admin console is not built yet.*
+### For an admin (grown-up): a recovery code
 
-For a learner: an admin edits the user in the admin console and sets a new PIN. This signs the
-user out on all devices. See the [admin guide](admin-guide.md#edit-a-user).
+Built in TASK-0010 (ADR-0003). The parent never runs commands. The Scrum Master makes a one-time
+**recovery code** with the manual workflow `.github/workflows/admin-access.yml`, and the parent
+picks a new PIN on `/setup`.
 
-For an admin: another admin can reset it the same way. If the only admin forgot their PIN,
-there is no designed recovery path yet (see TASK-0010).
+1. **Production only:** get the human's explicit "go" for this run. Ask every time.
+2. Start the workflow. It only runs from `main`, and its only input is the environment:
+   ```bash
+   gh workflow run admin-access.yml --ref main -f environment=<env>     # staging or production
+   ```
+3. Find the run and wait for it:
+   ```bash
+   gh run list --workflow admin-access.yml --limit 1      # gives the run id
+   gh run watch <run-id>
+   ```
+4. Download the code:
+   ```bash
+   gh run download <run-id> -n admin-setup-code
+   ```
+   It gives `admin-setup-code.txt` with the environment, the `/setup` link, `Purpose: recovery`,
+   the code and its expiry. The run's summary page shows the same under
+   **"Admin recovery code (\<env\>)"**, with the code spaced as `ABCD EFGH JKMN`. The artifact is
+   kept for 1 day.
+5. Send the parent the link and the code, with the steps in
+   [admin guide: I forgot my PIN](admin-guide.md#i-forgot-my-pin). Then delete the file.
+
+Example (staging): run [46051166702](https://github.com/kristofferstrange-hue/my-app/actions/runs/46051166702)
+made a staging recovery code on 2026-11-27, valid until 2026-11-28T18:40Z:
+`gh run download 46051166702 -n admin-setup-code`.
+
+What the code does on `/setup` depends on the username the parent types:
+
+| Username | Result |
+|---|---|
+| An existing admin's | Sets the new PIN, signs that admin out on **all** devices, ends a pause on that username. The language stays. |
+| One nobody has yet | Creates a **new** grown-up account with that name. The old account is unchanged. |
+| A kid's | "That code doesn't work. Ask for a new one." Nothing changes. |
+
+Rules:
+
+- The code works **once**, within **24 hours**.
+- Each run replaces any older unused code (bootstrap or recovery) in that environment.
+- While the code is live, deploys make no bootstrap code.
+- The code is masked in the log. Only its SHA-256 hash is stored in D1.
+- 5 wrong codes from one client in 15 minutes pause `/setup` for that client for 15 minutes.
+- Production must run a release with TASK-0010 (v0.3.0 does not). An older Worker answers every
+  recovery code with "That code doesn't work".
+
+Locally: `npm run admin:code -- --env local --purpose recovery`
+([development.md](development.md#try-a-recovery-code-locally)).
+
+### For a learner (kid)
+
+*Planned (ENH-0008); the admin console cannot edit users yet.* An admin will edit the user in the
+admin console and set a new PIN. This signs the user out on all devices. See the
+[admin guide](admin-guide.md#edit-a-user). A recovery code never works for a kid's username.
 
 ## Login is rate-limited
 
@@ -401,7 +468,8 @@ How it behaves (ENH-0003, `src/worker/auth/rate-limit.ts`):
 What to do:
 
 1. **Wait.** Locks end by themselves after 15 minutes. Tell the kid or parent to wait.
-2. **Forgot PIN?** Reset it (see above; the admin console comes with ENH-0007 and ENH-0008).
+2. **Forgot PIN?** See [Reset a forgotten PIN](#reset-a-forgotten-pin): a recovery code for a
+   grown-up; for a kid, planned with ENH-0008.
 3. **Many locks for one username that nobody is using?** Someone may be guessing. Leave the lock
    in place and check the logs.
 
@@ -451,6 +519,16 @@ What happens to existing PINs:
 - Sessions are not affected. Nobody is signed out.
 
 Roll back by setting the old value again. PINs already rehashed at the higher count keep it.
+
+## Known risks
+
+- **A `PIN_PEPPER` rotation locks out signed-out kids until ENH-0008.** A rotation invalidates
+  every PIN. Grown-ups recover with a recovery code, but kids can only get a new PIN through the
+  admin console (ENH-0008, not built yet). Until ENH-0008 is in production, do not rotate the
+  production pepper except in a security emergency, with the human's "go" and a plan for each
+  kid's PIN. Details: [Rotate `PIN_PEPPER`](#rotate-pin_pepper).
+- **Deleting the Worker or its `PIN_PEPPER` secret by hand has the same effect as a rotation**:
+  the next deploy generates a new pepper.
 
 ## Incidents
 

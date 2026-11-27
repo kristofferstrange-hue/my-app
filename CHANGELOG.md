@@ -9,6 +9,18 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Added
+
+- After signing in, kids see their games on the home page as cards with their level and XP, or
+  "New!" for a game they haven't scored in yet. Until a game is installed it says "No games yet",
+  and if the list can't load, "Try again" loads it again. Grown-ups also see an "Admin" button.
+  (ENH-0004)
+- A Settings page lets each kid choose English or Norsk (bokmål). The choice is saved on their
+  account and used on every device they sign in on; the language buttons at the top save it too.
+  (ENH-0005)
+- A parent who forgot the admin PIN can choose a new one on /setup with a one-time recovery
+  code. All their other sign-ins end. (TASK-0010)
+
 ## [0.3.0] - 2026-11-27
 
 ### Added

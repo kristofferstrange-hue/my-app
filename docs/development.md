@@ -58,7 +58,7 @@ npm run dev          # Vite + the Worker in workerd, with HMR, on http://localho
 | `db:seed:local` | Creates or resets the two local test accounts (see [Database](#database-local-d1)). Local D1 only. |
 | `db:migrate:staging` / `db:migrate:production` | Remote migrations. CI does this; needs Cloudflare credentials. |
 | `cf-typegen` | Regenerates `worker-configuration.d.ts` (gitignored) from `wrangler.jsonc` |
-| `admin:code` | `npm run admin:code -- --env local` prints a one-time admin setup code for the local D1 (TASK-0013, ADR-0003). See [Try the setup page locally](#try-the-setup-page-locally). Staging and production codes come from the deploy pipeline. |
+| `admin:code` | `npm run admin:code -- --env local` prints a one-time admin setup code for the local D1 (TASK-0013, ADR-0003). Add `--purpose recovery` for a recovery code (TASK-0010). See [Try the setup page locally](#try-the-setup-page-locally). Staging and production codes come from GitHub Actions only (see [cf-deploy commands](#cf-deploy-commands)). |
 
 ## Environment variables and secrets
 
@@ -126,12 +126,44 @@ the database has **no admin**, and the seed creates one. So start from an empty 
 
 What `admin:code` says when it makes no code:
 
-- "already has 1 admin(s)": the local D1 has an admin (for example after `db:seed:local`).
-- "a bootstrap code for local is still valid until ...": an earlier code is still live. Use it,
-  or delete `.wrangler/state` and start again.
+- "already has 1 admin(s). For a forgotten admin PIN use --purpose recovery.": the local D1 has
+  an admin (for example after `db:seed:local`). A bootstrap code needs zero admins.
+- "a setup code for local is still valid until ...": an earlier code of either purpose is still
+  live. Use it, or delete `.wrangler/state` and start again.
 - "table admin_setup_codes does not exist": run `npm run db:migrate:local` first.
 
 Put the seed accounts back afterwards with `npm run db:seed:local`.
+
+#### Try a recovery code locally
+
+A recovery code (TASK-0010) works with or without admins, so the seed accounts can stay:
+
+```bash
+npm run db:migrate:local && npm run db:seed:local
+npm run admin:code -- --env local --purpose recovery
+```
+
+It always makes a code and deletes every older unused code. On `/setup`, type the code and:
+
+- `admin` with a new PIN of 6 to 8 digits: resets the seed admin's PIN and signs out all its
+  sessions;
+- a username nobody has: creates a new admin;
+- `learner`: refused with "That code doesn't work. Ask for a new one.".
+
+Run `npm run db:seed:local` again to put the seed admin's PIN back to `123456`.
+
+## cf-deploy commands
+
+`.github/scripts/cf-deploy.mjs` holds the Cloudflare steps of the workflows. The two used by the
+manual recovery workflow `.github/workflows/admin-access.yml`:
+
+| Command | What it does |
+|---|---|
+| `d1-existing --env <env>` | Like `d1`: finds the D1 database by name and writes its id into the runner's `wrangler.jsonc`. It never creates a database and fails if there is none. |
+| `admin-recovery-code --env <env>` | Always makes a recovery code and replaces any older unused code. The code is masked in the log; it goes only to the job summary (heading "Admin recovery code (\<env\>)", with the `/setup` link) and the 1-day artifact `admin-setup-code` (`admin-setup-code.txt`, with a `Purpose:` line). |
+
+Both need `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, which only CI has. Run them through
+the workflow, as in the [runbook](runbook.md#reset-a-forgotten-pin).
 
 ## Translations (i18n)
 
@@ -142,7 +174,8 @@ Contributor rules: [CONTRIBUTING.md](../CONTRIBUTING.md#add-or-change-translatio
 | What | Where |
 |---|---|
 | Locale list, language matching, `lang` cookie | `src/shared/i18n/locales.ts` |
-| i18next setup, `setLanguage`, `useLanguage` | `src/client/i18n/index.ts` |
+| i18next setup, `setLanguage`, `useLanguage` | `src/client/i18n/index.ts`. `useLanguage().setLanguage` switches the UI and the `lang` cookie, then saves through `LanguageSaverContext`. `SessionProvider` (`src/client/session.tsx`) provides the saver, which calls `PATCH /api/me` while signed in (ENH-0005). |
+| Stored language after sign-in | `src/client/session.tsx`: `users.language` wins over the cookie and the browser |
 | Core catalogs | `src/client/i18n/<locale>/<namespace>.json` |
 | Bundled core namespaces | `src/client/i18n/resources.ts` |
 | Learning-app catalogs (namespace `app.<appId>`) | `src/apps/<appId>/i18n/<locale>.json` |
@@ -157,7 +190,8 @@ Contributor rules: [CONTRIBUTING.md](../CONTRIBUTING.md#add-or-change-translatio
 
 ### Add a core namespace
 
-For example `setup` (TASK-0013) or `admin` (ENH-0007). `common` and `auth` exist already.
+The core namespaces today are `common`, `auth`, `setup`, `admin`, `apps`, `home` and
+`settings` (see [architecture.md section 5](architecture.md#5-i18n-approach)).
 
 1. Create `src/client/i18n/en/<ns>.json` and `src/client/i18n/nb/<ns>.json`.
 2. In `src/client/i18n/resources.ts`, import both files and add them to `coreResources` under `en`
@@ -277,7 +311,7 @@ React Router are in use.
 - `src/client/App.tsx` holds the route table (`BrowserRouter`, `<Routes>`), with one set of
   routes for signed out and one for signed in.
 - `src/client/router.ts` holds only the path constants (`HOME_PATH`, `LOGIN_PATH`, `SETUP_PATH`,
-  `ADMIN_PATH`, `APP_PATH`) and `appPath(id)`.
+  `ADMIN_PATH`, `SETTINGS_PATH`, `APP_PATH`) and `appPath(id)`.
 - Navigate with `<Link to={...}>`, `<Navigate to={...} replace />` or `useNavigate()` from
   `'react-router'`. Pass only these constants or `appPath()` of a registered app, never a value
   from the URL or the API, so navigation cannot become an open redirect.
@@ -317,6 +351,9 @@ because it is never registered.)
    host loads this file as its own chunk the first time `/apps/<id>` is opened.
 5. `icon.svg`: the app icon. `i18n/en.json` and `i18n/nb.json`: namespace `app.<id>`. Both must
    contain the `titleKey` and `descriptionKey` keys. The parity test covers these files.
+   The home page shows each app as a card: `icon.svg` at 72 px square, the title, the description
+   and the kid's level and XP (ENH-0004). Draw the icon square, and keep the description to one
+   short sentence in both languages.
 6. Put game logic in `logic/` as pure, unit-tested functions.
 7. Register it in `src/apps/registry.ts`: `import { myApp } from './<id>/manifest';` and add
    `myApp` to `APPS`. `npm test` (`src/apps/registry.test.ts`) checks the id format, unique ids,

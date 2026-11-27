@@ -105,24 +105,13 @@ python3 scripts/backlog.py board
 
 ## Add a new learning app
 
-Learning apps ("games") are plug-ins. The contract is in
-[architecture.md, section 4: Learning-app module interface](docs/architecture.md#4-learning-app-module-interface).
-Read it first. In short:
+Learning apps ("games") are plug-ins: one folder in `src/apps/<appId>/` plus one line in
+`src/apps/registry.ts`. You do not change core routes, tables or the home page.
 
-1. Create the folder `src/apps/<appId>/`. The `appId` is kebab-case and never changes, because it
-   is stored in the database and used in URLs.
-2. Add `manifest.ts` (id, version, title and description keys, icon, i18n catalogs, lazy
-   `loadClient`).
-3. Add `server.ts` with a Zod `resultSchema` and a pure `applyResult` reducer. The server decides
-   XP and level. The client only reports what happened.
-4. Put game logic in `logic/` as pure functions, with unit tests.
-5. Add translations in `i18n/en.json` and `i18n/nb.json`.
-6. Register the app with **one line** in `src/apps/registry.ts`.
-
-You do not change core routes, tables or the landing page. Bump `version` in the manifest when the
-shape of the stored progress `data` changes, and add `migrate` if old data must be converted.
-
-> The registry and types are built in TASK-0007. Until then, the folder layout above is the plan.
+Follow the step-by-step guide in
+[docs/development.md, How to add a learning app](docs/development.md#how-to-add-a-learning-app).
+The contract and the reasons behind it are in
+[architecture.md, section 4](docs/architecture.md#4-learning-app-module-interface).
 
 ## Add or change translations
 
@@ -131,7 +120,7 @@ Step-by-step instructions: [docs/development.md, Translations](docs/development.
 
 | Text | File |
 |---|---|
-| Core UI (today only `common`; `auth` and `admin` are planned) | `src/client/i18n/<locale>/<namespace>.json` |
+| Core UI (`common`, `auth`, `setup`, `admin`, `apps`, `home`, `settings`) | `src/client/i18n/<locale>/<namespace>.json` |
 | A learning app (namespace `app.<appId>`) | `src/apps/<appId>/i18n/<locale>.json` |
 | API error messages | `common.errors.<CODE>` in the core catalogs. The API sends only codes (`src/shared/errors.ts`). |
 

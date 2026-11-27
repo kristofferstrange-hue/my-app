@@ -81,9 +81,9 @@ Rules for every route:
   - `APP_NOT_FOUND` (404): any `/api/apps/:appId/*` path whose app id is not installed. A known
     app id with an unknown sub-path is plain `NOT_FOUND`.
   - `USERNAME_TAKEN` (409): a user or a pending account request already has that username.
-  - `SETUP_INVALID` (400): the setup code is wrong, expired, already used or not a bootstrap
-    code, **or** an admin already exists. All of these get the same answer, so nobody can learn
-    whether an admin exists.
+  - `SETUP_INVALID` (400): the setup code is wrong, expired or already used; a bootstrap code
+    while an admin exists; or a recovery code with a learner's username. All of these get the
+    same answer, so nobody can learn whether an admin or a username exists.
 - **CSRF guard.** Every `/api/*` request that is not `GET`, `HEAD` or `OPTIONS` must have
   `Content-Type: application/json` and an `Origin` header exactly equal to the deployment's own
   origin. Otherwise the answer is `403 FORBIDDEN` before the route runs. A missing or `null`
@@ -112,9 +112,9 @@ The user object (`MeUser` in `src/shared/auth.ts`) is
 | `POST /api/auth/logout` | none | Always `204`. Deletes the session if there is one and clears the `sid` cookie. |
 | `GET /api/me` | user | `200 {user: {id, username, role, language, createdAt}}`, or `401 AUTH_REQUIRED` |
 | `PATCH /api/me` | user | Body `{language: "en"\|"nb"}` -> `200 {user}`. Other keys are dropped; same language = no write. `400 VALIDATION {fields: ["language"]}` (also for non-JSON); `401 AUTH_REQUIRED`; `403` from the CSRF guard. ENH-0005. |
-| `POST /api/setup` | none (one-time setup code) | Redeem a bootstrap code and create the first admin (ADR-0003, TASK-0013). Body `{code, username, pin, language?}`: `code` in any case, dashes and spaces optional; `pin` 6 to 8 digits; `language` `en` or `nb`. `201 {user}` and the `sid` cookie (replaces this browser's previous session); `400 VALIDATION` with `details.fields`; `400 SETUP_INVALID`; `409 USERNAME_TAKEN` (only reachable with a working code); `429 RATE_LIMITED` (`s:<client>`, checked before any hashing); `403` from the CSRF guard; `500 INTERNAL` if `PIN_PEPPER` is missing. The admin insert and the code delete are one D1 batch, so two parallel redeems create one admin. The only log line is `setup code redeemed (bootstrap, <env>)`. Recovery codes *(planned, TASK-0010)*. |
+| `POST /api/setup` | none (one-time setup code) | Redeem a setup code (ADR-0003, TASK-0013, TASK-0010). Body `{code, username, pin, language?}`: `code` in any case, dashes and spaces optional; `pin` 6 to 8 digits; `language` `en` or `nb`. What the code does comes from its stored `purpose`, never from the request (rules below). `201 {user}` and the `sid` cookie (replaces this browser's previous session); `400 VALIDATION` with `details.fields`; `400 SETUP_INVALID`; `409 USERNAME_TAKEN` (only reachable with a working code); `429 RATE_LIMITED` (`s:<client>`, checked before any hashing); `403` from the CSRF guard; `500 INTERNAL` if `PIN_PEPPER` is missing. The only log line is `setup code redeemed (<purpose>, <env>)`; it never has the code, PIN, username or IP. |
 | `POST /api/account-requests` | none | Submit request `{username, pin, language}` *(planned, ENH-0006)* |
-| `GET /api/apps` | user | `200 {apps: [{id, version, xp, level}]}`: every installed learning app with this user's XP and level (progress `data` is left out). `401 AUTH_REQUIRED` signed out. TASK-0007; the landing page that shows it is ENH-0004. |
+| `GET /api/apps` | user | `200 {apps: [{id, version, xp, level}]}`: every installed learning app with this user's XP and level (progress `data` is left out). `401 AUTH_REQUIRED` signed out. TASK-0007. The home page fetches it on every visit and shows one card per app known to both the bundle and this list (ENH-0004). |
 | `GET /api/apps/:appId/progress` | user | `200 {progress: {xp, level, data}}`. Until the first result this is the app's `initialProgress()`, and nothing is stored. Stored data from an older app `version` goes through `migrate` (without `migrate`: the initial `data`, keeping XP and level). Stored data from a **newer** version (after a rollback) gives `500 INTERNAL` and is never overwritten. `401`, `404 APP_NOT_FOUND`. TASK-0007. |
 | `POST /api/apps/:appId/results` | user | Submit a finished round. A body over 16 KiB or not JSON gives `400 VALIDATION {fields: ["body"]}`. The app's `resultSchema` checks it: on failure `400 VALIDATION {fields}` (dotted paths, `body` for the root) and nothing is written. Then `applyResult` runs; the host answers `500 INTERNAL` if it returns `xpAwarded` above 1000 (`MAX_XP_PER_ROUND`) or XP/level that are not whole numbers >= 0. The progress upsert (`schema_version` = app `version`) and the **parsed** result (unknown keys such as a claimed score are dropped) are one D1 batch. `200 {progress, xpAwarded}`. `401`, `404 APP_NOT_FOUND`, `403` from the CSRF guard. TASK-0007. |
 | `GET /api/admin/users` | admin | `200 {users: [{id, username, role, language, createdAt}]}`, sorted by username. Never a PIN or hash. `401 AUTH_REQUIRED` signed out, `403 FORBIDDEN` for a learner. ENH-0007. |
@@ -124,6 +124,29 @@ The user object (`MeUser` in `src/shared/auth.ts`) is
 | `GET /api/admin/account-requests` | admin | List pending requests *(planned, ENH-0009)* |
 | `POST /api/admin/account-requests/:id/approve` | admin | Create a user from the request *(planned, ENH-0009)* |
 | `POST /api/admin/account-requests/:id/reject` | admin | Delete the request *(planned, ENH-0009)* |
+
+### Setup code rules (`POST /api/setup`)
+
+Codes are made by `scripts/admin-code.mjs`: `bootstrap` by the deploy pipeline while there is no
+admin, `recovery` by the manual workflow `.github/workflows/admin-access.yml` (runbook:
+[Reset a forgotten PIN](runbook.md#reset-a-forgotten-pin)). Each works once, within 24 hours.
+
+| Code purpose | Username in the body | Result |
+|---|---|---|
+| `bootstrap` | free, and no admin exists | Creates the first admin, deletes the code. `201`. |
+| `bootstrap` | any, while an admin exists | `400 SETUP_INVALID`. A bootstrap code never resets an admin. |
+| `recovery` | an existing **admin** | Replaces that admin's `pin_hash`, deletes **all** their sessions, deletes `login_attempts` `u:<username>`, deletes the code. `language` and `createdAt` are kept (the body's `language` is ignored). `201`. |
+| `recovery` | free (no user, no pending account request) | Creates a **new** admin, deletes the code. Also works with zero admins. `201`. |
+| `recovery` | a **learner** | `400 SETUP_INVALID`. The learner, their sessions and the code are unchanged. |
+| either | a pending account request | `409 USERNAME_TAKEN` |
+| either | wrong, expired or used code | `400 SETUP_INVALID` |
+
+- Every `SETUP_INVALID` counts towards `s:<client>`. A wrong code costs no PBKDF2.
+- A reset and a new admin give the same `201 {user}` shape, so the answer does not show which
+  happened.
+- Each redeem is one D1 batch (`src/worker/db/setupCodes.ts`). The writes are conditioned on the
+  live code, and the session, lock and code deletes only act when our freshly salted `pin_hash`
+  was written. Two parallel redeems of one code give exactly one `201`.
 
 ## 3. Data model (D1 / SQLite)
 
@@ -304,17 +327,27 @@ Rules for app authors:
 
   | Namespace | Contents | Status |
   |---|---|---|
-  | `common` | App name, welcome text, language switcher, `errors.<CODE>` | built (ENH-0001) |
+  | `common` | App name, the greeting `hello.title`, language label, `errors.<CODE>` | built (ENH-0001) |
   | `auth` | Sign-in page, "Too many tries" message, Sign out, loading text | built (ENH-0002, ENH-0003) |
-  | `setup` | First-admin setup page (`/setup`) | built (TASK-0013) |
+  | `setup` | Setup page (`/setup`): first admin and the "Forgot your PIN?" recovery line | built (TASK-0013, TASK-0010) |
   | `admin` | Admin console (`/admin`): home-page link, user list, "New user" form | built (ENH-0007) |
-| `apps` | The host page around a learning app (`/apps/:appId`): loading, "not found", "didn't load", back link | built (TASK-0007) |
+  | `apps` | The host page around a learning app (`/apps/:appId`): loading, "not found", "didn't load", back link | built (TASK-0007) |
+  | `home` | Home page (`/`): subtitle, "Your games", game cards (level, XP, "New!"), "No games yet", the error and "Try again" | built (ENH-0004) |
+  | `settings` | Settings page (`/settings`) and its home-page link: language picker, saved / not saved messages | built (ENH-0005) |
+
+  The home page's welcome text moved from `common` to `home` (ENH-0004). `common` still has an
+  unused `hello.body` key.
 
 - Language resolution: before login, the `lang` cookie, then `navigator.language` (`nb`, `no` and
-  `nn` map to `nb`), then `en`. After login, `users.language` *(planned, ENH-0005; today the
-  signed-in app keeps the pre-login language)*.
-- Changing language in settings calls `PATCH /api/me` and switches i18next at once without a
-  reload *(planned, ENH-0005)*.
+  `nn` map to `nb`), then `en`. Whenever a user becomes signed in (start-up or reload, sign-in,
+  `/setup`), `users.language` wins: `SessionProvider` (`src/client/session.tsx`) switches i18next
+  to it and rewrites the `lang` cookie, so the login page after sign-out stays in that language
+  (ENH-0005).
+- While signed in, every change through `useLanguage()` (the picker on `/settings` and the
+  `LanguageSwitcher` buttons on the home, admin and game pages) switches i18next at once without a
+  reload, then calls `PATCH /api/me` through `LanguageSaverContext`. Saves are queued, so the last
+  choice is stored. A failed save keeps the new language and says "couldn't save"; a `401` signs
+  out (ENH-0005).
 - `<html lang>` follows the active language (accessibility).
 - The CI parity test checks that every key exists in every locale and that no value is empty.
 - The API returns error **codes** only, and the client maps them in `common.errors.*`.
@@ -386,11 +419,17 @@ flowchart LR
 │  │  ├─ api.ts              # typed fetch client: sends JSON, never throws, returns error codes
 │  │  ├─ router.ts           # path constants and appPath() only; routing is React Router
 │  │  │                      #   (ADR-0001 Amendment 1, since TASK-0007)
-│  │  ├─ session.tsx         # SessionProvider/useSession: GET /api/me, signIn, signOut
-│  │  ├─ pages/              # LoginPage.tsx, SetupPage.tsx (/setup, signed out only), HomePage.tsx,
-│  │  │                      #   AdminPage.tsx (/admin, admins only), AppHost.tsx (/apps/:appId)
+│  │  ├─ session.tsx         # SessionProvider/useSession: GET /api/me, signIn, signOut; applies
+│  │  │                      #   users.language and provides LanguageSaverContext (PATCH /api/me)
+│  │  ├─ pages/              # LoginPage.tsx, SetupPage.tsx (/setup, signed out only), HomePage.tsx (/),
+│  │  │                      #   SettingsPage.tsx (/settings), AdminPage.tsx (/admin, admins only),
+│  │  │                      #   AppHost.tsx (/apps/:appId)
 │  │  ├─ components/         # shared UI: LanguageSwitcher, ErrorMessage (+ game/ primitives, planned)
-│  │  │  └─ admin/           # AdminLink (home page), UserList, NewUserForm, admin.css
+│  │  │  ├─ admin/           # AdminLink (home page), UserList, NewUserForm, admin.css
+│  │  │  ├─ home/            # GameList, AppCard, apps.ts (joinApps), useAppSummaries (GET /api/apps),
+│  │  │  │                   #   home.css (ENH-0004)
+│  │  │  └─ language/        # LanguagePicker (/settings), SettingsLink (home page), language.css
+│  │  │                      #   (ENH-0005)
 │  │  └─ i18n/               # index.ts, resources.ts, {en,nb}/<namespace>.json
 │  ├─ worker/                # Hono API (Worker entry: index.ts)
 │  │  ├─ app.ts              # createApp(): middleware order and route mounting
@@ -410,11 +449,16 @@ flowchart LR
 │  └─ shared/                # zod.ts (the only Zod import), validation.ts (validateBody),
 │                            #   auth.ts (login validators, MeUser), setup.ts (setup validators),
 │                            #   admin.ts (create-user validator, roles, role-aware PIN rule),
-│                            #   setup-code.ts (code format, normalise, hash), errors.ts, i18n/locales.ts
+│                            #   me.ts (PATCH /api/me body schema), setup-code.ts (code format,
+│                            #   normalise, hash), errors.ts, i18n/locales.ts
 ├─ migrations/               # D1 SQL migrations
 ├─ e2e/                      # Playwright specs (local, CI): fixtures.ts, helpers/, *.spec.ts
 │  └─ smoke/                 # read-only specs tagged @smoke, runnable with BASE_URL
 ├─ scripts/                  # backlog.py, admin-code.mjs, seed-local.mjs, *.test.mjs, testing/
+├─ .github/
+│  ├─ workflows/             # ci.yml, deploy-staging.yml, deploy-production.yml, _deploy.yml,
+│  │                         #   admin-access.yml (manual: admin recovery code, TASK-0010)
+│  └─ scripts/cf-deploy.mjs  # provisioning, pepper, deploy and setup-code steps for the workflows
 ├─ docs/                     # this file, ADRs, dev/testing/runbook/user guide
 ├─ team/                     # backlog, sprints, reports (agent team)
 ├─ wrangler.jsonc, vite.config.ts, vitest.config.ts, playwright.config.ts

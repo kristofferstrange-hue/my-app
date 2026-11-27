@@ -2,11 +2,12 @@
 
 For learners aged 10–14 and the grown-up who helps them.
 
-> **Status: draft.** In the app today: signing in and out, the "Too many tries" pause, and the
-> language switcher. These sections match the app. The other sections describe the planned v1
-> design in [architecture.md](architecture.md) and the backlog items, and their button names in
-> **bold** may still change. Those sections keep a TODO marker until the tech-writer has checked
-> them against the live app.
+> **Status: draft.** In the app today: signing in and out, the "Too many tries" pause, the home
+> page with your games, the language buttons and the **Settings** page. These sections match the
+> app. No game is installed yet, so the home page says "No games yet". The other sections
+> describe the planned v1 design in [architecture.md](architecture.md) and the backlog items,
+> and their button names in **bold** may still change. Those sections keep a TODO marker until
+> the tech-writer has checked them against the live app.
 
 > **Translation.** This English file is the master copy. A Norwegian (bokmål) copy,
 > `user-guide.nb.md`, will be added when the Norwegian UI text exists, so that button names match
@@ -32,8 +33,8 @@ Are you the grown-up setting up the app for the first time? Start with
    number keypad.
 4. Tap **Sign in**.
 
-You now see the welcome page. It says hello to you by name, for example "Hello, ola_99!".
-Your games will show up here later.
+You now see your home page. It says hello to you by name, for example "Hello, ola_99!", and
+shows your games. See [After you sign in](#after-you-sign-in).
 
 You can also press **Enter** instead of tapping **Sign in**.
 
@@ -67,8 +68,8 @@ Forgot your PIN? Ask your grown-up.
 
 ### Sign out
 
-1. Go to the welcome page.
-2. Tap **Sign out**.
+1. Go to the home page.
+2. Tap **Sign out** at the bottom of the page.
 
 You are back on the sign-in page.
 
@@ -84,6 +85,8 @@ the app remembers you on this device and browser. It forgets you after 30 days w
   devices often share one connection.
 - You cannot end a pause early yet. An **Unlock** button in the admin pages is planned
   (ENH-0008), and so is setting a new PIN for a child who forgot theirs.
+- Forgot your own grown-up PIN? See
+  [admin guide: I forgot my PIN](admin-guide.md#i-forgot-my-pin).
 
 ## Ask for an account
 
@@ -105,14 +108,40 @@ If you see "That username is taken", pick another one.
 
 A request that nobody approves disappears after 30 days. Then you can ask again.
 
-## Choose a game
+## After you sign in
 
-<!-- TODO(tech-writer): not in the app yet (ENH-0004). Today the welcome page has no games. -->
+After you sign in, you see your home page. At the top it says hello to you by name. Below that,
+under **Your games**, you see the games you can play.
 
-After you sign in, you see all the games you can play, with your level and points for each.
-Tap a game to start. To go back to the list, use the game's exit button.
+### Your games
 
-<!-- TODO(tech-writer): add a screenshot of the landing page (ENH-0004). -->
+Each game is a big card. A card shows:
+
+- the game's picture and name,
+- one sentence about what the game trains,
+- your progress: your **level** and your points, for example "Level 2" and "150 XP".
+
+A game you have not got any points in yet shows **New!** instead of a level.
+
+Tap a card to start the game. To go back to the home page, use the game's exit button.
+
+What else you can see under **Your games**:
+
+| You see | What it means |
+|---|---|
+| "No games yet" | No game is installed yet. The first game is on its way. |
+| "Loading your games…" | Wait a moment. |
+| "Oops! We couldn't load your games." | Something went wrong. Tap **Try again**. |
+| "We can't reach SkillQuest. Check your internet connection." | Check that the tablet or computer is online, then tap **Try again**. |
+
+### At the bottom of the page
+
+- **Settings**: choose your language. See [Settings](#settings).
+- **Admin**: only grown-ups see this button. It opens the admin page. See the
+  [admin guide](admin-guide.md#open-the-admin-page).
+- **Sign out**: see [Sign out](#sign-out).
+
+<!-- TODO(tech-writer): add a screenshot of the home page once the first game is installed (ENH-0010). -->
 
 ## Change the language
 
@@ -125,7 +154,8 @@ or just "Norwegian"), you see Norwegian. Any other language gives English.
 
 ### Switch the language
 
-You can do this on the sign-in page and on the welcome page.
+You can do this on every page except **Settings**: the sign-in page, your home page, a game,
+and for grown-ups the setup and admin pages.
 
 1. Look at the top right corner of the page.
 2. Tap **English** or **Norsk (bokmål)**.
@@ -136,14 +166,27 @@ the highlighted button.
 The app remembers your choice on this device and browser for one year. Next time you open the
 app, it starts in the language you chose, even if your browser uses another language.
 
-### After you sign in
+When you are signed in, these buttons also save the language on your account, just like
+[Settings](#settings).
 
-<!-- TODO(tech-writer): rewrite when ENH-0005 (settings) is built. Not in the app yet. -->
+### Settings
 
-1. Open **Settings**.
-2. Choose **English** or **Norsk (bokmål)**.
+When you are signed in, you can choose your language in **Settings**.
 
-Your choice is saved to your account, so it stays the same on every device you use.
+1. On your home page, tap **Settings** at the bottom of the page.
+2. Under **Language**, choose **English** or **Norsk (bokmål)**.
+
+The whole app changes at once. The page says, for example, "Saved. SkillQuest is now in
+English."
+
+Your language is saved on your account. When you sign in on another tablet, phone or computer,
+the app uses your language there too, even if that browser uses another language.
+
+If the page says "We switched the language, but couldn't save it. Try again in a moment.", the
+app is in the new language now, but your account still has the old one. Choose the language
+again a little later.
+
+To go back, tap **Back to the start page**.
 
 ## Play "Tell the time"
 
@@ -181,6 +224,7 @@ In Norwegian, "halv fire" means 3:30, half an hour *before* four. "Fem på halv 
 - The app stores only a nickname, a hashed PIN, the chosen language and game progress. It does
   not store real names, emails, birth dates or trackers.
 - To add a kid, and later to approve requests or reset a PIN, see the [admin guide](admin-guide.md).
+- Forgot your own grown-up PIN? See [admin guide: I forgot my PIN](admin-guide.md#i-forgot-my-pin).
 
 ### For the grown-up: first sign-in
 

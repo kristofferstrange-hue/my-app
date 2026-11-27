@@ -3,8 +3,8 @@
 For the parent who manages accounts.
 
 > **Status.** In the app today: the admin page, the list of users and adding a kid or a grown-up
-> (ENH-0007). Editing and deleting users (ENH-0008) and account requests (ENH-0009) are planned.
-> Those sections say so.
+> (ENH-0007), and a new PIN for a grown-up who forgot theirs (TASK-0010). Editing and deleting
+> users (ENH-0008) and account requests (ENH-0009) are planned. Those sections say so.
 
 ## Before you start
 
@@ -140,3 +140,33 @@ a new PIN for a child who forgot theirs. These will be on the admin page, which 
 list and add users (see [Edit a user](#edit-a-user), planned).
 
 For the technical details, see the [runbook](runbook.md#login-is-rate-limited).
+
+## I forgot my PIN
+
+This is for your own grown-up PIN. You choose a new one yourself with a one-time code.
+
+1. Tell the person who runs the app (the Scrum Master) that you forgot your PIN. They send you
+   a link and a code.
+2. Open the link. It ends in `/setup`.
+3. Type the code. Small or capital letters both work, and dashes or spaces are optional.
+4. Type your usual username, the one you sign in with.
+5. Choose a new PIN of 6 to 8 numbers, and type it again in the second box.
+6. Press **Save and sign in**.
+
+You land on the home page, signed in. On every other phone, tablet or computer you are now
+signed out. Sign in there again with the new PIN.
+
+Good to know:
+
+- If the page says **"That code doesn't work. Ask for a new one."**, ask for a new code. A code
+  works once, for 24 hours.
+- Use your own username. A child's username does not work here.
+- If you type a username that nobody has yet, the app makes a **new** grown-up account with that
+  name. Your old account stays as it was, with the old PIN.
+- After 5 wrong codes, the page pauses for 15 minutes. Wait, then try again.
+- Your language stays as it was.
+- If your username was paused after too many wrong PINs, the pause ends when you save the new
+  PIN.
+
+A child who forgot their PIN cannot get a new one yet. Setting a new PIN for a child is planned
+(ENH-0008, see [Edit a user](#edit-a-user)).
