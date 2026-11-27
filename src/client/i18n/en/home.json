@@ -1,0 +1,22 @@
+{
+  "subtitle": "Pick a game and let's play!",
+  "games": {
+    "title": "Your games",
+    "loading": "Loading your games…"
+  },
+  "card": {
+    "level": "Level {{level}}",
+    "xp": "{{xp}} XP",
+    "new": "New!",
+    "play": "Play"
+  },
+  "empty": {
+    "title": "No games yet",
+    "body": "Your first game is on its way. Check back soon!"
+  },
+  "error": {
+    "body": "Oops! We couldn't load your games.",
+    "network": "We can't reach SkillQuest. Check your internet connection.",
+    "retry": "Try again"
+  }
+}

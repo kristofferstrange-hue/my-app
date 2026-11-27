@@ -1,0 +1,48 @@
+import { useTranslation } from 'react-i18next';
+import { APP_MANIFESTS } from '../../apps/client';
+import type { AnyAppManifest } from '../../apps/types';
+import type { MeUser } from '../../shared/auth';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { AdminLink } from '../components/admin/AdminLink';
+import { GameList } from '../components/home/GameList';
+import { useSession } from '../session';
+
+/**
+ * Signed-in home (ENH-0002, ENH-0004): greets the kid by name and shows one card per installed
+ * learning app with their level and XP. Admins also get the link to the admin console.
+ *
+ * Layout: `home__hero` is a two-column grid on wider screens; the second column is reserved for
+ * the mascot (ENH-0022) and collapses while it is empty.
+ *
+ * `apps` is injectable for tests (the fixture app); the default is the real registry.
+ */
+export function HomePage({
+  user,
+  apps = APP_MANIFESTS,
+}: {
+  user: MeUser;
+  apps?: readonly AnyAppManifest[];
+}) {
+  const { t } = useTranslation(['common', 'auth', 'home']);
+  const { signOut } = useSession();
+
+  return (
+    <main className="home">
+      <LanguageSwitcher />
+      <header className="home__hero">
+        <div className="home__greeting">
+          <h1 className="home__brand">{t('common:app.name')}</h1>
+          <p className="home__hello">{t('common:hello.title', { name: user.username })}</p>
+          <p className="home__subtitle">{t('home:subtitle')}</p>
+        </div>
+      </header>
+      <GameList apps={apps} />
+      <footer className="home__footer">
+        <AdminLink user={user} />
+        <button type="button" className="button button--secondary" onClick={() => void signOut()}>
+          {t('auth:signOut')}
+        </button>
+      </footer>
+    </main>
+  );
+}

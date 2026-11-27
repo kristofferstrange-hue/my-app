@@ -4,7 +4,7 @@ import { AdminPage } from './pages/AdminPage';
 import { AppHost } from './pages/AppHost';
 import { LoginPage } from './pages/LoginPage';
 import { SetupPage } from './pages/SetupPage';
-import { WelcomePage } from './pages/WelcomePage';
+import { HomePage } from './pages/HomePage';
 import { ADMIN_PATH, APP_PATH, HOME_PATH, LOGIN_PATH, SETUP_PATH } from './router';
 import { SessionProvider, useSession } from './session';
 
@@ -47,7 +47,7 @@ function AppRoutes() {
     );
   }
 
-  const home = <WelcomePage user={state.user} />;
+  const home = <HomePage user={state.user} />;
   const isAdmin = state.user.role === 'admin';
   return (
     <Routes>

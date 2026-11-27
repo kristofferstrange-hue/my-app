@@ -67,6 +67,7 @@ function installFakeApi(server: FakeServer) {
       server.signedIn = null;
       return new Response(null, { status: 204 });
     }
+    if (path === '/api/apps') return json(200, { apps: [] });
     return json(404, { error: { code: 'NOT_FOUND' } });
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -303,7 +304,8 @@ describe('App', () => {
       await renderApp('en');
       expect(container.querySelector('h1')?.textContent).toBe('SkillQuest');
       expect(container.textContent).toContain('Hello, ola!');
-      expect(container.textContent).toContain('Welcome to SkillQuest.');
+      expect(container.querySelector('h2')?.textContent).toBe('Your games');
+      expect(container.textContent).toContain('No games yet');
       expect(container.querySelector('form')).toBeNull();
     });
 

@@ -1,0 +1,22 @@
+{
+  "subtitle": "Velg et spill, så setter vi i gang!",
+  "games": {
+    "title": "Spillene dine",
+    "loading": "Laster spillene dine …"
+  },
+  "card": {
+    "level": "Nivå {{level}}",
+    "xp": "{{xp}} XP",
+    "new": "Nytt!",
+    "play": "Spill"
+  },
+  "empty": {
+    "title": "Ingen spill ennå",
+    "body": "Det første spillet er på vei. Kom tilbake snart!"
+  },
+  "error": {
+    "body": "Oi! Vi fikk ikke lastet spillene dine.",
+    "network": "Vi får ikke kontakt med SkillQuest. Sjekk internettet.",
+    "retry": "Prøv igjen"
+  }
+}

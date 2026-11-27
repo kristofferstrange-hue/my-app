@@ -3,11 +3,13 @@ import enAdmin from './en/admin.json';
 import enApps from './en/apps.json';
 import enAuth from './en/auth.json';
 import enCommon from './en/common.json';
+import enHome from './en/home.json';
 import enSetup from './en/setup.json';
 import nbAdmin from './nb/admin.json';
 import nbApps from './nb/apps.json';
 import nbAuth from './nb/auth.json';
 import nbCommon from './nb/common.json';
+import nbHome from './nb/home.json';
 import nbSetup from './nb/setup.json';
 
 /**
@@ -23,13 +25,21 @@ import nbSetup from './nb/setup.json';
  * manifest (see `apps.ts`).
  */
 export const coreResources = {
-  en: { common: enCommon, auth: enAuth, setup: enSetup, admin: enAdmin, apps: enApps },
+  en: {
+    common: enCommon,
+    auth: enAuth,
+    setup: enSetup,
+    admin: enAdmin,
+    apps: enApps,
+    home: enHome,
+  },
   nb: {
     common: nbCommon as typeof enCommon,
     auth: nbAuth as typeof enAuth,
     setup: nbSetup as typeof enSetup,
     admin: nbAdmin as typeof enAdmin,
     apps: nbApps as typeof enApps,
+    home: nbHome as typeof enHome,
   },
 } satisfies Record<Locale, Record<string, unknown>>;
 
