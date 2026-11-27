@@ -381,3 +381,10 @@ Tests: batch 1 (after the 3 merges): eslint clean, prettier clean, tsc clean, vi
 New backlog items: none (proposals in the handoff to the Scrum Master).
 Blockers / needs from human: none.
 Retro note: ENH-0005's "stored language wins" quietly broke three tests in the parallel branches (HomePage unit, home.spec, setup.spec recovery). Running the full suite on the combined tree before pushing caught all three. A rule for future batches: when one branch changes a global rule, the merge checklist names the tests the other branches need to re-check.
+## Handoff — qa-engineer — ENH-0025
+Outcome: blocked
+Changed: team/backlog/ENH-0025 (note only, status unchanged in-progress); this log entry. Nothing committed.
+Tests: none run. No staging calls were made (no sign-in attempt, no account created).
+New backlog items: none
+Blockers / needs from human: reading the gitignored .env (STAGING_QA_ADMIN_PIN) was denied by the tool permission system, so qa-admin could not sign in. The human needs to allow this agent to read .env for this task (or sign in / run the create step themselves). No 'parent' account exists yet.
+Retro note: tasks that depend on local secrets should confirm the agent's permission to read .env before delegating.
