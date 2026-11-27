@@ -15,6 +15,12 @@
 //                  admin setup code (ADR-0003, scripts/admin-code.mjs). The code is masked, never
 //                  logged, and goes only to the job summary and a file for the 1-day artifact
 //                  `admin-setup-code`. Skips (with a summary note) if the table does not exist.
+//   d1-existing    Like `d1`, but never creates a database: fails if it does not exist. Used by
+//                  the manual admin-access.yml workflow, which must not provision anything.
+//   admin-recovery-code
+//                  Always generate a one-time admin RECOVERY code (TASK-0010), replacing any older
+//                  unused code. Same masking, summary and artifact as `admin-code`. Only run from
+//                  .github/workflows/admin-access.yml (manual, Scrum Master after the human's go).
 //
 // Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the environment. Values of secrets are
 // never printed. CLOUDFLARE_API_BASE_URL (also honoured by wrangler) can point at a mock API.
@@ -185,13 +191,14 @@ async function findDatabases(account, name) {
   return found;
 }
 
-async function resolveDatabase(account, name) {
+async function resolveDatabase(account, name, { create = true } = {}) {
   let matches = await findDatabases(account, name);
   if (matches.length > 1) fail(`More than one D1 database is named '${name}'. Resolve by hand.`);
   if (matches.length === 1) {
     console.log(`D1 database '${name}' exists (${matches[0].uuid}); reusing it.`);
     return { id: matches[0].uuid, created: false };
   }
+  if (!create) fail(`D1 database '${name}' does not exist. Deploy the environment first.`);
 
   console.log(`D1 database '${name}' does not exist yet; creating it in ${D1_LOCATION}.`);
   const res = await api('POST', `/accounts/${account}/d1/database`, {
@@ -210,10 +217,10 @@ async function resolveDatabase(account, name) {
   fail(`Could not create D1 database '${name}': ${apiErrors(res)}`);
 }
 
-async function d1(env) {
+async function d1(env, { create = true } = {}) {
   const { account } = credentials();
   const { db } = readEnvConfig(env);
-  const { id, created } = await resolveDatabase(account, db.database_name);
+  const { id, created } = await resolveDatabase(account, db.database_name, { create });
   if (!UUID.test(id)) fail(`Cloudflare returned an unexpected D1 id '${id}'`);
 
   const committed = db.database_id;
@@ -375,8 +382,23 @@ function spaced(code) {
   return normalizeCode(code).replace(/(.{4})(?=.)/g, '$1 ');
 }
 
-async function adminCode(env) {
+const PURPOSE_TEXT = {
+  bootstrap: {
+    title: 'Admin setup code',
+    next: 'Open the link, type the code, then choose a nickname and a 6 to 8 digit PIN.',
+  },
+  recovery: {
+    title: 'Admin recovery code',
+    next:
+      'Open the link, type the code and your existing username, then choose a new 6 to 8 ' +
+      'digit PIN. All your other sign-ins end.',
+  },
+};
+
+async function adminCode(env, purpose = 'bootstrap') {
   credentials();
+  const text = PURPOSE_TEXT[purpose];
+  if (!text) fail(`Unknown setup code purpose '${purpose}'`);
   const outDir =
     process.env.ADMIN_CODE_DIR ||
     path.join(process.env.RUNNER_TEMP || os.tmpdir(), ADMIN_CODE_ARTIFACT);
@@ -384,16 +406,16 @@ async function adminCode(env) {
   const link = setupUrl((await resolveUrl(env)).resolved);
   let result;
   try {
-    result = issueSetupCode({ env, purpose: 'bootstrap', run: (args) => wrangler(args) });
+    result = issueSetupCode({ env, purpose, run: (args) => wrangler(args) });
   } catch (err) {
-    fail(`Admin setup code: ${err?.message ?? err}`);
+    fail(`${text.title}: ${err?.message ?? err}`);
   }
   setOutput('status', result.status);
 
   if (result.status === 'no-table') {
     console.log('Table admin_setup_codes does not exist; no admin setup code generated.');
     summary(
-      '- Admin setup code: skipped, table `admin_setup_codes` does not exist in this database',
+      `- ${text.title}: skipped, table \`admin_setup_codes\` does not exist in this database`,
     );
     return;
   }
@@ -403,14 +425,14 @@ async function adminCode(env) {
     return;
   }
   if (result.status === 'code-live') {
-    console.log(`A bootstrap code for ${env} is valid until ${result.expiresAt}; none generated.`);
+    console.log(`A setup code for ${env} is valid until ${result.expiresAt}; none generated.`);
     summary(
       `- Admin setup code: not generated, an earlier code is valid until ${result.expiresAt} ` +
         `(see the \`${ADMIN_CODE_ARTIFACT}\` artifact of the run that made it)`,
     );
     return;
   }
-  if (result.status !== 'created') fail(`Admin setup code: unexpected status '${result.status}'`);
+  if (result.status !== 'created') fail(`${text.title}: unexpected status '${result.status}'`);
 
   let { code } = result;
   // Mask before anything else could print it, in the shown and the normalised form, so the runner
@@ -424,10 +446,11 @@ async function adminCode(env) {
     [
       `Environment: ${env}`,
       `Setup link:  ${link}`,
+      `Purpose:     ${purpose}`,
       `Code:        ${code}`,
       `Valid until: ${result.expiresAt} (24 hours, works once)`,
       '',
-      'Open the link, type the code, then choose a nickname and a 6 to 8 digit PIN.',
+      text.next,
       '',
     ].join('\n'),
     { mode: 0o600 },
@@ -437,9 +460,11 @@ async function adminCode(env) {
   summary(
     [
       '',
-      `### Admin setup code (${env})`,
+      `### ${text.title} (${env})`,
       '',
       `Open <${link}> and enter this code: **\`${spaced(code)}\`**`,
+      '',
+      text.next,
       '',
       `It works once and is valid until ${result.expiresAt}. ` +
         `It is also in the 1-day artifact \`${ADMIN_CODE_ARTIFACT}\`.`,
@@ -449,7 +474,7 @@ async function adminCode(env) {
   code = undefined;
   setOutput('artifact_dir', outDir);
   console.log(
-    `Generated a bootstrap setup code for ${env} (valid until ${result.expiresAt}). ` +
+    `Generated a ${purpose} setup code for ${env} (valid until ${result.expiresAt}). ` +
       `It is in the job summary and the '${ADMIN_CODE_ARTIFACT}' artifact, not in this log.`,
   );
 }
@@ -459,10 +484,12 @@ async function adminCode(env) {
 const COMMANDS = {
   preflight,
   d1,
+  'd1-existing': (env) => d1(env, { create: false }),
   pepper,
   'pepper-verify': pepperVerify,
   url,
-  'admin-code': adminCode,
+  'admin-code': (env) => adminCode(env, 'bootstrap'),
+  'admin-recovery-code': (env) => adminCode(env, 'recovery'),
 };
 
 try {

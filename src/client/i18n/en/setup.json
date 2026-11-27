@@ -1,6 +1,7 @@
 {
   "title": "Create the grown-up account",
   "intro": "Type the setup code you were sent. Then choose a username and a PIN for yourself. You use them to sign in as the grown-up.",
+  "recover": "Forgot your PIN? Type the new code you were sent and your username, then choose a new PIN. You are then signed out on every other device.",
   "code": "Setup code",
   "codeHint": "12 letters and numbers, for example ABCD-EFGH-JKMN.",
   "codeInvalid": "The code has 12 letters and numbers, for example ABCD-EFGH-JKMN.",
@@ -13,5 +14,5 @@
   "pinConfirm": "Type the PIN again",
   "pinConfirmHint": "So we know you typed it right.",
   "pinMismatch": "The two PINs are not the same. Type them again.",
-  "submit": "Create account"
+  "submit": "Save and sign in"
 }

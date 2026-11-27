@@ -21,12 +21,16 @@ type FieldProblem = 'invalid' | 'taken' | 'mismatch';
 const FIELD_ORDER: readonly Field[] = ['code', 'username', 'pin', 'pinConfirm'];
 
 /**
- * `/setup` (TASK-0013, ADR-0003): the parent types the one-time setup code and picks a username
- * and an admin PIN (6 to 8 digits, typed twice). On success the session switches to signed in
- * and the app moves to the home page.
+ * `/setup` (TASK-0013, TASK-0010, ADR-0003): the parent types the one-time setup code and picks a
+ * username and an admin PIN (6 to 8 digits, typed twice). On success the session switches to
+ * signed in and the app moves to the home page.
  *
- * Whatever happens, the page never says whether an admin exists: a wrong, used or expired code
- * and "an admin already exists" all show the same message (the API answers `SETUP_INVALID`).
+ * The same form redeems a recovery code (forgotten PIN): the parent types their existing
+ * username and a new PIN. The page does not know or show which kind of code it is.
+ *
+ * Whatever happens, the page never says whether an account exists: a wrong, used or expired
+ * code, "an admin already exists" and a recovery code with a kid's username all show the same
+ * message (the API answers `SETUP_INVALID`).
  * Same layout and rules as the login page: big fields and button (at least 44 px), a number
  * keypad for the PIN, visible labels and hints, keyboard-only use.
  */
@@ -150,6 +154,7 @@ export function SetupPage() {
       <h1>{t('common:app.name')}</h1>
       <h2 className="setup__title">{t('title')}</h2>
       <p className="login__intro">{t('intro')}</p>
+      <p className="login__intro setup__recover">{t('recover')}</p>
 
       <form className="login__form" noValidate onSubmit={(e) => void onSubmit(e)}>
         {field(

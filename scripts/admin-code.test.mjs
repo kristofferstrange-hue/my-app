@@ -1,4 +1,5 @@
-// Unit tests for scripts/admin-code.mjs and `cf-deploy.mjs admin-code` (TASK-0013, ADR-0003).
+// Unit tests for scripts/admin-code.mjs and `cf-deploy.mjs admin-code` / `admin-recovery-code`
+// (TASK-0013, TASK-0010, ADR-0003).
 // Run with `npm run test:scripts` (also part of `npm test`). wrangler is replaced by
 // scripts/testing/fake-d1.mjs, which runs the SQL on a real SQLite file with all migrations.
 import assert from 'node:assert/strict';
@@ -189,12 +190,16 @@ describe('parseArgs / d1Args / parseD1Json', () => {
       env: 'staging',
       purpose: 'bootstrap',
     });
+    assert.deepEqual(parseArgs(['--env', 'production', '--purpose', 'recovery']), {
+      env: 'production',
+      purpose: 'recovery',
+    });
   });
 
   test('rejects unknown env, purpose and arguments', () => {
     assert.throws(() => parseArgs([]), /--env must be one of/);
     assert.throws(() => parseArgs(['--env', 'prod']), /--env must be one of/);
-    assert.throws(() => parseArgs(['--env', 'local', '--purpose', 'recovery']), /TASK-0010/);
+    assert.throws(() => parseArgs(['--env', 'local', '--purpose', 'reset']), /--purpose must be/);
     assert.throws(() => parseArgs(['--env', 'local', '--remote']), /Unknown argument/);
   });
 
@@ -252,14 +257,27 @@ describe('issueSetupCode (against a SQLite D1 with all migrations)', () => {
     assert.ok(argv.includes("SELECT COUNT(*) AS n FROM users WHERE role='admin'"));
   });
 
-  test('deletes every other (expired or recovery) code', () => {
+  test('deletes every other (expired, either purpose) code', () => {
     const ins = d.db.prepare('INSERT INTO admin_setup_codes VALUES (?, ?, ?, ?)');
     ins.run('a'.repeat(64), 'bootstrap', '2026-11-20T00:00:00.000Z', '2026-11-21T00:00:00.000Z');
-    ins.run('b'.repeat(64), 'recovery', '2026-11-26T11:00:00.000Z', '2026-11-27T11:00:00.000Z');
+    ins.run('b'.repeat(64), 'recovery', '2026-11-25T11:00:00.000Z', '2026-11-26T11:00:00.000Z');
     const { code } = issueSetupCode({ env: 'local', run: d.run, now: NOW });
     assert.deepEqual(
       codes(d.db).map((r) => r.code_hash),
       [hashCode(code)],
+    );
+  });
+
+  test('a live recovery code is not replaced by a bootstrap code (TASK-0010)', () => {
+    const ins = d.db.prepare('INSERT INTO admin_setup_codes VALUES (?, ?, ?, ?)');
+    ins.run('b'.repeat(64), 'recovery', '2026-11-26T11:00:00.000Z', '2026-11-27T11:00:00.000Z');
+    assert.deepEqual(issueSetupCode({ env: 'local', run: d.run, now: NOW }), {
+      status: 'code-live',
+      expiresAt: '2026-11-27T11:00:00.000Z',
+    });
+    assert.deepEqual(
+      codes(d.db).map((r) => r.code_hash),
+      ['b'.repeat(64)],
     );
   });
 
@@ -311,6 +329,73 @@ describe('issueSetupCode (against a SQLite D1 with all migrations)', () => {
   });
 });
 
+describe('issueSetupCode purpose recovery (TASK-0010)', () => {
+  let d;
+  beforeEach(() => {
+    d = freshDb();
+  });
+
+  test('creates a recovery code even when an admin exists', () => {
+    addAdmin(d.db);
+    const result = issueSetupCode({ env: 'local', purpose: 'recovery', run: d.run, now: NOW });
+    assert.equal(result.status, 'created');
+    assert.match(result.code, CODE_RE);
+    assert.deepEqual(codes(d.db), [
+      {
+        code_hash: hashCode(result.code),
+        purpose: 'recovery',
+        created_at: NOW.toISOString(),
+        expires_at: '2026-11-27T12:00:00.000Z',
+      },
+    ]);
+  });
+
+  test('also with zero admins', () => {
+    const result = issueSetupCode({ env: 'local', purpose: 'recovery', run: d.run, now: NOW });
+    assert.equal(result.status, 'created');
+    assert.equal(codes(d.db)[0].purpose, 'recovery');
+  });
+
+  test('replaces any older unused code, live or not, of either purpose', () => {
+    const boot = issueSetupCode({ env: 'local', run: d.run, now: NOW });
+    addAdmin(d.db);
+    const first = issueSetupCode({ env: 'local', purpose: 'recovery', run: d.run, now: NOW });
+    const later = new Date(NOW.getTime() + 60_000);
+    const second = issueSetupCode({ env: 'local', purpose: 'recovery', run: d.run, now: later });
+    assert.equal(second.status, 'created');
+    assert.equal(new Set([boot.code, first.code, second.code]).size, 3);
+    assert.deepEqual(
+      codes(d.db).map((r) => r.code_hash),
+      [hashCode(second.code)],
+    );
+  });
+
+  test('the code never reaches the wrangler command line, only its hash', () => {
+    addAdmin(d.db);
+    const { code } = issueSetupCode({
+      env: 'production',
+      purpose: 'recovery',
+      run: d.run,
+      now: NOW,
+    });
+    const argv = JSON.stringify(d.calls());
+    assert.ok(!argv.includes(code));
+    assert.ok(!argv.toLowerCase().includes(normalizeCode(code).toLowerCase()));
+    assert.ok(argv.includes(hashCode(code)));
+    for (const args of d.calls())
+      assert.deepEqual(args.slice(3, 6), ['--remote', '--env', 'production']);
+    // No admin count: recovery does not depend on it.
+    assert.ok(!argv.includes('FROM users'));
+  });
+
+  test('no admin_setup_codes table: skips', () => {
+    d.db.exec('DROP TABLE admin_setup_codes');
+    assert.deepEqual(issueSetupCode({ env: 'local', purpose: 'recovery', run: d.run, now: NOW }), {
+      status: 'no-table',
+    });
+  });
+});
+
 describe('cf-deploy.mjs admin-code (CI step, fake wrangler binary)', () => {
   const CF_DEPLOY = join(ROOT, '.github', 'scripts', 'cf-deploy.mjs');
   const URL_ = 'https://skillquest-staging.example.workers.dev';
@@ -338,8 +423,8 @@ describe('cf-deploy.mjs admin-code (CI step, fake wrangler binary)', () => {
       codeDir: join(dir, 'code'),
     };
     for (const f of [files.summary, files.output]) writeFileSync(f, '');
-    const run = () =>
-      spawnSync(process.execPath, [CF_DEPLOY, 'admin-code', '--env', 'staging'], {
+    const run = (command = 'admin-code') =>
+      spawnSync(process.execPath, [CF_DEPLOY, command, '--env', 'staging'], {
         cwd: dir,
         encoding: 'utf8',
         env: {
@@ -421,5 +506,110 @@ describe('cf-deploy.mjs admin-code (CI step, fake wrangler binary)', () => {
     const res = s.run();
     assert.equal(res.status, 1);
     assert.match(res.stdout, /::error::Admin setup code: wrangler d1 execute failed/);
+  });
+
+  test('admin-recovery-code: makes a recovery code although an admin exists; masked, never logged', () => {
+    const s = setup();
+    addAdmin(s.db);
+    const first = s.run();
+    assert.equal(first.status, 0, first.stdout + first.stderr);
+    assert.match(readFileSync(s.files.output, 'utf8'), /^status=admin-exists$/m);
+    writeFileSync(s.files.summary, '');
+    writeFileSync(s.files.output, '');
+
+    const res = s.run('admin-recovery-code');
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    const artifact = readFileSync(join(s.files.codeDir, 'admin-setup-code.txt'), 'utf8');
+    const code = /Code: +(\S+)/.exec(artifact)?.[1];
+    assert.match(code, CODE_RE);
+    assert.match(artifact, /Purpose: +recovery/);
+    assert.match(artifact, /existing username/);
+    assert.match(artifact, new RegExp(`Setup link: +${URL_}/setup`));
+    const rows = codes(s.db);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].code_hash, hashCode(code));
+    assert.equal(rows[0].purpose, 'recovery');
+
+    const lines = (res.stdout + res.stderr).split(/\r?\n/);
+    const leaking = lines.filter((l) => l.includes(code) || l.includes(normalizeCode(code)));
+    assert.deepEqual(leaking, [`::add-mask::${code}`, `::add-mask::${normalizeCode(code)}`]);
+
+    const summary = readFileSync(s.files.summary, 'utf8');
+    assert.match(summary, /### Admin recovery code \(staging\)/);
+    assert.ok(summary.includes(normalizeCode(code).replace(/(.{4})(?=.)/g, '$1 ')));
+    assert.ok(!summary.includes(code) && !summary.includes(normalizeCode(code)));
+    assert.match(readFileSync(s.files.output, 'utf8'), /^status=created$/m);
+  });
+
+  test('admin-recovery-code: replaces a live code, so only the newest one works', () => {
+    const s = setup();
+    assert.equal(s.run('admin-recovery-code').status, 0);
+    const older = codes(s.db)[0].code_hash;
+    rmSync(s.files.codeDir, { recursive: true });
+    assert.equal(s.run('admin-recovery-code').status, 0);
+    assert.equal(codes(s.db).length, 1);
+    assert.notEqual(codes(s.db)[0].code_hash, older);
+  });
+});
+
+describe('.github/workflows/admin-access.yml (TASK-0010, static checks)', () => {
+  const file = join(ROOT, '.github', 'workflows', 'admin-access.yml');
+  const yml = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  const lines = yml.split(/\r?\n/).filter((l) => !/^\s*#/.test(l));
+  const top = (key) => lines.findIndex((l) => l === `${key}:`);
+  /** The lines of a top-level block, e.g. `on`. */
+  const block = (key) => {
+    const start = top(key);
+    if (start < 0) return [];
+    const end = lines.findIndex((l, i) => i > start && /^\S/.test(l));
+    return lines.slice(start + 1, end < 0 ? undefined : end).filter((l) => l.trim());
+  };
+
+  test('runs only by hand (workflow_dispatch), never on push, schedule or a call', () => {
+    const on = block('on');
+    const triggers = on.filter((l) => /^ {2}\S/.test(l)).map((l) => l.trim());
+    assert.deepEqual(triggers, ['workflow_dispatch:']);
+  });
+
+  test('has exactly one input, environment: staging | production', () => {
+    const on = block('on').join('\n');
+    const inputs = [...on.matchAll(/^ {6}(\S+):$/gm)].map((m) => m[1]);
+    assert.deepEqual(inputs, ['environment']);
+    assert.match(on, /type: choice/);
+    const options = [...on.matchAll(/^\s+- (\S+)$/gm)].map((m) => m[1]);
+    assert.deepEqual(options, ['staging', 'production']);
+    assert.doesNotMatch(on, /default:/);
+  });
+
+  test('permissions: contents read only', () => {
+    assert.deepEqual(
+      block('permissions').map((l) => l.trim()),
+      ['contents: read'],
+    );
+    assert.doesNotMatch(yml.replace(/^permissions:\n {2}contents: read$/m, ''), /permissions:/);
+  });
+
+  test('Cloudflare secrets are step-scoped, never workflow- or job-wide', () => {
+    const secretLines = lines.filter((l) => l.includes('secrets.'));
+    assert.ok(secretLines.length >= 2);
+    for (const l of secretLines) {
+      assert.match(
+        l,
+        /^ {10}CLOUDFLARE_(API_TOKEN|ACCOUNT_ID): \$\{\{ secrets\.CLOUDFLARE_\1 \}\}$/,
+      );
+    }
+  });
+
+  test('uses the recovery command, the existing-database lookup and the 1-day artifact', () => {
+    assert.match(yml, /cf-deploy\.mjs d1-existing --env "\$TARGET_ENV"/);
+    assert.match(yml, /cf-deploy\.mjs admin-recovery-code --env "\$TARGET_ENV"/);
+    assert.doesNotMatch(yml, /cf-deploy\.mjs d1 /);
+    assert.match(
+      yml,
+      /name: admin-setup-code\n\s+path: .*admin-setup-code\/\n\s+retention-days: 1/,
+    );
+    assert.match(yml, /if: steps\.admin_code\.outputs\.status == 'created'/);
+    // Nothing prints a code or the artifact file.
+    assert.doesNotMatch(lines.join('\n'), /cat |echo .*code|admin-setup-code\.txt/i);
   });
 });

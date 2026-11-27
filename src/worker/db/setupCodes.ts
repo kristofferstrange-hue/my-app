@@ -138,3 +138,99 @@ export async function redeemBootstrapCode(
   if (check?.valid === 1 && check.requested === 1) return { status: 'username-taken' };
   return { status: 'invalid' };
 }
+
+export type RecoveryRedeem = BootstrapRedeem;
+
+export type RecoveryResult =
+  | { status: 'reset'; user: User }
+  | { status: 'created'; user: User }
+  | { status: 'invalid' }
+  | { status: 'username-taken' };
+
+/**
+ * Redeems a recovery code (ADR-0003, TASK-0010) in ONE D1 batch (one transaction):
+ *
+ * - username of an existing ADMIN: replaces that admin's `pin_hash`, deletes ALL their sessions,
+ *   clears the username's login lock (`u:<username>`) and deletes the code. The admin's language
+ *   and everything else stay as they were.
+ * - username that is free (no user, no pending account request): creates a new admin and
+ *   deletes the code.
+ * - username of a LEARNER: nothing changes (`invalid`). Recovery never promotes or changes
+ *   learners.
+ *
+ * Statements 1 and 2 are mutually exclusive (2 needs the username to be unused, 1 needs it to be
+ * an admin's). Statements 3 to 5 only act when 1 or 2 wrote OUR row, matched by the fresh,
+ * randomly salted PIN hash, so a failed or losing redeem changes nothing. Two parallel redeems
+ * of one code run one after the other; the second finds no live code in 1 and 2.
+ *
+ * `invalid` covers a wrong, expired or used code, a code of another purpose, and a learner's
+ * username. These are deliberately indistinguishable.
+ */
+export async function redeemRecoveryCode(
+  db: D1Database,
+  input: RecoveryRedeem,
+  now = new Date(),
+): Promise<RecoveryResult> {
+  const username = normalizeUsername(input.username);
+  const ts = toIso(now);
+  // ?1 username, ?2 new pin_hash, ?3 code_hash, ?4 now (in every statement that uses them).
+  const liveCode = `EXISTS (SELECT 1 FROM admin_setup_codes
+                            WHERE code_hash = ?3 AND purpose = 'recovery' AND expires_at > ?4)`;
+  const ours = `SELECT id FROM users WHERE username = ?1 AND pin_hash = ?2 AND role = 'admin'`;
+
+  let update: D1Result<UserRow> | undefined;
+  let insert: D1Result<UserRow> | undefined;
+  try {
+    [update, insert] = await db.batch<UserRow>([
+      db
+        .prepare(
+          `UPDATE users SET pin_hash = ?2, updated_at = ?4
+           WHERE username = ?1 AND role = 'admin' AND ${liveCode}
+           RETURNING ${USER_COLUMNS}`,
+        )
+        .bind(username, input.pinHash, input.codeHash, ts),
+      db
+        .prepare(
+          `INSERT INTO users (username, pin_hash, role, language, created_at, updated_at)
+           SELECT ?1, ?2, 'admin', ?5, ?4, ?4
+           WHERE ${liveCode}
+             AND NOT EXISTS (SELECT 1 FROM users WHERE username = ?1)
+             AND NOT EXISTS (SELECT 1 FROM account_requests WHERE username = ?1)
+           RETURNING ${USER_COLUMNS}`,
+        )
+        .bind(username, input.pinHash, input.codeHash, ts, input.language ?? 'en'),
+      db.prepare(`DELETE FROM sessions WHERE user_id IN (${ours})`).bind(username, input.pinHash),
+      db
+        .prepare(`DELETE FROM login_attempts WHERE key = 'u:' || ?1 AND EXISTS (${ours})`)
+        .bind(username, input.pinHash),
+      db
+        .prepare(`DELETE FROM admin_setup_codes WHERE code_hash = ?3 AND EXISTS (${ours})`)
+        .bind(username, input.pinHash, input.codeHash),
+    ]);
+  } catch (err) {
+    // A user with this name appeared after statement 2's NOT EXISTS was checked elsewhere.
+    if (isUniqueViolation(err)) return { status: 'username-taken' };
+    throw err;
+  }
+
+  const reset = update?.results[0];
+  if (reset) return { status: 'reset', user: userFromRow(reset) };
+  const created = insert?.results[0];
+  if (created) return { status: 'created', user: userFromRow(created) };
+
+  // Nothing written. Tell "the username is a pending request's" apart from an invalid code, but
+  // only when the code would otherwise have worked (so this reveals nothing to a guesser).
+  const check = await db
+    .prepare(
+      `SELECT EXISTS (SELECT 1 FROM admin_setup_codes
+                      WHERE code_hash = ?1 AND purpose = 'recovery' AND expires_at > ?2) AS valid,
+              EXISTS (SELECT 1 FROM users WHERE username = ?3) AS taken,
+              EXISTS (SELECT 1 FROM account_requests WHERE username = ?3) AS requested`,
+    )
+    .bind(input.codeHash, ts, username)
+    .first<{ valid: number; taken: number; requested: number }>();
+  if (check?.valid === 1 && check.taken === 0 && check.requested === 1) {
+    return { status: 'username-taken' };
+  }
+  return { status: 'invalid' };
+}

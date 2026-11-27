@@ -1,7 +1,13 @@
 #!/usr/bin/env node
-// `npm run admin:code -- --env <local|staging|production> --purpose bootstrap` (TASK-0013, ADR-0003)
+// `npm run admin:code -- --env <local|staging|production> [--purpose bootstrap|recovery]`
+// (TASK-0013, TASK-0010, ADR-0003)
 //
 // Creates a one-time admin setup code that the parent redeems on `/setup`.
+//
+// - `bootstrap` (default): only while the environment has zero admins and no live code. The
+//   parent creates the first admin.
+// - `recovery`: always (also when admins exist); any older unused code is deleted. The parent
+//   types their existing username and picks a new PIN (or a free username for a new admin).
 //
 // - The code is 12 Crockford base32 characters (60 random bits), shown as XXXX-XXXX-XXXX.
 // - Only sha256(normalised code) as lowercase hex is stored in D1 table admin_setup_codes, with a
@@ -11,8 +17,9 @@
 //   helper). They are implemented here too so this script does not depend on that file;
 //   scripts/admin-code.test.mjs checks that both give identical results whenever it exists.
 // - The code never goes on a command line: wrangler only ever sees the hash.
-// - Nothing is generated when the environment already has an admin, or when a live bootstrap code
-//   exists, or when the table admin_setup_codes is missing. The script says which.
+// - Bootstrap: nothing is generated when the environment already has an admin, or when a live
+//   code (of either purpose) exists. Either purpose: nothing when the table admin_setup_codes is
+//   missing. The script says which.
 //
 // It talks to D1 with `wrangler d1 execute DB --local|--remote --config wrangler.jsonc [--env X]`.
 // Staging/production need CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (in practice: CI only,
@@ -24,7 +31,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const ENVS = ['local', 'staging', 'production'];
-export const PURPOSES = ['bootstrap'];
+export const PURPOSES = ['bootstrap', 'recovery'];
 /** Crockford base32: digits + letters without I, L, O, U. */
 export const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 export const CODE_LENGTH = 12;
@@ -90,8 +97,7 @@ export function parseArgs(argv) {
   }
   if (!PURPOSES.includes(opts.purpose)) {
     throw new AdminCodeError(
-      `--purpose must be one of ${PURPOSES.join(', ')} (got '${opts.purpose ?? ''}'; ` +
-        `recovery codes come with TASK-0010)`,
+      `--purpose must be one of ${PURPOSES.join(', ')} (got '${opts.purpose ?? ''}')`,
     );
   }
   return opts;
@@ -159,12 +165,13 @@ function query(run, env, sql, secret) {
 const sqlString = (s) => `'${String(s).replace(/'/g, "''")}'`;
 
 /**
- * Issues a setup code if the environment needs one.
+ * Issues a setup code. `bootstrap`: only if the environment needs one (zero admins, no live code).
+ * `recovery`: always, replacing any older unused code (TASK-0010).
  *
  * Returns one of:
  *   { status: 'created', code, expiresAt }       code is the only copy; caller shows it once
  *   { status: 'admin-exists', admins }           nothing generated
- *   { status: 'code-live', expiresAt }           nothing generated (a bootstrap code is live)
+ *   { status: 'code-live', expiresAt }           nothing generated (bootstrap only: a code is live)
  *   { status: 'no-table' }                       table admin_setup_codes missing, nothing generated
  *
  * @param {{ env: string, purpose?: string, run?: (args: string[]) => {code: number|null, stdout: string},
@@ -182,16 +189,20 @@ export function issueSetupCode({ env, purpose = 'bootstrap', run = runWrangler, 
   );
   if (Number(state?.[0]?.has_table) !== 1) return { status: 'no-table' };
 
-  const [admins, live] = query(
-    run,
-    env,
-    "SELECT COUNT(*) AS n FROM users WHERE role='admin'; " +
-      `SELECT MAX(expires_at) AS expires_at FROM admin_setup_codes WHERE purpose = 'bootstrap' AND expires_at > ${sqlString(nowIso)}`,
-  );
-  const adminCount = Number(admins?.[0]?.n);
-  if (!Number.isInteger(adminCount)) throw new AdminCodeError('Could not count admins');
-  if (adminCount > 0) return { status: 'admin-exists', admins: adminCount };
-  if (live?.[0]?.expires_at) return { status: 'code-live', expiresAt: live[0].expires_at };
+  if (purpose === 'bootstrap') {
+    // A live code of either purpose counts: a deploy must not replace a recovery code that was
+    // just sent to the parent (a recovery code also works when there is no admin).
+    const [admins, live] = query(
+      run,
+      env,
+      "SELECT COUNT(*) AS n FROM users WHERE role='admin'; " +
+        `SELECT MAX(expires_at) AS expires_at FROM admin_setup_codes WHERE expires_at > ${sqlString(nowIso)}`,
+    );
+    const adminCount = Number(admins?.[0]?.n);
+    if (!Number.isInteger(adminCount)) throw new AdminCodeError('Could not count admins');
+    if (adminCount > 0) return { status: 'admin-exists', admins: adminCount };
+    if (live?.[0]?.expires_at) return { status: 'code-live', expiresAt: live[0].expires_at };
+  }
 
   const code = generateCode(random);
   const hash = hashCode(code);
@@ -227,13 +238,19 @@ function main() {
       console.log(
         `Open ${env === 'local' ? setupUrl(LOCAL_URL) : '<site URL>/setup'} and enter it. It works once.`,
       );
+      if (purpose === 'recovery') {
+        console.log('Type your existing username and choose a new PIN of 6 to 8 digits.');
+      }
       return 0;
     case 'admin-exists':
-      console.log(`No code generated: ${env} already has ${result.admins} admin(s).`);
+      console.log(
+        `No code generated: ${env} already has ${result.admins} admin(s). ` +
+          'For a forgotten admin PIN use --purpose recovery.',
+      );
       return 0;
     case 'code-live':
       console.log(
-        `No code generated: a bootstrap code for ${env} is still valid until ${result.expiresAt}.`,
+        `No code generated: a setup code for ${env} is still valid until ${result.expiresAt}.`,
       );
       return 0;
     case 'no-table':

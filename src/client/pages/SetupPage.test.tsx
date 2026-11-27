@@ -146,7 +146,16 @@ describe('SetupPage (/setup, TASK-0013)', () => {
     expect(label('setup-username')).toBe('Username');
     expect(label('setup-pin')).toBe('PIN');
     expect(label('setup-pin-confirm')).toBe('Type the PIN again');
+    expect(container.querySelector('button[type="submit"]')?.textContent).toBe('Save and sign in');
     expect(container.querySelector('#login-username')).toBeNull();
+  });
+
+  it('tells a parent who forgot the PIN what to do on the same page (TASK-0010)', async () => {
+    await render('en');
+    expect(container.querySelector('.setup__recover')?.textContent).toBe(
+      'Forgot your PIN? Type the new code you were sent and your username, then choose a new PIN. You are then signed out on every other device.',
+    );
+    expect(container.textContent).not.toMatch(/admin|recovery/i);
   });
 
   it('is fully translated to Norwegian', async () => {
@@ -155,8 +164,11 @@ describe('SetupPage (/setup, TASK-0013)', () => {
     expect(label('setup-code')).toBe('Oppsettkode');
     expect(label('setup-pin')).toBe('PIN-kode');
     expect(label('setup-pin-confirm')).toBe('Skriv PIN-koden igjen');
-    expect(container.querySelector('button[type="submit"]')?.textContent).toBe('Opprett konto');
-    expect(container.textContent).not.toMatch(/Setup code|Create account|Username/);
+    expect(container.querySelector('button[type="submit"]')?.textContent).toBe('Lagre og logg inn');
+    expect(container.querySelector('.setup__recover')?.textContent).toMatch(
+      /^Har du glemt PIN-koden\?/,
+    );
+    expect(container.textContent).not.toMatch(/Setup code|Save and sign in|Forgot|Username/);
   });
 
   it('PIN fields use the number keypad and hide the digits', async () => {

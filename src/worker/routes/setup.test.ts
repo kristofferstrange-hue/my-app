@@ -7,7 +7,7 @@ import { SETUP_POLICY, clientKey } from '../auth/rate-limit';
 import { hashSessionToken } from '../auth/session';
 import { createAccountRequest } from '../db/accountRequests';
 import { getAttempts } from '../db/loginAttempts';
-import { insertSetupCode, redeemBootstrapCode } from '../db/setupCodes';
+import { insertSetupCode, redeemBootstrapCode, redeemRecoveryCode } from '../db/setupCodes';
 import { FAKE_PIN_HASH, resetDb } from '../db/test-helpers';
 import { findUserByUsername } from '../db/users';
 import {
@@ -186,10 +186,11 @@ describe('POST /api/setup invalid codes: one answer, nothing changes', () => {
     expect(await codes()).toBe(1);
   });
 
-  it('a recovery code is not redeemed by this item (TASK-0010)', async () => {
+  it('a wrong code is invalid even while a recovery code is live', async () => {
+    await createTestUser('boss', '123456', { role: 'admin' });
     await addCode(CODE, 'recovery');
-    await expectInvalid(await redeem(good()));
-    expect(await users()).toBe(0);
+    await expectInvalid(await redeem(good({ code: WRONG, username: 'boss' })));
+    expect(await codes()).toBe(1);
   });
 
   it('a learner does not count as an admin, and is never touched', async () => {
@@ -203,6 +204,212 @@ describe('POST /api/setup invalid codes: one answer, nothing changes', () => {
     await addCode();
     await redeem(good({ code: WRONG }));
     expect(logs).toEqual([]);
+  });
+});
+
+describe('POST /api/setup recovery codes (TASK-0010)', () => {
+  const login = (username: string, pin: string, ip = '198.51.100.7') =>
+    postJson(app, '/api/auth/login', { username, pin }, { headers: { 'cf-connecting-ip': ip } });
+  const sessionsOf = (userId: number) =>
+    count(`SELECT COUNT(*) AS n FROM sessions WHERE user_id = ${userId}`);
+
+  async function expectInvalid(res: Response) {
+    expect(res.status).toBe(400);
+    expect(await errorOf(res)).toEqual({ code: 'SETUP_INVALID' });
+    expect(setCookies(res)).toEqual([]);
+  }
+
+  it('resets an existing admin: new PIN, all old sessions gone, code deleted, signed in', async () => {
+    const boss = await createTestUser('boss', '111111', { role: 'admin', language: 'nb' });
+    const phone = sidCookie(await login('boss', '111111'));
+    const laptop = sidCookie(await login('boss', '111111'));
+    expect(await sessionsOf(boss.id)).toBe(2);
+    await addCode(CODE, 'recovery');
+    clock.advance(MIN);
+
+    const res = await redeem(good({ username: 'BOSS', pin: '222222', language: 'en' }));
+    expect(res.status).toBe(201);
+    const body = await res.clone().text();
+    expect(body).not.toMatch(/pbkdf2|pin_?hash|222222|7K3M/i);
+    expect(JSON.parse(body)).toEqual({
+      user: {
+        id: boss.id,
+        username: 'boss',
+        role: 'admin',
+        // A reset keeps the admin's own settings.
+        language: 'nb',
+        createdAt: boss.createdAt,
+      },
+    });
+
+    // Exactly one session remains: the new one from this redeem.
+    expect(await sessionsOf(boss.id)).toBe(1);
+    for (const old of [phone, laptop])
+      expect((await get(app, '/api/me', { cookie: old })).status).toBe(401);
+    const me = await get(app, '/api/me', { cookie: sidCookie(res) });
+    expect(me.status).toBe(200);
+    expect(await me.json()).toMatchObject({ user: { username: 'boss', role: 'admin' } });
+
+    expect(await codes()).toBe(0);
+    expect(await users()).toBe(1);
+    expect((await login('boss', '111111')).status).toBe(401);
+    expect((await login('boss', '222222')).status).toBe(200);
+  });
+
+  it("clears the admin's login lock", async () => {
+    await createTestUser('boss', '111111', { role: 'admin' });
+    for (let i = 0; i < 5; i++) await login('boss', '999999');
+    expect((await login('boss', '111111')).status).toBe(429);
+    await addCode(CODE, 'recovery');
+
+    expect((await redeem(good({ username: 'boss', pin: '222222' }))).status).toBe(201);
+    expect(await getAttempts(env.DB, 'u:boss')).toBeNull();
+    expect((await login('boss', '222222')).status).toBe(200);
+  });
+
+  it('a free username becomes a new admin; the existing admin is untouched', async () => {
+    const boss = await createTestUser('boss', '111111', { role: 'admin' });
+    const cookie = sidCookie(await login('boss', '111111'));
+    await addCode(CODE, 'recovery');
+
+    const res = await redeem(good({ username: 'mamma', language: 'nb' }));
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({
+      user: {
+        id: expect.any(Number),
+        username: 'mamma',
+        role: 'admin',
+        language: 'nb',
+        createdAt: T0.toISOString(),
+      },
+    });
+    expect(await admins()).toBe(2);
+    expect(await codes()).toBe(0);
+    expect((await get(app, '/api/me', { cookie })).status).toBe(200);
+    expect((await findUserByUsername(env.DB, 'boss'))?.pinHash).toBe(boss.pinHash);
+  });
+
+  it('works when there is no admin at all (e.g. the only admin was deleted)', async () => {
+    await addCode(CODE, 'recovery');
+    expect((await redeem(good())).status).toBe(201);
+    expect(await admins()).toBe(1);
+  });
+
+  it('a learner username is 400 SETUP_INVALID: never promoted or changed, code kept', async () => {
+    const ola = await createTestUser('ola', '1234');
+    const cookie = sidCookie(await login('ola', '1234'));
+    await addCode(CODE, 'recovery');
+
+    await expectInvalid(await redeem(good({ username: 'ola', pin: '222222' })));
+    const after = await findUserByUsername(env.DB, 'ola');
+    expect(after).toEqual(ola);
+    expect(await sessionsOf(ola.id)).toBe(1);
+    expect((await get(app, '/api/me', { cookie })).status).toBe(200);
+    expect(await codes()).toBe(1);
+    expect(await admins()).toBe(0);
+    // The code still works for the parent's own name.
+    expect((await redeem(good())).status).toBe(201);
+  });
+
+  it('a username of a pending account request is 409 USERNAME_TAKEN, code kept', async () => {
+    await createAccountRequest(env.DB, { username: 'mamma', pinHash: FAKE_PIN_HASH });
+    await addCode(CODE, 'recovery');
+    const res = await redeem(good());
+    expect(res.status).toBe(409);
+    expect(await errorOf(res)).toEqual({ code: 'USERNAME_TAKEN' });
+    expect(await users()).toBe(0);
+    expect(await codes()).toBe(1);
+  });
+
+  it('a bootstrap code can never reset an existing admin', async () => {
+    const boss = await createTestUser('boss', '111111', { role: 'admin' });
+    const cookie = sidCookie(await login('boss', '111111'));
+    await addCode(CODE, 'bootstrap');
+
+    await expectInvalid(await redeem(good({ username: 'boss', pin: '222222' })));
+    expect((await findUserByUsername(env.DB, 'boss'))?.pinHash).toBe(boss.pinHash);
+    expect((await get(app, '/api/me', { cookie })).status).toBe(200);
+    expect(await codes()).toBe(1);
+  });
+
+  it('is single use: a second redeem (reset or new admin) is SETUP_INVALID', async () => {
+    await createTestUser('boss', '111111', { role: 'admin' });
+    await addCode(CODE, 'recovery');
+    expect((await redeem(good({ username: 'boss', pin: '222222' }))).status).toBe(201);
+    await expectInvalid(await redeem(good({ username: 'boss', pin: '333333' })));
+    await expectInvalid(await redeem(good({ username: 'pappa' })));
+    expect((await login('boss', '222222')).status).toBe(200);
+    expect(await admins()).toBe(1);
+  });
+
+  it('an expired recovery code is SETUP_INVALID and changes nothing', async () => {
+    const boss = await createTestUser('boss', '111111', { role: 'admin' });
+    await addCode(CODE, 'recovery');
+    clock.set(new Date(T0.getTime() + 24 * HOUR));
+    await expectInvalid(await redeem(good({ username: 'boss', pin: '222222' })));
+    expect((await findUserByUsername(env.DB, 'boss'))?.pinHash).toBe(boss.pinHash);
+  });
+
+  it('two parallel redeems of one recovery code: exactly one wins', async () => {
+    await createTestUser('boss', '111111', { role: 'admin' });
+    await addCode(CODE, 'recovery');
+    const [a, b] = await Promise.all([
+      redeem(good({ username: 'boss', pin: '222222' })),
+      redeem(good({ username: 'pappa', pin: '333333' })),
+    ]);
+    expect([a.status, b.status].sort()).toEqual([201, 400]);
+    expect(await codes()).toBe(0);
+    const pappa = await findUserByUsername(env.DB, 'pappa');
+    const bossWorks = (await login('boss', '222222')).status === 200;
+    // Either the reset won (no pappa) or the new admin won (boss keeps the old PIN).
+    expect(bossWorks).toBe(pappa === null);
+  });
+
+  it('the batch alone changes nothing for a learner, a wrong code or a bootstrap code', async () => {
+    const ola = await createTestUser('ola', '1234');
+    const boss = await createTestUser('boss', '111111', { role: 'admin' });
+    await addCode(CODE, 'bootstrap');
+    const codeHash = await hashSetupCode(CODE);
+    const wrongHash = await hashSetupCode(WRONG);
+    for (const [hash, username] of [
+      [codeHash, 'boss'],
+      [codeHash, 'mamma'],
+      [wrongHash, 'boss'],
+      [wrongHash, 'ola'],
+    ] as const) {
+      expect(
+        await redeemRecoveryCode(env.DB, { codeHash: hash, username, pinHash: FAKE_PIN_HASH }, T0),
+      ).toEqual({ status: 'invalid' });
+    }
+    expect(await findUserByUsername(env.DB, 'ola')).toEqual(ola);
+    expect(await findUserByUsername(env.DB, 'boss')).toEqual(boss);
+    expect(await users()).toBe(2);
+    expect(await codes()).toBe(1);
+  });
+
+  it('a failed redeem with a learner name counts towards the s:<client> limit', async () => {
+    await createTestUser('ola', '1234');
+    await addCode(CODE, 'recovery');
+    await redeem(good({ username: 'ola' }));
+    const key = await clientKey('s', TEST_PEPPER, IP, T0);
+    expect((await getAttempts(env.DB, key))?.count).toBe(1);
+  });
+
+  it('after 5 wrong codes even a valid recovery code answers 429', async () => {
+    await createTestUser('boss', '111111', { role: 'admin' });
+    await addCode(CODE, 'recovery');
+    for (let i = 0; i < 5; i++) await redeem(good({ code: WRONG, username: 'boss' }));
+    const res = await redeem(good({ username: 'boss', pin: '222222' }));
+    expect(res.status).toBe(429);
+    expect((await login('boss', '111111')).status).toBe(200);
+  });
+
+  it('logs only "setup code redeemed (recovery, <env>)", never the username', async () => {
+    await createTestUser('boss', '111111', { role: 'admin' });
+    await addCode(CODE, 'recovery');
+    logs.length = 0;
+    expect((await redeem(good({ username: 'boss', pin: '222222' }))).status).toBe(201);
+    expect(logs).toEqual(['setup code redeemed (recovery, local)']);
   });
 });
 

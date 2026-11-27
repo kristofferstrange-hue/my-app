@@ -1,6 +1,7 @@
 {
   "title": "Opprett kontoen for voksne",
   "intro": "Skriv inn oppsettkoden du har fått. Velg så et brukernavn og en PIN-kode til deg selv. Du bruker dem for å logge inn som voksen.",
+  "recover": "Har du glemt PIN-koden? Skriv inn den nye koden du har fått og brukernavnet ditt, og velg en ny PIN-kode. Da blir du logget ut på alle andre enheter.",
   "code": "Oppsettkode",
   "codeHint": "12 bokstaver og tall, for eksempel ABCD-EFGH-JKMN.",
   "codeInvalid": "Koden har 12 bokstaver og tall, for eksempel ABCD-EFGH-JKMN.",
@@ -13,5 +14,5 @@
   "pinConfirm": "Skriv PIN-koden igjen",
   "pinConfirmHint": "Så vi vet at du skrev den riktig.",
   "pinMismatch": "De to PIN-kodene er ikke like. Skriv dem igjen.",
-  "submit": "Opprett konto"
+  "submit": "Lagre og logg inn"
 }

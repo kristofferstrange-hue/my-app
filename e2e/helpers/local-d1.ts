@@ -1,7 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { generateSetupCode, hashSetupCode, setupCodeExpiry } from '../../src/shared/setup-code';
+import {
+  generateSetupCode,
+  hashSetupCode,
+  setupCodeExpiry,
+  type SetupCodePurpose,
+} from '../../src/shared/setup-code';
 import { isLocalTarget } from './env';
 
 /**
@@ -47,16 +52,19 @@ export function localD1(sql: string): void {
 export const sqlText = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
 /**
- * Stores a fresh bootstrap code in the local D1 like `npm run admin:code -- --env local` does
- * (hash only, 24 h expiry, other unused codes deleted) and returns the code in display form.
+ * Stores a fresh setup code in the local D1 like `npm run admin:code -- --env local
+ * [--purpose recovery]` does (hash only, 24 h expiry, other unused codes deleted) and returns
+ * the code in display form.
  */
-export async function createLocalSetupCode(): Promise<string> {
+export async function createLocalSetupCode(
+  purpose: SetupCodePurpose = 'bootstrap',
+): Promise<string> {
   const code = generateSetupCode();
   const now = new Date();
   localD1(
     `DELETE FROM admin_setup_codes; ` +
       `INSERT INTO admin_setup_codes (code_hash, purpose, created_at, expires_at) VALUES (` +
-      `${sqlText(await hashSetupCode(code))}, 'bootstrap', ${sqlText(now.toISOString())}, ` +
+      `${sqlText(await hashSetupCode(code))}, ${sqlText(purpose)}, ${sqlText(now.toISOString())}, ` +
       `${sqlText(setupCodeExpiry(now))});`,
   );
   return code;

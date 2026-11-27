@@ -1,0 +1,94 @@
+name: Admin access (recovery code)
+
+# TASK-0010, ADR-0003: a one-time admin RECOVERY code for a parent who forgot the admin PIN, or
+# after a PIN_PEPPER rotation made every PIN stop working.
+#
+# MANUAL ONLY. There is no push, schedule or workflow_call trigger, so it never runs by itself.
+# Team rule (CLAUDE.md): only the Scrum Master runs it, and for production only after the
+# human's explicit "go" each time:
+#
+#   gh workflow run admin-access.yml --ref main -f environment=production
+#   gh run list --workflow admin-access.yml --limit 1      # find the run id
+#   gh run watch <run-id>
+#   gh run download <run-id> -n admin-setup-code           # admin-setup-code.txt
+#
+# What it does: generates a code in memory, stores ONLY its sha256 in the environment's D1
+# (deleting any older unused code), masks the code in the log and never prints it there, and puts
+# it into the job summary (with the /setup link) and the 1-day artifact `admin-setup-code`.
+# The parent opens /setup, types the code, their existing username and a new PIN. All their
+# other sessions end. The code works once and expires after 24 hours.
+#
+# There is deliberately NO input for a username, PIN or code: workflow inputs are stored in the
+# run's event payload in plain text. The only input is the environment name.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to create an admin recovery code for'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-access-${{ inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  recovery-code:
+    name: Admin recovery code for ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TARGET_ENV: ${{ inputs.environment }}
+    steps:
+      - name: Validate environment and branch
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          case "$TARGET_ENV" in staging|production) ;; *)
+            echo "::error::Unknown environment '$TARGET_ENV'"; exit 1;; esac
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::Run this workflow from main (--ref main), not from '$REF'."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      # Finds the existing D1 database and writes its id into this runner's copy of
+      # wrangler.jsonc (not committed). Never creates a database.
+      - name: Find D1 database
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node .github/scripts/cf-deploy.mjs d1-existing --env "$TARGET_ENV"
+
+      # Only the code's sha256 reaches D1 and the wrangler command line. The code is masked
+      # before any output and goes only to the job summary and the artifact directory.
+      - name: Admin recovery code
+        id: admin_code
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ADMIN_CODE_DIR: ${{ runner.temp }}/admin-setup-code
+        run: node .github/scripts/cf-deploy.mjs admin-recovery-code --env "$TARGET_ENV"
+
+      - name: Upload admin recovery code (1 day)
+        if: steps.admin_code.outputs.status == 'created'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: admin-setup-code
+          path: ${{ runner.temp }}/admin-setup-code/
+          retention-days: 1
+          if-no-files-found: error
