@@ -37,7 +37,7 @@ flowchart LR
 | Learning apps | `src/apps/<appId>/` | One self-contained game per folder: UI, game logic, translations, server-side scoring reducer |
 | App registry | `src/apps/registry.ts` | The single list of installed apps, used by both client and server |
 | API | `src/worker/` | Hono app: middleware (session, auth, origin check, security headers), routes, D1 repositories |
-| Shared | `src/shared/` | Validators (Zod later, ADR-0001 Amendment 1), API types, error codes, locale list, used by client and worker |
+| Shared | `src/shared/` | Validators (Zod, always imported from `src/shared/zod`; ADR-0001 Amendment 1), API types, error codes, locale list, used by client and worker |
 | Migrations | `migrations/` | Plain SQL D1 migrations (`NNNN_name.sql`) |
 | Scripts | `scripts/` | `backlog.py` (team), `admin-code.mjs` (one-time admin setup codes, ADR-0003), `seed-local.mjs` (local test accounts) |
 
@@ -74,10 +74,12 @@ the client translates codes to text.
 Rules for every route:
 
 - **Error codes.** Every code is listed in `API_ERROR_CODES` in `src/shared/errors.ts`. Today:
-  `NOT_FOUND`, `VALIDATION`, `AUTH_REQUIRED`, `AUTH_INVALID`, `FORBIDDEN`, `RATE_LIMITED`,
-  `CONFLICT`, `USERNAME_TAKEN`, `SETUP_INVALID`, `HTTPS_REQUIRED` and `INTERNAL`. Every error
-  goes through `apiError()` in `src/worker/http/errors.ts`. To add a code, see
+  `NOT_FOUND`, `APP_NOT_FOUND`, `VALIDATION`, `AUTH_REQUIRED`, `AUTH_INVALID`, `FORBIDDEN`,
+  `RATE_LIMITED`, `CONFLICT`, `USERNAME_TAKEN`, `SETUP_INVALID`, `HTTPS_REQUIRED` and `INTERNAL`.
+  Every error goes through `apiError()` in `src/worker/http/errors.ts`. To add a code, see
   [development.md](development.md#add-an-api-error-code).
+  - `APP_NOT_FOUND` (404): any `/api/apps/:appId/*` path whose app id is not installed. A known
+    app id with an unknown sub-path is plain `NOT_FOUND`.
   - `USERNAME_TAKEN` (409): a user or a pending account request already has that username.
   - `SETUP_INVALID` (400): the setup code is wrong, expired, already used or not a bootstrap
     code, **or** an admin already exists. All of these get the same answer, so nobody can learn
@@ -109,14 +111,14 @@ The user object (`MeUser` in `src/shared/auth.ts`) is
 | `POST /api/auth/login` | none | `{username, pin}` → `200 {user: {id, username, role, language, createdAt}}` and the `sid` cookie. `400 VALIDATION` with `details.fields`; `401 AUTH_INVALID` for a wrong PIN or unknown username (same answer); `429 RATE_LIMITED` when locked (ENH-0003); `500 INTERNAL` if `PIN_PEPPER` is missing. Replaces this browser's previous session. |
 | `POST /api/auth/logout` | none | Always `204`. Deletes the session if there is one and clears the `sid` cookie. |
 | `GET /api/me` | user | `200 {user: {id, username, role, language, createdAt}}`, or `401 AUTH_REQUIRED` |
-| `PATCH /api/me` | user | Change own `language` *(planned, ENH-0005)* |
+| `PATCH /api/me` | user | Body `{language: "en"\|"nb"}` -> `200 {user}`. Other keys are dropped; same language = no write. `400 VALIDATION {fields: ["language"]}` (also for non-JSON); `401 AUTH_REQUIRED`; `403` from the CSRF guard. ENH-0005. |
 | `POST /api/setup` | none (one-time setup code) | Redeem a bootstrap code and create the first admin (ADR-0003, TASK-0013). Body `{code, username, pin, language?}`: `code` in any case, dashes and spaces optional; `pin` 6 to 8 digits; `language` `en` or `nb`. `201 {user}` and the `sid` cookie (replaces this browser's previous session); `400 VALIDATION` with `details.fields`; `400 SETUP_INVALID`; `409 USERNAME_TAKEN` (only reachable with a working code); `429 RATE_LIMITED` (`s:<client>`, checked before any hashing); `403` from the CSRF guard; `500 INTERNAL` if `PIN_PEPPER` is missing. The admin insert and the code delete are one D1 batch, so two parallel redeems create one admin. The only log line is `setup code redeemed (bootstrap, <env>)`. Recovery codes *(planned, TASK-0010)*. |
 | `POST /api/account-requests` | none | Submit request `{username, pin, language}` *(planned, ENH-0006)* |
-| `GET /api/apps` | user | Installed learning apps + the user's progress summary per app *(planned, ENH-0004, TASK-0007)* |
-| `GET /api/apps/:appId/progress` | user | Full progress for one app *(planned, TASK-0007)* |
-| `POST /api/apps/:appId/results` | user | Submit a finished round. The server validates it with the app's `resultSchema`, runs `applyResult`, and stores it. *(planned, TASK-0007)* |
-| `GET /api/admin/users` | admin | List users *(planned, ENH-0007)* |
-| `POST /api/admin/users` | admin | Create user *(planned, ENH-0007)* |
+| `GET /api/apps` | user | `200 {apps: [{id, version, xp, level}]}`: every installed learning app with this user's XP and level (progress `data` is left out). `401 AUTH_REQUIRED` signed out. TASK-0007; the landing page that shows it is ENH-0004. |
+| `GET /api/apps/:appId/progress` | user | `200 {progress: {xp, level, data}}`. Until the first result this is the app's `initialProgress()`, and nothing is stored. Stored data from an older app `version` goes through `migrate` (without `migrate`: the initial `data`, keeping XP and level). Stored data from a **newer** version (after a rollback) gives `500 INTERNAL` and is never overwritten. `401`, `404 APP_NOT_FOUND`. TASK-0007. |
+| `POST /api/apps/:appId/results` | user | Submit a finished round. A body over 16 KiB or not JSON gives `400 VALIDATION {fields: ["body"]}`. The app's `resultSchema` checks it: on failure `400 VALIDATION {fields}` (dotted paths, `body` for the root) and nothing is written. Then `applyResult` runs; the host answers `500 INTERNAL` if it returns `xpAwarded` above 1000 (`MAX_XP_PER_ROUND`) or XP/level that are not whole numbers >= 0. The progress upsert (`schema_version` = app `version`) and the **parsed** result (unknown keys such as a claimed score are dropped) are one D1 batch. `200 {progress, xpAwarded}`. `401`, `404 APP_NOT_FOUND`, `403` from the CSRF guard. TASK-0007. |
+| `GET /api/admin/users` | admin | `200 {users: [{id, username, role, language, createdAt}]}`, sorted by username. Never a PIN or hash. `401 AUTH_REQUIRED` signed out, `403 FORBIDDEN` for a learner. ENH-0007. |
+| `POST /api/admin/users` | admin | Body `{username, pin, role: "learner"\|"admin", language: "en"\|"nb"}`. PIN: learner 4 to 8 digits, admin 6 to 8 (with an invalid role, the admin rule is used). `201 {user}`; the username is stored lowercase and the PIN hashed with `hashPin(pin, PIN_PEPPER, pinIterations(env))`. `400 VALIDATION {fields}` (from `username`, `pin`, `role`, `language`; a non-JSON body lists all four); `409 USERNAME_TAKEN` when a user or a pending account request has the name in any case (checked before hashing and again by the insert); `401`/`403` as above; `403 FORBIDDEN` from the CSRF guard for a foreign Origin; `500 INTERNAL` if `PIN_PEPPER` is missing. The only log line is `admin created a user (<role>)`. ENH-0007. |
 | `PATCH /api/admin/users/:id` | admin | Edit username / PIN / role / language *(planned, ENH-0008)* |
 | `DELETE /api/admin/users/:id` | admin | Delete user (cascades sessions + progress). An admin cannot delete themselves or the last admin. *(planned, ENH-0008)* |
 | `GET /api/admin/account-requests` | admin | List pending requests *(planned, ENH-0009)* |
@@ -212,14 +214,26 @@ src/apps/tell-time/
   *.test.ts
 ```
 
-Contract (`src/apps/types.ts`). Since TASK-0007 (ADR-0004), `manifest.ts` exports an
-`AppDefinition` (the `AppManifest` below without `icon` and `loadClient`), so the Worker never
-imports UI. `src/apps/client.ts` finds `client/App.tsx` and `icon.svg` by file name and builds the
-full `AppManifest` in the browser bundle. Import `z` from `src/shared/zod`, never from `'zod'`.
+Contract (`src/apps/types.ts`). How the files are found differs from the first design
+([ADR-0004](adr/0004-app-manifest-split.md), TASK-0007):
+
+- `manifest.ts` exports a **server-safe** `AppDefinition`, made with `defineApp({...})`. It is
+  the `AppManifest` below without `icon` and `loadClient`. The Worker imports every manifest
+  through the registry, so a manifest must never import React or the game UI.
+- `src/apps/client.ts` (browser bundle only) finds `client/App.tsx` and `icon.svg` **by file name**
+  with `import.meta.glob`, and joins them with the definition into the full `AppManifest`. Vite
+  emits each `client/App.tsx` as its own chunk, loaded the first time `/apps/<id>` opens.
+- Import `z` from `src/shared/zod`, never from `'zod'`. That module sets `jitless`, because Zod's
+  default `new Function` probe is a CSP violation in the browser. `src/apps/conventions.test.ts`
+  enforces the import.
+
+Also in `types.ts`: `AppResultError` (what `submitResult` rejects with; `code` is the API error
+code such as `VALIDATION`, or `NETWORK` / `UNKNOWN`), `MAX_XP_PER_ROUND` (1000) and the API
+response types. Step-by-step guide: [development.md, How to add a learning app](development.md#how-to-add-a-learning-app).
 
 ```ts
 import type { ComponentType } from 'react';
-import type { ZodType } from 'zod';
+import type { ZodType } from '../shared/zod';
 
 export type Locale = 'en' | 'nb';
 
@@ -249,7 +263,8 @@ export interface AppProgress<Data> { xp: number; level: number; data: Data; }
 export interface AppComponentProps<Data> {
   locale: Locale;
   progress: AppProgress<Data>;
-  /** Posts to /api/apps/:id/results. Resolves with the updated progress and the XP awarded. */
+  /** Posts to /api/apps/:id/results. Resolves with the updated progress and the XP awarded.
+      Rejects with an AppResultError. */
   submitResult: (result: unknown) => Promise<{ progress: AppProgress<Data>; xpAwarded: number }>;
   exit: () => void;           // back to landing page
 }
@@ -261,11 +276,13 @@ Rules for app authors:
    checking, wording).
 2. All user-visible text comes from the app's i18n namespace. The parity test covers app catalogs.
 3. The client sends **what happened** (e.g. questions + answers + time taken), not a score. The
-   server's `applyResult` decides XP and level. It rejects or caps implausible results.
+   server's `applyResult` decides XP and level. It rejects or caps implausible results. The host
+   also refuses more than 1000 XP per round.
 4. Use the shared gamification UI primitives in `src/client/components/game/` (XP bar, level badge,
    streak counter, feedback toast) *(planned)*, so all games feel consistent.
-5. Register the app with one line in `src/apps/registry.ts`. Routes are generic
-   (`/apps/:appId` in the SPA, `/api/apps/:appId/*` in the API).
+5. Register the app with one import and one entry in `APPS` in `src/apps/registry.ts`. Routes
+   are generic (`/apps/:appId` in the SPA, `/api/apps/:appId/*` in the API). Today `APPS` is
+   empty; the first real app is `tell-time` (ENH-0010).
 
 ### First app: "Tell the time" (`tell-time`)
 
@@ -290,7 +307,8 @@ Rules for app authors:
   | `common` | App name, welcome text, language switcher, `errors.<CODE>` | built (ENH-0001) |
   | `auth` | Sign-in page, "Too many tries" message, Sign out, loading text | built (ENH-0002, ENH-0003) |
   | `setup` | First-admin setup page (`/setup`) | built (TASK-0013) |
-  | `admin` | Admin console | *(planned, ENH-0007)* |
+  | `admin` | Admin console (`/admin`): home-page link, user list, "New user" form | built (ENH-0007) |
+| `apps` | The host page around a learning app (`/apps/:appId`): loading, "not found", "didn't load", back link | built (TASK-0007) |
 
 - Language resolution: before login, the `lang` cookie, then `navigator.language` (`nb`, `no` and
   `nn` map to `nb`), then `en`. After login, `users.language` *(planned, ENH-0005; today the
@@ -331,7 +349,7 @@ Rules for app authors:
   (React `style={{...}}` is fine, it uses the CSSOM). The e2e fixture `cspViolations`
   (`e2e/fixtures.ts`) fails any test that triggers a CSP violation.
 - No third-party scripts, fonts, analytics or trackers (a product constraint). Fonts and icons are bundled.
-- All inputs are validated on the server with the shared validators in `src/shared/` (Zod once ADR-0001 Amendment 1 triggers). Client validation is UX only.
+- All inputs are validated on the server with the shared Zod validators in `src/shared/` (ADR-0001 Amendment 1, since TASK-0007). Client validation is UX only.
 
 ## 7. Environments
 
@@ -364,25 +382,34 @@ flowchart LR
 .
 ├─ src/
 │  ├─ client/                # React SPA shell
-│  │  ├─ main.tsx, App.tsx   # entry; App picks the page from the session and the path
+│  │  ├─ main.tsx, App.tsx   # entry; App.tsx holds the React Router route table, per session state
 │  │  ├─ api.ts              # typed fetch client: sends JSON, never throws, returns error codes
-│  │  ├─ router.ts           # small History API router (ADR-0001 Amendment 1)
+│  │  ├─ router.ts           # path constants and appPath() only; routing is React Router
+│  │  │                      #   (ADR-0001 Amendment 1, since TASK-0007)
 │  │  ├─ session.tsx         # SessionProvider/useSession: GET /api/me, signIn, signOut
-│  │  ├─ pages/              # LoginPage.tsx, SetupPage.tsx (/setup, signed out only), WelcomePage.tsx
+│  │  ├─ pages/              # LoginPage.tsx, SetupPage.tsx (/setup, signed out only), HomePage.tsx,
+│  │  │                      #   AdminPage.tsx (/admin, admins only), AppHost.tsx (/apps/:appId)
 │  │  ├─ components/         # shared UI: LanguageSwitcher, ErrorMessage (+ game/ primitives, planned)
+│  │  │  └─ admin/           # AdminLink (home page), UserList, NewUserForm, admin.css
 │  │  └─ i18n/               # index.ts, resources.ts, {en,nb}/<namespace>.json
 │  ├─ worker/                # Hono API (Worker entry: index.ts)
 │  │  ├─ app.ts              # createApp(): middleware order and route mounting
-│  │  ├─ routes/             # auth.ts, me.ts, health.ts, setup.ts (apps.ts, admin.ts planned)
+│  │  ├─ routes/             # auth.ts, me.ts, health.ts, setup.ts, admin.ts, apps.ts,
+│  │  │                      #   apps-host.ts (progress versions, XP guard rails)
 │  │  ├─ middleware/         # csrf.ts, session.ts (sessionLoader, requireUser), https-only.ts,
-│  │  │                      #   security-headers.ts (requireAdmin planned)
+│  │  │                      #   security-headers.ts, require-admin.ts (requireAdmin: 401 / 403)
 │  │  ├─ auth/               # pin-hash.ts, pin.ts, session.ts, rate-limit.ts
 │  │  ├─ http/               # errors.ts: apiError(), the only way to send an error
-│  │  └─ db/                 # typed repositories over D1 (users.ts, sessions.ts, setupCodes.ts, ...)
+│  │  └─ db/                 # typed repositories over D1 (users.ts, sessions.ts, setupCodes.ts, progress.ts, ...)
 │  ├─ apps/                  # learning apps (plug-ins)
-│  │  ├─ types.ts, registry.ts
-│  │  └─ tell-time/
-│  └─ shared/                # auth.ts (login validators, MeUser), setup.ts (setup validators),
+│  │  ├─ types.ts, registry.ts   # contract; APPS, the list of installed apps (server-safe)
+│  │  ├─ client.ts           # browser only: finds client/App.tsx + icon.svg by file name
+│  │  ├─ check.ts            # checkApps(), used by registry.test.ts
+│  │  ├─ __fixtures__/demo-counter/  # test-only app, never registered
+│  │  └─ tell-time/          # first real app (planned, ENH-0010)
+│  └─ shared/                # zod.ts (the only Zod import), validation.ts (validateBody),
+│                            #   auth.ts (login validators, MeUser), setup.ts (setup validators),
+│                            #   admin.ts (create-user validator, roles, role-aware PIN rule),
 │                            #   setup-code.ts (code format, normalise, hash), errors.ts, i18n/locales.ts
 ├─ migrations/               # D1 SQL migrations
 ├─ e2e/                      # Playwright specs (local, CI): fixtures.ts, helpers/, *.spec.ts

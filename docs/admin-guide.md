@@ -2,43 +2,80 @@
 
 For the parent who manages accounts.
 
-> **Status: stub.** The admin console is planned in ENH-0007, ENH-0008 and ENH-0009. Those items
-> are not refined yet. This guide follows the API design in
-> [architecture.md](architecture.md#2-api-surface-v1). Screen names and buttons are TODO until the
-> console exists.
+> **Status.** In the app today: the admin page, the list of users and adding a kid or a grown-up
+> (ENH-0007). Editing and deleting users (ENH-0008) and account requests (ENH-0009) are planned.
+> Those sections say so.
 
 ## Before you start
 
-- You need an account with the role **admin**.
-- You make the first admin account yourself, on the `/setup` page, with a one-time code you get
-  from the team. See [runbook: create the first admin](runbook.md#parent-create-the-grown-up-account).
-- The admin console is only for admins. The server checks this on every request.
+- You need a **grown-up** account (the role is called `admin` inside the app).
+- You make the first grown-up account yourself, on the `/setup` page, with a one-time code you
+  get from the team. See [runbook: create the first admin](runbook.md#parent-create-the-grown-up-account).
+- The admin page is only for grown-ups. The app checks this every time, not only on the screen.
 
 ## Rules for usernames and PINs
 
 | Field | Rule |
 |---|---|
-| Username | 3 to 20 characters: `a-z`, `0-9`, `-`, `_`. Stored in lowercase. Must be unique. |
-| PIN | Children (`learner`): 4 to 8 digits. Grown-ups (`admin`): 6 to 8 digits. |
-| Role | `learner` or `admin` |
-| Language | English (`en`) or Norwegian bokmål (`nb`) |
+| Username | 3 to 20 characters: `a-z`, `0-9`, `-`, `_`. Big or small letters both work; the app stores small letters. Must be unique. |
+| PIN | A kid: 4 to 8 numbers. A grown-up: 6 to 8 numbers. |
+| Role | **Kid** or **Grown-up** (`learner` or `admin` inside the app) |
+| Language | English or Norsk (bokmål) |
 
 Use nicknames, not real names. The app is designed to store no personal data.
 
-## Open the admin console
+## Open the admin page
 
-<!-- TODO(tech-writer): describe how to reach the console once ENH-0007 is built. -->
+1. Sign in with your grown-up account.
+2. On the home page, tap **Admin**. Only grown-ups see this button.
 
-## Create a user
+The admin page has two parts: **New user** and **Users**. To leave it, tap
+**Back to the home page**.
 
-<!-- TODO(tech-writer): replace with real steps (ENH-0007). -->
+## Add a kid
 
-1. In the admin console, open the user list.
-2. Choose to add a user.
-3. Enter username, PIN, role and language.
-4. Save.
+1. On the home page, tap **Admin**.
+2. Under **New user**, type a nickname in **Username**, for example `ola_99`.
+3. Under **Who is it for?**, choose **Kid**.
+4. In **PIN**, type a secret code of 4 to 8 numbers.
+5. In **Type the PIN again**, type the same code again.
+6. Under **Language**, choose **English** or **Norsk (bokmål)**. It starts on the language the
+   page is in now.
+7. Tap **Create**.
 
-Give the child their username and PIN in person.
+The page says **"User ola_99 created."** and the kid shows up in the list. The form is empty
+again, ready for the next kid.
+
+Give the kid their nickname and PIN in person. The app never shows the PIN again. The kid signs
+in on the sign-in page with that nickname and PIN.
+
+### Add another grown-up
+
+Do the same, but choose **Grown-up**. A grown-up's PIN is **6 to 8 numbers**, so it is harder to
+guess. A grown-up can open the admin page too.
+
+### If the page shows a message
+
+| Message | What it means | What to do |
+|---|---|---|
+| "That username is taken. Pick another one." | Someone already has this nickname. Big and small letters count as the same, so `Ola` and `ola` are the same nickname. A nickname a child has asked for (account request) counts too. | Choose another nickname. |
+| "Use 3 to 20 letters (a-z), numbers, - or _." | The nickname is too short, too long, or has a space or a letter such as `æ`, `ø` or `å`. | Change the nickname. |
+| "The PIN must be 4 to 8 numbers." | A kid's PIN is too short, too long, or has something other than numbers. | Type 4 to 8 numbers. |
+| "A grown-up's PIN must be 6 to 8 numbers." | A grown-up's PIN must be longer. | Type 6 to 8 numbers. |
+| "The two PINs are not the same. Type them again." | The two PIN boxes do not match. | Type the PIN again in both boxes. |
+
+The page puts the cursor in the first box that needs a fix.
+
+## See all users
+
+Open the admin page. **Users** lists everyone, sorted by nickname. Each user shows:
+
+- the nickname,
+- **Role**: **Kid** or **Grown-up**,
+- **Language**: English or Norsk (bokmål),
+- **Created**: the date the account was made.
+
+PINs are never shown. The app does not keep them in a form anyone can read.
 
 ## Edit a user
 
@@ -99,7 +136,7 @@ Good to know:
 early or to give a child a new PIN.
 
 **Planned (ENH-0008), not in the app yet:** an **Unlock** button to end a pause early, and setting
-a new PIN for a child who forgot theirs. These will be in the admin pages, which are not built
-yet (see [Edit a user](#edit-a-user), planned).
+a new PIN for a child who forgot theirs. These will be on the admin page, which today can only
+list and add users (see [Edit a user](#edit-a-user), planned).
 
 For the technical details, see the [runbook](runbook.md#login-is-rate-limited).

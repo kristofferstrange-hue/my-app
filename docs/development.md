@@ -176,7 +176,8 @@ For example `setup` (TASK-0013) or `admin` (ENH-0007). `common` and `auth` exist
 Put them in `src/apps/<appId>/i18n/en.json` and `nb.json`, and pass them in the manifest's `i18n`
 field. `registerAppNamespaces` (`src/client/i18n/apps.ts`) registers them as `app.<appId>`. Do not
 list them in `resources.ts`. For typed keys, augment `ResourceNamespaceMap` as shown in
-`src/client/i18n/i18next.d.ts`. The app registry is built in TASK-0007.
+`src/client/i18n/i18next.d.ts`. The full steps are in
+[How to add a learning app](#how-to-add-a-learning-app).
 
 ### The parity test
 
@@ -254,14 +255,82 @@ Prettier already ignores `.claude/`. CI has no worktrees, so `npm run lint` is f
 
 ## Validation and routing
 
-- Input validation uses small, dependency-free validators in `src/shared/` (for sign-in:
-  `src/shared/auth.ts`). The API runs them as the real check; the client runs the same ones for
-  quick feedback.
-- Client routing is a small History API helper in `src/client/router.ts`.
-- Zod and React Router come later, when the triggers in
-  [ADR-0001 Amendment 1](adr/0001-stack.md) are reached (for example the first nested request
-  body or learning-app `resultSchema`, or the first route with a path parameter). Until then,
-  follow the "Rules until then" in that amendment.
+Both triggers in [ADR-0001 Amendment 1](adr/0001-stack.md) were reached in TASK-0007, so Zod and
+React Router are in use.
+
+### Validation (Zod)
+
+- Validators live in `src/shared/` (for example `auth.ts`, `setup.ts`, `admin.ts`). The API runs
+  them as the real check; the client runs the same ones for quick feedback.
+- Import `z` from `src/shared/zod`, never from `'zod'`. That module turns on `jitless` mode,
+  because Zod's default `new Function` probe breaks the CSP in the built app.
+  `src/apps/conventions.test.ts` fails if a file imports `'zod'` directly.
+- For a request body, use `validateBody(schema, FIELDS, body)` from `src/shared/validation.ts`. It
+  returns `{ ok: true, value }` or `{ ok: false, fields }`, and the route sends `fields` as
+  `400 VALIDATION {details: {fields}}`.
+- A dev server sends no CSP, so a CSP problem only shows on a build. Run e2e on the build at
+  least once: `npm run build`, then `CI=1 npm run test:e2e` (Playwright then uses `vite preview`).
+  `.dev.vars` must exist before the build; see [Local e2e](#local-e2e-and-the-seed-accounts).
+
+### Routing (React Router)
+
+- `src/client/App.tsx` holds the route table (`BrowserRouter`, `<Routes>`), with one set of
+  routes for signed out and one for signed in.
+- `src/client/router.ts` holds only the path constants (`HOME_PATH`, `LOGIN_PATH`, `SETUP_PATH`,
+  `ADMIN_PATH`, `APP_PATH`) and `appPath(id)`.
+- Navigate with `<Link to={...}>`, `<Navigate to={...} replace />` or `useNavigate()` from
+  `'react-router'`. Pass only these constants or `appPath()` of a registered app, never a value
+  from the URL or the API, so navigation cannot become an open redirect.
+- A component test that renders a page on its own needs a `<MemoryRouter>` around it.
+
+## How to add a learning app
+
+A learning app is one folder plus one line in the registry. The contract and the reasons behind it
+are in [architecture.md section 4](architecture.md#4-learning-app-module-interface). Copy the shape
+of the test-only fixture in `src/apps/__fixtures__/demo-counter/`. (The fixture has no `icon.svg`,
+because it is never registered.)
+
+1. Create `src/apps/<id>/`. The id is kebab-case, 2 to 40 characters, starts with a letter, and
+   never changes: it is stored in the database and used in URLs (`/apps/<id>`, `/api/apps/<id>/*`).
+2. `server.ts`: the `AppServer`. Pure code with no React and no DOM, because it runs in the Worker.
+   - `resultSchema`: a Zod schema for what the game sends after a round. Send what happened
+     (questions, answers, time taken), never a score. Bound every array and number.
+     Import `z` from `src/shared/zod`, never from `'zod'` (a test checks this, and it keeps the CSP
+     clean).
+   - `initialProgress()`: progress for a kid who has never played (`{ xp: 0, level: 1, data }`).
+   - `applyResult(prev, result, now)`: returns `{ next, xpAwarded }`. The server decides XP and
+     level here. Use whole numbers >= 0, and at most 1000 `xpAwarded` per round. The host answers
+     `500 INTERNAL` and stores nothing if the reducer breaks these rules.
+   - `migrate(fromVersion, data)` (optional): upgrades stored `data` after you bump `version`.
+     Without it, older stored `data` is replaced by the initial `data`; XP and level are kept.
+3. `manifest.ts`:
+   ```ts
+   export const myApp = defineApp({ id, version: 1, titleKey, descriptionKey, i18n: { en, nb }, server });
+   ```
+   This file is server-safe: it must not import the client.
+4. `client/App.tsx`:
+   ```tsx
+   export default function App({ locale, progress, submitResult, exit }: AppComponentProps<Data>) { ... }
+   ```
+   `submitResult(result)` resolves with `{ progress, xpAwarded }` or rejects with an
+   `AppResultError` (`code`, for example `VALIDATION`). `exit()` goes back to the home page. The
+   host loads this file as its own chunk the first time `/apps/<id>` is opened.
+5. `icon.svg`: the app icon. `i18n/en.json` and `i18n/nb.json`: namespace `app.<id>`. Both must
+   contain the `titleKey` and `descriptionKey` keys. The parity test covers these files.
+6. Put game logic in `logic/` as pure, unit-tested functions.
+7. Register it in `src/apps/registry.ts`: `import { myApp } from './<id>/manifest';` and add
+   `myApp` to `APPS`. `npm test` (`src/apps/registry.test.ts`) checks the id format, unique ids,
+   `version`, the i18n keys, `client/App.tsx`, `icon.svg` and `initialProgress()`.
+
+Nothing else changes: the API routes, the `/apps/:appId` page, progress storage and i18n
+registration are generic.
+
+Test it:
+
+- Server part: `createApp({ apps: [myApp] })`, as in `src/worker/routes/apps.test.ts`.
+- Client part: `<AppHost apps={[manifest]} />` inside a `<MemoryRouter>`, as in
+  `src/client/pages/AppHost.test.tsx`. Build `manifest` with `toManifest()` from
+  `src/apps/client.ts`.
 
 ## Config files
 

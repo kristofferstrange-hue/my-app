@@ -65,11 +65,12 @@ Covered almost entirely by **integration tests with injectable time**, never by 
 - Approve request: creates the user with the request's hash and language, and removes the request. Reject: deletes it. A username taken in between makes the approval fail cleanly.
 - Admin setup codes (TASK-0013/TASK-0010, ADR-0003): single use, 24 h expiry, only the hash stored, a bootstrap code is refused once an admin exists, a parallel redeem creates exactly one admin, a recovery code never touches learners *(recovery planned, TASK-0010)*.
   - Built for TASK-0013: integration `src/worker/routes/setup.test.ts` (happy path, wrong/expired/used code, bootstrap with an admin present, parallel redeem, `s:<client>` rate limit, admin PIN length, log line); unit `src/shared/setup-code.test.ts` and `src/shared/setup.test.ts`; component `src/client/pages/SetupPage.test.tsx`; script tests `scripts/admin-code.test.mjs` (including a parity check against `src/shared/setup-code.ts`); e2e `e2e/setup.spec.ts`.
-- E2E: an admin creates a user, the new user logs in; a kid requests an account, the admin approves it, the kid logs in; a learner does not see the admin link and gets the "not allowed" page at `/admin`.
+- Built for ENH-0007 (list and create users): integration `src/worker/routes/admin.test.ts` (401 signed out and 403 for a learner on GET and POST with nothing stored, CSRF refusal, sorted list without PINs or hashes, create a learner who can then sign in, create an admin with a 6 to 8 digit PIN, the configured iteration count, 400 `VALIDATION` incl. a non-JSON body, 409 `USERNAME_TAKEN` for a pending request and for a second create, 500 without a pepper); unit `src/shared/admin.test.ts` (role-aware PIN rule); component `src/client/pages/AdminPage.test.tsx`; e2e `e2e/admin-users.spec.ts` (see [The admin console spec](#the-admin-console-spec)). The authz matrix is a hand-written list of the two routes today, not driven from the route list.
+- E2E: an admin creates a user, the new user logs in *(built, ENH-0007)*; a kid requests an account, the admin approves it, the kid logs in *(planned, ENH-0009)*; a learner does not see the admin link, and `/admin` sends them to the home page *(built, ENH-0007)*.
 
 ### 2.4 i18n en/nb (ENH-0001, ENH-0005)
 
-- Unit **parity test**: every key in every core namespace (today `common`, `auth` and `setup`; `admin` is planned) and every app namespace (`app.<id>`) exists in both `en` and `nb`, and no value is empty. On failure the test names the missing key. This test is release-blocking.
+- Unit **parity test**: every key in every core namespace (today `common`, `auth`, `setup`, `admin` and `apps`) and every app namespace (`app.<id>`) exists in both `en` and `nb`, and no value is empty. On failure the test names the missing key. This test is release-blocking.
 - Unit: the interpolation placeholders (`{{name}}`) are the same in `en` and `nb` for each key.
 - Unit: every API error code in `src/shared` has a `common.errors.<CODE>` entry.
 - Unit: language resolution, where `nb`, `no` and `nn` map to `nb`, anything else to `en`, and the order is user setting, then `lang` cookie, then `navigator.language`.
@@ -98,6 +99,7 @@ Game logic lives in `src/apps/tell-time/logic/` as pure functions, so it can be 
 - Unknown SPA path gives `index.html`. Unknown `/api/*` gives JSON 404 `NOT_FOUND` (e2e `e2e/routing.spec.ts`).
 - Schema: tables, unique lowercase usernames, `ON DELETE CASCADE` verified on D1.
 - Plug-in contract with a **test-only fixture app**: a valid result upserts progress and appends a result; an invalid body gives 400 with nothing written; an unknown app gives 404 `APP_NOT_FOUND`; the app client is lazy-loaded as its own chunk.
+  - Built for TASK-0007: integration `src/worker/routes/apps.test.ts` and `apps-host.test.ts` (with the fixture `src/apps/__fixtures__/demo-counter/`); unit `src/apps/registry.test.ts`, `src/apps/conventions.test.ts` (no direct `'zod'` import) and `src/shared/validation.test.ts`; component `src/client/pages/AppHost.test.tsx`; e2e `e2e/apps.spec.ts` (401 signed out, `APP_NOT_FOUND`, the "not found" page). Playing a round end to end comes with the first real app (ENH-0010).
 
 ## 3. Test data
 
@@ -111,7 +113,8 @@ Game logic lives in `src/apps/tell-time/logic/` as pure functions, so it can be 
 
 Rules:
 
-- Specs that create data use `uniqueUsername()` from `e2e/helpers/env.ts` (prefix `e2e-`) and clean up after themselves through the admin API. Leftover `e2e-*` users on staging may be deleted at any time.
+- Specs that create data use `uniqueUsername()` from `e2e/helpers/env.ts` (default prefix `e2e-`) and clean up after themselves through the admin API. Leftover `e2e-*` users on staging may be deleted at any time.
+  - Exception until ENH-0008 adds delete: `e2e/admin-users.spec.ts` leaves the users it creates (prefixes `kid-` and `grown-`). On staging these may be deleted at any time too.
 - Specs that write data call `test.skip(isProductionTarget(), 'writes data')`.
 - Test PINs are not secrets locally, but staging QA PINs are. Never commit them and never use a family member's real account in tests.
 - No personal data in fixtures: nicknames only, consistent with the product's privacy constraint.
@@ -193,6 +196,10 @@ e2e/
   auth.spec.ts       # sign in and out, wrong PIN, keyboard, cookie flags, CSRF (ENH-0002)
   setup.spec.ts      # /setup page en/nb, a11y, form checks; wrong codes and the redeem flow
                      #   local only (TASK-0013), see "The setup redeem spec" below
+  admin-users.spec.ts  # admin console en/nb: list and create users, form checks, 400/409 API,
+                       #   learner and signed-out access, 375 px, keyboard, a11y (ENH-0007);
+                       #   see "The admin console spec" below
+  apps.spec.ts       # /api/apps auth and APP_NOT_FOUND, /apps/<unknown> "not found" page (TASK-0007)
   lockout.spec.ts    # "Too many tries" after 5 wrong PINs, local only (ENH-0003)
   i18n.spec.ts       # language detection, switcher, lang cookie (ENH-0001)
   csp.spec.ts        # proves the cspViolations fixture catches a blocked inline script (TASK-0008)
@@ -230,6 +237,31 @@ It runs only on local targets, only in `desktop-chromium`, and in serial mode:
 While it runs, the local D1 briefly has no `admin` seed account. A spec in another file that signs
 in as the seed admin at that moment can fail. TASK-0019 tracks keeping future admin specs away
 from this window. BUG-0004 tracks a CI flake where the reseed hit `SQLITE_BUSY`.
+
+### The admin console spec
+
+`e2e/admin-users.spec.ts` (ENH-0007) covers, in `en` and `nb`:
+
+- an admin opens **Admin** from the home page, creates a kid, and the kid signs in;
+- the form checks PIN length (grown-up 6 to 8), the repeated PIN and the username before sending;
+- a taken username in any case shows "taken" and stores nothing;
+- the API itself answers `400 VALIDATION` and `409 USERNAME_TAKEN`;
+- a learner sees no **Admin** link, `/admin` sends them home and the API answers `403`;
+  signed out, `/admin` goes to the login page and the API answers `401`;
+- the page fits a 375 px phone with tap targets of at least 44 px, works with the keyboard
+  only, and has no serious axe violations (also with form errors).
+
+It writes users and sessions, so it skips on production. Locally it uses the seed accounts; on
+staging the `E2E_ADMIN_*` / `E2E_LEARNER_*` accounts.
+
+**Temporary workaround for the setup redeem spec** (remove both parts with TASK-0019 / BUG-0004):
+
+- `signInAsAdmin` retries the API sign-in once a second, up to 40 times, while
+  [the setup redeem spec](#the-setup-redeem-spec) has deleted every admin. Its reseed clears the
+  failed tries, so the seed admin never stays locked.
+- The spec sets `retries: 2`, because that window can also delete the admin's session in the
+  middle of a test. The first step asserts the **Admin** link is visible, so a lost session fails
+  within the 5 s expect timeout instead of the 90 s test timeout.
 
 ## 5. Smoke suite
 

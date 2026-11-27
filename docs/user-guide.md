@@ -21,6 +21,9 @@ is **Tell the time**. You earn points, keep streaks and go up levels as you get 
 You need a username and a PIN to play. Your username is your nickname. Your PIN is your secret
 code. A grown-up (the admin) makes your account or approves your request.
 
+Are you the grown-up setting up the app for the first time? Start with
+[For the grown-up: first sign-in](#for-the-grown-up-first-sign-in).
+
 ## Sign in
 
 1. Open the app in your browser. You see the sign-in page with the title **SkillQuest**.
@@ -177,4 +180,11 @@ In Norwegian, "halv fire" means 3:30, half an hour *before* four. "Fem på halv 
 
 - The app stores only a nickname, a hashed PIN, the chosen language and game progress. It does
   not store real names, emails, birth dates or trackers.
-- To create accounts, approve requests or reset a PIN, see the [admin guide](admin-guide.md).
+- To add a kid, and later to approve requests or reset a PIN, see the [admin guide](admin-guide.md).
+
+### For the grown-up: first sign-in
+
+The very first time, you make your own grown-up account. You get a link that ends in `/setup` and
+a one-time code from the team. Follow the steps in
+[runbook: create the grown-up account](runbook.md#parent-create-the-grown-up-account). After that,
+sign in on the normal sign-in page and [add your kids](admin-guide.md#add-a-kid).

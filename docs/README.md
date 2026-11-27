@@ -10,7 +10,8 @@ for clarity and consistency.
 | Doc | Owner | Read it when you want to |
 |---|---|---|
 | [User guide](user-guide.md) | tech-writer | Sign in, ask for an account, change language, play "Tell the time" |
-| [Admin guide](admin-guide.md) | tech-writer | Create, edit or delete users, and approve account requests |
+| [First sign-in for the grown-up](runbook.md#parent-create-the-grown-up-account) | devops | Make the first grown-up account on `/setup` with a one-time code |
+| [Admin guide](admin-guide.md) | tech-writer | Add a kid or a grown-up and see all users; later edit or delete users and approve account requests |
 
 ## For developers
 
