@@ -5,11 +5,14 @@ import type { MeUser } from '../../shared/auth';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { AdminLink } from '../components/admin/AdminLink';
 import { GameList } from '../components/home/GameList';
+import { SettingsLink } from '../components/language/SettingsLink';
 import { useSession } from '../session';
 
 /**
  * Signed-in home (ENH-0002, ENH-0004): greets the kid by name and shows one card per installed
  * learning app with their level and XP. Admins also get the link to the admin console.
+ * Everyone gets the Settings link (ENH-0005). The language buttons at the top stay: one tap
+ * switches and saves the language, which is simpler for kids than the settings form.
  *
  * Layout: `home__hero` is a two-column grid on wider screens; the second column is reserved for
  * the mascot (ENH-0022) and collapses while it is empty.
@@ -38,6 +41,7 @@ export function HomePage({
       </header>
       <GameList apps={apps} />
       <footer className="home__footer">
+        <SettingsLink />
         <AdminLink user={user} />
         <button type="button" className="button button--secondary" onClick={() => void signOut()}>
           {t('auth:signOut')}

@@ -1,0 +1,11 @@
+{
+  "title": "Innstillinger",
+  "link": "Innstillinger",
+  "back": "Tilbake til startsiden",
+  "language": {
+    "label": "Språk",
+    "hint": "Hele appen bytter med en gang. Vi husker valget ditt, også på andre enheter.",
+    "saved": "Lagret. SkillQuest er nå på norsk (bokmål).",
+    "notSaved": "Vi byttet språk, men fikk ikke lagret det. Prøv igjen om litt."
+  }
+}

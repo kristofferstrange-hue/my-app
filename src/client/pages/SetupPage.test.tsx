@@ -60,8 +60,11 @@ describe('SetupPage (/setup, TASK-0013)', () => {
             : json(401, { error: { code: 'AUTH_REQUIRED' } });
         }
         if (path === '/api/setup') {
-          if (answer[0] === 201) signedIn = MAMMA;
-          return json(answer[0], answer[1]);
+          if (answer[0] !== 201) return json(answer[0], answer[1]);
+          // Like the real API: the new admin gets the language the page sent.
+          const { language = 'en' } = body as { language?: Locale };
+          signedIn = { ...MAMMA, language };
+          return json(201, { user: signedIn });
         }
         return json(404, { error: { code: 'NOT_FOUND' } });
       }),

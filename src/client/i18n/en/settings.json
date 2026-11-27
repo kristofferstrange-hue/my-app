@@ -1,0 +1,11 @@
+{
+  "title": "Settings",
+  "link": "Settings",
+  "back": "Back to the start page",
+  "language": {
+    "label": "Language",
+    "hint": "The whole app switches at once. We remember your choice, also on other devices.",
+    "saved": "Saved. SkillQuest is now in English.",
+    "notSaved": "We switched the language, but couldn't save it. Try again in a moment."
+  }
+}

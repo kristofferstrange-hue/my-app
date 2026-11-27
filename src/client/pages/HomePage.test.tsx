@@ -39,6 +39,8 @@ interface Fake {
   /** What `GET /api/apps` answers next: a list, an HTTP error status, or a network failure. */
   apps: AppsListResponse['apps'] | number | 'network';
   xp: number;
+  /** Who `GET /api/me` says is signed in. Their stored language wins (ENH-0005). */
+  me: MeUser;
 }
 
 function installFakeApi(fake: Fake) {
@@ -48,7 +50,7 @@ function installFakeApi(fake: Fake) {
       const path = String(input);
       const method = init.method ?? 'GET';
       fake.calls.push(`${method} ${path}`);
-      if (path === '/api/me') return json(200, { user: KARI });
+      if (path === '/api/me') return json(200, { user: fake.me });
       if (path === '/api/apps') {
         if (fake.apps === 'network') throw new TypeError('Failed to fetch');
         if (typeof fake.apps === 'number') {
@@ -93,7 +95,12 @@ describe('HomePage (ENH-0004)', () => {
   let manifest: AnyAppManifest;
 
   beforeEach(() => {
-    fake = { calls: [], apps: [{ id: 'demo-counter', version: 2, xp: 140, level: 3 }], xp: 0 };
+    fake = {
+      calls: [],
+      apps: [{ id: 'demo-counter', version: 2, xp: 140, level: 3 }],
+      xp: 0,
+      me: KARI,
+    };
     installFakeApi(fake);
     manifest = toManifest(
       demoCounter,
@@ -116,6 +123,7 @@ describe('HomePage (ENH-0004)', () => {
     user = KARI,
     apps = [manifest],
   }: { lng?: 'en' | 'nb'; user?: MeUser; apps?: AnyAppManifest[] } = {}) {
+    fake.me = { ...user, language: lng };
     i18n = createI18n({ lng, apps });
     act(() =>
       root.render(
@@ -243,6 +251,11 @@ describe('HomePage (ENH-0004)', () => {
     root = createRoot(container);
     await render({ user: KARI });
     expect($('a[href="/admin"]')).toBeNull();
+  });
+
+  it('everyone sees the Settings link to /settings (ENH-0005)', async () => {
+    await render({ user: KARI });
+    expect($('a[href="/settings"]')?.textContent).toBe('Settings');
   });
 
   it('tapping a card opens the app; exit comes back home with the new progress', async () => {

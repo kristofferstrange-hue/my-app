@@ -1,6 +1,6 @@
 import { createInstance, type i18n as I18n } from 'i18next';
 import { initReactI18next, useTranslation } from 'react-i18next';
-import { useCallback } from 'react';
+import { createContext, useCallback, useContext } from 'react';
 import {
   DEFAULT_LOCALE,
   LOCALES,
@@ -11,6 +11,7 @@ import {
   type Locale,
 } from '../../shared/i18n/locales';
 import { registerAppNamespaces, type AppCatalogSource } from './apps';
+import type { UiErrorCode } from './errors';
 import { CORE_NAMESPACES, DEFAULT_NAMESPACE, coreResources } from './resources';
 
 export { appNamespace, registerAppNamespaces, type AppCatalogSource } from './apps';
@@ -22,7 +23,8 @@ export { errorCodeFromBody, errorKey, type UiErrorCode } from './errors';
  * - `createI18n` makes a ready-to-use instance synchronously (all catalogs are bundled), so the
  *   first render is already in the right language and never flashes English.
  * - `detectInitialLocale` is the pre-login order: `lang` cookie, browser languages, `en`.
- *   After login (ENH-0005) call `setLanguage(i18n, me.language)`: the user setting wins.
+ *   After sign-in and on every reload, `SessionProvider` calls `setLanguage(i18n, user.language)`:
+ *   the user setting wins (ENH-0005).
  * - `setLanguage` switches every mounted component at once, without a reload, and remembers
  *   the choice in the `lang` cookie. `<html lang>` follows via `bindDocumentLanguage`.
  */
@@ -94,15 +96,35 @@ export async function setLanguage(
   }
 }
 
+/** What a language change did: switched (and saved, when signed in) or failed to save. */
+export type LanguageChangeResult = { ok: true } | { ok: false; code: UiErrorCode };
+
 /**
- * `{ language, setLanguage }` for components. ENH-0005 (settings) wraps `setLanguage` with
- * `PATCH /api/me` so the choice is also stored on the account.
+ * Stores a language choice beyond this browser. `SessionProvider` provides one that calls
+ * `PATCH /api/me` while someone is signed in (ENH-0005). Without a provider nothing is stored.
+ */
+export type LanguageSaver = (locale: Locale) => Promise<LanguageChangeResult>;
+
+export const LanguageSaverContext = createContext<LanguageSaver | null>(null);
+
+/**
+ * `{ language, setLanguage }` for components. `setLanguage` switches the UI at once (every
+ * mounted component, including a game in progress), remembers the choice in the `lang` cookie,
+ * and then saves it on the account through `LanguageSaverContext` if there is one. The UI stays
+ * switched if saving fails; the result says so.
  */
 export function useLanguage(): {
   language: Locale;
-  setLanguage: (locale: Locale) => Promise<void>;
+  setLanguage: (locale: Locale) => Promise<LanguageChangeResult>;
 } {
   const { i18n } = useTranslation();
-  const change = useCallback((locale: Locale) => setLanguage(i18n, locale), [i18n]);
+  const save = useContext(LanguageSaverContext);
+  const change = useCallback(
+    async (locale: Locale): Promise<LanguageChangeResult> => {
+      await setLanguage(i18n, locale);
+      return save ? save(locale) : { ok: true };
+    },
+    [i18n, save],
+  );
   return { language: currentLocale(i18n), setLanguage: change };
 }

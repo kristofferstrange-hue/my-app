@@ -63,6 +63,19 @@ async function expectTouchTargets(page: Page) {
   }
 }
 
+/**
+ * Shows the page in `lang` with the language buttons WITHOUT storing it on the shared learner
+ * account: since ENH-0005 the stored language wins at sign-in, and other specs sign in as the
+ * same learner in parallel. `PATCH /api/me` is aborted in this page only (as admin-users.spec).
+ */
+async function showInLanguage(page: Page, lang: keyof typeof TEXT) {
+  await page.route('**/api/me', (route) =>
+    route.request().method() === 'PATCH' ? route.abort() : route.fallback(),
+  );
+  await page.getByRole('button', { name: lang === 'en' ? 'English' : 'Norsk (bokmål)' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', lang);
+}
+
 for (const [lang, locale] of [
   ['en', 'en-US'],
   ['nb', 'nb-NO'],
@@ -79,6 +92,7 @@ for (const [lang, locale] of [
       const creds = requireCredentials('learner');
       await loginViaApi(page, creds);
       await gotoApp('/');
+      await showInLanguage(page, lang);
 
       const main = page.getByRole('main');
       await expect(main).toContainText(text.greeting(creds.username));
@@ -108,6 +122,7 @@ for (const [lang, locale] of [
           : route.continue(),
       );
       await gotoApp('/');
+      await showInLanguage(page, lang);
 
       await expect(page.getByRole('alert')).toHaveText(text.error);
       const retry = page.getByRole('button', { name: text.retry });

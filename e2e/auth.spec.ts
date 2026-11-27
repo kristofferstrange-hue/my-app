@@ -23,6 +23,8 @@ const TEXT = {
   },
 };
 
+type Lang = keyof typeof TEXT;
+
 /** Browser globals used inside page functions (the e2e tsconfig has no DOM lib). */
 type BrowserDoc = { document: { cookie: string; activeElement: unknown } };
 
@@ -49,7 +51,6 @@ for (const [lang, locale] of [
 
     test('sign in, land on the welcome page, reload, sign out', async ({ page, pageErrors }) => {
       const creds = requireCredentials('learner');
-      const text = TEXT[lang];
 
       await page.goto('/');
       await expect(page).toHaveURL(/\/login$/);
@@ -59,15 +60,21 @@ for (const [lang, locale] of [
       await fillLogin(page, creds.username.toUpperCase(), creds.pin);
 
       await expect(page).toHaveURL(/\/$/);
-      await expect(page.getByRole('main')).toContainText(text.greeting(creds.username));
       const me = await page.request.get('/api/me');
       expect(me.status()).toBe(200);
-      expect(await me.json()).toMatchObject({
-        user: { username: creds.username, role: 'learner', language: expect.any(String) },
+      const { user } = (await me.json()) as { user: { language: Lang } };
+      expect(user).toMatchObject({
+        username: creds.username,
+        role: 'learner',
+        language: expect.stringMatching(/^(en|nb)$/),
       });
+      // Once signed in, the account's stored language wins over the page language (ENH-0005).
+      const signedIn = TEXT[user.language];
+      await expect(page.locator('html')).toHaveAttribute('lang', user.language);
+      await expect(page.getByRole('main')).toContainText(signedIn.greeting(creds.username));
 
       await page.reload();
-      await expect(page.getByRole('main')).toContainText(text.greeting(creds.username));
+      await expect(page.getByRole('main')).toContainText(signedIn.greeting(creds.username));
 
       await page.getByRole('button', { name: LABELS.signOut }).click();
       await expect(page).toHaveURL(/\/login$/);

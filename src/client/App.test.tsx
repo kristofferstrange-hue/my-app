@@ -310,6 +310,8 @@ describe('App', () => {
     });
 
     it('greets in Norwegian', async () => {
+      // The stored language decides once signed in (ENH-0005).
+      server.signedIn = { ...OLA, language: 'nb' };
       await renderApp('nb');
       expect(container.textContent).toContain('Hei, ola!');
       expect(button('Logg ut')).toBeTruthy();

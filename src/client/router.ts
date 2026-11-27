@@ -13,6 +13,8 @@ export const HOME_PATH = '/';
 export const SETUP_PATH = '/setup';
 /** Admin console (ENH-0007). Admins only; everyone else is sent to the home page. */
 export const ADMIN_PATH = '/admin';
+/** The signed-in user's own settings, e.g. language (ENH-0005). */
+export const SETTINGS_PATH = '/settings';
 
 /** A learning app (TASK-0007). The app is looked up in the registry by `appId`. */
 export const APP_PATH = '/apps/:appId';

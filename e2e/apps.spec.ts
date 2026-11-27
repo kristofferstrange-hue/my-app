@@ -53,10 +53,12 @@ test.describe('/apps/:appId', () => {
     await expect(page.getByLabel(LABELS.username)).toBeVisible();
   });
 
-  for (const [locale, notFound, back] of [
-    ['en-US', "We couldn't find that game.", 'Back to the start page'],
-    ['nb-NO', 'Vi fant ikke det spillet.', 'Tilbake til startsiden'],
-  ] as const) {
+  const TEXT = {
+    en: { notFound: "We couldn't find that game.", back: 'Back to the start page' },
+    nb: { notFound: 'Vi fant ikke det spillet.', back: 'Tilbake til startsiden' },
+  };
+
+  for (const locale of ['en-US', 'nb-NO'] as const) {
     test.describe(locale, () => {
       test.use({ locale });
 
@@ -66,7 +68,14 @@ test.describe('/apps/:appId', () => {
         pageErrors,
       }) => {
         await loginAsLearner(page);
+        // Signed in, the page is in the account's stored language, whatever the browser
+        // language (ENH-0005).
+        const me = await page.request.get('/api/me');
+        const stored = ((await me.json()) as { user: { language: keyof typeof TEXT } }).user
+          .language;
+        const { notFound, back } = TEXT[stored];
         await gotoApp(`/apps/${NOT_INSTALLED}`);
+        await expect(page.locator('html')).toHaveAttribute('lang', stored);
 
         await expect(page).toHaveURL(new RegExp(`/apps/${NOT_INSTALLED}$`));
         await expect(page.getByRole('alert')).toHaveText(notFound);

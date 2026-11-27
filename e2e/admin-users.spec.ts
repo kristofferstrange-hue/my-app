@@ -95,6 +95,20 @@ async function signInAsAdmin(page: Page): Promise<TestCredentials> {
   return creds;
 }
 
+/**
+ * Switches the page to `lang` with the language buttons WITHOUT storing it on the admin account.
+ * Since ENH-0005 the account's stored language wins at sign-in, and every spec signs in as the
+ * same admin in parallel, so a stored change would leak into other tests. `PATCH /api/me` is
+ * aborted in this page only; the UI switches anyway (the save result is not needed here).
+ */
+async function showInLanguage(page: Page, lang: Lang) {
+  await page.route('**/api/me', (route) =>
+    route.request().method() === 'PATCH' ? route.abort() : route.fallback(),
+  );
+  await page.getByRole('button', { name: lang === 'en' ? 'English' : 'Norsk (bokmål)' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', lang);
+}
+
 async function openAdmin(page: Page, lang: Lang) {
   await page.goto('/');
   const link = page.getByRole('link', { name: TEXT[lang].link, exact: true });
@@ -102,6 +116,7 @@ async function openAdmin(page: Page, lang: Lang) {
   await expect(link).toBeVisible();
   await link.click();
   await expect(page).toHaveURL(/\/admin$/);
+  await showInLanguage(page, lang);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(TEXT[lang].title);
   await expect(usersRegion(page, lang).getByRole('listitem').first()).toBeVisible();
 }
@@ -190,7 +205,9 @@ for (const [lang, locale] of [
       await page.getByLabel(LABELS.username).fill(kid);
       await page.getByLabel(LABELS.pin).fill('4321');
       await page.getByRole('button', { name: LABELS.signIn }).click();
-      await expect(page.getByRole('main')).toContainText(t.greeting(kid));
+      // The kid was created with Norwegian, and their stored language wins (ENH-0005).
+      await expect(page.getByRole('main')).toContainText(TEXT.nb.greeting(kid));
+      await expect(page.locator('html')).toHaveAttribute('lang', 'nb');
       await expect(page.getByRole('link', { name: t.link, exact: true })).toHaveCount(0);
       expect(pageErrors).toEqual([]);
     });

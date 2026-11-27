@@ -1,0 +1,103 @@
+/* Language setting and settings page (ENH-0005). Touch targets >= 44 px for kids on tablets. */
+
+.settings {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 4.5rem 1.5rem 1.5rem;
+  box-sizing: border-box;
+}
+
+.settings h1 {
+  margin: 0;
+  font-size: clamp(2rem, 7vw, 3rem);
+  color: #4338ca;
+}
+
+a.settings-link,
+a.settings__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  text-decoration: none;
+  text-align: center;
+}
+
+a.settings-link:focus-visible,
+a.settings__back:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.language-picker {
+  width: 100%;
+  max-width: 28rem;
+  margin: 0;
+  padding: 1rem 1.25rem 1.25rem;
+  border: 3px solid #c7d2fe;
+  border-radius: 1rem;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+.language-picker legend {
+  padding: 0 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.language-picker__hint {
+  margin: 0 0 0.75rem;
+  color: #4b5563;
+  font-size: 1rem;
+}
+
+.language-picker__options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.language-picker__option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.5rem 1rem;
+  border: 3px solid #6b7280;
+  border-radius: 0.75rem;
+  font-size: 1.375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.language-picker__option:has(input:checked) {
+  border-color: #4338ca;
+  background: #eef2ff;
+}
+
+.language-picker__option input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: #4338ca;
+}
+
+.language-picker__option input:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.language-picker__status {
+  min-height: 1.5rem;
+  margin: 0.75rem 0 0;
+  color: #166534;
+  font-weight: 600;
+}
+
+.language-picker .error-message {
+  margin: 0.5rem 0 0;
+}

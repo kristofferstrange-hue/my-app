@@ -104,7 +104,9 @@ describe('Admin console (/admin, ENH-0007)', () => {
   let unbind: () => void;
   let server: FakeServer;
 
+  /** Renders in `lng`. The signed-in user's stored language is `lng` too (it wins, ENH-0005). */
   async function renderApp(lng: Locale, path = '/admin') {
+    if (server.me) server.me = { ...server.me, language: lng };
     window.history.replaceState(null, '', path);
     const i18n = createI18n({ lng });
     unbind = bindDocumentLanguage(i18n);

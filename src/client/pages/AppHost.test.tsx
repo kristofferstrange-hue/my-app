@@ -172,6 +172,29 @@ describe('AppHost (/apps/:appId)', () => {
     expect(text()).toContain('XP 40, nivå 1, runder 4');
   });
 
+  it('switching language mid-game switches the game text, keeping its state (ENH-0005)', async () => {
+    await render('/apps/demo-counter');
+    await act(async () => button('Play a round').click());
+    await settle();
+    expect(text()).toContain('You got 30 XP');
+    const game = container.querySelector('[data-testid="demo-counter"]');
+
+    await act(async () => button('Norsk (bokmål)').click());
+    await settle();
+
+    expect(seen?.locale).toBe('nb');
+    expect(container.querySelector('h1')?.textContent).toBe('Demoteller');
+    expect(text()).toContain('Du fikk 30 XP');
+    expect(text()).toContain('XP 70, nivå 1, runder 5');
+    expect(button('Spill en runde')).toBeTruthy();
+    // The same game instance: not remounted, so a round in progress is not lost.
+    expect(container.querySelector('[data-testid="demo-counter"]')).toBe(game);
+    expect(loadClient).toHaveBeenCalledTimes(1);
+    // No new progress fetch either.
+    expect(fake.calls.filter((c) => c.path.endsWith('/progress'))).toHaveLength(1);
+    document.cookie = 'lang=; Path=/; Max-Age=0';
+  });
+
   it('submitResult posts the result and the app re-renders with the new progress', async () => {
     await render('/apps/demo-counter');
     await act(async () => button('Play a round').click());

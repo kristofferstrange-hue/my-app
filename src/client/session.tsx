@@ -3,18 +3,33 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useEffectEvent,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { MeResponse, MeUser } from '../shared/auth';
 import type { Locale } from '../shared/i18n/locales';
 import { api, type ApiResult } from './api';
+import {
+  LanguageSaverContext,
+  setLanguage,
+  type LanguageChangeResult,
+  type LanguageSaver,
+} from './i18n';
 
 /**
  * Who is signed in (ENH-0002). On start the SPA asks `GET /api/me`: 200 means signed in,
  * anything else means signed out. The session itself is the HttpOnly `sid` cookie, which
  * JavaScript never sees.
+ *
+ * Language (ENH-0005): whenever a user becomes signed in (start/reload, sign-in, setup) the UI
+ * switches to `user.language`, which wins over the `lang` cookie and the browser language. The
+ * `lang` cookie is updated too, so the login page after signing out stays in that language.
+ * While signed in, every language change through `useLanguage()` (the switchers, the settings
+ * picker) is stored with `PATCH /api/me`.
  */
 export type SessionState =
   { status: 'loading' } | { status: 'signed-out' } | { status: 'signed-in'; user: MeUser };
@@ -37,45 +52,109 @@ export interface SetupRequest {
 const SessionContext = createContext<SessionApi | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
+  const { i18n } = useTranslation();
   const [state, setState] = useState<SessionState>({ status: 'loading' });
+  // The latest state for callbacks that run after an await (the language saver).
+  const stateRef = useRef<SessionState>(state);
+  // Language saves run one after the other, so the last choice is the one that is stored.
+  const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
+
+  const update = useCallback((next: SessionState) => {
+    stateRef.current = next;
+    setState(next);
+  }, []);
+
+  /** Signed in as `user`: their stored language wins (ENH-0005). */
+  const becomeSignedIn = useCallback(
+    (user: MeUser) => {
+      void setLanguage(i18n, user.language);
+      update({ status: 'signed-in', user });
+    },
+    [i18n, update],
+  );
+
+  // An effect event: react-i18next hands out a new `i18n` wrapper on every language change, and
+  // that must not re-run the start-up request below (it would undo the change).
+  const onStartupAnswer = useEffectEvent((res: ApiResult<MeResponse>) => {
+    if (res.ok) becomeSignedIn(res.data.user);
+    else update({ status: 'signed-out' });
+  });
 
   useEffect(() => {
     let cancelled = false;
     void api<MeResponse>('/api/me').then((res) => {
-      if (cancelled) return;
-      setState(res.ok ? { status: 'signed-in', user: res.data.user } : { status: 'signed-out' });
+      if (!cancelled) onStartupAnswer(res);
     });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const signIn = useCallback(async (username: string, pin: string) => {
-    const res = await api<MeResponse>('/api/auth/login', {
-      method: 'POST',
-      body: { username, pin },
-    });
-    if (res.ok) setState({ status: 'signed-in', user: res.data.user });
-    return res;
-  }, []);
+  const signIn = useCallback(
+    async (username: string, pin: string) => {
+      const res = await api<MeResponse>('/api/auth/login', {
+        method: 'POST',
+        body: { username, pin },
+      });
+      if (res.ok) becomeSignedIn(res.data.user);
+      return res;
+    },
+    [becomeSignedIn],
+  );
 
   const signOut = useCallback(async () => {
     await api<void>('/api/auth/logout', { method: 'POST', body: {} });
     // Signed out locally even if the request failed: the next /api/me call decides anyway.
-    setState({ status: 'signed-out' });
-  }, []);
+    update({ status: 'signed-out' });
+  }, [update]);
 
-  const redeemSetupCode = useCallback(async (input: SetupRequest) => {
-    const res = await api<MeResponse>('/api/setup', { method: 'POST', body: input });
-    if (res.ok) setState({ status: 'signed-in', user: res.data.user });
-    return res;
-  }, []);
+  const redeemSetupCode = useCallback(
+    async (input: SetupRequest) => {
+      const res = await api<MeResponse>('/api/setup', { method: 'POST', body: input });
+      if (res.ok) becomeSignedIn(res.data.user);
+      return res;
+    },
+    [becomeSignedIn],
+  );
+
+  /** Stores a language choice on the account (`PATCH /api/me`). Signed out: nothing to store. */
+  const saveLanguage = useCallback<LanguageSaver>(
+    (locale) => {
+      const run = async (): Promise<LanguageChangeResult> => {
+        const current = stateRef.current;
+        if (current.status !== 'signed-in') return { ok: true };
+        if (current.user.language === locale) return { ok: true };
+        const res = await api<MeResponse>('/api/me', {
+          method: 'PATCH',
+          body: { language: locale },
+        });
+        if (res.ok) {
+          // Keep the UI language as it is: a newer choice may already be showing.
+          if (stateRef.current.status === 'signed-in') {
+            update({ status: 'signed-in', user: res.data.user });
+          }
+          return { ok: true };
+        }
+        // The session ended (expired, or signed out elsewhere): back to the login page.
+        if (res.code === 'AUTH_REQUIRED') update({ status: 'signed-out' });
+        return { ok: false, code: res.code };
+      };
+      const next = saveQueue.current.then(run, run);
+      saveQueue.current = next;
+      return next;
+    },
+    [update],
+  );
 
   const value = useMemo(
     () => ({ state, signIn, signOut, redeemSetupCode }),
     [state, signIn, signOut, redeemSetupCode],
   );
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+  return (
+    <SessionContext.Provider value={value}>
+      <LanguageSaverContext.Provider value={saveLanguage}>{children}</LanguageSaverContext.Provider>
+    </SessionContext.Provider>
+  );
 }
 
 export function useSession(): SessionApi {

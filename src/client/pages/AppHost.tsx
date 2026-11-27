@@ -22,6 +22,7 @@ import {
 } from '../../apps/types';
 import { api } from '../api';
 import { ErrorMessage } from '../components/ErrorMessage';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { appNamespace, useLanguage, type UiErrorCode } from '../i18n';
 import { HOME_PATH } from '../router';
 
@@ -113,6 +114,8 @@ function AppRunner({ manifest }: { manifest: AnyAppManifest }) {
 
   return (
     <main className="hello app-host" data-app-id={manifest.id}>
+      {/* Switching language here switches the running game too (ENH-0005). */}
+      <LanguageSwitcher />
       <h1>{title}</h1>
       {state.status === 'loading' ? (
         loading
