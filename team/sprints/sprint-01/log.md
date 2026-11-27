@@ -284,3 +284,11 @@ Tests: staging fc33f8b — e2e 3 projects 192 passed / 0 failed / 21 skipped (by
 New backlog items: BUG-0006 (S3, language buttons cover the heading at 200% text), BUG-0007 (S3, /admin and Sign in wider than a phone screen at 200% text), BUG-0008 (S4, "start page" vs "home page" wording).
 Blockers / needs from human: none. For TASK-0028 (devops): the staging QA accounts now exist; the Scrum Master can copy them from the QA .env into the GitHub secrets E2E_ADMIN_* / E2E_LEARNER_*.
 Retro note: Having both staging QA accounts made the whole signed-in e2e suite run on staging for the first time (21 skips instead of 42); a stale local node_modules after the React Router merge cost a reinstall.
+
+## Handoff — devops-engineer — release v0.3.0 (ENH-0007, TASK-0007, TASK-0018)
+Outcome: done
+Changed: tag `v0.3.0` -> `fc33f8b` (the QA-verified staging build; green Deploy staging run 45961423758 on that exact SHA). Production deploy run 45977638008 (guard, deploy, smoke all green; no migrations to apply). Docs: CHANGELOG.md `## [0.3.0] - 2026-11-27` (ENH-0007, TASK-0007, TASK-0018, plus TASK-0020 admin-guide docs, which is done and inside fc33f8b), docs/runbook.md release history row.
+Tests: CI in the production run 526 vitest + 27 script tests passed; production smoke 11/11. Manual checks on https://skillquest.eikeli.workers.dev: `/api/health` {"status":"ok","db":"ok","version":"fc33f8b"}; `GET /api/admin/users` signed out 401; `GET /api/apps` signed out 401; `/admin` 200 text/html. Setup code: none generated ("production already has 1 admin(s)"), no artifact.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: Tagging the exact QA-verified SHA, which already had its own green staging run, made the guard pass on the first try while main moved on.

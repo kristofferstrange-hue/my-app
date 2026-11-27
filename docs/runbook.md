@@ -167,6 +167,7 @@ commit that passed staging.
 |---|---|---|---|---|---|
 | v0.1.0 | 2026-11-25 | `4aa5de7` | [45616955525](https://github.com/kristofferstrange-hue/my-app/actions/runs/45616955525) | 3/3 | Walking skeleton (Sprint 0). First production deploy: created D1 `skillquest-db`, applied 1 migration, generated PIN_PEPPER. Known gaps accepted by QA: no security headers (TASK-0008), no http→https redirect (BUG-0002). |
 | v0.2.0 | 2026-11-26 | `cc7806d` | [45896934012](https://github.com/kristofferstrange-hue/my-app/actions/runs/45896934012) | 11/11 | Sign-in (ENH-0002), PIN lockout (ENH-0003), login smoke (TASK-0016), admin setup code and `/setup` (TASK-0013). Zero admins, so the run generated a bootstrap code (artifact `admin-setup-code`, 1 day). |
+| v0.3.0 | 2026-11-27 | `fc33f8b` | [45977638008](https://github.com/kristofferstrange-hue/my-app/actions/runs/45977638008) | 11/11 | Admin console `/admin` (ENH-0007), learning-app plug-in host with an empty registry (TASK-0007), PBKDF2 kept at 10000 (TASK-0018, ADR-0001 Amendment 2). No migrations to apply. Production already had 1 admin, so no setup code was generated. |
 
 ### Manual deploy from a laptop (emergency only)
 

@@ -9,6 +9,24 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-27
+
+### Added
+
+- Grown-ups have an admin page at /admin. It lists every user and has a form to create a new
+  kid or grown-up with a nickname, PIN, role and language. Grown-ups see an "Admin" link on the
+  home page; kids don't. (ENH-0007)
+- The app can now host learning games as plug-ins: each game is one folder plus one line in the
+  game list, with its own progress and results saved on the server. No games are installed yet;
+  opening an unknown game shows "We couldn't find that game." with a link home. (TASK-0007)
+- The admin guide explains what to do when a child is locked out after too many wrong PINs.
+  (TASK-0020)
+
+### Changed
+
+- PIN hashing strength (PBKDF2 at 10000 rounds) was measured on staging and kept, so sign-in stays
+  fast within the free plan (ADR-0001 Amendment 2). (TASK-0018)
+
 ## [0.2.0] - 2026-11-26
 
 ### Added
