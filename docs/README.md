@@ -31,7 +31,7 @@ for clarity and consistency.
 
 ## Other places
 
-- Release notes per sprint: `team/sprints/sprint-NN/release-notes.md`.
+- Release notes per sprint: [`docs/release-notes/`](release-notes/), for example [Sprint 01](release-notes/sprint-01.md).
 - Product vision and constraints: [`team/PRODUCT.md`](../team/PRODUCT.md).
 - How the team works: [`team/WORKING_AGREEMENT.md`](../team/WORKING_AGREEMENT.md).
 - How to run the agent team: [`team/HOW-TO-RUN.md`](../team/HOW-TO-RUN.md).

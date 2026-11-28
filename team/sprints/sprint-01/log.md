@@ -527,3 +527,11 @@ Tests: as above. Lint clean with `.claude/**` excluded (328 errors from worktree
 New backlog items: none
 Blockers / needs from human: none. ENH-0010 stays in-test until the stakeholder confirms a kid has played Tell the time on the live site. Signed-in checks ran on the local build only (staging QA PINs are in .env; TASK-0028).
 Retro note: `vite preview` on a non-default port (4190) failed with Miniflare "fetch failed" while 4173 worked; running exploratory scripts under the Playwright CI webServer on 4173 was the reliable path.
+
+## Handoff — tech-writer — Sprint 01 release notes (v0.2.0–v0.5.0)
+Outcome: done
+Changed: `docs/release-notes/sprint-01.md` (new: a plain-language section for the parent, then a technical summary with a version table and items grouped by area), `docs/README.md` ("Other places" now points to `docs/release-notes/` instead of `team/sprints/sprint-NN/release-notes.md`). CHANGELOG not touched.
+Tests: none, docs only. Facts checked against CHANGELOG.md, plan.md, this log (devops release handoffs, QA verdict), runbook release history, user and admin guides, `src/worker/middleware/https-only.test.ts` (GET/HEAD 301, other methods refused), and BUG-0010/TASK-0028/ENH-0010 status in the backlog.
+New backlog items: none (per brief)
+Blockers / needs from human: none. Note for the Scrum Master: the notes say ENH-0010 is still in-test until the stakeholder confirms a kid has played it live (per the QA regression entry). They also list what's missing for the parent: no PIN reset or unlock for kids (ENH-0008), no account requests (ENH-0006/0009), no exit button in a round.
+Retro note: the devops release handoffs and the runbook release-history table gave exact versions, SHAs and dates, so nothing had to be guessed. The tech-writer agent file and docs/README.md still named the old release-notes path.
