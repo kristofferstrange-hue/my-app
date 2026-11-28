@@ -471,3 +471,8 @@ Doc changes for tech-writer (from developer handoff): architecture.md section 2 
 Blockers / needs from human: none for the merge. Before kids get it on the real site, the stakeholder needs to try it on staging and say "go" (ENH-0010 remaining scope).
 Retro note: Three agents pushed to main within minutes, so CI kept cancelling superseded runs. Checking the "Deploy staging" run for the merge commit itself was the reliable signal.
 Addendum to the tech-lead docs-merge handoff (ENH-0004, ENH-0005, TASK-0010), after v0.4.0 f095996: devops already moved ENH-0004, ENH-0005, TASK-0010 under CHANGELOG [0.4.0] (each once, [Unreleased] empty) and added the v0.4.0 release-history row, so the devops note above is done. Tech-lead fixed the last stale runbook line in ada4ced ("v0.3.0 does not" -> recovery needs v0.4.0 or later). ENH-0010 (1f98144) reached main separately and was not part of this review.
+
+## Decision — human — ENH-0010 (2026-11-28)
+Stakeholder tested "Tell the time" on staging (PC + iPhone): "works great, lets release it to the live site now".
+This is the production "go" for the prototype slice (levels 1–3) as release v0.5.0, subject to QA GO with no open S1/S2.
+Also: stakeholder picked Otto as the mascot (TASK-0037 / ENH-0022).
