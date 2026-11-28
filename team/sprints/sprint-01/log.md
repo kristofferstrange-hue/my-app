@@ -520,7 +520,7 @@ Retro note: tagging the quiet main head after waiting for its CI + staging runs 
 
 ## Handoff — qa-engineer — sprint 01 regression (review)
 Verdict: **GO** (open S1/S2: none). Open bugs by severity: S1 0, S2 0, S3 5 (BUG-0004, 0006, 0007, 0009, 0010), S4 3 (BUG-0003, 0005, 0008).
-Totals: 1,034 automated checks passed, 0 failed (vitest 676/676; scripts 40/40; e2e CI=1 local build 263 pass / 0 fail / 0 flaky / 19 skip; smoke staging 11/11 @af1ab13; smoke production 11/11 @869d343; a11y+CSP+routing staging 10/0/2 skip, production 10/0/2 skip). Exploratory: 77 observations, 0 defects.
+Totals: 1,021 automated checks passed, 0 failed (vitest 676/676; scripts 40/40; e2e CI=1 local build 263 pass / 0 fail / 0 flaky / 19 skip; smoke staging 11/11 @af1ab13; smoke production 11/11 @869d343; a11y+CSP+routing staging 10/0/2 skip, production 10/0/2 skip). Exploratory: 77 observations, 0 defects.
 Outcome: done
 Changed: team/test-reports/2026-11-28-sprint-01-regression.md, this log
 Tests: as above. Lint clean with `.claude/**` excluded (328 errors from worktrees only, TASK-0021). Local, staging and production serve the same bundle (index-BQzsvVRE.js); no src/e2e diff 869d343..af1ab13. Headers/HTTPS ok on both envs. Lighthouse not run (not installed, TASK-0027).
