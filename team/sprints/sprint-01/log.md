@@ -517,3 +517,13 @@ Tests: production smoke 11/11 passed (EXPECTED_VERSION 869d343); pipeline unit t
 New backlog items: none
 Blockers / needs from human: none. Next: QA checks the Tell the time card on production, then ENH-0010 can move to done.
 Retro note: tagging the quiet main head after waiting for its CI + staging runs kept the release guard happy on the first try; note signed-out `/api/apps/<unknown>/progress` is also 401 (auth runs before app lookup), so 401 alone proves auth, the bundle check proves the app ships.
+
+## Handoff — qa-engineer — sprint 01 regression (review)
+Verdict: **GO** (open S1/S2: none). Open bugs by severity: S1 0, S2 0, S3 5 (BUG-0004, 0006, 0007, 0009, 0010), S4 3 (BUG-0003, 0005, 0008).
+Totals: 1,034 automated checks passed, 0 failed (vitest 676/676; scripts 40/40; e2e CI=1 local build 263 pass / 0 fail / 0 flaky / 19 skip; smoke staging 11/11 @af1ab13; smoke production 11/11 @869d343; a11y+CSP+routing staging 10/0/2 skip, production 10/0/2 skip). Exploratory: 77 observations, 0 defects.
+Outcome: done
+Changed: team/test-reports/2026-11-28-sprint-01-regression.md, this log
+Tests: as above. Lint clean with `.claude/**` excluded (328 errors from worktrees only, TASK-0021). Local, staging and production serve the same bundle (index-BQzsvVRE.js); no src/e2e diff 869d343..af1ab13. Headers/HTTPS ok on both envs. Lighthouse not run (not installed, TASK-0027).
+New backlog items: none
+Blockers / needs from human: none. ENH-0010 stays in-test until the stakeholder confirms a kid has played Tell the time on the live site. Signed-in checks ran on the local build only (staging QA PINs are in .env; TASK-0028).
+Retro note: `vite preview` on a non-default port (4190) failed with Miniflare "fetch failed" while 4173 worked; running exploratory scripts under the Playwright CI webServer on 4173 was the reliable path.
