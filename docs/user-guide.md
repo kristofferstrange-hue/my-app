@@ -3,11 +3,11 @@
 For learners aged 10–14 and the grown-up who helps them.
 
 > **Status: draft.** In the app today: signing in and out, the "Too many tries" pause, the home
-> page with your games, the language buttons and the **Settings** page. These sections match the
-> app. No game is installed yet, so the home page says "No games yet". The other sections
-> describe the planned v1 design in [architecture.md](architecture.md) and the backlog items,
-> and their button names in **bold** may still change. Those sections keep a TODO marker until
-> the tech-writer has checked them against the live app.
+> page with your games, the language buttons, the **Settings** page and the first game,
+> **Tell the time** (levels 1 to 3). These sections match the app. The other sections describe
+> the planned v1 design in [architecture.md](architecture.md) and the backlog items, and their
+> button names in **bold** may still change. Those sections keep a TODO marker until the
+> tech-writer has checked them against the live app.
 
 > **Translation.** This English file is the master copy. A Norwegian (bokmål) copy,
 > `user-guide.nb.md`, will be added when the Norwegian UI text exists, so that button names match
@@ -17,7 +17,7 @@ For learners aged 10–14 and the grown-up who helps them.
 ## What is this?
 
 It is a place to practise skills with small games. Each game trains one thing. The first game
-is **Tell the time**. You earn points, keep streaks and go up levels as you get better.
+is **Tell the time**. You earn points and go up levels as you get better.
 
 You need a username and a PIN to play. Your username is your nickname. Your PIN is your secret
 code. A grown-up (the admin) makes your account or approves your request.
@@ -123,13 +123,14 @@ Each game is a big card. A card shows:
 
 A game you have not got any points in yet shows **New!** instead of a level.
 
-Tap a card to start the game. To go back to the home page, use the game's exit button.
+Tap a card to start the game. To go back to the home page, tap **Back to the start page** at the
+end of a round. For the first game, see [Play "Tell the time"](#play-tell-the-time).
 
 What else you can see under **Your games**:
 
 | You see | What it means |
 |---|---|
-| "No games yet" | No game is installed yet. The first game is on its way. |
+| "No games yet" | There is no game to play here yet. Ask your grown-up. |
 | "Loading your games…" | Wait a moment. |
 | "Oops! We couldn't load your games." | Something went wrong. Tap **Try again**. |
 | "We can't reach SkillQuest. Check your internet connection." | Check that the tablet or computer is online, then tap **Try again**. |
@@ -141,7 +142,7 @@ What else you can see under **Your games**:
   [admin guide](admin-guide.md#open-the-admin-page).
 - **Sign out**: see [Sign out](#sign-out).
 
-<!-- TODO(tech-writer): add a screenshot of the home page once the first game is installed (ENH-0010). -->
+<!-- TODO(tech-writer): add a screenshot of the home page with the Tell the time card (ENH-0010). -->
 
 ## Change the language
 
@@ -190,34 +191,68 @@ To go back, tap **Back to the start page**.
 
 ## Play "Tell the time"
 
-<!-- TODO(tech-writer): rewrite with real screens when ENH-0010..ENH-0013 are done.
-     Details of modes, points and levels may change during refinement. -->
+You look at a clock with hands and work out what time it shows. In Norwegian the game is called
+**Lær klokka**.
 
-You look at a clock and work out what time it shows.
+### Start a game
 
-### Ways to play
+1. On your home page, under **Your games**, tap the **Tell the time** card.
+2. The game starts at once. At the top you see your level, for example **Level 1**, and
+   **Question 1 of 10**.
 
-- **Read the clock:** you see a clock with hands. Choose the right time.
-- **Match the clocks:** you see a digital time, like `3:30`. Choose the clock with hands that
-  shows the same time.
+Want to stop in the middle of a round? Use your browser's back button. A round you do not finish
+is not saved and gives no points.
+
+### Answer a question
+
+A round has 10 questions. Each question shows a clock and asks **What time is it?**
+
+1. Look at the clock. The short hand shows the hour. The long hand shows the minutes.
+2. Tap one of the 4 big buttons. Each button has a time in words, for example "half past three".
+3. See if you were right:
+   - The right answer turns green with a check mark.
+   - If you were right, the game says **Right!**
+   - If you picked a wrong one, it turns red with a cross. The game says, for example,
+     "Not quite. The right answer is: half past three".
+4. Tap **Next** to go to the next question. After question 10 the button says
+   **See my result**.
+
+Playing with a keyboard? After you answer, **Next** is already selected. Press Enter.
+
+### Your result
+
+At the end you see how you did, for example "You got 8 of 10", and the points you earned, for
+example "+80 XP".
+
+- **Play again**: start a new round.
+- **Back to the start page**: go back to your home page. The card shows your new level and
+  points.
+
+If you see "We couldn't save your result.", tap **Try again**. The game sends the same answers
+again, so you do not have to play the round again.
 
 ### Points and levels
 
-- You get points (XP) for every right answer.
-- Get several right in a row for a streak bonus.
-- At the end of a round you get stars.
-- With enough points you reach the next level. Levels get harder step by step:
-  whole hours → half hours → quarters → 5 minutes → any minute.
+- Every right answer gives you 10 XP. A round with 10 right answers gives 100 XP.
+- Get 8 or more right in one round, and you go up one level. The game says, for example,
+  "Level up! You are now on level 2."
 
-### When you get it wrong
+| Level | The clock shows | Example |
+|---|---|---|
+| 1 | Whole hours | three o'clock |
+| 2 | Whole and half hours | half past three |
+| 3 | Whole, half and quarter hours | quarter past three, quarter to four |
 
-That is how you learn. The app shows the right time and highlights the hour hand and the minute
-hand. It also tells you the rule, for example: "the short hand shows the hour".
+Level 3 is the highest level for now. Harder levels (5 minutes, then any minute) come later.
 
 ### Tip for Norwegian
 
-In Norwegian, "halv fire" means 3:30, half an hour *before* four. "Fem på halv fire" is 3:25 and
-"fem over halv fire" is 3:35. The game practises this.
+In Norwegian, "halv fire" means 3:30, half an hour *before* four. "Kvart over tre" is 3:15 and
+"kvart på fire" is 3:45. Later levels will also practise "fem på halv fire" (3:25) and "fem over
+halv fire" (3:35).
+
+The buttons in Norwegian: **Neste** (Next), **Se resultatet** (See my result), **Spill igjen**
+(Play again), **Tilbake til startsiden** (Back to the start page) and **Prøv igjen** (Try again).
 
 ## For the grown-up
 

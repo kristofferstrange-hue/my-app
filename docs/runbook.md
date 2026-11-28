@@ -195,6 +195,49 @@ curl -s https://skillquest-staging.<account-subdomain>.workers.dev/api/health   
 BASE_URL=https://skillquest-staging.<account-subdomain>.workers.dev npm run test:smoke
 ```
 
+## Preview apps (`PREVIEW_APPS`)
+
+A preview app is a learning app that is in the code but only switched on in some environments.
+The stakeholder tries it on staging first. Design:
+[architecture.md, Preview apps](architecture.md#preview-apps-preview_apps).
+
+Two settings decide whether an environment offers an app:
+
+| Setting | Where | Meaning |
+|---|---|---|
+| `PREVIEW_ONLY_APP_IDS` | `src/worker/routes/apps-host.ts` | The app ids that are previews. An app not in this list is on everywhere. |
+| `PREVIEW_APPS` | `wrangler.jsonc` `vars`: top level (local), `env.staging.vars`, `env.production.vars` | Comma-separated preview ids this environment offers. `""` or missing = none. |
+
+Today there are no previews: `PREVIEW_ONLY_APP_IDS` is empty and `PREVIEW_APPS` is `""` in
+every environment. "Tell the time" was released to everyone this way in ENH-0010 (the "offer it
+everywhere" route below). Check the current values in `wrangler.jsonc` on `main`. Both are part of the build, so a change
+needs a merge to `main` and a deploy. Do not change `PREVIEW_APPS` in the Cloudflare dashboard:
+`wrangler deploy` writes the vars from `wrangler.jsonc`, so the next deploy undoes it.
+
+### Check what an environment offers
+
+Sign in as a learner and open the home page: an offered app has a card. Or open
+`/apps/<id>`: an app that is off shows "We couldn't find that game.". Its API answers
+`404 APP_NOT_FOUND`.
+
+### Release a preview app
+
+Only after the stakeholder's "go" for that app, given to the Scrum Master.
+
+1. On a branch, make one of these changes:
+   - **Offer it everywhere (usual):** remove the id from `PREVIEW_ONLY_APP_IDS`. `PREVIEW_APPS`
+     no longer matters for this app; you can remove the id there too.
+   - **Offer it on production but keep it a preview:** add the id to `PREVIEW_APPS` in
+     `env.production.vars`.
+2. Update `CHANGELOG.md` and the user guide. Merge to `main`. Staging deploys by itself.
+3. Release to production as in [Production](#production): tag the commit that passed
+   "Deploy staging".
+4. Check: sign in on production as a learner. The home page has the card and the game opens.
+
+**Undo:** put the id back in `PREVIEW_ONLY_APP_IDS` (or out of `env.production.vars`), merge and
+release again, or [roll back](#roll-back) to the previous release. Progress that kids earned is
+kept in D1 and comes back when the app is on again.
+
 ## Roll back
 
 **Code** (instant, no rebuild):

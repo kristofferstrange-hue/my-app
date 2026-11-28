@@ -9,6 +9,17 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Added
+
+- New game "Tell the time" ("Lær klokka"): read a clock with hands and pick the right time out
+  of 4, in rounds of 10, in English and Norwegian. Levels 1 to 3 (whole, half and quarter
+  hours); 10 XP per right answer, and 8 or more right moves you up a level. (ENH-0010)
+
+### Fixed
+
+- Game cards on the home page now read their full text to screen readers: name, description,
+  progress and "Play". (ENH-0010)
+
 ## [0.4.0] - 2026-11-27
 
 ### Added

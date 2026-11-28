@@ -72,6 +72,7 @@ secrets remotely (see the [runbook](runbook.md#secrets)):
 |---|---|
 | `PIN_PEPPER` | Server-side pepper for PIN hashing (ADR-0001). Any random string locally. Changing it invalidates every stored PIN. |
 | `ENVIRONMENT` | Not a secret. Set per environment in `wrangler.jsonc` (`local`, `staging`, `production`). |
+| `PREVIEW_APPS` | Not a secret. Comma-separated ids of the preview learning apps this environment offers, set per environment in `wrangler.jsonc` (`vars`; the file has the current values). Empty or missing = no previews. See [How to add a learning app](#how-to-add-a-learning-app), step 8. |
 | `PBKDF2_ITERATIONS` | Not a secret. PBKDF2 cost for new PIN hashes, set per environment in `wrangler.jsonc` (`vars`). An integer from 1 to 100000 (the Workers limit). A missing or invalid value logs an error and falls back to 10000 (`src/worker/auth/pin.ts`). Raising it rehashes each PIN on that user's next sign-in; see the [runbook](runbook.md#change-pbkdf2_iterations). |
 
 **Tooling variables** (shell or CI). None are needed for the quick start. There is no
@@ -358,6 +359,17 @@ because it is never registered.)
 7. Register it in `src/apps/registry.ts`: `import { myApp } from './<id>/manifest';` and add
    `myApp` to `APPS`. `npm test` (`src/apps/registry.test.ts`) checks the id format, unique ids,
    `version`, the i18n keys, `client/App.tsx`, `icon.svg` and `initialProgress()`.
+8. Optional: ship it to staging only (a preview). Use this when the stakeholder should try the
+   game before kids see it on production.
+   - Add the id to `PREVIEW_ONLY_APP_IDS` in `src/worker/routes/apps-host.ts`.
+   - Add the id to `PREVIEW_APPS` in `wrangler.jsonc` at the top level (local) and in
+     `env.staging.vars`. Leave it out of `env.production.vars`. The value is comma-separated,
+     for example `"my-app,other-app"`.
+   - Run `npm run cf-typegen` so the generated `Env` type knows the new value (`npm run dev`,
+     `build` and `typecheck` also run it).
+   - Where the id is not listed, the app has no home card and its API answers
+     `404 APP_NOT_FOUND` ([architecture.md](architecture.md#preview-apps-preview_apps)). To
+     release it later, see [runbook: Release a preview app](runbook.md#release-a-preview-app).
 
 Nothing else changes: the API routes, the `/apps/:appId` page, progress storage and i18n
 registration are generic.

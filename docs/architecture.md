@@ -78,8 +78,10 @@ Rules for every route:
   `RATE_LIMITED`, `CONFLICT`, `USERNAME_TAKEN`, `SETUP_INVALID`, `HTTPS_REQUIRED` and `INTERNAL`.
   Every error goes through `apiError()` in `src/worker/http/errors.ts`. To add a code, see
   [development.md](development.md#add-an-api-error-code).
-  - `APP_NOT_FOUND` (404): any `/api/apps/:appId/*` path whose app id is not installed. A known
-    app id with an unknown sub-path is plain `NOT_FOUND`.
+  - `APP_NOT_FOUND` (404): any `/api/apps/:appId/*` path whose app id is not installed, or is a
+    preview app that this environment does not offer (see
+    [Preview apps](#preview-apps-preview_apps)). A known app id with an unknown sub-path is plain
+    `NOT_FOUND`.
   - `USERNAME_TAKEN` (409): a user or a pending account request already has that username.
   - `SETUP_INVALID` (400): the setup code is wrong, expired or already used; a bootstrap code
     while an admin exists; or a recovery code with a learner's username. All of these get the
@@ -114,7 +116,7 @@ The user object (`MeUser` in `src/shared/auth.ts`) is
 | `PATCH /api/me` | user | Body `{language: "en"\|"nb"}` -> `200 {user}`. Other keys are dropped; same language = no write. `400 VALIDATION {fields: ["language"]}` (also for non-JSON); `401 AUTH_REQUIRED`; `403` from the CSRF guard. ENH-0005. |
 | `POST /api/setup` | none (one-time setup code) | Redeem a setup code (ADR-0003, TASK-0013, TASK-0010). Body `{code, username, pin, language?}`: `code` in any case, dashes and spaces optional; `pin` 6 to 8 digits; `language` `en` or `nb`. What the code does comes from its stored `purpose`, never from the request (rules below). `201 {user}` and the `sid` cookie (replaces this browser's previous session); `400 VALIDATION` with `details.fields`; `400 SETUP_INVALID`; `409 USERNAME_TAKEN` (only reachable with a working code); `429 RATE_LIMITED` (`s:<client>`, checked before any hashing); `403` from the CSRF guard; `500 INTERNAL` if `PIN_PEPPER` is missing. The only log line is `setup code redeemed (<purpose>, <env>)`; it never has the code, PIN, username or IP. |
 | `POST /api/account-requests` | none | Submit request `{username, pin, language}` *(planned, ENH-0006)* |
-| `GET /api/apps` | user | `200 {apps: [{id, version, xp, level}]}`: every installed learning app with this user's XP and level (progress `data` is left out). `401 AUTH_REQUIRED` signed out. TASK-0007. The home page fetches it on every visit and shows one card per app known to both the bundle and this list (ENH-0004). |
+| `GET /api/apps` | user | `200 {apps: [{id, version, xp, level}]}`: every installed learning app that this environment offers (preview apps only where `PREVIEW_APPS` lists them, section 4) with this user's XP and level (progress `data` is left out). `401 AUTH_REQUIRED` signed out. TASK-0007. The home page fetches it on every visit and shows one card per app known to both the bundle and this list (ENH-0004). |
 | `GET /api/apps/:appId/progress` | user | `200 {progress: {xp, level, data}}`. Until the first result this is the app's `initialProgress()`, and nothing is stored. Stored data from an older app `version` goes through `migrate` (without `migrate`: the initial `data`, keeping XP and level). Stored data from a **newer** version (after a rollback) gives `500 INTERNAL` and is never overwritten. `401`, `404 APP_NOT_FOUND`. TASK-0007. |
 | `POST /api/apps/:appId/results` | user | Submit a finished round. A body over 16 KiB or not JSON gives `400 VALIDATION {fields: ["body"]}`. The app's `resultSchema` checks it: on failure `400 VALIDATION {fields}` (dotted paths, `body` for the root) and nothing is written. Then `applyResult` runs; the host answers `500 INTERNAL` if it returns `xpAwarded` above 1000 (`MAX_XP_PER_ROUND`) or XP/level that are not whole numbers >= 0. The progress upsert (`schema_version` = app `version`) and the **parsed** result (unknown keys such as a claimed score are dropped) are one D1 batch. `200 {progress, xpAwarded}`. `401`, `404 APP_NOT_FOUND`, `403` from the CSRF guard. TASK-0007. |
 | `GET /api/admin/users` | admin | `200 {users: [{id, username, role, language, createdAt}]}`, sorted by username. Never a PIN or hash. `401 AUTH_REQUIRED` signed out, `403 FORBIDDEN` for a learner. ENH-0007. |
@@ -304,19 +306,58 @@ Rules for app authors:
 4. Use the shared gamification UI primitives in `src/client/components/game/` (XP bar, level badge,
    streak counter, feedback toast) *(planned)*, so all games feel consistent.
 5. Register the app with one import and one entry in `APPS` in `src/apps/registry.ts`. Routes
-   are generic (`/apps/:appId` in the SPA, `/api/apps/:appId/*` in the API). Today `APPS` is
-   empty; the first real app is `tell-time` (ENH-0010).
+   are generic (`/apps/:appId` in the SPA, `/api/apps/:appId/*` in the API). Today `APPS` holds
+   one app, `tell-time` (ENH-0010).
+
+### Preview apps (`PREVIEW_APPS`)
+
+An app can ship as a **preview**: it is in the code and the bundle, but only some environments
+offer it. Use this to let the stakeholder try a new game on staging before kids see it.
+
+- `PREVIEW_ONLY_APP_IDS` in `src/worker/routes/apps-host.ts` lists the preview app ids. It is
+  empty today: `tell-time` was a preview until the stakeholder's go and is now offered on every
+  environment, production included (ENH-0010). `PREVIEW_APPS` is `""` everywhere.
+- The Worker var `PREVIEW_APPS` (comma-separated app ids, set per environment in
+  `wrangler.jsonc`) lists the previews this environment offers. An empty or missing value offers
+  none.
+- `enabledApps()` keeps every app that is not a preview, plus the previews that `PREVIEW_APPS`
+  lists. `createAppsRoutes` in `src/worker/routes/apps.ts` uses it for every route.
+- A preview that is off behaves as not installed: it is left out of `GET /api/apps` (so the home
+  page shows no card), and every `/api/apps/<id>/*` path answers `404 APP_NOT_FOUND` (so
+  `/apps/<id>` shows "We couldn't find that game."). Its JS chunk is still in the public bundle.
+- Release a preview to everyone: remove its id from `PREVIEW_ONLY_APP_IDS`, or add it to the
+  environment's `PREVIEW_APPS`, then deploy. See
+  [runbook: Release a preview app](runbook.md#release-a-preview-app).
+
+`apps-preview.test.ts` covers both the enabled and the disabled case with a fake preview app
+(`preview-demo`), and checks that `tell-time` is offered whatever `PREVIEW_APPS` says.
 
 ### First app: "Tell the time" (`tell-time`)
 
-- Modes: **analog → choose the time**, **digital → choose the matching analog clock**, and
-  (later) "set the clock".
-- Difficulty levels unlock with XP: whole hours → half hours → quarters → 5 minutes → any minute.
-- Gamification: XP per correct answer, a streak bonus, levels, and a stars-per-round summary.
-- Educational feedback on a wrong answer shows the correct time, highlights the hour and minute
-  hands, and explains the rule ("the short hand shows the hour …") in the user's language.
-- Wording per locale (e.g. nb "kvart over tre", "halv fire", "fem på halv fire") lives in
-  `logic/wording.ts` with exhaustive unit tests.
+Built so far (ENH-0010, sprint-1 slice):
+
+- Mode: **analog → choose the time**. The clock is an SVG (`client/AnalogClock.tsx`, accessible
+  name "Analog clock" with no time in it). The hour hand moves in proportion to the minutes
+  (`logic/clock.ts`). Rotation uses SVG `transform` attributes, so there are no inline styles
+  (CSP).
+- A round is 10 questions with 4 answer buttons (time in words, each at least 56 px tall). No
+  time is asked twice in a round. Wrong options are plausible mistakes: hands swapped, one hour
+  off, past/to mirrored (`logic/questions.ts`, seeded RNG).
+- Levels 1 to 3 are playable: whole hours → half hours → quarters (`MAX_PLAYABLE_LEVEL = 3`).
+  The generator and wording already support level 4 (5 minutes) and 5 (any minute).
+- Feedback: the right option is green with a check, a wrong pick red with a cross, and a text
+  line in a `role="status"` region ("Not quite. The right answer is: …"). Never colour alone.
+- Server (`server.ts`): `resultSchema` = exactly 10 answers of `{h 1-12, m 0-59, chosen {h, m},
+  ms 0-600000}`; unknown keys such as a claimed score are dropped. `applyResult` recounts the
+  right answers: 10 XP each (at most 100 per round), level +1 after 8 or more right, capped at
+  3. `data` = `{rounds, best, last, lastPlayedAt}`, `version` 1. Known limit: answers are
+  reported by the client, so a crafted request can still earn up to 100 XP per round (ENH-0012).
+- Wording per locale (en "quarter past three", nb "kvart over tre", "halv fire", "fem på halv
+  fire") lives in `logic/wording.ts`, with unit tests for all 720 minutes in both languages.
+
+Planned (sprint 2 and later): levels 4 and 5 in play; **digital → choose the matching analog
+clock** (ENH-0011) and, later, "set the clock" modes; streak bonus and stars per round (ENH-0012); a wrong-answer
+explanation that highlights the hands and states the rule (ENH-0013).
 
 ## 5. i18n approach
 
