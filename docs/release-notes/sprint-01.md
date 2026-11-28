@@ -40,8 +40,9 @@ SkillQuest is now a real place for the kids to sign in and play. Here is what yo
 
 **Not there yet**
 
-- You can't yet change a kid's PIN, change their nickname or delete an account. If a kid forgets
-  their PIN or is paused, wait the 15 minutes, or ask the team for help.
+- You can't yet change a kid's PIN, change their nickname or delete an account. If a kid is
+  paused after wrong PINs, wait the 15 minutes. If a kid forgets their PIN, there is no way yet
+  to give them a new one; this comes with editing users (ENH-0008).
 - Kids can't yet ask for an account themselves. You add them.
 - A game round has no "stop" button. Use the browser's back button. A round that isn't finished
   isn't saved.
