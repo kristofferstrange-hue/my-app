@@ -476,3 +476,12 @@ Addendum to the tech-lead docs-merge handoff (ENH-0004, ENH-0005, TASK-0010), af
 Stakeholder tested "Tell the time" on staging (PC + iPhone): "works great, lets release it to the live site now".
 This is the production "go" for the prototype slice (levels 1–3) as release v0.5.0, subject to QA GO with no open S1/S2.
 Also: stakeholder picked Otto as the mascot (TASK-0037 / ENH-0022).
+
+## Handoff — qa-engineer — ENH-0010 (prototype slice), TASK-0010 (AC6)
+Verdict: **GO** for production release of the Tell the time prototype (levels 1–3). Open S1/S2: none.
+Outcome: done (ENH-0010 stays in-test: remaining scope not split out; TASK-0010 -> done)
+Changed: team/test-reports/2026-11-28-sprint-01-tell-time-prototype.md, team/backlog/ENH-0010.md, team/backlog/TASK-0010.md, this log
+Tests: vitest scope 142/142; e2e local 3 projects 57 pass / 0 fail / 3 skip (csp on dev server); e2e staging mobile 3 pass / 2 skip (no creds); smoke staging 11/11 @3c31e88; forged-results API probe 26/26 as expected (forged score ignored, max 100 XP, bad shapes 400, CSRF 403); exploratory en/nb 320/375/1280 keyboard-only, axe 0, CSP 0
+New backlog items: none (BUG-0010 S3 and ENH-0024 already cover what was seen)
+Blockers / needs from human: none. Devops must set production PREVIEW_APPS=tell-time for the release and check the card in prod. Signed-in ACs verified on local dev only (staging QA PINs are in .env, not readable this run); stakeholder tested signed-in on staging.
+Retro note: Without readable staging QA credentials every signed-in check falls back to local; TASK-0028 (QA accounts as CI secrets) would fix this.
