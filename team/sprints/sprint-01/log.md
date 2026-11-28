@@ -485,3 +485,11 @@ Tests: vitest scope 142/142; e2e local 3 projects 57 pass / 0 fail / 3 skip (csp
 New backlog items: none (BUG-0010 S3 and ENH-0024 already cover what was seen)
 Blockers / needs from human: none. Devops must set production PREVIEW_APPS=tell-time for the release and check the card in prod. Signed-in ACs verified on local dev only (staging QA PINs are in .env, not readable this run); stakeholder tested signed-in on staging.
 Retro note: Without readable staging QA credentials every signed-in check falls back to local; TASK-0028 (QA accounts as CI secrets) would fix this.
+
+## Handoff — developer — ENH-0010 (release to production)
+Outcome: done
+Changed: branch `chore/ENH-0010-release-tell-time` (commit add3953 + this log/backlog note). `src/worker/routes/apps-host.ts` (`PREVIEW_ONLY_APP_IDS` now empty: tell-time released), `wrangler.jsonc` (`PREVIEW_APPS` "" on local, staging, production; var kept for future previews), `src/worker/app.ts` (`createApp({ previewOnly })` option for tests), `src/worker/routes/apps-preview.test.ts` (preview mechanism covered with fake app `preview-demo`; tell-time listed and playable with `PREVIEW_APPS` "", missing, "tell-time"), comment-only updates in `src/worker/routes/apps.ts`, `src/apps/tell-time/manifest.ts`, `e2e/tell-time.spec.ts`, `e2e/home.spec.ts`. Production build checked: `CLOUDFLARE_ENV=production npm run build` -> dist `wrangler.json` name `skillquest`, `PREVIEW_APPS` "", worker bundle `PREVIEW_ONLY_APP_IDS = new Set()` with tell-time registered.
+Tests: eslint ok, prettier ok, tsc -b ok; vitest 48 files / 676 passed (apps-preview 11); test:scripts 40/40; e2e CI=1 (vite preview, local build) 262 passed, 19 skipped, 1 flaky (admin-users.spec.ts:155 mobile, passed on retry, unrelated). e2e cannot run against the production build locally (it 301s http to https).
+New backlog items: none
+Blockers / needs from human: none. Production deploy (tag / manual workflow) is devops after the GO already given. Docs/CHANGELOG ("staging only" wording in user guide, architecture, development.md) are for the tech-writer.
+Retro note: The "release = remove id from PREVIEW_ONLY_APP_IDS" comment made the release a one-line change; the injectable previewOnly kept the mechanism testable.

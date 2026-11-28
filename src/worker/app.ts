@@ -26,9 +26,12 @@ import type { AppEnv, AppOptions } from './types';
 export function createApp({
   now = () => new Date(),
   apps = APPS,
+  previewOnly,
 }: AppOptions & {
   /** Installed learning apps (TASK-0007); tests inject the fixture app. */
   apps?: readonly AnyAppDefinition[];
+  /** Preview app ids (ENH-0010); default `PREVIEW_ONLY_APP_IDS`. Tests inject a fake preview. */
+  previewOnly?: ReadonlySet<string>;
 } = {}) {
   const app = new Hono<AppEnv>();
 
@@ -54,7 +57,7 @@ export function createApp({
   app.route('/api/me', me);
   app.route('/api/setup', setup);
   app.route('/api/admin', admin);
-  app.route('/api/apps', createAppsRoutes(apps));
+  app.route('/api/apps', createAppsRoutes(apps, previewOnly));
 
   app.all('/api/*', (c) => apiError(c, 404, 'NOT_FOUND'));
 

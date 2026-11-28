@@ -6,14 +6,14 @@ import { timeInWords } from '../src/apps/tell-time/logic/wording';
 
 /**
  * "Tell the time" (ENH-0010, sprint-1 prototype): home card -> a full round of 10 in nb ->
- * "Du fikk N av 10" -> back home. The app is a preview (`PREVIEW_APPS`): local and staging only.
+ * "Du fikk N av 10" -> back home. Released on every environment (ENH-0010).
  * Plays rounds (writes progress), so it skips on production.
  *
  * The questions are random, so the spec reads the time off the clock's hand angles
  * (`data-hour-angle` / `data-minute-angle`) and uses the app's own wording to find the answer.
  */
 
-test.skip(isProductionTarget(), 'plays rounds (writes progress); the app is not on production');
+test.skip(isProductionTarget(), 'plays rounds (writes progress)');
 
 const NB = {
   card: 'Lær klokka',

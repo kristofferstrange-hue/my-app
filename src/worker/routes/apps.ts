@@ -33,7 +33,7 @@ import {
  * `400 VALIDATION {fields}` and nothing is written. The CSRF guard runs before these routes.
  *
  * Preview apps (`PREVIEW_ONLY_APP_IDS`) count as installed only where the `PREVIEW_APPS` var
- * lists them (ENH-0010: staging and local yes, production no).
+ * lists them (ENH-0010). None right now; "Tell the time" is released everywhere.
  */
 export function createAppsRoutes(
   apps: readonly AnyAppDefinition[],

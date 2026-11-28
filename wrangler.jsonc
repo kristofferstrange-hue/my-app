@@ -46,8 +46,9 @@
     "PBKDF2_ITERATIONS": "10000",
     // Preview learning apps this environment offers (ENH-0010), comma-separated app ids. A
     // preview app that is not listed is hidden: no home card, `404 APP_NOT_FOUND` on its API.
-    // Previews are listed in PREVIEW_ONLY_APP_IDS (src/worker/routes/apps-host.ts).
-    "PREVIEW_APPS": "tell-time",
+    // Previews are listed in PREVIEW_ONLY_APP_IDS (src/worker/routes/apps-host.ts). There are
+    // none right now: "Tell the time" is released everywhere, so it needs no entry here.
+    "PREVIEW_APPS": "",
   },
   "d1_databases": [
     {
@@ -65,8 +66,8 @@
         // TASK-0018 staging measurement (ADR-0001 Amendment 2): 10000 = p50 6 ms, p95 15 ms CPU.
         // No candidate (100000/50000/20000/10000) reached p95 <= 8 ms; 10000 is the lowest measured.
         "PBKDF2_ITERATIONS": "10000",
-        // ENH-0010 prototype: the stakeholder reviews it on staging first.
-        "PREVIEW_APPS": "tell-time",
+        // Staging lists the preview apps the stakeholder reviews first. None right now.
+        "PREVIEW_APPS": "",
       },
       "secrets": {
         "required": ["PIN_PEPPER"],
@@ -86,7 +87,8 @@
         "ENVIRONMENT": "production",
         // Same value as staging (TASK-0018, ADR-0001 Amendment 2).
         "PBKDF2_ITERATIONS": "10000",
-        // No previews on production until the stakeholder says go (ENH-0010).
+        // Previews reach production only after the stakeholder's go. "Tell the time" got its go
+        // and is released (ENH-0010), so it is offered here without being listed.
         "PREVIEW_APPS": "",
       },
       "secrets": {

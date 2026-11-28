@@ -6,7 +6,7 @@ import { isProductionTarget } from './helpers/env';
 
 /**
  * Home page after sign-in (ENH-0004): greeting, "Your games" with the "Tell the time" card
- * (ENH-0010, a preview app: local and staging only), admin link for admins only, the
+ * (ENH-0010, released on every environment), admin link for admins only, the
  * "No games yet" state (an empty `GET /api/apps`, as on production today) and the "Try again"
  * error state. Card -> play -> exit is in tell-time.spec.ts.
  *

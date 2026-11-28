@@ -15,9 +15,10 @@ export const MAX_RESULT_BYTES = 16 * 1024;
  * `PREVIEW_APPS` Worker var lists their id (comma separated; wrangler.jsonc sets it per
  * environment). Elsewhere they behave as not installed: left out of `GET /api/apps` and
  * `404 APP_NOT_FOUND` on `/api/apps/<id>/*`, so the SPA shows no card and no game.
- * Releasing an app to everyone = removing its id here.
+ * Releasing an app to everyone = removing its id here. Empty right now: "Tell the time" was
+ * released to production after the stakeholder's go (ENH-0010, sprint 01).
  */
-export const PREVIEW_ONLY_APP_IDS: ReadonlySet<string> = new Set(['tell-time']);
+export const PREVIEW_ONLY_APP_IDS: ReadonlySet<string> = new Set<string>();
 
 /** Ids listed in a `PREVIEW_APPS` value such as `"tell-time, other-app"`. */
 export function parsePreviewApps(value: unknown): Set<string> {
