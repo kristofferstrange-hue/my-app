@@ -9,6 +9,8 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-27
+
 ### Added
 
 - After signing in, kids see their games on the home page as cards with their level and XP, or

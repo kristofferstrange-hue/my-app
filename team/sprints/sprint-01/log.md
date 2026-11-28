@@ -446,3 +446,11 @@ Tests: prettier --check . clean (*.md is prettier-ignored by .prettierignore, so
 New backlog items: none
 Blockers / needs from human: none. Note for devops (v0.4.0): no [0.4.0] section or release-history row was on origin/main at merge time; when cutting v0.4.0, move the three [Unreleased] lines into [0.4.0] (do not duplicate) and update the runbook rule "Production must run a release with TASK-0010 (v0.3.0 does not)".
 Retro note: `.qa-explore-local.tmp.mjs` was not in the repo root, so nothing was deleted; the brief's file list should be checked against the tree before it is sent.
+
+## Handoff — devops-engineer — v0.4.0 (ENH-0004, ENH-0005, TASK-0010)
+Outcome: done
+Changed: tag `v0.4.0` -> `9524926` (diff from QA-verified `1d7e37f` touches only `team/` and `*.md`; Deploy staging run 46054865196 green). ENH-0010 (`1f98144`, changes `src/`) is not included. `CHANGELOG.md` (`[0.4.0] - 2026-11-27` holds the three entries that were under `[Unreleased]`), `docs/runbook.md` (release history row v0.4.0), `team/backlog/TASK-0010.md` (release note).
+Tests: Deploy production run [46076152815](https://github.com/kristofferstrange-hue/my-app/actions/runs/46076152815) green (Release guard, Deploy, Smoke). Smoke 11/11 passed. No migrations to apply. "production already has 1 admin(s); no admin setup code generated." 0 artifacts. `admin-access.yml` not run. Live checks on https://skillquest.eikeli.workers.dev: `/api/health` = `{"status":"ok","db":"ok","version":"9524926"}`; signed-out `PATCH /api/me` = 401; `/` and `/settings` = 200 text/html; bundle `/assets/index-COYeTvYd.js` contains "Forgot your PIN".
+New backlog items: none
+Blockers / needs from human: none
+Retro note: the staging run for the newest docs commit was still running when I started. Waiting for it (instead of tagging an older green commit) meant the release tag points at the same commit QA's report describes.
