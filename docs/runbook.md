@@ -428,8 +428,8 @@ Rules:
 - While the code is live, deploys make no bootstrap code.
 - The code is masked in the log. Only its SHA-256 hash is stored in D1.
 - 5 wrong codes from one client in 15 minutes pause `/setup` for that client for 15 minutes.
-- Production must run a release with TASK-0010 (v0.3.0 does not). An older Worker answers every
-  recovery code with "That code doesn't work".
+- Recovery codes need a release with TASK-0010: v0.4.0 or later (production runs it since
+  2026-11-27). An older Worker answers every recovery code with "That code doesn't work".
 
 Locally: `npm run admin:code -- --env local --purpose recovery`
 ([development.md](development.md#try-a-recovery-code-locally)).
