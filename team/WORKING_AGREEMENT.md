@@ -53,6 +53,14 @@ new ──refine (tech-lead)──▶ ready ──developer──▶ in-progress
 - Only one agent per parallel batch creates backlog items. The others list proposed items in
   their handoff for the Scrum Master or tech-lead to file.
 
+## Docs and releases (retro sprint 01)
+- When an item changes user-visible behaviour or ops steps, the developer's handoff lists the
+  doc changes per file. The tech-lead moves the item to `in-test` only once those docs are on
+  `main`, either in the same branch or in a writer branch merged together with it.
+- Every parallel agent gets its own `E2E_PORT` and `CLOUDFLARE_DEV_REGISTRY_PATH` in the brief.
+- Before devops tags a release, the Scrum Master holds other pushes to `main` until CI and
+  staging are green on the release commit.
+
 ## Local environment notes (Windows dev machine, retro sprint 00)
 - Python: `py -3 scripts/backlog.py ...` (`python3` is not on PATH).
 - npm: `NODE_OPTIONS=--use-system-ca` (corporate TLS inspection). If `npm ci` fails with
