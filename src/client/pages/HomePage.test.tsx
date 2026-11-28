@@ -173,9 +173,10 @@ describe('HomePage (ENH-0004)', () => {
     const link = card();
     expect(link?.getAttribute('href')).toBe('/apps/demo-counter');
     expect(container.querySelectorAll('a.app-card')).toHaveLength(1);
-    expect(byId(link?.getAttribute('aria-labelledby') ?? undefined)).toBe('Demo counter');
-    const described = (link?.getAttribute('aria-describedby') ?? '').split(' ').map(byId);
-    expect(described).toEqual(['A test-only app.', 'Level 3 140 XP']);
+    // Name = title first, then all other visible text (WCAG 2.5.3, label-content-name-mismatch).
+    const labelledBy = (link?.getAttribute('aria-labelledby') ?? '').split(' ').map(byId);
+    expect(labelledBy).toEqual(['Demo counter', 'A test-only app.', 'Level 3 140 XP', 'Play']);
+    expect(link?.hasAttribute('aria-describedby')).toBe(false);
     expect(link?.querySelector('img')?.getAttribute('src')).toBe(ICON);
     expect(link?.querySelector('img')?.getAttribute('alt')).toBe('');
     expect(text()).not.toContain('New!');

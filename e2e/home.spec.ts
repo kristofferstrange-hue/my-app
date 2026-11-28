@@ -5,13 +5,10 @@ import { LABELS, loginViaApi, requireCredentials } from './helpers/auth';
 import { isProductionTarget } from './helpers/env';
 
 /**
- * Home page after sign-in (ENH-0004): greeting, "Your games", admin link for admins only,
- * the "No games yet" state while the registry is empty, and the "Try again" error state.
- *
- * Cards are covered by the dom tests with the test-only fixture app
- * (`src/client/pages/HomePage.test.tsx`): no real game is installed until ENH-0010, and the
- * fixture is never registered in the production registry. Once "Tell the time" is installed,
- * add a card -> play -> exit test here.
+ * Home page after sign-in (ENH-0004): greeting, "Your games" with the "Tell the time" card
+ * (ENH-0010, a preview app: local and staging only), admin link for admins only, the
+ * "No games yet" state (an empty `GET /api/apps`, as on production today) and the "Try again"
+ * error state. Card -> play -> exit is in tell-time.spec.ts.
  *
  * Signs in, so it skips on production.
  */
@@ -23,6 +20,7 @@ const TEXT = {
     greeting: (name: string) => `Hello, ${name}!`,
     games: 'Your games',
     empty: 'No games yet',
+    card: 'Tell the time',
     error: "Oops! We couldn't load your games.",
     retry: 'Try again',
   },
@@ -30,6 +28,7 @@ const TEXT = {
     greeting: (name: string) => `Hei, ${name}!`,
     games: 'Spillene dine',
     empty: 'Ingen spill ennå',
+    card: 'Lær klokka',
     error: 'Oi! Vi fikk ikke lastet spillene dine.',
     retry: 'Prøv igjen',
   },
@@ -84,7 +83,7 @@ for (const [lang, locale] of [
     test.use({ locale });
     const text = TEXT[lang];
 
-    test('a learner sees the greeting and "No games yet", and no admin link', async ({
+    test('a learner sees the greeting and the game card, and no admin link', async ({
       page,
       gotoApp,
       pageErrors,
@@ -97,7 +96,7 @@ for (const [lang, locale] of [
       const main = page.getByRole('main');
       await expect(main).toContainText(text.greeting(creds.username));
       await expect(page.getByRole('heading', { level: 2, name: text.games })).toBeVisible();
-      await expect(page.getByTestId('games-empty')).toContainText(text.empty);
+      await expect(page.getByRole('link', { name: text.card })).toBeVisible();
       await expect(page.locator('a[href="/admin"]')).toHaveCount(0);
       await expect(page.getByRole('button', { name: LABELS.signOut })).toBeVisible();
 
@@ -132,9 +131,19 @@ for (const [lang, locale] of [
       await retry.focus();
       await page.keyboard.press('Enter');
 
-      await expect(page.getByTestId('games-empty')).toContainText(text.empty);
+      await expect(page.getByRole('link', { name: text.card })).toBeVisible();
       await expect(page.getByRole('alert')).toHaveCount(0);
       await expect(page.getByRole('heading', { level: 2, name: text.games })).toBeFocused();
+    });
+
+    test('with no games offered: "No games yet"', async ({ page, gotoApp }) => {
+      await loginViaApi(page, requireCredentials('learner'));
+      await page.route('**/api/apps', (route) =>
+        route.fulfill({ status: 200, contentType: 'application/json', body: '{"apps":[]}' }),
+      );
+      await gotoApp('/');
+      await showInLanguage(page, lang);
+      await expect(page.getByTestId('games-empty')).toContainText(text.empty);
     });
   });
 }
@@ -145,7 +154,7 @@ test.describe('home page on a 375 px phone', () => {
   test('readable, no horizontal scroll, touch targets >= 44 px', async ({ page, gotoApp }) => {
     await loginViaApi(page, requireCredentials('learner'));
     await gotoApp('/');
-    await expect(page.getByTestId('games-empty')).toBeVisible();
+    await expect(page.locator('a[href="/apps/tell-time"]')).toBeVisible();
     await expectNoHorizontalScroll(page);
     await expectTouchTargets(page);
   });
@@ -158,7 +167,7 @@ test.describe('home page keyboard and accessibility', () => {
   }) => {
     await loginViaApi(page, requireCredentials('learner'));
     await gotoApp('/');
-    await expect(page.getByTestId('games-empty')).toBeVisible();
+    await expect(page.locator('a[href="/apps/tell-time"]')).toBeVisible();
 
     const signOut = page.getByRole('button', { name: LABELS.signOut });
     let reached = false;

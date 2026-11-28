@@ -10,7 +10,14 @@ import { getProgress, listProgressForUser, saveResult } from '../db/progress';
 import { apiError } from '../http/errors';
 import { requireUser } from '../middleware/session';
 import type { AppEnv } from '../types';
-import { MAX_RESULT_BYTES, applyAppResult, fieldsFromZodError, resolveProgress } from './apps-host';
+import {
+  MAX_RESULT_BYTES,
+  PREVIEW_ONLY_APP_IDS,
+  applyAppResult,
+  enabledApps,
+  fieldsFromZodError,
+  resolveProgress,
+} from './apps-host';
 
 /**
  * Generic learning-app API (TASK-0007, docs/architecture.md sections 2 and 4). Every installed
@@ -24,12 +31,19 @@ import { MAX_RESULT_BYTES, applyAppResult, fieldsFromZodError, resolveProgress }
  * Signed-in users only (`401 AUTH_REQUIRED`). An app id that is not installed is
  * `404 APP_NOT_FOUND` on every `/api/apps/:appId/*` path. A body that fails `resultSchema` is
  * `400 VALIDATION {fields}` and nothing is written. The CSRF guard runs before these routes.
+ *
+ * Preview apps (`PREVIEW_ONLY_APP_IDS`) count as installed only where the `PREVIEW_APPS` var
+ * lists them (ENH-0010: staging and local yes, production no).
  */
-export function createAppsRoutes(apps: readonly AnyAppDefinition[]) {
+export function createAppsRoutes(
+  apps: readonly AnyAppDefinition[],
+  previewOnly: ReadonlySet<string> = PREVIEW_ONLY_APP_IDS,
+) {
   const routes = new Hono<AppEnv>();
   routes.use('*', requireUser());
 
-  const appOf = (c: Context<AppEnv>) => findApp(apps, c.req.param('appId') ?? '');
+  const appsFor = (c: Context<AppEnv>) => enabledApps(apps, c.env.PREVIEW_APPS, previewOnly);
+  const appOf = (c: Context<AppEnv>) => findApp(appsFor(c), c.req.param('appId') ?? '');
 
   routes.use('/:appId/*', async (c, next) => {
     if (!appOf(c)) return apiError(c, 404, 'APP_NOT_FOUND');
@@ -39,7 +53,7 @@ export function createAppsRoutes(apps: readonly AnyAppDefinition[]) {
   routes.get('/', async (c) => {
     const userId = c.var.user!.id;
     const stored = new Map((await listProgressForUser(c.env.DB, userId)).map((p) => [p.appId, p]));
-    const list = apps.map((app) => {
+    const list = appsFor(c).map((app) => {
       const progress = resolveProgress(app, stored.get(app.id) ?? null);
       return { id: app.id, version: app.version, xp: progress.xp, level: progress.level };
     });

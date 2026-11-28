@@ -1,0 +1,28 @@
+{
+  "title": "Tell the time",
+  "description": "Read the clock and pick the right time.",
+  "clock": {
+    "label": "Analog clock"
+  },
+  "question": "What time is it?",
+  "progress": "Question {{n}} of {{total}}",
+  "level": "Level {{level}}",
+  "options": "Choose the time",
+  "feedback": {
+    "right": "Right!",
+    "wrong": "Not quite.",
+    "answer": "The right answer is: {{time}}"
+  },
+  "next": "Next",
+  "finish": "See my result",
+  "result": {
+    "title": "You got {{correct}} of {{total}}",
+    "xp": "+{{xp}} XP",
+    "levelUp": "Level up! You are now on level {{level}}.",
+    "saving": "Saving your result…",
+    "error": "We couldn't save your result.",
+    "retry": "Try again",
+    "again": "Play again",
+    "home": "Back to the start page"
+  }
+}

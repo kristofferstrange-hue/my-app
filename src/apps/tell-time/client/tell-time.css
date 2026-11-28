@@ -1,0 +1,202 @@
+/* "Tell the time" (ENH-0010). Mobile first: works at 375 px with no horizontal scroll. */
+
+.tell-time {
+  width: 100%;
+  max-width: 34rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 1.5rem;
+  background: #ffffff;
+  box-shadow: 0 6px 0 #e0e7ff;
+}
+
+.tt-meta {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: #3730a3;
+}
+
+.tt-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: #fde68a;
+  color: #78350f;
+}
+
+.tt-question {
+  margin: 0;
+  font-size: clamp(1.25rem, 5vw, 1.6rem);
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.tt-question:focus,
+.tt-result__title:focus {
+  outline: none;
+}
+
+.tt-question:focus-visible,
+.tt-result__title:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 4px;
+}
+
+.tt-clock {
+  width: min(16rem, 70vw);
+  height: auto;
+  display: block;
+}
+
+.tt-clock__number {
+  font-size: 20px;
+  font-weight: 800;
+  font-family: inherit;
+}
+
+.tt-options {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.625rem;
+}
+
+.tt-option {
+  min-height: 3.5rem;
+  min-width: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  border: 3px solid #4338ca;
+  border-radius: 1rem;
+  background: #eef2ff;
+  color: #1e1b4b;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.tt-option:hover:not(:disabled) {
+  background: #e0e7ff;
+}
+
+.tt-option:focus-visible,
+.tt-button:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.tt-option:disabled {
+  cursor: default;
+  color: #374151;
+  border-color: #9ca3af;
+  background: #f9fafb;
+}
+
+.tt-option--right,
+.tt-option--right:disabled {
+  border-color: #15803d;
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.tt-option--wrong,
+.tt-option--wrong:disabled {
+  border-color: #b91c1c;
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+.tt-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+}
+
+.tt-feedback-slot {
+  width: 100%;
+  min-height: 1.5rem;
+}
+
+.tt-feedback {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  font-weight: 700;
+}
+
+.tt-feedback--right {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.tt-feedback--wrong {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+.tt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.tt-button {
+  min-height: 3rem;
+  min-width: 8rem;
+  padding: 0.625rem 1.5rem;
+  border: 3px solid #4338ca;
+  border-radius: 999px;
+  background: #4338ca;
+  color: #ffffff;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tt-button--secondary {
+  background: #ffffff;
+  color: #3730a3;
+}
+
+.tt-result__art {
+  width: 8rem;
+  height: auto;
+}
+
+.tt-result__title {
+  margin: 0;
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  color: #3730a3;
+}
+
+.tt-result__xp {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #b45309;
+}
+
+.tt-result__level-up {
+  font-weight: 700;
+  color: #0f766e;
+}

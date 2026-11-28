@@ -10,6 +10,36 @@ import type { StoredProgress } from '../db/progress';
 /** Largest result body we read, in bytes. A game round is a few hundred bytes. */
 export const MAX_RESULT_BYTES = 16 * 1024;
 
+/**
+ * Apps that are still a preview (ENH-0010): installed in the code, but only offered where the
+ * `PREVIEW_APPS` Worker var lists their id (comma separated; wrangler.jsonc sets it per
+ * environment). Elsewhere they behave as not installed: left out of `GET /api/apps` and
+ * `404 APP_NOT_FOUND` on `/api/apps/<id>/*`, so the SPA shows no card and no game.
+ * Releasing an app to everyone = removing its id here.
+ */
+export const PREVIEW_ONLY_APP_IDS: ReadonlySet<string> = new Set(['tell-time']);
+
+/** Ids listed in a `PREVIEW_APPS` value such as `"tell-time, other-app"`. */
+export function parsePreviewApps(value: unknown): Set<string> {
+  if (typeof value !== 'string') return new Set();
+  return new Set(
+    value
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean),
+  );
+}
+
+/** The apps this environment offers: every app, minus previews it does not enable. */
+export function enabledApps<T extends { id: string }>(
+  apps: readonly T[],
+  previewApps: unknown,
+  previewOnly: ReadonlySet<string> = PREVIEW_ONLY_APP_IDS,
+): T[] {
+  const enabled = parsePreviewApps(previewApps);
+  return apps.filter((app) => !previewOnly.has(app.id) || enabled.has(app.id));
+}
+
 /** Thrown when an app breaks the contract (a bug in the app, answered with 500 INTERNAL). */
 export class AppContractError extends Error {
   constructor(appId: string, message: string) {

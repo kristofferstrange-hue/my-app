@@ -7,8 +7,10 @@ import type { HomeApp } from './apps';
 /**
  * One learning app on the home page (ENH-0004): a large tappable card with the app's icon,
  * translated title and description, and the kid's level and XP ("New!" before the first round).
- * The whole card is one link to `/apps/<id>`. Its accessible name is the title; the description
- * and progress are its description, so a screen reader does not read one long run-on name.
+ * The whole card is one link to `/apps/<id>`. Its accessible name is all of its visible text,
+ * title first: title, description, progress, "Play". WCAG 2.5.3 (axe
+ * `label-content-name-mismatch`) needs a link's visible text to be part of its name. The `{' '}`
+ * between the parts keep words apart in that comparison; flex and grid layout ignore them.
  */
 export function AppCard({ app }: { app: HomeApp }) {
   const { t } = useTranslation('home');
@@ -24,8 +26,7 @@ export function AppCard({ app }: { app: HomeApp }) {
         to={appPath(manifest.id)}
         className="app-card"
         data-app-id={manifest.id}
-        aria-labelledby={`${base}-title`}
-        aria-describedby={`${base}-description ${base}-progress`}
+        aria-labelledby={`${base}-title ${base}-description ${base}-progress ${base}-play`}
       >
         {manifest.icon ? (
           <img className="app-card__icon" src={manifest.icon} alt="" width={72} height={72} />
@@ -37,10 +38,10 @@ export function AppCard({ app }: { app: HomeApp }) {
         <span className="app-card__body">
           <span className="app-card__title" id={`${base}-title`}>
             {title}
-          </span>
+          </span>{' '}
           <span className="app-card__description" id={`${base}-description`}>
             {description}
-          </span>
+          </span>{' '}
           <span className="app-card__progress" id={`${base}-progress`}>
             {app.isNew ? (
               <span className="app-card__badge app-card__badge--new">{t('card.new')}</span>
@@ -51,8 +52,8 @@ export function AppCard({ app }: { app: HomeApp }) {
               </>
             )}
           </span>
-        </span>
-        <span className="app-card__play" aria-hidden="true">
+        </span>{' '}
+        <span className="app-card__play" id={`${base}-play`}>
           {t('card.play')}
         </span>
       </Link>

@@ -1,3 +1,4 @@
+import { tellTime } from './tell-time/manifest';
 import type { AnyAppDefinition } from './types';
 
 /**
@@ -13,7 +14,7 @@ import type { AnyAppDefinition } from './types';
  * The app's `client/App.tsx` and `icon.svg` are picked up by convention (`./client.ts`).
  * `registry.test.ts` checks every entry (id format, unique ids, i18n keys, client and icon).
  */
-export const APPS: readonly AnyAppDefinition[] = [];
+export const APPS: readonly AnyAppDefinition[] = [tellTime];
 
 /** The installed app with this id, or undefined. */
 export function findApp<T extends { id: string }>(apps: readonly T[], id: string): T | undefined {

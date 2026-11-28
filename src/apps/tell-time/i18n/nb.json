@@ -1,0 +1,28 @@
+{
+  "title": "Lær klokka",
+  "description": "Les klokka og velg riktig tid.",
+  "clock": {
+    "label": "Analog klokke"
+  },
+  "question": "Hva er klokka?",
+  "progress": "Spørsmål {{n}} av {{total}}",
+  "level": "Nivå {{level}}",
+  "options": "Velg tiden",
+  "feedback": {
+    "right": "Riktig!",
+    "wrong": "Ikke helt.",
+    "answer": "Riktig svar er: {{time}}"
+  },
+  "next": "Neste",
+  "finish": "Se resultatet",
+  "result": {
+    "title": "Du fikk {{correct}} av {{total}}",
+    "xp": "+{{xp}} XP",
+    "levelUp": "Nytt nivå! Du er nå på nivå {{level}}.",
+    "saving": "Lagrer resultatet …",
+    "error": "Vi fikk ikke lagret resultatet.",
+    "retry": "Prøv igjen",
+    "again": "Spill igjen",
+    "home": "Tilbake til startsiden"
+  }
+}
