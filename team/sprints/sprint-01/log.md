@@ -509,3 +509,11 @@ Tests: local after rebase: eslint + prettier ok, tsc -b ok, vitest 48 files / 67
 New backlog items: none
 Blockers / needs from human: none. ENH-0010 stays in-test. Next, devops tags or releases production from e850c9c or later (no tags touched here), then QA checks the Tell the time card on production. Devops: CHANGELOG [Unreleased] holds the two ENH-0010 lines for v0.5.0. QA's earlier note that production needs `PREVIEW_APPS=tell-time` no longer applies, because the app is not a preview any more.
 Retro note: The writer had to document a release route before the developer picked one. Merging code first and then checking the docs against it caught the gap cheaply.
+
+## Handoff — devops-engineer — ENH-0010 (release v0.5.0)
+Outcome: done
+Changed: tag `v0.5.0` (annotated) on `869d343` (main head; contains e850c9c; CI 46151866695 and Deploy staging 46151866775 both success). Deploy production run [46152222371](https://github.com/kristofferstrange-hue/my-app/actions/runs/46152222371): success (release guard, deploy, smoke). Docs on main: `CHANGELOG.md` `[Unreleased]` → `## [0.5.0] - 2026-11-28` (the two ENH-0010 lines), `docs/runbook.md` release-history row v0.5.0. `admin-access.yml` not run.
+Tests: production smoke 11/11 passed (EXPECTED_VERSION 869d343); pipeline unit tests 48 files / 676 passed. Manual checks on https://skillquest.eikeli.workers.dev: `/api/health` → `{"status":"ok","db":"ok","version":"869d343"}`; `GET /api/apps/tell-time/progress` signed out → 401 (not 404); `/assets/index-BQzsvVRE.js` contains `tell-time`, "Tell the time" and "Lær klokka"; CSP, HSTS, X-Content-Type-Options, Referrer-Policy present; http → 301 https. No migrations to apply; production has 1 admin, no setup code generated.
+New backlog items: none
+Blockers / needs from human: none. Next: QA checks the Tell the time card on production, then ENH-0010 can move to done.
+Retro note: tagging the quiet main head after waiting for its CI + staging runs kept the release guard happy on the first try; note signed-out `/api/apps/<unknown>/progress` is also 401 (auth runs before app lookup), so 401 alone proves auth, the bundle check proves the app ships.

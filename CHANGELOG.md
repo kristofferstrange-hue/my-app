@@ -9,6 +9,8 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-28
+
 ### Added
 
 - New game "Tell the time" ("Lær klokka"): read a clock with hands and pick the right time out
