@@ -3,14 +3,14 @@ import { normalizeHour, toMinuteOfHalfDay, type ClockTime } from './clock';
 /**
  * Question generation for "Tell the time" (ENH-0010). Pure and deterministic for a given RNG.
  *
- * Levels (the sprint-1 prototype plays 1 to 3; 4 and 5 are ready for sprint 2):
+ * Levels (all five are playable since ENH-0031):
  *   1 whole hours, 2 + half hours, 3 + quarters, 4 + every 5 minutes, 5 any minute.
  */
 
 export const ROUND_LENGTH = 10;
 export const OPTION_COUNT = 4;
-/** Highest level the prototype plays (and the server levels up to). */
-export const MAX_PLAYABLE_LEVEL = 3;
+/** Highest level the game plays (and the server levels up to). */
+export const MAX_PLAYABLE_LEVEL = 5;
 
 /** A random number in [0, 1). */
 export type Rng = () => number;
@@ -120,7 +120,8 @@ export function makeQuestion(time: ClockTime, level: number, rng: Rng): Question
 /**
  * A round of `ROUND_LENGTH` questions at `level`. No time is asked twice in a round, and at
  * levels 2+ at least half of the questions use the level's newest minutes (half past at 2,
- * quarters at 3), so the round practises what is new.
+ * quarters at 3, the other 5-minute steps at 4, minutes between the 5-minute steps at 5), so
+ * the round practises what is new.
  */
 export function makeRound(level: number, rng: Rng): Question[] {
   const lvl = Math.min(5, Math.max(1, Math.floor(level)));

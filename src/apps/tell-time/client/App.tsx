@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AppComponentProps } from '../../types';
 import { sameTime, toMinuteOfHalfDay, type ClockTime } from '../logic/clock';
@@ -6,7 +6,14 @@ import { clampLevel, makeRound, ROUND_LENGTH, seededRng, type Question } from '.
 import { timeInWords } from '../logic/wording';
 import type { TellTimeData, TellTimeResult } from '../server';
 import { AnalogClock } from './AnalogClock';
+import { Explanation } from './Explanation';
 import './tell-time.css';
+
+/**
+ * Mascot hook for the wrong-answer explanation. ENH-0027 puts Otto here (decorative, e.g. an
+ * encouraging mood). Nothing is shown while it is null.
+ */
+const EXPLANATION_MASCOT: ReactNode = null;
 
 type Answer = TellTimeResult['answers'][number];
 
@@ -30,8 +37,10 @@ function newRound(level: number, seed = Date.now()): Question[] {
 /**
  * "Tell the time" (ENH-0010, sprint-1 prototype): a round of 10 questions. Each shows an analog
  * clock and 4 big answer buttons. After an answer the right one is marked green with a check and
- * a wrong pick red with a cross, plus a text line (never colour alone). Next moves on; after the
- * last question the round goes to the server, which decides the score and XP.
+ * a wrong pick red with a cross, plus a text line (never colour alone). After a wrong pick the
+ * clock labels its hands and "How to read it" explains the time (ENH-0013); the kid moves on
+ * with "Got it", otherwise with Next. After the last question the round goes to the server,
+ * which decides the score and XP.
  */
 export default function TellTimeApp({
   locale,
@@ -165,6 +174,10 @@ export default function TellTimeApp({
 
   const wasRight = picked ? sameTime(picked, question.time) : false;
   const correctWords = timeInWords(question.time, locale);
+  // Only after a wrong pick, so the explanation never gives the answer away (ENH-0013).
+  const showWhy = picked !== null && !wasRight;
+  let nextLabel = tt(isLast ? 'finish' : 'next');
+  if (showWhy) nextLabel = tt('why.gotIt');
 
   return (
     <section className="tell-time" data-testid="tell-time" data-locale={locale}>
@@ -177,7 +190,13 @@ export default function TellTimeApp({
       <p className="tt-question" ref={questionRef} tabIndex={-1}>
         {tt('question')}
       </p>
-      <AnalogClock time={question.time} label={tt('clock.label')} />
+      <AnalogClock
+        time={question.time}
+        label={tt('clock.label')}
+        highlight={
+          showWhy ? { hour: tt('clock.hourHand'), minute: tt('clock.minuteHand') } : undefined
+        }
+      />
       <div className="tt-options" role="group" aria-label={tt('options')}>
         {question.options.map((option) => {
           const isCorrect = sameTime(option, question.time);
@@ -200,7 +219,7 @@ export default function TellTimeApp({
           );
         })}
       </div>
-      <div className="tt-feedback-slot" role="status">
+      <div className="tt-feedback-slot" role="status" aria-live="polite">
         {picked ? (
           <p
             className={`tt-feedback tt-feedback--${wasRight ? 'right' : 'wrong'}`}
@@ -218,10 +237,18 @@ export default function TellTimeApp({
             </span>
           </p>
         ) : null}
+        {showWhy ? (
+          <Explanation time={question.time} locale={locale} t={tt} mascot={EXPLANATION_MASCOT} />
+        ) : null}
       </div>
       {picked ? (
-        <button type="button" className="tt-button tt-next" ref={nextRef} onClick={next}>
-          {tt(isLast ? 'finish' : 'next')}
+        <button
+          type="button"
+          className={`tt-button tt-next${showWhy ? ' tt-next--got-it' : ''}`}
+          ref={nextRef}
+          onClick={next}
+        >
+          {nextLabel}
         </button>
       ) : null}
     </section>

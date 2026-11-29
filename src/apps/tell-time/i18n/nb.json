@@ -2,7 +2,9 @@
   "title": "Lær klokka",
   "description": "Les klokka og velg riktig tid.",
   "clock": {
-    "label": "Analog klokke"
+    "label": "Analog klokke",
+    "hourHand": "time",
+    "minuteHand": "minutter"
   },
   "question": "Hva er klokka?",
   "progress": "Spørsmål {{n}} av {{total}}",
@@ -12,6 +14,37 @@
     "right": "Riktig!",
     "wrong": "Ikke helt.",
     "answer": "Riktig svar er: {{time}}"
+  },
+  "why": {
+    "title": "Slik leser du klokka",
+    "hourHand": "Den korte viseren viser timen.",
+    "minuteHand": "Den lange viseren viser minuttene.",
+    "hour": {
+      "on": "Den peker på {{hour}}.",
+      "nearStart": "Den er mellom {{hour}} og {{next}}, nærmest {{hour}}.",
+      "middle": "Den er midt mellom {{hour}} og {{next}}.",
+      "nearEnd": "Den er mellom {{hour}} og {{next}}, nærmest {{next}}."
+    },
+    "minute": {
+      "top": "Den peker rett opp på 12.",
+      "on": "Den peker på {{number}}.",
+      "between": "Den er mellom {{from}} og {{to}}."
+    },
+    "rule": {
+      "oclock": "Når den lange viseren står på 12, er det hel time. Vi sier {{time}}.",
+      "past_one": "Den lange viseren har gått {{count}} minutt forbi 12. Vi sier {{time}}.",
+      "past_other": "Den lange viseren har gått {{count}} minutter forbi 12. Vi sier {{time}}.",
+      "quarterPast": "Den lange viseren på 3 betyr et kvarter over. Vi sier {{time}}.",
+      "toHalf_one": "Den lange viseren er {{count}} minutt før halv. Vi sier {{time}}.",
+      "toHalf_other": "Den lange viseren er {{count}} minutter før halv. Vi sier {{time}}.",
+      "half": "Den lange viseren på 6 betyr halv. På norsk sier vi halv til neste time: {{time}}.",
+      "pastHalf_one": "Den lange viseren er {{count}} minutt over halv. Vi sier {{time}}.",
+      "pastHalf_other": "Den lange viseren er {{count}} minutter over halv. Vi sier {{time}}.",
+      "quarterTo": "Den lange viseren på 9 betyr et kvarter igjen til neste time. Vi sier {{time}}.",
+      "to_one": "Den lange viseren mangler {{count}} minutt på å nå 12. Vi sier {{time}}.",
+      "to_other": "Den lange viseren mangler {{count}} minutter på å nå 12. Vi sier {{time}}."
+    },
+    "gotIt": "Skjønner!"
   },
   "next": "Neste",
   "finish": "Se resultatet",

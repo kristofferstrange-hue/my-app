@@ -62,6 +62,73 @@
   font-family: inherit;
 }
 
+/* Words on the highlighted hands after a wrong answer (ENH-0013). */
+.tt-clock__label {
+  font-size: 10px;
+  font-weight: 800;
+  font-family: inherit;
+  letter-spacing: 0.02em;
+}
+
+/* "How to read it" (ENH-0013). */
+.tt-why {
+  margin-top: 0.5rem;
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.75rem 1rem;
+  border: 3px solid #fde047;
+  border-radius: 1rem;
+  background: #fefce8;
+  color: #1f2937;
+  text-align: left;
+}
+
+.tt-why__mascot {
+  flex: none;
+  width: 4.5rem;
+}
+
+.tt-why__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.tt-why__title {
+  margin: 0 0 0.375rem;
+  font-weight: 800;
+  color: #78350f;
+}
+
+.tt-why__hands {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.375rem;
+}
+
+.tt-why__hand {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  line-height: 1.35;
+}
+
+.tt-why__swatch {
+  flex: none;
+  width: 2rem;
+  height: 1rem;
+  margin-top: 0.2rem;
+}
+
+.tt-why__rule {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 .tt-options {
   width: 100%;
   display: grid;

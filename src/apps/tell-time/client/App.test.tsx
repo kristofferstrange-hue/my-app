@@ -9,8 +9,9 @@ import { makeRound, seededRng, type Question } from '../logic/questions';
 import { timeInWords } from '../logic/wording';
 import { tellTime } from '../manifest';
 import type { TellTimeData, TellTimeResult } from '../server';
-import { AnalogClock } from './AnalogClock';
+import { AnalogClock, hourLabelSide } from './AnalogClock';
 import TellTimeApp from './App';
+import { Explanation, explanationSentences } from './Explanation';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -100,6 +101,62 @@ describe('AnalogClock', () => {
     };
     expect(len('.tt-clock__hour')).toBeLessThan(len('.tt-clock__minute'));
     expect(svg.textContent).not.toMatch(/half|halv|3:30/);
+    expect(svg.querySelector('.tt-clock__label')).toBeNull();
+    expect(svg.querySelector('.tt-clock__glow')).toBeNull();
+  });
+
+  it('highlights both hands with a glow and a word on each when asked (ENH-0013)', () => {
+    act(() =>
+      root.render(
+        <AnalogClock
+          time={{ h: 3, m: 30 }}
+          label="Analog clock"
+          highlight={{ hour: 'hour', minute: 'minutes' }}
+        />,
+      ),
+    );
+    const svg = clock();
+    expect(svg.getAttribute('aria-label')).toBe('Analog clock');
+    expect(svg.getAttribute('data-highlight')).toBe('true');
+    expect(svg.querySelectorAll('.tt-clock__glow')).toHaveLength(2);
+    const hourLabel = svg.querySelector('.tt-clock__label--hour')!;
+    const minuteLabel = svg.querySelector('.tt-clock__label--minute')!;
+    expect(hourLabel.textContent).toBe('hour');
+    expect(minuteLabel.textContent).toBe('minutes');
+    // Each word sits on its own hand: the group turns with the hand.
+    expect(hourLabel.parentElement!.getAttribute('transform')).toBe('rotate(105 100 100)');
+    expect(minuteLabel.parentElement!.getAttribute('transform')).toBe('rotate(180 100 100)');
+  });
+
+  it('moves the hour word beside its hand when the hands are close', () => {
+    expect(hourLabelSide(0, 0)).toBe(-14);
+    expect(hourLabelSide(90, 100)).toBe(-14);
+    expect(hourLabelSide(100, 90)).toBe(14);
+    expect(hourLabelSide(355, 0)).toBe(-14);
+    expect(hourLabelSide(105, 180)).toBe(0);
+  });
+});
+
+describe('Explanation', () => {
+  it('shows the mascot slot only when a mascot is given', () => {
+    const i18n = createI18n({ lng: 'en', apps: [tellTime] });
+    const t = i18n.getFixedT('en', 'app.tell-time' as never) as unknown as (k: string) => string;
+    act(() => root.render(<Explanation time={{ h: 3, m: 25 }} locale="en" t={t} />));
+    expect($('[data-slot="mascot"]')).toBeNull();
+    act(() =>
+      root.render(
+        <Explanation
+          time={{ h: 3, m: 25 }}
+          locale="en"
+          t={t}
+          mascot={<span data-testid="otto">Otto</span>}
+        />,
+      ),
+    );
+    expect($('[data-slot="mascot"] [data-testid="otto"]')).not.toBeNull();
+    expect($('[data-testid="tt-why-rule"]')!.textContent).toBe(
+      'The long hand has gone 25 minutes past the 12. We say twenty-five past three.',
+    );
   });
 });
 
@@ -126,13 +183,22 @@ describe('TellTimeApp', () => {
       expect(new Set(buttons.map((b) => b.textContent)).size).toBe(4);
       expect(buttons.map((b) => b.textContent)).toContain(timeInWords(q.time, 'nb'));
 
+      // Before an answer nothing hints at it: no explanation, no labels on the hands.
+      expect($('[data-testid="tt-why"]')).toBeNull();
+      expect(clock().getAttribute('data-highlight')).toBeNull();
+
       // Right on all but the last question.
       const target = i < 9 ? q.time : q.options.find((o) => !sameTime(o, q.time))!;
       act(() => buttonByText(timeInWords(target, 'nb')).click());
       expect(options().every((b) => b.disabled)).toBe(true);
       const feedback = $('[data-testid="tt-feedback"]')!;
+      const status = $('[role="status"]')!;
+      expect(status.getAttribute('aria-live')).toBe('polite');
       if (i < 9) {
         expect(feedback.textContent).toBe('Riktig!');
+        // A right answer gets no explanation.
+        expect($('[data-testid="tt-why"]')).toBeNull();
+        expect(clock().getAttribute('data-highlight')).toBeNull();
       } else {
         expect(feedback.textContent).toBe(
           `Ikke helt. Riktig svar er: ${timeInWords(q.time, 'nb')}`,
@@ -140,13 +206,31 @@ describe('TellTimeApp', () => {
         expect(container.querySelector('.tt-option--wrong')!.textContent).toBe(
           timeInWords(target, 'nb'),
         );
+        // ENH-0013: the explanation is inside the polite live region, the hands are labelled.
+        const why = status.querySelector('[data-testid="tt-why"]')!;
+        const nbT = createI18n({ lng: 'nb', apps: [tellTime] }).getFixedT(
+          'nb',
+          'app.tell-time' as never,
+        );
+        const text = explanationSentences(q.time, 'nb', nbT as never);
+        expect(why.textContent).toBe(`Slik leser du klokka${text.hour}${text.minute}${text.rule}`);
+        expect(clock().getAttribute('data-highlight')).toBe('true');
+        expect(clock().querySelector('.tt-clock__label--hour')!.textContent).toBe('time');
+        expect(clock().querySelector('.tt-clock__label--minute')!.textContent).toBe('minutter');
+        expect(clock().getAttribute('aria-label')).toBe('Analog klokke');
       }
       expect(feedback.querySelector('svg.tt-icon')).not.toBeNull();
       expect(container.querySelector('.tt-option--right')!.textContent).toBe(
         timeInWords(q.time, 'nb'),
       );
-      const next = buttonByText(i < 9 ? 'Neste' : 'Se resultatet');
+      // After a wrong answer the kid moves on with "Got it" (it does not move on by itself).
+      const next = buttonByText(i < 9 ? 'Neste' : 'Skjønner!');
       expect(document.activeElement).toBe(next);
+      if (i === 9) {
+        await settle();
+        expect(submit).not.toHaveBeenCalled();
+        expect($('[data-testid="tt-why"]')).not.toBeNull();
+      }
       act(() => next.click());
     }
     await settle();
@@ -189,5 +273,32 @@ describe('TellTimeApp', () => {
 
     act(() => buttonByText('Play again').click());
     expect($('[data-testid="tt-progress"]')!.textContent).toBe('Question 1 of 10');
+  });
+
+  it('wrong answer in en: explanation, "Got it" by keyboard focus, then the next question', () => {
+    render('en', vi.fn());
+    const q = round[0]!;
+    const wrong = q.options.find((o) => !sameTime(o, q.time))!;
+    act(() => buttonByText(timeInWords(wrong, 'en')).click());
+
+    const why = $('[data-testid="tt-why"]')!;
+    expect(why.querySelector('.tt-why__title')!.textContent).toBe('How to read it');
+    const items = [...why.querySelectorAll('li')].map((li) => li.textContent);
+    expect(items[0]).toMatch(/^The short hand shows the hour\. It /);
+    expect(items[1]).toMatch(/^The long hand shows the minutes\. It /);
+    expect($('[data-testid="tt-why-rule"]')!.textContent).toContain(timeInWords(q.time, 'en'));
+    expect(clock().querySelector('.tt-clock__label--hour')!.textContent).toBe('hour');
+    expect(clock().querySelector('.tt-clock__label--minute')!.textContent).toBe('minutes');
+
+    const gotIt = buttonByText('Got it');
+    expect(gotIt.className).toContain('tt-button');
+    expect(document.activeElement).toBe(gotIt);
+    expect(container.textContent).not.toContain('Next');
+    act(() => gotIt.click());
+
+    expect($('[data-testid="tt-progress"]')!.textContent).toBe('Question 2 of 10');
+    expect($('[data-testid="tt-why"]')).toBeNull();
+    expect(clock().getAttribute('data-highlight')).toBeNull();
+    expect(document.activeElement).toBe($('.tt-question'));
   });
 });

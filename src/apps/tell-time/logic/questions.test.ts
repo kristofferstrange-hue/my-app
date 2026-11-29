@@ -4,6 +4,7 @@ import {
   clampLevel,
   makeQuestion,
   makeRound,
+  MAX_PLAYABLE_LEVEL,
   minutesForLevel,
   OPTION_COUNT,
   plausibleMistakes,
@@ -37,8 +38,18 @@ describe('levels', () => {
     expect(timesForLevel(3)).toHaveLength(48);
   });
 
-  it('the prototype plays levels 1 to 3', () => {
-    expect([0, 1, 2, 3, 4, 9, Number.NaN].map(clampLevel)).toEqual([1, 1, 2, 3, 3, 3, 1]);
+  it('plays levels 1 to 5 (ENH-0031)', () => {
+    expect(MAX_PLAYABLE_LEVEL).toBe(5);
+    expect([0, 1, 2, 3, 4, 5, 6, 9, 4.7, -2, Number.NaN].map(clampLevel)).toEqual([
+      1, 1, 2, 3, 4, 5, 5, 5, 4, 1, 1,
+    ]);
+  });
+
+  it('L4 asks every 5 minutes, L5 any minute', () => {
+    expect(minutesForLevel(4)).toEqual([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]);
+    expect(minutesForLevel(5)).toEqual(Array.from({ length: 60 }, (_, i) => i));
+    expect(timesForLevel(4)).toHaveLength(144);
+    expect(timesForLevel(5)).toHaveLength(720);
   });
 });
 
@@ -91,7 +102,7 @@ describe('makeRound', () => {
     expect(makeRound(2, seededRng(7))).not.toEqual(makeRound(2, seededRng(8)));
   });
 
-  for (const level of [1, 2, 3]) {
+  for (const level of [1, 2, 3, 4, 5]) {
     it(`level ${level}: ${ROUND_LENGTH} different times from the level`, () => {
       for (let seed = 0; seed < 50; seed++) {
         const round = makeRound(level, seededRng(seed));
@@ -108,5 +119,20 @@ describe('makeRound', () => {
       const quarters = makeRound(3, seededRng(seed)).filter((q) => q.time.m % 30 !== 0);
       expect(quarters.length).toBeGreaterThanOrEqual(ROUND_LENGTH / 2);
     }
+  });
+
+  it('practises what is new at levels 4 and 5', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const fives = makeRound(4, seededRng(seed)).filter((q) => q.time.m % 15 !== 0);
+      expect(fives.length).toBeGreaterThanOrEqual(ROUND_LENGTH / 2);
+      const any = makeRound(5, seededRng(seed)).filter((q) => q.time.m % 5 !== 0);
+      expect(any.length).toBeGreaterThanOrEqual(ROUND_LENGTH / 2);
+    }
+  });
+
+  it('level 5 wrong options are still plausible: one hour off or past vs to', () => {
+    const wrong = wrongOptions({ h: 3, m: 7 }, 5, seededRng(3));
+    const plausible = new Set(['4:07', '2:07', '3:53', '4:53']);
+    expect(wrong.every((t) => plausible.has(`${t.h}:${String(t.m).padStart(2, '0')}`))).toBe(true);
   });
 });

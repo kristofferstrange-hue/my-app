@@ -43,3 +43,50 @@ Notes for review: the overlap of the language buttons with the heading and the s
 `common:hello.title` is now unused but kept (shared catalog, append-only rule).
 Retro note: the reserved hero column and the concept SVGs made this quick; the greeting text was
 asserted in 10 files, so a shared test constant would have made the wording change a one-line edit.
+
+## Handoff — developer — ENH-0031, ENH-0013
+Outcome: done (both `in-review` on `feat/ENH-0031-0013-levels-and-why`)
+Changed:
+- ENH-0031: `src/apps/tell-time/logic/questions.ts` (`MAX_PLAYABLE_LEVEL` 3 → 5; `server.ts`
+  `MAX_LEVEL` follows it, so a good round goes 3 → 4 → 5 and 5 stays 5), tests in
+  `logic/questions.test.ts` and `server.test.ts`. Filled in the item's AC (`team/backlog/ENH-0031.md`).
+- ENH-0013: new `logic/explain.ts` (pure rule picker + hand positions), new
+  `client/Explanation.tsx` ("How to read it" / "Slik leser du klokka", with a `mascot` prop
+  rendered in `[data-slot="mascot"]`; `App.tsx` `EXPLANATION_MASCOT = null` is the hook for
+  ENH-0027), `client/AnalogClock.tsx` `highlight` prop (glow + "hour"/"minutes", "time"/"minutter"
+  written on the hands), `client/App.tsx` (only after a wrong pick, inside the `role="status"`
+  region with `aria-live="polite"`; Next becomes "Got it" / "Skjønner!", which gets focus and
+  never auto-advances), `client/tell-time.css`, `i18n/en.json` + `nb.json` (`why.*`,
+  `clock.hourHand/minuteHand`, plural `_one/_other`).
+- `e2e/tell-time.spec.ts`: wrong answer shows the explanation and labelled hands, right answers
+  don't, "Skjønner!" focused; on a phone: wrong answer by keyboard, Got it ≥ 44 px, no horizontal
+  scroll, axe clean; new "level 4 to 5" test (fresh kid via admin API, level 4 set in the local
+  D1, 5-minute times only, 10/10 → "Nytt nivå! Du er nå på nivå 5.", card "Nivå 5"; local only,
+  the kid is deleted after).
+Tests: eslint + prettier clean; tsc clean; vitest 698/698 (49 files) + scripts 40/40; build OK;
+e2e `CI=1` on the build (desktop, mobile, tablet): 265 passed, 19 skipped, 1 flaky
+(`admin-users` "taken username" on mobile: admin login failed in the setup-spec window, BUG-0004;
+passed on retry). tell-time spec alone: 9/9.
+Doc changes needed (I don't own these files; for the tech-writer or tech-lead, same merge):
+- `docs/architecture.md` §4 tell-time: "Levels 1 to 3 are playable (`MAX_PLAYABLE_LEVEL = 3`)"
+  → levels 1 to 5 (`= 5`); `applyResult` "capped at 3" → "capped at 5"; feedback paragraph: add the
+  wrong-answer explanation (`logic/explain.ts` categories, `Explanation.tsx`, `AnalogClock`
+  `highlight`, "Got it", `aria-live="polite"`, mascot slot); drop "levels 4 and 5 in play" and
+  ENH-0013 from "Planned".
+- `docs/user-guide.md`: line 7 "(levels 1 to 3)" → 1 to 5; "Play Tell the time" step for a wrong
+  answer: the clock labels its hands, "How to read it" explains, tap **Got it** (nb **Skjønner!**);
+  level table: add 4 (every 5 minutes, "twenty-five past three" / "fem på halv fire") and 5 (any
+  minute, "seven minutes past three" / "sju over tre"); line 246 "Level 3 is the highest level for
+  now…" → "Level 5 is the highest level."; line 251 "Later levels will also practise…" → now.
+- `docs/testing.md`: tell-time section: add `logic/explain.test.ts` and the e2e "level 4 to 5"
+  test (needs the admin API and the local D1, so local only).
+- `CHANGELOG.md` [Unreleased] Added: "Tell the time: levels 4 (every five minutes) and 5 (any
+  minute) (ENH-0031)" and "Tell the time: after a wrong answer the clock labels its hands and
+  explains how to read the time; tap Got it to go on (ENH-0013)".
+New backlog items: none (not filed, per brief). Proposed: the language buttons overlap the game
+title at 375 px are already BUG-0010; nothing new.
+Blockers / needs from human: none. TASK-0038 (native-speaker check) should also look at the new
+nb explanation sentences in `src/apps/tell-time/i18n/nb.json` `why.*`.
+Retro note: the generator and wording were ready for levels 4–5, so ENH-0031 was a one-line cap
+change plus tests; making a fresh kid per test kept the level-up e2e safe from other specs that
+play on the shared learner.

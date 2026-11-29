@@ -39,6 +39,7 @@ export interface TellTimeData {
 export const XP_PER_CORRECT = 10;
 /** A round with at least this many right answers moves the kid up one level. */
 export const LEVEL_UP_AT = 8;
+/** Level 5 (any minute) is the top (ENH-0031). */
 export const MAX_LEVEL = MAX_PLAYABLE_LEVEL;
 
 export function countCorrect(result: TellTimeResult): number {

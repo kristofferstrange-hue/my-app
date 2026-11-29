@@ -2,7 +2,9 @@
   "title": "Tell the time",
   "description": "Read the clock and pick the right time.",
   "clock": {
-    "label": "Analog clock"
+    "label": "Analog clock",
+    "hourHand": "hour",
+    "minuteHand": "minutes"
   },
   "question": "What time is it?",
   "progress": "Question {{n}} of {{total}}",
@@ -12,6 +14,37 @@
     "right": "Right!",
     "wrong": "Not quite.",
     "answer": "The right answer is: {{time}}"
+  },
+  "why": {
+    "title": "How to read it",
+    "hourHand": "The short hand shows the hour.",
+    "minuteHand": "The long hand shows the minutes.",
+    "hour": {
+      "on": "It points at {{hour}}.",
+      "nearStart": "It is between {{hour}} and {{next}}, closer to {{hour}}.",
+      "middle": "It is halfway between {{hour}} and {{next}}.",
+      "nearEnd": "It is between {{hour}} and {{next}}, closer to {{next}}."
+    },
+    "minute": {
+      "top": "It points straight up at 12.",
+      "on": "It points at {{number}}.",
+      "between": "It is between {{from}} and {{to}}."
+    },
+    "rule": {
+      "oclock": "When the long hand is on 12, it is a whole hour. We say {{time}}.",
+      "past_one": "The long hand has gone {{count}} minute past the 12. We say {{time}}.",
+      "past_other": "The long hand has gone {{count}} minutes past the 12. We say {{time}}.",
+      "quarterPast": "The long hand on 3 means a quarter of an hour has gone. We say {{time}}.",
+      "toHalf_one": "The long hand is {{count}} minute before the 6, which is half past. We say {{time}}.",
+      "toHalf_other": "The long hand is {{count}} minutes before the 6, which is half past. We say {{time}}.",
+      "half": "The long hand on 6 means half an hour has gone. We say {{time}}.",
+      "pastHalf_one": "The long hand is {{count}} minute after the 6, which is half past. We say {{time}}.",
+      "pastHalf_other": "The long hand is {{count}} minutes after the 6, which is half past. We say {{time}}.",
+      "quarterTo": "The long hand on 9 means a quarter of an hour is left until the next hour. We say {{time}}.",
+      "to_one": "The long hand needs {{count}} more minute to reach the 12. We say {{time}}.",
+      "to_other": "The long hand needs {{count}} more minutes to reach the 12. We say {{time}}."
+    },
+    "gotIt": "Got it"
   },
   "next": "Next",
   "finish": "See my result",
