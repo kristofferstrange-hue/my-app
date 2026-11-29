@@ -28,15 +28,20 @@ Are you the grown-up setting up the app for the first time? Start with
 ## Sign in
 
 1. Open the app in your browser. You see the sign-in page with the title **SkillQuest**.
+   Otto the otter waves and says "Ahoy! Sign in to set sail."
 2. In **Username**, type your nickname, for example `ola_99`. Big or small letters both work.
 3. In **PIN**, type your secret code. It is 4 to 8 numbers. On a tablet or phone you get a
    number keypad.
 4. Tap **Sign in**.
 
-You now see your home page. It says hello to you by name, for example "Hello, ola_99!", and
-shows your games. See [After you sign in](#after-you-sign-in).
+You now see your home page. Otto says hello to you by name, for example "Ahoy, ola_99!", and
+the page shows your games. See [After you sign in](#after-you-sign-in).
 
 You can also press **Enter** instead of tapping **Sign in**.
+
+If something goes wrong, for example a wrong PIN, Otto stops waving and thinks it over with you.
+The message above the **Sign in** button tells you what to do. See
+[If something is wrong](#if-something-is-wrong).
 
 ### If something is wrong
 
@@ -110,8 +115,9 @@ A request that nobody approves disappears after 30 days. Then you can ask again.
 
 ## After you sign in
 
-After you sign in, you see your home page. At the top it says hello to you by name. Below that,
-under **Your games**, you see the games you can play.
+After you sign in, you see your home page. At the top, Otto the otter waves and says hello to
+you by name, for example "Ahoy, ola_99!" (in Norwegian "Ohoi, ola_99!"). Below that, under
+**Your games**, you see the games you can play.
 
 ### Your games
 

@@ -383,16 +383,19 @@ later, "set the clock" modes; streak bonus and stars per round (ENH-0012).
 
   | Namespace | Contents | Status |
   |---|---|---|
-  | `common` | App name, the greeting `hello.title`, language label, `errors.<CODE>` | built (ENH-0001) |
+  | `common` | App name, language label, `errors.<CODE>`, and the old greeting `hello.title` (no longer shown, see below) | built (ENH-0001) |
   | `auth` | Sign-in page, "Too many tries" message, Sign out, loading text | built (ENH-0002, ENH-0003) |
   | `setup` | Setup page (`/setup`): first admin and the "Forgot your PIN?" recovery line | built (TASK-0013, TASK-0010) |
   | `admin` | Admin console (`/admin`): home-page link, user list, "New user" form | built (ENH-0007) |
   | `apps` | The host page around a learning app (`/apps/:appId`): loading, "not found", "didn't load", back link | built (TASK-0007) |
   | `home` | Home page (`/`): subtitle, "Your games", game cards (level, XP, "New!"), "No games yet", the error and "Try again" | built (ENH-0004) |
   | `settings` | Settings page (`/settings`) and its home-page link: language picker, saved / not saved messages | built (ENH-0005) |
+  | `mascot` | Otto the mascot: `name`, `label.<mood>` (accessible names for `idle`, `cheer`, `help`, `wave`), `greeting.login` and `greeting.home` ("Ahoy, {{name}}!") | built (ENH-0022, ENH-0028) |
 
-  The home page's welcome text moved from `common` to `home` (ENH-0004). `common` still has an
-  unused `hello.body` key.
+  The home page's welcome text moved from `common` to `home` (ENH-0004). Since ENH-0028 Otto
+  greets the kid with `mascot:greeting.home`, so `common:hello.title` is no longer shown. It stays
+  in the catalog (shared catalogs are append-only) and the i18n unit tests still use it.
+  `common` also still has an unused `hello.body` key.
 
 - Language resolution: before login, the `lang` cookie, then `navigator.language` (`nb`, `no` and
   `nn` map to `nb`), then `en`. Whenever a user becomes signed in (start-up or reload, sign-in,

@@ -105,3 +105,19 @@ New backlog items: none (per brief).
 Blockers / needs from human: none. Merge note: this block and the developer's both append to
 this log, so the tech-lead may need to keep both when merging.
 Retro note: the developer's per-file doc list made this fast; every claim was still checked in the code.
+
+## Handoff — tech-writer — ENH-0022, ENH-0028 (docs)
+Outcome: done (branch `docs/ENH-0022-0028-otto`, based on `docs/ENH-0031-0013`; to merge with
+`feat/ENH-0022-0028-otto`)
+Changed: `docs/development.md` (new "Using the mascot": import path incl. learning apps, props
+table, when to use each mood and the `happy`/`think` aliases, sizes, decorative vs `label`,
+reduced motion, `MascotGreeting`; `mascot` added to the core namespace list);
+`docs/architecture.md` §5 (`mascot` namespace row; `common:hello.title` no longer shown);
+`docs/user-guide.md` (Otto on the sign-in page, "Ahoy, ola_99!", Otto's "help" mood after an
+error, Otto on the home page); `CHANGELOG.md` [Unreleased] Added (ENH-0022, ENH-0028).
+Tests: docs only; facts checked against `Mascot.tsx`, `MascotGreeting.tsx`, `index.ts`,
+`mascot.css`, `{en,nb}/mascot.json`, `LoginPage.tsx`, `HomePage.tsx`, `resources.ts`.
+New backlog items: none (per brief).
+Blockers / needs from human: none. Not done (not in brief): `docs/testing.md` has no entry yet for
+`Mascot.test.tsx` and `e2e/mascot.spec.ts`; QA or a follow-up should add it.
+Retro note: stacking the docs branch on the previous one avoided CHANGELOG and log conflicts.

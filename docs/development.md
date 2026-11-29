@@ -191,8 +191,8 @@ Contributor rules: [CONTRIBUTING.md](../CONTRIBUTING.md#add-or-change-translatio
 
 ### Add a core namespace
 
-The core namespaces today are `common`, `auth`, `setup`, `admin`, `apps`, `home` and
-`settings` (see [architecture.md section 5](architecture.md#5-i18n-approach)).
+The core namespaces today are `common`, `auth`, `setup`, `admin`, `apps`, `home`, `settings`
+and `mascot` (see [architecture.md section 5](architecture.md#5-i18n-approach)).
 
 1. Create `src/client/i18n/en/<ns>.json` and `src/client/i18n/nb/<ns>.json`.
 2. In `src/client/i18n/resources.ts`, import both files and add them to `coreResources` under `en`
@@ -380,6 +380,86 @@ Test it:
 - Client part: `<AppHost apps={[manifest]} />` inside a `<MemoryRouter>`, as in
   `src/client/pages/AppHost.test.tsx`. Build `manifest` with `toManifest()` from
   `src/apps/client.ts`.
+
+## Using the mascot
+
+Otto the otter is the SkillQuest mascot (ENH-0022). He is an inline SVG, so he needs no network
+requests and no CSP changes. The code is in `src/client/components/mascot/`.
+
+### Import it
+
+Always import from the folder's `index.ts`:
+
+```tsx
+// in src/client/
+import { Mascot, MascotGreeting } from '../components/mascot';
+// in a learning app, src/apps/<id>/client/
+import { Mascot } from '../../../client/components/mascot';
+```
+
+### Props
+
+```tsx
+<Mascot mood="wave" size="m" />                  // decorative, next to a text line
+<Mascot mood={right ? 'cheer' : 'help'} label /> // announced as "Otto cheering"
+```
+
+| Prop | Values | Default |
+|---|---|---|
+| `mood` | `idle`, `cheer`, `help`, `wave`, or the aliases `happy` and `think` | `idle` |
+| `size` | `s` (48 px), `m` (96 px), `l` (160 px), or a number of CSS px | `m` |
+| `label` | none (decorative), `true` (translated name for the mood) or a translated string | none |
+| `animate` | `true` or `false` (a still picture) | `true` |
+| `className` | extra CSS class on the `<svg>` | none |
+
+### Pick a mood
+
+| Mood | Use it for | Alias |
+|---|---|---|
+| `idle` | Otto just being there, no event | |
+| `cheer` | Success: a right answer, a good round, a level up | `happy` |
+| `help` | Mistakes and errors: a wrong answer, a wrong PIN, a failed request | `think` |
+| `wave` | Greetings: the sign-in page, the home page | |
+
+The aliases match the concept files `otto-happy.svg` and `otto-think.svg`. `data-mood` on the
+`<svg>` always shows the resolved mood (`cheer`, not `happy`).
+
+### Size
+
+Otto is always square with the same `viewBox`, so a mood change never moves the layout. Use a
+named size. If you need a number, keep it between 48 and 160 px.
+
+### Decorative or labelled
+
+- Leave out `label` when the text next to Otto already says everything. He gets
+  `aria-hidden="true"` and screen readers skip him. This is the usual case.
+- Pass `label` when Otto alone carries meaning. He gets `role="img"` and a name from the
+  `mascot` namespace (`label.<mood>`, for example "Otto waving" / "Otto vinker").
+- Pass a string to use your own name. Translate it first.
+
+### Motion
+
+Otto plays one short, gentle animation (at most 600 ms, no flashing) when he appears and on
+every mood change. `prefers-reduced-motion: reduce` turns it off, also when the setting changes
+while the page is open; a CSS rule in `mascot.css` is the safety net. `animate={false}` gives a
+still picture. Reduced motion always wins over `animate`.
+
+### MascotGreeting
+
+`MascotGreeting` is Otto (size `m`, decorative) with a speech-bubble line next to him (ENH-0028).
+The sign-in and home pages use it.
+
+```tsx
+<MascotGreeting mood="wave">{t('mascot:greeting.login')}</MascotGreeting>
+```
+
+- `mood`: default `wave`.
+- `children`: the line. It is normal text, so screen readers read it.
+- `lineClassName`: an extra class for the line, for example `mascot-greeting__line--big` (the
+  home page).
+
+The line sits beside Otto when there is room and moves below him with large text, so nothing
+overlaps at 375 px with 200% text.
 
 ## Config files
 

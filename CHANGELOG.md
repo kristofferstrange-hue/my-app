@@ -15,6 +15,10 @@ One line per done backlog item, ending with its ID.
   (ENH-0031)
 - Tell the time: after a wrong answer the clock labels its hands and "How to read it" ("Slik
   leser du klokka") explains the time; tap Got it ("Skjønner!") to go on. (ENH-0013)
+- Otto the otter, the SkillQuest mascot, for every page and game to use: four moods, three
+  sizes, gentle motion that respects reduced motion. (ENH-0022)
+- Otto greets kids on the sign-in and home pages (en/nb): "Ahoy, ola_99!" replaces "Hello,
+  ola_99!". (ENH-0028)
 
 ## [0.5.0] - 2026-11-28
 
