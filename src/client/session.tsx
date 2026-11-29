@@ -12,7 +12,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import type { MeResponse, MeUser } from '../shared/auth';
 import type { Locale } from '../shared/i18n/locales';
-import { api, type ApiResult } from './api';
+import { api, onSessionEnded, type ApiResult } from './api';
 import {
   LanguageSaverContext,
   setLanguage,
@@ -30,9 +30,16 @@ import {
  * `lang` cookie is updated too, so the login page after signing out stays in that language.
  * While signed in, every language change through `useLanguage()` (the switchers, the settings
  * picker) is stored with `PATCH /api/me`.
+ *
+ * Session end (BUG-0009): when any API call answers `401 AUTH_REQUIRED` while signed in, the
+ * state becomes `signed-out` with `reason: 'session-ended'`; the router then shows /login with
+ * a short "please sign in" message. Only a signed-in state can end this way, so a 401 while
+ * loading or already signed out does nothing (no loop).
  */
 export type SessionState =
-  { status: 'loading' } | { status: 'signed-out' } | { status: 'signed-in'; user: MeUser };
+  | { status: 'loading' }
+  | { status: 'signed-out'; reason?: 'session-ended' }
+  | { status: 'signed-in'; user: MeUser };
 
 export interface SessionApi {
   state: SessionState;
@@ -79,6 +86,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (res.ok) becomeSignedIn(res.data.user);
     else update({ status: 'signed-out' });
   });
+
+  // BUG-0009: one place notices an ended session, for every API call.
+  useEffect(
+    () =>
+      onSessionEnded(() => {
+        if (stateRef.current.status !== 'signed-in') return;
+        update({ status: 'signed-out', reason: 'session-ended' });
+      }),
+    [update],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -135,8 +152,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           }
           return { ok: true };
         }
-        // The session ended (expired, or signed out elsewhere): back to the login page.
-        if (res.code === 'AUTH_REQUIRED') update({ status: 'signed-out' });
+        // A `401 AUTH_REQUIRED` has already signed out through `onSessionEnded` (BUG-0009).
         return { ok: false, code: res.code };
       };
       const next = saveQueue.current.then(run, run);

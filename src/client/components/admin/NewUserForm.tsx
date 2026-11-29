@@ -26,8 +26,6 @@ const FIELD_IDS: Record<TextField, string> = {
 export interface NewUserFormProps {
   /** Called with the new user after `201`. */
   onCreated: (user: AdminUser) => void;
-  /** Called when the API says the session is gone (`401 AUTH_REQUIRED`). */
-  onSignedOut: () => void;
 }
 
 /**
@@ -36,7 +34,7 @@ export interface NewUserFormProps {
  * a kid's 4 to 8), then `POST /api/admin/users`. The first problem field gets the focus.
  * On success the form empties and announces "User <name> created." (polite live region).
  */
-export function NewUserForm({ onCreated, onSignedOut }: NewUserFormProps) {
+export function NewUserForm({ onCreated }: NewUserFormProps) {
   const { t } = useTranslation('admin');
   const { language: uiLanguage } = useLanguage();
   const [text, setText] = useState<Record<TextField, string>>({
@@ -97,7 +95,6 @@ export function NewUserForm({ onCreated, onSignedOut }: NewUserFormProps) {
       onCreated(res.data.user);
       return;
     }
-    if (res.code === 'AUTH_REQUIRED') return onSignedOut();
     if (res.code === 'USERNAME_TAKEN') return showProblems({ username: 'taken' });
     if (res.code === 'VALIDATION') {
       const fields = (res.details as { fields?: unknown } | undefined)?.fields;

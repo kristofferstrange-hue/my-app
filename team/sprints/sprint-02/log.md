@@ -121,3 +121,24 @@ New backlog items: none (per brief).
 Blockers / needs from human: none. Not done (not in brief): `docs/testing.md` has no entry yet for
 `Mascot.test.tsx` and `e2e/mascot.spec.ts`; QA or a follow-up should add it.
 Retro note: stacking the docs branch on the previous one avoided CHANGELOG and log conflicts.
+
+## Handoff — developer — BUG-0010, BUG-0006, BUG-0007, BUG-0009, ENH-0026
+Outcome: done (all five in-review)
+Changed:
+- `fix/BUG-0010-0006-0007-phone-layout` (rebased on main 7b9f468): `src/client/styles.css`, `src/client/components/admin/admin.css`, `src/client/components/home/home.css` (app-card block and `.home__brand` only), `src/client/components/language/language.css`, new `e2e/layout.spec.ts`. The language buttons are now in normal flow (a wrapping row at the top of each page) instead of absolutely positioned. Large-text reflow fixes: buttons, inputs, fieldsets, admin columns, user cards, app card (container query), and a screen-width cap on the page h1's minimum size.
+- `fix/BUG-0009-ENH-0026-session-new`: `src/client/api.ts` (+ `api.test.ts`), `session.tsx`, `App.tsx` (+ tests), `AdminPage.tsx`, `NewUserForm.tsx`, `styles.css` (appended `.session-ended*`), `src/apps/types.ts` (`AppSummaryEntry`), `src/worker/routes/apps.ts` (+ tests), `src/client/components/home/apps.ts` (+ tests), `HomePage.test.tsx` (fixtures + one test), new `e2e/session-ended.spec.ts` and `e2e/home-new.spec.ts`, `docs/architecture.md`, `docs/user-guide.md`. No migration: "played" comes from the existing `app_progress` row.
+Tests:
+- Layout branch: eslint and prettier clean, tsc clean, vitest 676/676, script tests 40/40, build OK. e2e (CI=1, desktop+mobile+tablet) 281 passed, 19 skipped (existing skips), 0 failed. The new spec fails 6/6 on old main and passes 18/18 on the branch (320/375 px x 100%/200% text, en+nb).
+- Session/new branch: eslint and prettier clean, tsc clean, vitest 695/695, script tests 40/40, build OK. e2e 274 passed, 19 skipped, 1 failed. That failure was my own new wrong-PIN check: a fixed username got locked out across runs. Fixed with a unique username, then the new specs passed 24/24 with `--repeat-each=2`. Mutation check: switching off the 401 hook fails 7 unit tests.
+New backlog items: none
+Blockers / needs from human: none
+Review points for tech-lead:
+- Desktop: the game page header is as before to within about 16 px. On `/` and `/admin` at desktop width, the language buttons now sit at the right edge of the 64rem content column, not the window edge, because they are in normal flow. Before/after shots are `s2-layout-desktop-*-{before,after}.png` in the developer scratchpad.
+- At 320 px with 200% text, long single words such as "(bokmål)" may break mid-word (`overflow-wrap: anywhere`) rather than scroll sideways.
+- The session-ended message reuses `errors.AUTH_REQUIRED` ("Please sign in first." / "Du må logge inn først."), as the AC asks. No locale keys were added.
+- `e2e/home-new.spec.ts` posts a Tell the time result `{answers:[{h,m,chosen,ms}]}`. If ENH-0011 or ENH-0012 change that schema, update this spec.
+- Merge note: both branches touch `src/client/styles.css` (layout edits in the middle, session styles appended at the end). `home.css` is also near the Otto track's hero area. Expect at most trivial conflicts.
+Docs needed:
+- Already in the branch: `docs/architecture.md` (§2 `GET /api/apps` contract; source tree notes for `api.ts` and `session.tsx`) and the `docs/user-guide.md` "New!" sentence.
+- Still to do (tech-writer): user guide, one sentence that the app returns to sign-in with "Please sign in first." when the session ends; CHANGELOG entries for all five items; `docs/testing.md`, list `layout.spec.ts`, `session-ended.spec.ts` and `home-new.spec.ts`, and the `LAYOUT_SCREENSHOT_DIR` option.
+Retro note: Reproducing at 320 px with an element-overflow probe found the real culprits fast. Mobile emulation lets `innerWidth` grow past the viewport, so overflow checks must compare against the set width.

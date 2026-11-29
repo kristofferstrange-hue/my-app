@@ -23,7 +23,8 @@ import {
  * Generic learning-app API (TASK-0007, docs/architecture.md sections 2 and 4). Every installed
  * app gets the same routes; an app only supplies its `server` part.
  *
- * - `GET  /api/apps`                  installed apps + the user's xp/level per app
+ * - `GET  /api/apps`                  installed apps + the user's xp/level per app, and whether
+ *                                     and when they last played it (ENH-0026)
  * - `GET  /api/apps/:appId/progress`  `{progress}`; `initialProgress()` until the first result
  * - `POST /api/apps/:appId/results`   validate with `resultSchema`, run `applyResult`, store the
  *                                     progress + the result in one batch: `{progress, xpAwarded}`
@@ -54,8 +55,18 @@ export function createAppsRoutes(
     const userId = c.var.user!.id;
     const stored = new Map((await listProgressForUser(c.env.DB, userId)).map((p) => [p.appId, p]));
     const list = appsFor(c).map((app) => {
-      const progress = resolveProgress(app, stored.get(app.id) ?? null);
-      return { id: app.id, version: app.version, xp: progress.xp, level: progress.level };
+      const row = stored.get(app.id) ?? null;
+      const progress = resolveProgress(app, row);
+      // ENH-0026: the progress row is only written by a saved round (saveResult), and its
+      // updated_at is that round's time. So "has a row" is "has played", whatever the XP.
+      return {
+        id: app.id,
+        version: app.version,
+        xp: progress.xp,
+        level: progress.level,
+        played: row !== null,
+        lastPlayedAt: row?.updatedAt ?? null,
+      };
     });
     return c.json<AppsListResponse>({ apps: list });
   });

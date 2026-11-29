@@ -25,6 +25,9 @@ const KARI: MeUser = {
 };
 const MAMMA: MeUser = { ...KARI, id: 1, username: 'mamma', role: 'admin' };
 
+/** ENH-0026: a game the user has finished at least one round of. */
+const PLAYED = { played: true, lastPlayedAt: '2026-11-27T08:30:00.000Z' } as const;
+
 const ICON = 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%2F%3E';
 
 function json(status: number, body: unknown): Response {
@@ -65,7 +68,7 @@ function installFakeApi(fake: Fake) {
       }
       if (path === '/api/apps/demo-counter/results' && method === 'POST') {
         fake.xp += 30;
-        fake.apps = [{ id: 'demo-counter', version: 2, xp: fake.xp, level: 1 }];
+        fake.apps = [{ id: 'demo-counter', version: 2, xp: fake.xp, level: 1, ...PLAYED }];
         return json(200, {
           progress: { xp: fake.xp, level: 1, data: { rounds: 1, best: 3, lastPlayedAt: null } },
           xpAwarded: 30,
@@ -97,7 +100,7 @@ describe('HomePage (ENH-0004)', () => {
   beforeEach(() => {
     fake = {
       calls: [],
-      apps: [{ id: 'demo-counter', version: 2, xp: 140, level: 3 }],
+      apps: [{ id: 'demo-counter', version: 2, xp: 140, level: 3, ...PLAYED }],
       xp: 0,
       me: KARI,
     };
@@ -200,14 +203,26 @@ describe('HomePage (ENH-0004)', () => {
   });
 
   it('shows "New!" instead of level and XP for a game never played', async () => {
-    fake.apps = [{ id: 'demo-counter', version: 2, xp: 0, level: 1 }];
+    fake.apps = [
+      { id: 'demo-counter', version: 2, xp: 0, level: 1, played: false, lastPlayedAt: null },
+    ];
     await render();
     expect(card()?.textContent).toContain('New!');
     expect(card()?.textContent).not.toContain('Level');
   });
 
+  it('a game played once with 0 XP shows level and XP, not "New!" (ENH-0026)', async () => {
+    fake.apps = [{ id: 'demo-counter', version: 2, xp: 0, level: 1, ...PLAYED }];
+    await render();
+    expect(card()?.textContent).not.toContain('New!');
+    expect(card()?.textContent).toContain('Level 1');
+    expect(card()?.textContent).toContain('0 XP');
+  });
+
   it('is all Norwegian in nb', async () => {
-    fake.apps = [{ id: 'demo-counter', version: 2, xp: 0, level: 1 }];
+    fake.apps = [
+      { id: 'demo-counter', version: 2, xp: 0, level: 1, played: false, lastPlayedAt: null },
+    ];
     await render({ lng: 'nb' });
     expect($('.mascot-greeting__line')?.textContent).toBe('Ohoi, kari!');
     expect(text()).toContain('Velg et spill, så setter vi i gang!');
@@ -233,7 +248,7 @@ describe('HomePage (ENH-0004)', () => {
   });
 
   it('an app the API lists but this bundle does not have gets no card', async () => {
-    fake.apps = [{ id: 'not-bundled', version: 1, xp: 10, level: 1 }];
+    fake.apps = [{ id: 'not-bundled', version: 1, xp: 10, level: 1, ...PLAYED }];
     await render({ apps: [] });
     expect(card()).toBeNull();
     expect(text()).toContain('No games yet');
@@ -245,7 +260,7 @@ describe('HomePage (ENH-0004)', () => {
     expect($('[role="alert"]')?.textContent).toBe("Oops! We couldn't load your games.");
     expect(card()).toBeNull();
 
-    fake.apps = [{ id: 'demo-counter', version: 2, xp: 140, level: 3 }];
+    fake.apps = [{ id: 'demo-counter', version: 2, xp: 140, level: 3, ...PLAYED }];
     await act(async () => button('Try again').click());
     await waitUntil(() => card() !== null);
     expect($('[role="alert"]')).toBeNull();
@@ -277,7 +292,9 @@ describe('HomePage (ENH-0004)', () => {
   });
 
   it('tapping a card opens the app; exit comes back home with the new progress', async () => {
-    fake.apps = [{ id: 'demo-counter', version: 2, xp: 0, level: 1 }];
+    fake.apps = [
+      { id: 'demo-counter', version: 2, xp: 0, level: 1, played: false, lastPlayedAt: null },
+    ];
     await render();
     expect(card()?.textContent).toContain('New!');
 

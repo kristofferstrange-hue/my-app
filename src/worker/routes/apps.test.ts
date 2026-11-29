@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoCounter } from '../../apps/__fixtures__/demo-counter/manifest';
-import { defineApp, MAX_XP_PER_ROUND } from '../../apps/types';
+import { defineApp, MAX_XP_PER_ROUND, type AppsListResponse } from '../../apps/types';
 import { createApp } from '../app';
 import { getProgress, listResults, saveResult } from '../db/progress';
 import { resetDb } from '../db/test-helpers';
@@ -226,13 +226,74 @@ describe('GET /api/apps', () => {
   it('lists installed apps with the user xp and level', async () => {
     const before = await get(app, '/api/apps', { cookie });
     expect(await before.json()).toEqual({
-      apps: [{ id: 'demo-counter', version: 2, xp: 0, level: 1 }],
+      apps: [
+        { id: 'demo-counter', version: 2, xp: 0, level: 1, played: false, lastPlayedAt: null },
+      ],
     });
     await submit({ total: 10, correct: 10 });
     await submit({ total: 1, correct: 1 });
     const after = await get(app, '/api/apps', { cookie });
     expect(await after.json()).toEqual({
-      apps: [{ id: 'demo-counter', version: 2, xp: 110, level: 2 }],
+      apps: [
+        {
+          id: 'demo-counter',
+          version: 2,
+          xp: 110,
+          level: 2,
+          played: true,
+          lastPlayedAt: T0.toISOString(),
+        },
+      ],
+    });
+  });
+
+  describe('played and lastPlayedAt (ENH-0026)', () => {
+    const clock = testClock(T0);
+    let timed: TestApp;
+    const entry = async () =>
+      ((await (await get(timed, '/api/apps', { cookie })).json()) as AppsListResponse).apps[0];
+
+    beforeEach(() => {
+      clock.set(T0);
+      timed = createApp({ now: clock.now, apps: [demoCounter] });
+    });
+
+    it('never played: played false, lastPlayedAt null', async () => {
+      expect(await entry()).toMatchObject({ xp: 0, played: false, lastPlayedAt: null });
+    });
+
+    it('a round with 0 correct answers counts as played, although XP stays 0', async () => {
+      clock.advance(60_000);
+      await submit({ total: 4, correct: 0 }, { app: timed });
+      expect(await entry()).toMatchObject({
+        xp: 0,
+        level: 1,
+        played: true,
+        lastPlayedAt: '2026-11-26T10:01:00.000Z',
+      });
+    });
+
+    it('lastPlayedAt moves to the time of the newest round', async () => {
+      clock.advance(60_000);
+      await submit({ total: 4, correct: 2 }, { app: timed });
+      clock.set(new Date('2026-11-27T08:30:00.000Z'));
+      await submit({ total: 4, correct: 1 }, { app: timed });
+      expect(await entry()).toMatchObject({
+        xp: 30,
+        played: true,
+        lastPlayedAt: '2026-11-27T08:30:00.000Z',
+      });
+    });
+
+    it('is per user: another user has not played it', async () => {
+      await submit({ total: 4, correct: 0 }, { app: timed });
+      await createTestUser('kari', '1234');
+      const kari = await signIn(timed, 'kari');
+      const res = await get(timed, '/api/apps', { cookie: kari });
+      expect(((await res.json()) as AppsListResponse).apps[0]).toMatchObject({
+        played: false,
+        lastPlayedAt: null,
+      });
     });
   });
 });

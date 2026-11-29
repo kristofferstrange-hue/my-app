@@ -10,7 +10,6 @@ import { UserList } from '../components/admin/UserList';
 import '../components/admin/admin.css';
 import type { UiErrorCode } from '../i18n';
 import { HOME_PATH } from '../router';
-import { useSession } from '../session';
 
 type ListState =
   | { status: 'loading' }
@@ -23,30 +22,27 @@ const byUsername = (a: AdminUser, b: AdminUser) =>
 /**
  * `/admin` (ENH-0007): the grown-up's console. Lists every user (`GET /api/admin/users`) and
  * has the "New user" form. App.tsx only shows this page to admins; the API checks again
- * (`401` signed out, `403` learners). A `401` here means the session ended: sign out locally,
- * which sends the browser to the login page. A `403` sends it to the home page.
+ * (`401` signed out, `403` learners). A `401` means the session ended; the API client handles
+ * that for every page (BUG-0009) and the app shows the login page. A `403` sends the browser to
+ * the home page.
  */
 export function AdminPage() {
   const { t } = useTranslation(['admin', 'common']);
-  const { signOut } = useSession();
   const navigate = useNavigate();
   const [list, setList] = useState<ListState>({ status: 'loading' });
-
-  const onSignedOut = useCallback(() => void signOut(), [signOut]);
 
   useEffect(() => {
     let cancelled = false;
     void api<AdminUsersResponse>('/api/admin/users').then((res) => {
       if (cancelled) return;
       if (res.ok) return setList({ status: 'ready', users: [...res.data.users].sort(byUsername) });
-      if (res.code === 'AUTH_REQUIRED') return onSignedOut();
       if (res.code === 'FORBIDDEN') return navigate(HOME_PATH, { replace: true });
       setList({ status: 'error', code: res.code });
     });
     return () => {
       cancelled = true;
     };
-  }, [onSignedOut, navigate]);
+  }, [navigate]);
 
   const onCreated = useCallback((user: AdminUser) => {
     setList((prev) =>
@@ -68,7 +64,7 @@ export function AdminPage() {
       <div className="admin__columns">
         <section className="admin__section" aria-labelledby="admin-new-user">
           <h2 id="admin-new-user">{t('admin:form.title')}</h2>
-          <NewUserForm onCreated={onCreated} onSignedOut={onSignedOut} />
+          <NewUserForm onCreated={onCreated} />
         </section>
 
         <section

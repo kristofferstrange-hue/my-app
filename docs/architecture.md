@@ -116,7 +116,7 @@ The user object (`MeUser` in `src/shared/auth.ts`) is
 | `PATCH /api/me` | user | Body `{language: "en"\|"nb"}` -> `200 {user}`. Other keys are dropped; same language = no write. `400 VALIDATION {fields: ["language"]}` (also for non-JSON); `401 AUTH_REQUIRED`; `403` from the CSRF guard. ENH-0005. |
 | `POST /api/setup` | none (one-time setup code) | Redeem a setup code (ADR-0003, TASK-0013, TASK-0010). Body `{code, username, pin, language?}`: `code` in any case, dashes and spaces optional; `pin` 6 to 8 digits; `language` `en` or `nb`. What the code does comes from its stored `purpose`, never from the request (rules below). `201 {user}` and the `sid` cookie (replaces this browser's previous session); `400 VALIDATION` with `details.fields`; `400 SETUP_INVALID`; `409 USERNAME_TAKEN` (only reachable with a working code); `429 RATE_LIMITED` (`s:<client>`, checked before any hashing); `403` from the CSRF guard; `500 INTERNAL` if `PIN_PEPPER` is missing. The only log line is `setup code redeemed (<purpose>, <env>)`; it never has the code, PIN, username or IP. |
 | `POST /api/account-requests` | none | Submit request `{username, pin, language}` *(planned, ENH-0006)* |
-| `GET /api/apps` | user | `200 {apps: [{id, version, xp, level}]}`: every installed learning app that this environment offers (preview apps only where `PREVIEW_APPS` lists them, section 4) with this user's XP and level (progress `data` is left out). `401 AUTH_REQUIRED` signed out. TASK-0007. The home page fetches it on every visit and shows one card per app known to both the bundle and this list (ENH-0004). |
+| `GET /api/apps` | user | `200 {apps: [{id, version, xp, level, played, lastPlayedAt}]}`: every installed learning app that this environment offers (preview apps only where `PREVIEW_APPS` lists them, section 4) with this user's XP and level (progress `data` is left out). `played` is `true` once the user has finished a round of the app, even one worth 0 XP; `lastPlayedAt` is the time of the latest saved round (ISO 8601 UTC), or `null` when never played. Both come from the user's `app_progress` row, which only a saved result writes (ENH-0026). `401 AUTH_REQUIRED` signed out. TASK-0007. The home page fetches it on every visit and shows one card per app known to both the bundle and this list (ENH-0004); a card shows "New!" while `played` is `false`. |
 | `GET /api/apps/:appId/progress` | user | `200 {progress: {xp, level, data}}`. Until the first result this is the app's `initialProgress()`, and nothing is stored. Stored data from an older app `version` goes through `migrate` (without `migrate`: the initial `data`, keeping XP and level). Stored data from a **newer** version (after a rollback) gives `500 INTERNAL` and is never overwritten. `401`, `404 APP_NOT_FOUND`. TASK-0007. |
 | `POST /api/apps/:appId/results` | user | Submit a finished round. A body over 16 KiB or not JSON gives `400 VALIDATION {fields: ["body"]}`. The app's `resultSchema` checks it: on failure `400 VALIDATION {fields}` (dotted paths, `body` for the root) and nothing is written. Then `applyResult` runs; the host answers `500 INTERNAL` if it returns `xpAwarded` above 1000 (`MAX_XP_PER_ROUND`) or XP/level that are not whole numbers >= 0. The progress upsert (`schema_version` = app `version`) and the **parsed** result (unknown keys such as a claimed score are dropped) are one D1 batch. `200 {progress, xpAwarded}`. `401`, `404 APP_NOT_FOUND`, `403` from the CSRF guard. TASK-0007. |
 | `GET /api/admin/users` | admin | `200 {users: [{id, username, role, language, createdAt}]}`, sorted by username. Never a PIN or hash. `401 AUTH_REQUIRED` signed out, `403 FORBIDDEN` for a learner. ENH-0007. |
@@ -475,11 +475,14 @@ flowchart LR
 ├─ src/
 │  ├─ client/                # React SPA shell
 │  │  ├─ main.tsx, App.tsx   # entry; App.tsx holds the React Router route table, per session state
-│  │  ├─ api.ts              # typed fetch client: sends JSON, never throws, returns error codes
+│  │  ├─ api.ts              # typed fetch client: sends JSON, never throws, returns error codes;
+│  │  │                      #   reports every 401 AUTH_REQUIRED to onSessionEnded (BUG-0009)
 │  │  ├─ router.ts           # path constants and appPath() only; routing is React Router
 │  │  │                      #   (ADR-0001 Amendment 1, since TASK-0007)
 │  │  ├─ session.tsx         # SessionProvider/useSession: GET /api/me, signIn, signOut; applies
-│  │  │                      #   users.language and provides LanguageSaverContext (PATCH /api/me)
+│  │  │                      #   users.language and provides LanguageSaverContext (PATCH /api/me);
+│  │  │                      #   a 401 AUTH_REQUIRED while signed in -> signed-out 'session-ended',
+│  │  │                      #   and /login shows errors.AUTH_REQUIRED (BUG-0009)
 │  │  ├─ pages/              # LoginPage.tsx, SetupPage.tsx (/setup, signed out only), HomePage.tsx (/),
 │  │  │                      #   SettingsPage.tsx (/settings), AdminPage.tsx (/admin, admins only),
 │  │  │                      #   AppHost.tsx (/apps/:appId)

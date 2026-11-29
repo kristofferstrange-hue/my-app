@@ -28,6 +28,8 @@ interface FakeServer {
   fail?: 'network';
   /** When set, login answers 429 RATE_LIMITED with this retryAfter (ENH-0003). */
   lockedForSeconds?: number;
+  /** When set, `GET /api/apps` answers 401 AUTH_REQUIRED (the session ended, BUG-0009). */
+  appsAuthRequired?: boolean;
 }
 
 function json(status: number, body: unknown): Response {
@@ -67,7 +69,11 @@ function installFakeApi(server: FakeServer) {
       server.signedIn = null;
       return new Response(null, { status: 204 });
     }
-    if (path === '/api/apps') return json(200, { apps: [] });
+    if (path === '/api/apps') {
+      return server.appsAuthRequired
+        ? json(401, { error: { code: 'AUTH_REQUIRED' } })
+        : json(200, { apps: [] });
+    }
     return json(404, { error: { code: 'NOT_FOUND' } });
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -348,6 +354,81 @@ describe('App', () => {
       );
       expect(window.location.pathname).toBe('/login');
       expect(labelText('login-username')).toBe('Username');
+      // A normal sign-out is not a session end: no "please sign in" message.
+      expect(container.querySelector('.session-ended__message')).toBeNull();
+    });
+  });
+
+  describe('session ended (BUG-0009)', () => {
+    beforeEach(() => {
+      server.signedIn = OLA;
+    });
+
+    it('a 401 AUTH_REQUIRED from any call shows /login with the message (nb, from /settings)', async () => {
+      window.history.replaceState(null, '', '/settings');
+      await renderApp('en');
+      expect(window.location.pathname).toBe('/settings');
+      server.signedIn = null; // The session ends elsewhere.
+
+      const errors: unknown[] = [];
+      const onError = (e: ErrorEvent) => errors.push(e.error);
+      window.addEventListener('error', onError);
+      // Picking a language saves it (PATCH /api/me), which now answers 401 AUTH_REQUIRED.
+      const radio = container.querySelector<HTMLInputElement>('input[value="nb"]');
+      await act(async () => radio!.click());
+      await settle();
+      window.removeEventListener('error', onError);
+
+      expect(server.calls.some((c) => c.path === '/api/me' && c.method === 'PATCH')).toBe(true);
+      expect(window.location.pathname).toBe('/login');
+      expect(labelText('login-username')).toBe('Brukernavn');
+      // The UI had already switched to nb, so the message is in nb.
+      const message = container.querySelector('.session-ended__message');
+      expect(message?.getAttribute('role')).toBe('alert');
+      expect(message?.textContent).toBe('Du må logge inn først.');
+      expect(errors).toEqual([]);
+    });
+
+    it('a call that finds the session gone while on the home page shows the message (en)', async () => {
+      server.appsAuthRequired = true;
+      await renderApp('en');
+      expect(window.location.pathname).toBe('/login');
+      expect(container.querySelector('.session-ended__message')?.textContent).toBe(
+        'Please sign in first.',
+      );
+      // Only one sign-in page, and no request loop: /api/me once at start, /api/apps once.
+      expect(container.querySelectorAll('main')).toHaveLength(1);
+      expect(server.calls.filter((c) => c.path === '/api/apps')).toHaveLength(1);
+      expect(server.calls.filter((c) => c.path === '/api/me')).toHaveLength(1);
+    });
+
+    it('a fresh visit while signed out shows no message, and a wrong PIN is not a session end', async () => {
+      server.signedIn = null;
+      await renderApp('en');
+      expect(window.location.pathname).toBe('/login');
+      expect(container.querySelector('.session-ended__message')).toBeNull();
+
+      type(input('login-username'), 'ola');
+      type(input('login-pin'), '9999');
+      await submit();
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+        'Wrong username or PIN. Try again.',
+      );
+      expect(container.querySelector('.session-ended__message')).toBeNull();
+    });
+
+    it('signing in again removes the message', async () => {
+      server.appsAuthRequired = true;
+      await renderApp('en');
+      expect(container.querySelector('.session-ended__message')).not.toBeNull();
+
+      server.appsAuthRequired = false;
+      type(input('login-username'), 'ola');
+      type(input('login-pin'), '1234');
+      await submit();
+      expect(window.location.pathname).toBe('/');
+      expect(container.textContent).toContain('Ahoy, ola!');
+      expect(container.querySelector('.session-ended__message')).toBeNull();
     });
   });
 

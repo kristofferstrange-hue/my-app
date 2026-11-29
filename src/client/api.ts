@@ -14,6 +14,24 @@ export interface ApiRequest {
   body?: unknown;
 }
 
+/**
+ * BUG-0009: every `401 AUTH_REQUIRED` answer means the session has ended (expired, signed out
+ * elsewhere, PIN reset). The API client reports it here, in one place, so no page has to. The
+ * session provider listens and signs out locally. `401 AUTH_INVALID` (wrong PIN at sign-in) is
+ * not a session end and is not reported.
+ */
+export type SessionEndedListener = (path: string) => void;
+
+let sessionEndedListener: SessionEndedListener | null = null;
+
+/** Sets the one listener for ended sessions. Returns a function that removes it again. */
+export function onSessionEnded(listener: SessionEndedListener): () => void {
+  sessionEndedListener = listener;
+  return () => {
+    if (sessionEndedListener === listener) sessionEndedListener = null;
+  };
+}
+
 export async function api<T>(
   path: string,
   { method = 'GET', body }: ApiRequest = {},
@@ -49,5 +67,7 @@ export async function api<T>(
     json && typeof json === 'object' && 'error' in json
       ? (json as { error: { details?: unknown } }).error?.details
       : undefined;
-  return { ok: false, status: res.status, code: errorCodeFromBody(json), details };
+  const code = errorCodeFromBody(json);
+  if (res.status === 401 && code === 'AUTH_REQUIRED') sessionEndedListener?.(path);
+  return { ok: false, status: res.status, code, details };
 }

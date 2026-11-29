@@ -130,5 +130,17 @@ export interface SubmitResultResponse<Data = unknown> {
 
 /** `GET /api/apps`: installed apps with the user's summary (progress `data` is left out). */
 export interface AppsListResponse {
-  apps: { id: string; version: number; xp: number; level: number }[];
+  apps: AppSummaryEntry[];
+}
+
+/** One app in `GET /api/apps`. */
+export interface AppSummaryEntry {
+  id: string;
+  version: number;
+  xp: number;
+  level: number;
+  /** ENH-0026: the user has finished at least one round (even one that scored 0 XP). */
+  played: boolean;
+  /** ENH-0026: when the last round was saved (ISO 8601 UTC), or `null` if never played. */
+  lastPlayedAt: string | null;
 }

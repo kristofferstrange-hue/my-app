@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AdminPage } from './pages/AdminPage';
@@ -26,6 +27,7 @@ export function App() {
  * (TASK-0007); /admin is the admin console (ENH-0007), and a learner there goes to the home
  * page (the API checks again); every other path shows the home page for now.
  * /settings (ENH-0005) is the signed-in user's own settings (language).
+ * When the session ended while signed in (BUG-0009), /login also says "Please sign in first."
  */
 function AppRoutes() {
   const { state } = useSession();
@@ -40,9 +42,17 @@ function AppRoutes() {
   }
 
   if (state.status === 'signed-out') {
+    const login =
+      state.reason === 'session-ended' ? (
+        <SessionEndedLayout>
+          <LoginPage />
+        </SessionEndedLayout>
+      ) : (
+        <LoginPage />
+      );
     return (
       <Routes>
-        <Route path={LOGIN_PATH} element={<LoginPage />} />
+        <Route path={LOGIN_PATH} element={login} />
         <Route path={SETUP_PATH} element={<SetupPage />} />
         <Route path="*" element={<Navigate to={LOGIN_PATH} replace />} />
       </Routes>
@@ -64,5 +74,21 @@ function AppRoutes() {
       <Route path={SETUP_PATH} element={<Navigate to={HOME_PATH} replace />} />
       <Route path="*" element={home} />
     </Routes>
+  );
+}
+
+/**
+ * The sign-in page after the session ended (BUG-0009): a short message above the page, in the
+ * active language (`errors.AUTH_REQUIRED`). `role="alert"` so screen readers announce it.
+ */
+function SessionEndedLayout({ children }: { children: ReactNode }) {
+  const { t } = useTranslation('common');
+  return (
+    <div className="session-ended">
+      <p className="session-ended__message" role="alert">
+        {t('errors.AUTH_REQUIRED')}
+      </p>
+      {children}
+    </div>
   );
 }

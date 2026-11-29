@@ -127,7 +127,8 @@ Each game is a big card. A card shows:
 - one sentence about what the game trains,
 - your progress: your **level** and your points, for example "Level 2" and "150 XP".
 
-A game you have not got any points in yet shows **New!** instead of a level.
+A game you have never played shows **New!** instead of a level. Once you have finished one round,
+the card shows your level and points, even if you got 0 points in that round.
 
 Tap a card to start the game. To go back to the home page, tap **Back to the start page** at the
 end of a round. For the first game, see [Play "Tell the time"](#play-tell-the-time).

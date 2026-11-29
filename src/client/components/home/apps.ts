@@ -5,7 +5,10 @@ export interface HomeApp {
   manifest: AnyAppManifest;
   xp: number;
   level: number;
-  /** Never played (no XP yet): the card shows "New!" instead of level and XP. */
+  /**
+   * Never played: the card shows "New!" instead of level and XP. From the API's `played`
+   * (ENH-0026), not from XP, so a round that scored 0 still counts as played.
+   */
   isNew: boolean;
 }
 
@@ -25,7 +28,7 @@ export function joinApps(
   for (const manifest of manifests) {
     const summary = byId.get(manifest.id);
     if (!summary) continue;
-    out.push({ manifest, xp: summary.xp, level: summary.level, isNew: summary.xp <= 0 });
+    out.push({ manifest, xp: summary.xp, level: summary.level, isNew: !summary.played });
   }
   return out;
 }

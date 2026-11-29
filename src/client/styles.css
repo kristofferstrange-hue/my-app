@@ -240,3 +240,30 @@ main:has(> .language-switcher:first-child) {
   background: #ffffff;
   color: #3730a3;
 }
+
+/*
+ * Sign-in page after the session ended (BUG-0009): the message sits above the page and the page
+ * fills the rest of the screen, so the message adds no extra scrolling.
+ */
+.session-ended {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.session-ended > main {
+  flex: 1;
+  min-height: 0;
+}
+
+.session-ended__message {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  background: #fef3c7;
+  border-bottom: 3px solid #f59e0b;
+  color: #78350f;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
