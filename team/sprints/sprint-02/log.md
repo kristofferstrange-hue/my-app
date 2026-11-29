@@ -228,3 +228,39 @@ Addendum (tech-lead, ENH-0022/0028): CI is red on main head `87d34c3` (Deploy st
 `e2e/layout.spec.ts:128` "signed out: /login and /setup (nb)" on mobile-chromium: /setup at 320 px with 200% text is
 337 px wide. It has failed since `008310f` (BUG-0006/0007/0010 layout spec). It is not from the Otto merges: CI was green on
 `fb5df62` and `0c2c5cf`, and /setup has no mascot. Owner: the BUG-0007 track.
+
+## Handoff — tech-writer — BUG-0010, BUG-0006, BUG-0007, BUG-0009, ENH-0026 (+ ENH-0022/0028 test docs)
+Outcome: done
+Changed: branch `docs/sprint02-fixes` (from origin/main 0c2c5cf):
+- `docs/user-guide.md`: new "If you are signed out while you play" under Sign in ("Please sign in first." / "Du må logge inn først.").
+- `CHANGELOG.md` [Unreleased]: Changed ENH-0026; Fixed BUG-0010, BUG-0006, BUG-0007, BUG-0009.
+- `docs/testing.md`: §2.7 ENH-0026 bullet; new §2.8 Session end, §2.9 Phone layout and large text, §2.10 Otto; `LAYOUT_SCREENSHOT_DIR` row in the variables table; `home-new`, `session-ended`, `layout` and `mascot` specs in the harness layout.
+Tests: docs only. Prettier check on the three docs passes. Facts checked against `e2e/layout.spec.ts` (fix/BUG-0010-0006-0007-phone-layout), `e2e/session-ended.spec.ts`, `e2e/home-new.spec.ts`, `api.test.ts`, `App.test.tsx`, `src/worker/routes/apps.test.ts` (fix/BUG-0009-ENH-0026-session-new), `Mascot.test.tsx` and `e2e/mascot.spec.ts` (main), and the en/nb `errors.AUTH_REQUIRED` strings.
+New backlog items: none (per brief).
+Blockers / needs from human: none. Merge notes: `docs/ENH-0031-0013` and `docs/ENH-0022-0028-otto` also edit CHANGELOG [Unreleased] and testing.md. New testing.md sections are numbered 2.8 to 2.10; renumber if another branch adds a 2.8. The "New!" user-guide sentence is on the session branch, not here. This block and the developer's both append to this log.
+Retro note: the developer's "docs needed" list plus the spec header comments made this quick; `e2e/tell-time.spec.ts` is still missing from the testing.md harness layout (left for the ENH-0031 docs branch).
+
+## Handoff — tech-lead — BUG-0010, BUG-0006, BUG-0007, BUG-0009, ENH-0026 (review + merge)
+Outcome: done (all five in-test)
+Changed: squash-merged to `main`: `83c887b` (fix/BUG-0010-0006-0007-phone-layout), `008310f`
+(fix/BUG-0009-ENH-0026-session-new, plus `App.test.tsx` "signing in again" updated to the Otto
+greeting "Ahoy, ola!"), docs/sprint02-fixes in the commit that adds this block. Two CI-only
+follow-ups on main for BUG-0007: `5d61352` (`.login__intro` wraps "læringseventyret") and
+`3baf719` (`.field label`/hint/error wrap "Oppsettkode"). Both fix branches deleted.
+Tests: lint, prettier, tsc clean; vitest 737/737; script tests 40/40; build OK. Full e2e (CI=1,
+3 projects) on both merges combined with Otto and ENH-0031: 323 passed, 19 skipped, 0 failed.
+GitHub CI on Linux then failed `layout.spec.ts` "signed out (nb)" at 320 px/200% twice (Linux
+fonts are wider). After the fixes: layout.spec.ts on every page with Verdana + 0.03em letter
+spacing 6/6; layout, mascot, a11y, auth, setup, session-ended on 3 projects 140 passed, 13 skipped.
+Review decisions: (1) desktop language buttons at the right edge of the 64rem content column on
+/ and /admin: accepted (comes with the in-flow root fix). (2) Mid-word breaks at 320 px/200%:
+accepted (WCAG 1.4.10 prefers wrapping to sideways scrolling). (3) Reusing `errors.AUTH_REQUIRED`:
+accepted, the AC asks for it. (4) `e2e/home-new.spec.ts` result shape matches `tellTimeResult`
+after ENH-0031/0013 (10 x {h,m,chosen,ms}); ENH-0031 is back in progress, so its fix must keep or
+update this spec. (5) styles.css/home.css: no code conflicts; only the log conflicted (both sides kept).
+New backlog items: none. Proposals: (a) TASK: run `layout.spec.ts` in local e2e with a wide
+fallback font (or in the Linux Playwright container) so Windows runs catch what CI catches;
+(b) TASK: add `e2e/tell-time.spec.ts` to the testing.md harness layout (tech-writer note).
+Blockers / needs from human: none.
+Retro note: a "green locally" e2e on Windows is not proof for text-overflow checks; Linux fonts
+are wider. Forcing Verdana in the spec found the remaining overflow in one run.

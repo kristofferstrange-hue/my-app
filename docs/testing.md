@@ -123,6 +123,51 @@ Game logic lives in `src/apps/tell-time/logic/` as pure functions, so it can be 
   the Admin link (with the same admin-wait and `retries: 2` as `admin-users.spec.ts`). It signs
   in, so it skips on production. Cards are covered only by the component test until the first
   real app (ENH-0010) is installed.
+- Built for ENH-0026 ("New!" until played): integration `src/worker/routes/apps.test.ts`
+  (`played` and `lastPlayedAt`: never played, a 0-XP round counts as played, `lastPlayedAt`
+  moves to the newest round, per user); unit `src/client/components/home/apps.test.ts`
+  (`isNew` comes from `played`, not XP). E2E `e2e/home-new.spec.ts`: a new kid made through the
+  admin API sees "New!", posts a Tell the time round with every answer wrong, then sees
+  "Level 1" and "0 XP" and no "New!". Skips on production. If the Tell the time result schema
+  changes, update the round it posts.
+
+### 2.8 Session end (BUG-0009)
+
+- Unit `src/client/api.test.ts`: a `401 AUTH_REQUIRED` calls the `onSessionEnded` listener once,
+  with the path; no call when offline; the returned function removes the listener.
+- Component `src/client/App.test.tsx`: a 401 from any call shows `/login` with "Please sign in
+  first." (en) / "Du må logge inn først." (nb); a fresh signed-out visit and a wrong PIN show no
+  message; signing in again removes it.
+- E2E `e2e/session-ended.spec.ts`: clears the `sid` cookie, then saving the language on
+  `/settings`, or going back to the home page, lands on `/login` with the message; a fresh visit
+  and a wrong PIN show none. Skips on production.
+
+### 2.9 Phone layout and large text (BUG-0010, BUG-0006, BUG-0007)
+
+- E2E `e2e/layout.spec.ts` (WCAG 2.1 1.4.4 and 1.4.10). Pages: `/login`, `/setup`, `/`,
+  `/settings`, `/apps/tell-time` and `/admin`, in en and nb.
+  - On `mobile-chromium`: at 320 and 375 px, with 100% and 200% text, the language buttons do
+    not overlap the h1, the h1 is on screen, and the page does not scroll sideways.
+  - On `desktop-chromium` and `tablet-chromium`: the h1 and language-button checks only, at the
+    project's own viewport and 100% text (no sideways-scroll check).
+  - `/settings` has no language buttons, so there only the h1 is checked.
+  - The signed-in tests skip on production. They switch the language with `PATCH /api/me`
+    aborted, so the shared test accounts are not changed.
+- To check the pages by eye, set `LAYOUT_SCREENSHOT_DIR` (see [How to run](#4-how-to-run)). The
+  spec then saves a full-page shot of every page at 375 px and 200% text, named
+  `s2-layout-<page>-<lang>.png`.
+
+### 2.10 Otto the mascot (ENH-0022, ENH-0028)
+
+- Component `src/client/components/mascot/Mascot.test.tsx`: each mood has its own pose; fixed
+  square viewBox; decorative by default, or an image with a translated name when given `label`
+  (en, nb); `prefers-reduced-motion` stops the animation; no external resources or inline
+  styles (CSP); `MascotGreeting` keeps the line as normal text.
+- E2E `e2e/mascot.spec.ts` in en and nb: Otto waves on the sign-in page; a wrong PIN switches him
+  to "help" and leaves the error text unchanged; he greets the kid by name on the home page;
+  axe on both pages; no animation with reduced motion; at 375 px with 200% text he does not
+  overlap the heading, the language buttons, the form or the games. Tests that sign in skip on
+  production.
 
 ## 3. Test data
 
@@ -182,6 +227,7 @@ Environment variables read by the harness (`e2e/helpers/env.ts`):
 | `E2E_PORT` | Port of the app Playwright starts | 5173 locally, 4173 when `CI` is set |
 | `E2E_ADMIN_USERNAME` / `E2E_ADMIN_PIN` | Admin test account | Local target: seed `admin` / `123456`. Remote: unset, so admin specs skip with a reason |
 | `E2E_LEARNER_USERNAME` / `E2E_LEARNER_PIN` | Learner test account | Local target: seed `learner` / `1234`. Remote: unset, so learner specs skip with a reason |
+| `LAYOUT_SCREENSHOT_DIR` | Folder where `e2e/layout.spec.ts` saves a screenshot of every page at 375 px and 200% text (`mobile-chromium` only) | Unset: no screenshots |
 
 npm scripts (`package.json`, owned by devops):
 
@@ -231,6 +277,12 @@ e2e/
   csp.spec.ts        # proves the cspViolations fixture catches a blocked inline script (TASK-0008)
   routing.spec.ts    # SPA fallback and API 404 contract
   a11y.spec.ts       # axe scan: login page, login with errors, home page
+  home-new.spec.ts   # "New!" until a round is finished, also a 0-XP round (ENH-0026)
+  session-ended.spec.ts  # ended session -> /login with "Please sign in first." (BUG-0009)
+  layout.spec.ts     # 320/375 px, 100%/200% text: no overlap, no sideways scroll
+                     #   (BUG-0010, BUG-0006, BUG-0007); LAYOUT_SCREENSHOT_DIR saves shots
+  mascot.spec.ts     # Otto en/nb: sign-in wave, "help" after a wrong PIN, home greeting,
+                     #   reduced motion, 200% text at 375 px (ENH-0022, ENH-0028)
   smoke/smoke.spec.ts  # @smoke: `/` loads, heading, /api/health + TODO list of smoke checks to add
   smoke/login-page.spec.ts       # @smoke: login page en/nb, /api/me 401, CSRF 403 (TASK-0016)
   smoke/security-headers.spec.ts # @smoke: security headers (TASK-0008)

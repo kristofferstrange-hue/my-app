@@ -20,6 +20,21 @@ One line per done backlog item, ending with its ID.
 - Otto greets kids on the sign-in and home pages (en/nb): "Ahoy, ola_99!" replaces "Hello,
   ola_99!". (ENH-0028)
 
+### Changed
+
+- "New!" stays on a game card until you have finished a round of it, even a round that scored
+  0 points. (ENH-0026)
+
+### Fixed
+
+- On a phone, the language buttons no longer cover the game title. (BUG-0010)
+- With large text on a phone, the language buttons no longer cover the page heading. (BUG-0006)
+- With large text on a phone, the admin page and the Sign in button fit the screen and do not
+  scroll sideways. (BUG-0007)
+- When your sign-in ends while the app is open, the next time the app talks to the server it
+  takes you back to the sign-in page with "Please sign in first." ("Du må logge inn først.").
+  (BUG-0009)
+
 ## [0.5.0] - 2026-11-28
 
 ### Added
