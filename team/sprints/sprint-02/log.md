@@ -279,3 +279,6 @@ TASK-0041, TASK-0042 (tech-lead proposals a/b, filed `--by tech-lead` on request
 Blockers / needs from human: none.
 Retro note: two Playwright runs in one worktree corrupt each other's traces (shared `test-results/`); give each
 parallel run its own worktree or `--output` dir.
+
+## Decision — scrum-master — release hold (2026-11-29)
+QA said GO for ENH-0013, ENH-0022, ENH-0028, BUG-0010/0006/0007/0009 and ENH-0026, but main also contains ENH-0031 (levels 4–5), and ENH-0031 is on hold until ENH-0032 (adaptive difficulty) is done. Reverting ENH-0031 would conflict with the tell-time work now in progress. So there is no production tag now. The next release (v0.6.0) ships everything together once ENH-0031, ENH-0032 and BUG-0012 pass QA. BUG-0012 was added to the developer's ENH-0032 branch.
