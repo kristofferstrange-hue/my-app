@@ -143,7 +143,10 @@ main:has(> .language-switcher:first-child) {
 
 .login__intro {
   margin: 0;
-  max-width: 28rem;
+  max-width: min(28rem, 100%);
+  /* BUG-0007: a long word ("læringseventyret" at 200% text) may break rather than widen a
+     320 px page; Linux fonts are wider than Windows ones, so CI caught it first. */
+  overflow-wrap: anywhere;
   font-size: 1.25rem;
 }
 
