@@ -4,7 +4,7 @@ For learners aged 10–14 and the grown-up who helps them.
 
 > **Status: draft.** In the app today: signing in and out, the "Too many tries" pause, the home
 > page with your games, the language buttons, the **Settings** page and the first game,
-> **Tell the time** (levels 1 to 3). These sections match the app. The other sections describe
+> **Tell the time** (levels 1 to 5). These sections match the app. The other sections describe
 > the planned v1 design in [architecture.md](architecture.md) and the backlog items, and their
 > button names in **bold** may still change. Those sections keep a TODO marker until the
 > tech-writer has checked them against the live app.
@@ -219,6 +219,19 @@ A round has 10 questions. Each question shows a clock and asks **What time is it
 
 Playing with a keyboard? After you answer, **Next** is already selected. Press Enter.
 
+### If you picked a wrong answer
+
+The game shows you how to read the clock:
+
+- The clock writes **hour** on the short hand and **minutes** on the long hand.
+- Under **How to read it** you see where each hand points and the rule for the time, for
+  example "The long hand on 6 means half an hour has gone. We say half past three."
+
+1. Read the explanation. Take your time: the game waits for you.
+2. Tap **Got it** to go on.
+
+With a keyboard, **Got it** is already selected. Press Enter or Space.
+
 ### Your result
 
 At the end you see how you did, for example "You got 8 of 10", and the points you earned, for
@@ -242,17 +255,22 @@ again, so you do not have to play the round again.
 | 1 | Whole hours | three o'clock |
 | 2 | Whole and half hours | half past three |
 | 3 | Whole, half and quarter hours | quarter past three, quarter to four |
+| 4 | Every 5 minutes | twenty-five past three (nb "fem på halv fire") |
+| 5 | Any minute | seven minutes past three (nb "sju over tre") |
 
-Level 3 is the highest level for now. Harder levels (5 minutes, then any minute) come later.
+Level 5 is the highest level. A good round on level 5 keeps you on level 5.
 
 ### Tip for Norwegian
 
 In Norwegian, "halv fire" means 3:30, half an hour *before* four. "Kvart over tre" is 3:15 and
-"kvart på fire" is 3:45. Later levels will also practise "fem på halv fire" (3:25) and "fem over
+"kvart på fire" is 3:45. Levels 4 and 5 also practise "fem på halv fire" (3:25) and "fem over
 halv fire" (3:35).
 
-The buttons in Norwegian: **Neste** (Next), **Se resultatet** (See my result), **Spill igjen**
-(Play again), **Tilbake til startsiden** (Back to the start page) and **Prøv igjen** (Try again).
+The explanation after a wrong answer is called **Slik leser du klokka** (How to read it).
+
+The buttons in Norwegian: **Neste** (Next), **Skjønner!** (Got it), **Se resultatet** (See my
+result), **Spill igjen** (Play again), **Tilbake til startsiden** (Back to the start page) and
+**Prøv igjen** (Try again).
 
 ## For the grown-up
 

@@ -9,6 +9,13 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Added
+
+- Tell the time: levels 4 (every five minutes) and 5 (any minute). Level 5 is the highest.
+  (ENH-0031)
+- Tell the time: after a wrong answer the clock labels its hands and "How to read it" ("Slik
+  leser du klokka") explains the time; tap Got it ("Skjønner!") to go on. (ENH-0013)
+
 ## [0.5.0] - 2026-11-28
 
 ### Added

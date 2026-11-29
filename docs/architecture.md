@@ -334,7 +334,7 @@ offer it. Use this to let the stakeholder try a new game on staging before kids 
 
 ### First app: "Tell the time" (`tell-time`)
 
-Built so far (ENH-0010, sprint-1 slice):
+Built so far (ENH-0010, ENH-0031, ENH-0013):
 
 - Mode: **analog → choose the time**. The clock is an SVG (`client/AnalogClock.tsx`, accessible
   name "Analog clock" with no time in it). The hour hand moves in proportion to the minutes
@@ -343,21 +343,36 @@ Built so far (ENH-0010, sprint-1 slice):
 - A round is 10 questions with 4 answer buttons (time in words, each at least 56 px tall). No
   time is asked twice in a round. Wrong options are plausible mistakes: hands swapped, one hour
   off, past/to mirrored (`logic/questions.ts`, seeded RNG).
-- Levels 1 to 3 are playable: whole hours → half hours → quarters (`MAX_PLAYABLE_LEVEL = 3`).
-  The generator and wording already support level 4 (5 minutes) and 5 (any minute).
+- Levels 1 to 5 are playable: whole hours → half hours → quarters → every 5 minutes → any
+  minute (`MAX_PLAYABLE_LEVEL = 5`, ENH-0031). From level 2 up, at least half of a round uses
+  the level's newest minutes.
 - Feedback: the right option is green with a check, a wrong pick red with a cross, and a text
-  line in a `role="status"` region ("Not quite. The right answer is: …"). Never colour alone.
+  line in a `role="status"` region with `aria-live="polite"` ("Not quite. The right answer is:
+  …"). Never colour alone.
+- Wrong-answer explanation (ENH-0013). It shows only after a wrong pick, so it never gives the
+  answer away.
+  - `logic/explain.ts` (pure) picks the rule category for the minute and the locale, the
+    minute count, and where each hand points. en: o'clock, past, quarter past, half, to,
+    quarter to. nb also has "på halv" (16–29) and "over halv" (31–44).
+  - `client/Explanation.tsx` renders "How to read it" / "Slik leser du klokka" inside the
+    status region: one sentence per hand, then the rule, which ends with the right time in
+    words (i18n keys `why.*`, plural forms `_one` / `_other`).
+  - `AnalogClock` has a `highlight` prop: both hands glow and get a word on them ("hour" /
+    "minutes", nb "time" / "minutter"). The clock's accessible name stays "Analog clock".
+  - The Next button becomes **Got it** / **Skjønner!**. It gets focus and never moves on by
+    itself.
+  - `Explanation` has a `mascot` prop, rendered in `[data-slot="mascot"]` only when set.
+    `App.tsx` passes `EXPLANATION_MASCOT`, which stays `null` until ENH-0027 puts Otto there.
 - Server (`server.ts`): `resultSchema` = exactly 10 answers of `{h 1-12, m 0-59, chosen {h, m},
   ms 0-600000}`; unknown keys such as a claimed score are dropped. `applyResult` recounts the
   right answers: 10 XP each (at most 100 per round), level +1 after 8 or more right, capped at
-  3. `data` = `{rounds, best, last, lastPlayedAt}`, `version` 1. Known limit: answers are
+  5. `data` = `{rounds, best, last, lastPlayedAt}`, `version` 1. Known limit: answers are
   reported by the client, so a crafted request can still earn up to 100 XP per round (ENH-0012).
 - Wording per locale (en "quarter past three", nb "kvart over tre", "halv fire", "fem på halv
   fire") lives in `logic/wording.ts`, with unit tests for all 720 minutes in both languages.
 
-Planned (sprint 2 and later): levels 4 and 5 in play; **digital → choose the matching analog
-clock** (ENH-0011) and, later, "set the clock" modes; streak bonus and stars per round (ENH-0012); a wrong-answer
-explanation that highlights the hands and states the rule (ENH-0013).
+Planned (sprint 2 and later): **digital → choose the matching analog clock** (ENH-0011) and,
+later, "set the clock" modes; streak bonus and stars per round (ENH-0012).
 
 ## 5. i18n approach
 

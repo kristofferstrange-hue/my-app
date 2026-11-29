@@ -90,3 +90,18 @@ nb explanation sentences in `src/apps/tell-time/i18n/nb.json` `why.*`.
 Retro note: the generator and wording were ready for levels 4–5, so ENH-0031 was a one-line cap
 change plus tests; making a fresh kid per test kept the level-up e2e safe from other specs that
 play on the shared learner.
+
+## Handoff — tech-writer — ENH-0031, ENH-0013 (docs)
+Outcome: done (branch `docs/ENH-0031-0013`, to merge with `feat/ENH-0031-0013-levels-and-why`)
+Changed: `docs/architecture.md` §4 (levels 1 to 5, `MAX_PLAYABLE_LEVEL = 5`, capped at 5,
+wrong-answer explanation: `logic/explain.ts`, `Explanation.tsx`, `AnalogClock` `highlight`,
+Got it, `aria-live="polite"`, mascot slot; Planned list trimmed); `docs/user-guide.md` (status
+line, new "If you picked a wrong answer" step, levels 4 and 5 in the table, "Level 5 is the
+highest level", nb tip and button names); `docs/testing.md` §2.5 (unit/component tests and the
+e2e cases, incl. the local-only "level 4 to 5" test); `CHANGELOG.md` [Unreleased] Added (2 lines).
+Tests: docs only; facts checked against the code branch (questions.ts, server.ts, explain.ts,
+Explanation.tsx, AnalogClock.tsx, App.tsx, en/nb.json, e2e/tell-time.spec.ts, test names).
+New backlog items: none (per brief).
+Blockers / needs from human: none. Merge note: this block and the developer's both append to
+this log, so the tech-lead may need to keep both when merging.
+Retro note: the developer's per-file doc list made this fast; every claim was still checked in the code.
