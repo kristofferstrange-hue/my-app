@@ -142,3 +142,27 @@ Docs needed:
 - Already in the branch: `docs/architecture.md` (§2 `GET /api/apps` contract; source tree notes for `api.ts` and `session.tsx`) and the `docs/user-guide.md` "New!" sentence.
 - Still to do (tech-writer): user guide, one sentence that the app returns to sign-in with "Please sign in first." when the session ends; CHANGELOG entries for all five items; `docs/testing.md`, list `layout.spec.ts`, `session-ended.spec.ts` and `home-new.spec.ts`, and the `LAYOUT_SCREENSHOT_DIR` option.
 Retro note: Reproducing at 320 px with an element-overflow probe found the real culprits fast. Mobile emulation lets `innerWidth` grow past the viewport, so overflow checks must compare against the set width.
+
+## Handoff — tech-lead — ENH-0031, ENH-0013 (review + merge)
+Outcome: partial (ENH-0013 merged and `in-test`; ENH-0031 merged but back to `in-progress` for 2 AC gaps)
+Changed: main `9d53526` (code squash of `feat/ENH-0031-0013-levels-and-why`, plus review test
+`src/apps/tell-time/logic/explain.property.test.ts`), `8bd73fa` (docs squash of
+`docs/ENH-0031-0013`, plus one `docs/testing.md` line for the property test), `0c2c5cf`
+(backlog notes/statuses). Both branches deleted on origin. Rebase conflicts in
+`team/backlog/ENH-0031.md` and this log: both sides kept (refined AC from main, developer log lines).
+Tests: lint, prettier, tsc clean; vitest 718/718 (51 files), scripts 40/40; build OK; e2e `CI=1`
+(E2E_PORT=4344, own registry) desktop+mobile+tablet on the merged tree: 293 passed, 19 skipped,
+0 failed, 0 flaky. GitHub CI and Deploy staging green on `0c2c5cf`.
+Review: explain.ts correct for all 720 times in en and nb (property test reads rule and count back
+from `timeInWords` and checks each hand against `handAngles`; two mutations caught). Explanation
+only after a wrong pick. Live region: persistent `role="status"` + `aria-live="polite"`, cleared
+between questions, hand words `aria-hidden`, Got it focused and 48 px. Server `MAX_LEVEL` 5,
+recount from answers intact. Level 4->5 e2e is local only (`isLocalTarget` skip + `assertLocal`
+in local-d1), kid deleted after, 0 leftover rows checked; cannot write to staging.
+ENH-0031 gaps (the branch was cut from the earlier draft of the item): level-5 wrong options lack
+"nearest five" (3:17 -> 3:15/3:20) and "one tick off" (3:17 -> 3:16/3:18); no 375 px check for the
+longest wordings. Details in the ENH-0031 log.
+New backlog items: none. Proposed: none beyond the ENH-0031 rework.
+Blockers / needs from human: none.
+Retro note: the developer started on ENH-0031 four minutes before its refinement landed, so code
+and AC drifted; assign an item only after it is `ready` on main.
