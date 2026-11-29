@@ -246,7 +246,7 @@ Changed: squash-merged to `main`: `83c887b` (fix/BUG-0010-0006-0007-phone-layout
 (fix/BUG-0009-ENH-0026-session-new, plus `App.test.tsx` "signing in again" updated to the Otto
 greeting "Ahoy, ola!"), docs/sprint02-fixes in the commit that adds this block. Two CI-only
 follow-ups on main for BUG-0007: `5d61352` (`.login__intro` wraps "læringseventyret") and
-`3baf719` (`.field label`/hint/error wrap "Oppsettkode"). Both fix branches deleted.
+`3fc0a7f` (`.field label`/hint/error wrap "Oppsettkode"). Both fix branches deleted.
 Tests: lint, prettier, tsc clean; vitest 737/737; script tests 40/40; build OK. Full e2e (CI=1,
 3 projects) on both merges combined with Otto and ENH-0031: 323 passed, 19 skipped, 0 failed.
 GitHub CI on Linux then failed `layout.spec.ts` "signed out (nb)" at 320 px/200% twice (Linux
