@@ -13,3 +13,33 @@ Notes for SM:
 - ENH-0030 touches the shared header CSS and the game feedback, so schedule it after BUG-0010/BUG-0006 and ENH-0027.
 - .claude/agents/tech-writer.md (line 20) still names `team/sprints/sprint-NN/release-notes.md`; the team now uses `docs/release-notes/sprint-NN.md`. Not edited (.claude/ is off-limits); needs a human or SM change.
 Retro note: The prototype handoff listing what was actually built made the AC re-check fast; no Språkrådet guidance exists on spoken clock times, so the native-speaker question has to go to the stakeholder.
+
+## Handoff — developer — ENH-0022, ENH-0028
+Outcome: done (in-review on `feat/ENH-0022-0028-otto`)
+Changed:
+- new `src/client/components/mascot/` (`Mascot.tsx`, `Otto.tsx`, `MascotGreeting.tsx`, `mascot.css`, `index.ts`, `Mascot.test.tsx`)
+- new `mascot` i18n namespace (`src/client/i18n/{en,nb}/mascot.json`), registered in `resources.ts` (appended only)
+- `src/client/pages/LoginPage.tsx` (+ test), `src/client/pages/HomePage.tsx` greeting (+ test)
+- new `e2e/mascot.spec.ts`
+- greeting text assertions updated Hello -> Ahoy / Hei -> Ohoi (AC: Otto replaces the hello line) in
+  `App.test.tsx`, `AdminPage.test.tsx`, `SetupPage.test.tsx`, `LanguagePicker.test.tsx` and
+  `e2e/{admin-users,auth,home,language,setup}.spec.ts`: one string per line, nothing weakened
+Tests: eslint + prettier clean; tsc clean; vitest 692/692 pass (49 files); build ok; e2e (CI=1,
+desktop/mobile/tablet) 290 passed, 19 skipped, 0 failed, including axe on /login (wrong PIN) and /
+and the CSP spec. Bundle vs main: JS +2.26 kB gzip, CSS +0.35 kB gzip.
+New backlog items: none
+Blockers / needs from human: none
+Doc changes needed:
+- `docs/development.md`: new "Using the mascot" section (ENH-0022 AC): `<Mascot mood size label animate />`,
+  moods idle / cheer (success) / help (mistakes, errors) / wave (greetings), aliases happy/think,
+  sizes s 48 / m 96 / l 160 / px, decorative by default vs `label`, reduced motion, `MascotGreeting`,
+  import path for learning apps.
+- `docs/architecture.md`: namespace table, add `mascot` (name, `label.<mood>`, `greeting.login|home`);
+  note that `common:hello.title` is no longer shown on the home page.
+- `docs/user-guide.md`: "Hello, ola_99!" becomes "Ahoy, ola_99!"; mention Otto on sign-in and home.
+- `CHANGELOG` / release notes: Otto the mascot on sign-in and home.
+Notes for review: the overlap of the language buttons with the heading and the squeezed game card at
+200% text are BUG-0006/BUG-0007 (another branch); Otto's own layout has an e2e no-overlap check.
+`common:hello.title` is now unused but kept (shared catalog, append-only rule).
+Retro note: the reserved hero column and the concept SVGs made this quick; the greeting text was
+asserted in 10 files, so a shared test constant would have made the wording change a one-line edit.

@@ -290,7 +290,7 @@ describe('App', () => {
         body: { username: 'ola', pin: '1234' },
       });
       expect(window.location.pathname).toBe('/');
-      expect(container.textContent).toContain('Hello, ola!');
+      expect(container.textContent).toContain('Ahoy, ola!');
       expect(button('Sign out')).toBeTruthy();
     });
   });
@@ -303,7 +303,7 @@ describe('App', () => {
     it('greets the user by name on the welcome page', async () => {
       await renderApp('en');
       expect(container.querySelector('h1')?.textContent).toBe('SkillQuest');
-      expect(container.textContent).toContain('Hello, ola!');
+      expect(container.textContent).toContain('Ahoy, ola!');
       expect(container.querySelector('h2')?.textContent).toBe('Your games');
       expect(container.textContent).toContain('No games yet');
       expect(container.querySelector('form')).toBeNull();
@@ -313,7 +313,7 @@ describe('App', () => {
       // The stored language decides once signed in (ENH-0005).
       server.signedIn = { ...OLA, language: 'nb' };
       await renderApp('nb');
-      expect(container.textContent).toContain('Hei, ola!');
+      expect(container.textContent).toContain('Ohoi, ola!');
       expect(button('Logg ut')).toBeTruthy();
     });
 
@@ -321,7 +321,7 @@ describe('App', () => {
       window.history.replaceState(null, '', '/login');
       await renderApp('en');
       expect(window.location.pathname).toBe('/');
-      expect(container.textContent).toContain('Hello, ola!');
+      expect(container.textContent).toContain('Ahoy, ola!');
     });
 
     it('/apps/:appId is a route: an app that is not installed shows "not found" (TASK-0007)', async () => {
@@ -331,11 +331,11 @@ describe('App', () => {
       expect(container.querySelector('[role="alert"]')?.textContent).toBe(
         "We couldn't find that game.",
       );
-      expect(container.textContent).not.toContain('Hello, ola!');
+      expect(container.textContent).not.toContain('Ahoy, ola!');
 
       await act(async () => (container.querySelector('a') as HTMLAnchorElement).click());
       expect(window.location.pathname).toBe('/');
-      expect(container.textContent).toContain('Hello, ola!');
+      expect(container.textContent).toContain('Ahoy, ola!');
     });
 
     it('Sign out calls the API and shows the login page', async () => {

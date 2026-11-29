@@ -167,7 +167,7 @@ describe('HomePage (ENH-0004)', () => {
     await render();
     expect(fake.calls).toContain('GET /api/apps');
     expect($('h1')?.textContent).toBe('SkillQuest');
-    expect(text()).toContain('Hello, kari!');
+    expect(text()).toContain('Ahoy, kari!');
     expect($('h2')?.textContent).toBe('Your games');
 
     const link = card();
@@ -182,6 +182,23 @@ describe('HomePage (ENH-0004)', () => {
     expect(text()).not.toContain('New!');
   });
 
+  it('Otto waves and greets the kid by name above the games, in place of the plain hello (ENH-0028)', async () => {
+    await render();
+    const greeting = $('[data-testid="mascot-greeting"]');
+    expect(greeting?.closest('header.home__hero')).not.toBeNull();
+    expect(greeting?.querySelector('.mascot-greeting__line')?.textContent).toBe('Ahoy, kari!');
+    expect(text()).not.toContain('Hello, kari!');
+    // Decorative picture: the greeting line is the text a screen reader reads.
+    const otto = greeting?.querySelector('svg.mascot');
+    expect(otto?.getAttribute('data-mood')).toBe('wave');
+    expect(otto?.getAttribute('aria-hidden')).toBe('true');
+    // Above the game cards in reading order.
+    const games = $('h2');
+    expect(
+      greeting!.compareDocumentPosition(games!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('shows "New!" instead of level and XP for a game never played', async () => {
     fake.apps = [{ id: 'demo-counter', version: 2, xp: 0, level: 1 }];
     await render();
@@ -192,7 +209,7 @@ describe('HomePage (ENH-0004)', () => {
   it('is all Norwegian in nb', async () => {
     fake.apps = [{ id: 'demo-counter', version: 2, xp: 0, level: 1 }];
     await render({ lng: 'nb' });
-    expect(text()).toContain('Hei, kari!');
+    expect($('.mascot-greeting__line')?.textContent).toBe('Ohoi, kari!');
     expect(text()).toContain('Velg et spill, så setter vi i gang!');
     expect($('h2')?.textContent).toBe('Spillene dine');
     expect(card()?.textContent).toContain('Demoteller');

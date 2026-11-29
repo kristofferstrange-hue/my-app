@@ -1,0 +1,123 @@
+/*
+ * Otto the mascot (ENH-0022). Gentle motion only: each animation runs once, at most 600 ms,
+ * moves or turns a little and never flashes. `prefers-reduced-motion: reduce` turns it off
+ * (the component also drops `mascot--animate`; this rule is the safety net).
+ */
+
+.mascot {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.mascot--animate .mascot__pose {
+  transform-box: view-box;
+  transform-origin: 60px 116px;
+  animation: mascot-settle 450ms ease-out;
+}
+
+.mascot--animate[data-mood='cheer'] .mascot__pose {
+  animation: mascot-hop 500ms ease-out;
+}
+
+.mascot--animate[data-mood='wave'] .mascot__wave-arm {
+  transform-box: view-box;
+  transform-origin: 84px 84px;
+  animation: mascot-wave 600ms ease-in-out;
+}
+
+.mascot--animate[data-mood='help'] .mascot__pose {
+  animation: mascot-tilt 500ms ease-in-out;
+}
+
+@keyframes mascot-settle {
+  from {
+    transform: scale(0.96);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes mascot-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-5px);
+  }
+  70% {
+    transform: translateY(1px);
+  }
+}
+
+@keyframes mascot-wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-12deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+  75% {
+    transform: rotate(-8deg);
+  }
+}
+
+@keyframes mascot-tilt {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot,
+  .mascot * {
+    animation: none !important;
+  }
+}
+
+/*
+ * Otto next to a short line (ENH-0028, sign-in and home pages). One row when there is room;
+ * with large text the line moves below Otto instead of squeezing or overlapping (BUG-0006/0007).
+ */
+.mascot-greeting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+  max-width: 100%;
+  margin: 0;
+}
+
+.mascot-greeting__line {
+  /* 13rem keeps Otto and the line on one row at 375 px with normal text, and wraps at 200%. */
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 13rem;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border: 2px solid #c7d2fe;
+  border-radius: 1.25rem;
+  background: #ffffff;
+  color: #111827;
+  font-size: 1.25rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* The home page greeting by name is the main line of the page, so it is bigger. */
+.mascot-greeting__line--big {
+  max-width: 18rem;
+  font-size: clamp(1.375rem, 5vw, 1.75rem);
+}

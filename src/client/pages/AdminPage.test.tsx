@@ -209,7 +209,7 @@ describe('Admin console (/admin, ENH-0007)', () => {
     it('a learner does not see it', async () => {
       server.me = KARI;
       await renderApp('nb', '/');
-      expect(container.textContent).toContain('Hei, kari!');
+      expect(container.textContent).toContain('Ohoi, kari!');
       expect(container.querySelector('a[href="/admin"]')).toBeNull();
     });
   });
@@ -219,7 +219,7 @@ describe('Admin console (/admin, ENH-0007)', () => {
       server.me = KARI;
       await renderApp('en');
       expect(window.location.pathname).toBe('/');
-      expect(container.textContent).toContain('Hello, kari!');
+      expect(container.textContent).toContain('Ahoy, kari!');
       expect(server.calls.some((c) => c.path.startsWith('/api/admin'))).toBe(false);
     });
 
@@ -398,7 +398,7 @@ describe('Admin console (/admin, ENH-0007)', () => {
       await renderApp('en');
       await click(byText<HTMLAnchorElement>('a', 'Back to the home page'));
       expect(window.location.pathname).toBe('/');
-      expect(container.textContent).toContain('Hello, mamma!');
+      expect(container.textContent).toContain('Ahoy, mamma!');
     });
   });
 });

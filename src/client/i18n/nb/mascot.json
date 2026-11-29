@@ -1,0 +1,13 @@
+{
+  "name": "Otto",
+  "label": {
+    "idle": "Otto oteren",
+    "cheer": "Otto jubler",
+    "help": "Otto tenker sammen med deg",
+    "wave": "Otto vinker"
+  },
+  "greeting": {
+    "login": "Ohoi! Logg inn og sett seil.",
+    "home": "Ohoi, {{name}}!"
+  }
+}

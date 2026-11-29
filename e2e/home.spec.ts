@@ -17,7 +17,7 @@ test.skip(isProductionTarget(), 'signs in (writes sessions)');
 
 const TEXT = {
   en: {
-    greeting: (name: string) => `Hello, ${name}!`,
+    greeting: (name: string) => `Ahoy, ${name}!`,
     games: 'Your games',
     empty: 'No games yet',
     card: 'Tell the time',
@@ -25,7 +25,7 @@ const TEXT = {
     retry: 'Try again',
   },
   nb: {
-    greeting: (name: string) => `Hei, ${name}!`,
+    greeting: (name: string) => `Ohoi, ${name}!`,
     games: 'Spillene dine',
     empty: 'Ingen spill ennå',
     card: 'Lær klokka',

@@ -31,7 +31,7 @@ const TEXT = {
     invalid: "That code doesn't work. Ask for a new one.",
     pinInvalid: 'Your PIN must be 6 to 8 numbers.',
     mismatch: 'The two PINs are not the same. Type them again.',
-    greeting: (name: string) => `Hello, ${name}!`,
+    greeting: (name: string) => `Ahoy, ${name}!`,
   },
   nb: {
     title: 'Opprett kontoen for voksne',
@@ -44,7 +44,7 @@ const TEXT = {
     invalid: 'Den koden virker ikke. Be om en ny.',
     pinInvalid: 'PIN-koden må være 6 til 8 tall.',
     mismatch: 'De to PIN-kodene er ikke like. Skriv dem igjen.',
-    greeting: (name: string) => `Hei, ${name}!`,
+    greeting: (name: string) => `Ohoi, ${name}!`,
   },
 };
 

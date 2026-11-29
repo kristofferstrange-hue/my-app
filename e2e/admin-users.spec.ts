@@ -40,7 +40,7 @@ const TEXT = {
     adminPin: "A grown-up's PIN must be 6 to 8 numbers.",
     mismatch: 'The two PINs are not the same. Type them again.',
     usernameInvalid: 'Use 3 to 20 letters (a-z), numbers, - or _.',
-    greeting: (name: string) => `Hello, ${name}!`,
+    greeting: (name: string) => `Ahoy, ${name}!`,
   },
   nb: {
     link: 'Admin',
@@ -60,7 +60,7 @@ const TEXT = {
     adminPin: 'PIN-koden til en voksen må være 6 til 8 tall.',
     mismatch: 'De to PIN-kodene er ikke like. Skriv dem igjen.',
     usernameInvalid: 'Bruk 3 til 20 bokstaver (a-z), tall, - eller _.',
-    greeting: (name: string) => `Hei, ${name}!`,
+    greeting: (name: string) => `Ohoi, ${name}!`,
   },
 };
 

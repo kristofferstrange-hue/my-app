@@ -193,7 +193,7 @@ describe('SetupPage (/setup, TASK-0013)', () => {
       },
     ]);
     expect(window.location.pathname).toBe('/');
-    expect(container.textContent).toContain('Hei, mamma!');
+    expect(container.textContent).toContain('Ohoi, mamma!');
   });
 
   it.each([

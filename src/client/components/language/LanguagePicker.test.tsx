@@ -311,7 +311,7 @@ describe('language setting (ENH-0005)', () => {
       await start('/', 'en');
 
       expect(document.documentElement.lang).toBe('nb');
-      expect(text()).toContain('Hei, ola!');
+      expect(text()).toContain('Ohoi, ola!');
       expect(document.cookie).toContain('lang=nb');
       expect(patches()).toEqual([]);
     });
@@ -319,11 +319,11 @@ describe('language setting (ENH-0005)', () => {
     it('QA case: stored en, Norwegian browser, no cookie -> English, also after a reload', async () => {
       await start('/', 'nb');
       expect(document.documentElement.lang).toBe('en');
-      expect(text()).toContain('Hello, ola!');
+      expect(text()).toContain('Ahoy, ola!');
 
       await reload('nb');
       expect(document.documentElement.lang).toBe('en');
-      expect(text()).toContain('Hello, ola!');
+      expect(text()).toContain('Ahoy, ola!');
     });
 
     it('after signing in on the login page', async () => {
@@ -350,7 +350,7 @@ describe('language setting (ENH-0005)', () => {
 
       expect(window.location.pathname).toBe('/');
       expect(document.documentElement.lang).toBe('nb');
-      expect(text()).toContain('Hei, ola!');
+      expect(text()).toContain('Ohoi, ola!');
       // Signing out keeps the kid's language on the login page (the cookie follows it).
       await act(async () => button('Logg ut').click());
       await settle();
@@ -378,7 +378,7 @@ describe('language setting (ENH-0005)', () => {
       await act(async () => button('Norsk (bokmål)').click());
       await settle();
 
-      expect(text()).toContain('Hei, ola!');
+      expect(text()).toContain('Ohoi, ola!');
       expect(patches()).toEqual([{ path: '/api/me', method: 'PATCH', body: { language: 'nb' } }]);
       expect(server.account.language).toBe('nb');
     });

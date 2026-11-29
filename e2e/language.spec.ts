@@ -30,14 +30,14 @@ const TEXT = {
     settings: 'Settings',
     language: 'Language',
     saved: 'Saved. SkillQuest is now in English.',
-    greeting: (name: string) => `Hello, ${name}!`,
+    greeting: (name: string) => `Ahoy, ${name}!`,
     back: 'Back to the start page',
   },
   nb: {
     settings: 'Innstillinger',
     language: 'Språk',
     saved: 'Lagret. SkillQuest er nå på norsk (bokmål).',
-    greeting: (name: string) => `Hei, ${name}!`,
+    greeting: (name: string) => `Ohoi, ${name}!`,
     back: 'Tilbake til startsiden',
   },
 };

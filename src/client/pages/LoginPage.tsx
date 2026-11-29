@@ -8,6 +8,7 @@ import {
 } from '../../shared/auth';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { MascotGreeting } from '../components/mascot';
 import type { UiErrorCode } from '../i18n';
 import { useSession } from '../session';
 
@@ -25,9 +26,12 @@ export function minutesToWait(details: unknown): number | null {
  * Sign-in page (ENH-0002): the front page for signed-out users. Built for kids on tablets:
  * big fields and button (at least 44 px), a number keypad for the PIN, visible labels and
  * hints, and plain error messages in the active language. Works with the keyboard only.
+ *
+ * Otto (ENH-0028) waves next to the heading; after a wrong PIN or any other error he switches
+ * to his kind "help" mood. The picture is decorative: his line is normal text.
  */
 export function LoginPage() {
-  const { t } = useTranslation(['auth', 'common']);
+  const { t } = useTranslation(['auth', 'common', 'mascot']);
   const { signIn } = useSession();
   const [username, setUsername] = useState('');
   const [pin, setPin] = useState('');
@@ -69,11 +73,13 @@ export function LoginPage() {
 
   const usernameInvalid = invalid.includes('username');
   const pinInvalid = invalid.includes('pin');
+  const mascotMood = error || invalid.length > 0 ? 'help' : 'wave';
 
   return (
     <main className="login">
       <LanguageSwitcher />
       <h1>{t('common:app.name')}</h1>
+      <MascotGreeting mood={mascotMood}>{t('mascot:greeting.login')}</MascotGreeting>
       <p className="login__intro">{t('login.intro')}</p>
 
       <form className="login__form" noValidate onSubmit={(e) => void onSubmit(e)}>

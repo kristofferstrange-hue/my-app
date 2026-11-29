@@ -12,12 +12,12 @@ test.skip(isProductionTarget(), 'signs in (writes sessions)');
 
 const TEXT = {
   en: {
-    greeting: (name: string) => `Hello, ${name}!`,
+    greeting: (name: string) => `Ahoy, ${name}!`,
     wrong: 'Wrong username or PIN. Try again.',
     pinInvalid: 'Your PIN is 4 to 8 numbers.',
   },
   nb: {
-    greeting: (name: string) => `Hei, ${name}!`,
+    greeting: (name: string) => `Ohoi, ${name}!`,
     wrong: 'Feil brukernavn eller PIN-kode. Prøv igjen.',
     pinInvalid: 'PIN-koden din er 4 til 8 tall.',
   },

@@ -1,0 +1,13 @@
+{
+  "name": "Otto",
+  "label": {
+    "idle": "Otto the otter",
+    "cheer": "Otto cheering",
+    "help": "Otto thinking it over with you",
+    "wave": "Otto waving"
+  },
+  "greeting": {
+    "login": "Ahoy! Sign in to set sail.",
+    "home": "Ahoy, {{name}}!"
+  }
+}

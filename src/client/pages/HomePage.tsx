@@ -6,6 +6,7 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { AdminLink } from '../components/admin/AdminLink';
 import { GameList } from '../components/home/GameList';
 import { SettingsLink } from '../components/language/SettingsLink';
+import { MascotGreeting } from '../components/mascot';
 import { useSession } from '../session';
 
 /**
@@ -14,8 +15,10 @@ import { useSession } from '../session';
  * Everyone gets the Settings link (ENH-0005). The language buttons at the top stay: one tap
  * switches and saves the language, which is simpler for kids than the settings form.
  *
- * Layout: `home__hero` is a two-column grid on wider screens; the second column is reserved for
- * the mascot (ENH-0022) and collapses while it is empty.
+ * Otto the mascot (ENH-0028) greets the kid by name ("Ahoy, ola!") in place of a plain hello
+ * line. Layout: `home__hero` is a two-column grid on wider screens; Otto sits with his line in
+ * the first column (`MascotGreeting` wraps the line below him with large text), so the second
+ * column stays empty and collapses.
  *
  * `apps` is injectable for tests (the fixture app); the default is the real registry.
  */
@@ -26,7 +29,7 @@ export function HomePage({
   user: MeUser;
   apps?: readonly AnyAppManifest[];
 }) {
-  const { t } = useTranslation(['common', 'auth', 'home']);
+  const { t } = useTranslation(['common', 'auth', 'home', 'mascot']);
   const { signOut } = useSession();
 
   return (
@@ -35,7 +38,9 @@ export function HomePage({
       <header className="home__hero">
         <div className="home__greeting">
           <h1 className="home__brand">{t('common:app.name')}</h1>
-          <p className="home__hello">{t('common:hello.title', { name: user.username })}</p>
+          <MascotGreeting lineClassName="mascot-greeting__line--big">
+            {t('mascot:greeting.home', { name: user.username })}
+          </MascotGreeting>
           <p className="home__subtitle">{t('home:subtitle')}</p>
         </div>
       </header>

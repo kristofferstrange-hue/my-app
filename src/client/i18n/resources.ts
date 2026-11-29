@@ -4,6 +4,7 @@ import enApps from './en/apps.json';
 import enAuth from './en/auth.json';
 import enCommon from './en/common.json';
 import enHome from './en/home.json';
+import enMascot from './en/mascot.json';
 import enSettings from './en/settings.json';
 import enSetup from './en/setup.json';
 import nbAdmin from './nb/admin.json';
@@ -11,6 +12,7 @@ import nbApps from './nb/apps.json';
 import nbAuth from './nb/auth.json';
 import nbCommon from './nb/common.json';
 import nbHome from './nb/home.json';
+import nbMascot from './nb/mascot.json';
 import nbSettings from './nb/settings.json';
 import nbSetup from './nb/setup.json';
 
@@ -35,6 +37,7 @@ export const coreResources = {
     apps: enApps,
     home: enHome,
     settings: enSettings,
+    mascot: enMascot,
   },
   nb: {
     common: nbCommon as typeof enCommon,
@@ -44,6 +47,7 @@ export const coreResources = {
     apps: nbApps as typeof enApps,
     home: nbHome as typeof enHome,
     settings: nbSettings as typeof enSettings,
+    mascot: nbMascot as typeof enMascot,
   },
 } satisfies Record<Locale, Record<string, unknown>>;
 
