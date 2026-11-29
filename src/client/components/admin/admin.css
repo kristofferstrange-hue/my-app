@@ -25,9 +25,15 @@ a.button:focus-visible {
   box-sizing: border-box;
 }
 
+/* Same distance from the top edge to the heading as before BUG-0010 (see styles.css). */
+.admin > .language-switcher:first-child {
+  margin-bottom: 1rem;
+}
+
 .admin h1 {
   margin: 0;
-  font-size: clamp(2rem, 7vw, 3rem);
+  overflow-wrap: anywhere;
+  font-size: clamp(min(2rem, 11.25vw), 7vw, 3rem);
   color: #4338ca;
 }
 
@@ -42,6 +48,8 @@ a.button:focus-visible {
 
 .admin__columns {
   display: grid;
+  /* BUG-0007: one column that never grows past the page (an implicit track sizes to content). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
   margin-top: 1.5rem;
 }
@@ -53,9 +61,14 @@ a.button:focus-visible {
   }
 }
 
+.admin__section {
+  min-width: 0;
+}
+
 .admin__section h2 {
   margin: 0 0 0.75rem;
   font-size: 1.625rem;
+  overflow-wrap: anywhere;
 }
 
 .admin-form {
@@ -93,6 +106,8 @@ a.button:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
+  /* A fieldset is at least as wide as its content by default (BUG-0007). */
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
@@ -107,6 +122,8 @@ a.button:focus-visible {
 
 .choice__option {
   display: inline-flex;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 0.625rem;
   min-height: 3.5rem;
@@ -169,7 +186,9 @@ a.button:focus-visible {
 
 .user-card__facts div {
   display: flex;
-  gap: 0.375rem;
+  flex-wrap: wrap;
+  gap: 0 0.375rem;
+  min-width: 0;
 }
 
 .user-card__facts dt {
@@ -182,5 +201,6 @@ a.button:focus-visible {
 
 .user-card__facts dd {
   margin: 0;
+  overflow-wrap: anywhere;
   font-weight: 600;
 }

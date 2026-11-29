@@ -23,7 +23,10 @@ body {
 
 .hello h1 {
   margin: 0;
-  font-size: clamp(2.25rem, 8vw, 3.5rem);
+  /* BUG-0007: the smallest size is capped by the screen width (no change at 100% text from
+     320 px up), so "SkillQuest" stays one word with large text; it may still break if needed. */
+  overflow-wrap: anywhere;
+  font-size: clamp(min(2.25rem, 11.25vw), 8vw, 3.5rem);
   color: #4338ca;
 }
 
@@ -39,17 +42,50 @@ body {
   font-size: 1.125rem;
 }
 
+/*
+ * Page top (BUG-0010, BUG-0006). The language buttons are the first child of every page that
+ * has them, and they sit in normal flow: a row at the top right that wraps onto more lines when
+ * there is no room (phones, large text). The heading below always starts under them, so it can
+ * never be covered, whatever the page, language or text size. They used to be absolutely
+ * positioned, and each page had to reserve room with a fixed top padding.
+ *
+ * Every page keeps the same 0.75rem gap to the top edge: pages with the buttons pad their top
+ * by that much (`--page-top`), and the buttons stretch across the page's content width.
+ */
 .language-switcher {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
+  align-self: stretch;
   gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+main:has(> .language-switcher:first-child) {
+  padding-top: 0.75rem;
+}
+
+/*
+ * Pages that centre their content vertically (sign-in, setup, games): the buttons stay at the
+ * top and the rest is centred in the space below them. The two auto margins share the free
+ * space, so `justify-content: center` is not needed there.
+ */
+.login > .language-switcher:first-child,
+.hello > .language-switcher:first-child {
+  margin-bottom: auto;
+}
+
+.login:has(> .language-switcher:first-child)::after,
+.hello:has(> .language-switcher:first-child)::after {
+  content: '';
+  margin-top: auto;
 }
 
 .language-switcher button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   min-height: 2.75rem;
   padding: 0.5rem 0.875rem;
   border: 2px solid #4338ca;
@@ -93,7 +129,10 @@ body {
 
 .login h1 {
   margin: 0;
-  font-size: clamp(2.25rem, 8vw, 3.5rem);
+  /* BUG-0007: the smallest size is capped by the screen width (no change at 100% text from
+     320 px up), so "SkillQuest" stays one word with large text; it may still break if needed. */
+  overflow-wrap: anywhere;
+  font-size: clamp(min(2.25rem, 11.25vw), 8vw, 3.5rem);
   color: #4338ca;
 }
 
@@ -139,6 +178,9 @@ body {
   font: inherit;
   font-size: 1.5rem;
   box-sizing: border-box;
+  /* BUG-0007: an input's default width (about 20 characters) must not widen a phone page. */
+  width: 100%;
+  min-width: 0;
 }
 
 .field input:focus-visible,
@@ -173,7 +215,11 @@ body {
 
 .button {
   min-height: 3.5rem;
-  min-width: 11rem;
+  /* BUG-0007: never wider than the page, even with large text; long labels wrap. */
+  min-width: min(11rem, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
   padding: 0.75rem 1.5rem;
   border-radius: 999px;
   font: inherit;

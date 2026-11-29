@@ -7,12 +7,15 @@
   align-items: center;
   gap: 1rem;
   padding: 4.5rem 1.5rem 1.5rem;
+  /* BUG-0007: the side padding no longer grows with large text (same as before at 100%). */
+  padding-inline: min(1.5rem, 7.5vw);
   box-sizing: border-box;
 }
 
 .settings h1 {
   margin: 0;
-  font-size: clamp(2rem, 7vw, 3rem);
+  overflow-wrap: anywhere;
+  font-size: clamp(min(2rem, 11.25vw), 7vw, 3rem);
   color: #4338ca;
 }
 
@@ -34,9 +37,11 @@ a.settings__back:focus-visible {
 
 .language-picker {
   width: 100%;
+  /* A fieldset is at least as wide as its content by default (BUG-0007). */
+  min-width: 0;
   max-width: 28rem;
   margin: 0;
-  padding: 1rem 1.25rem 1.25rem;
+  padding: 1rem min(1.25rem, 6.25vw) 1.25rem;
   border: 3px solid #c7d2fe;
   border-radius: 1rem;
   background: #ffffff;
@@ -44,6 +49,9 @@ a.settings__back:focus-visible {
 }
 
 .language-picker legend {
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
   padding: 0 0.5rem;
   font-size: 1.5rem;
   font-weight: 700;
@@ -51,6 +59,7 @@ a.settings__back:focus-visible {
 
 .language-picker__hint {
   margin: 0 0 0.75rem;
+  overflow-wrap: anywhere;
   color: #4b5563;
   font-size: 1rem;
 }
@@ -63,6 +72,8 @@ a.settings__back:focus-visible {
 
 .language-picker__option {
   display: flex;
+  min-width: 0;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 0.75rem;
   min-height: 3.5rem;

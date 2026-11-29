@@ -31,7 +31,8 @@
 
 .home__brand {
   margin: 0;
-  font-size: clamp(2rem, 7vw, 3rem);
+  overflow-wrap: anywhere;
+  font-size: clamp(min(2rem, 11.25vw), 7vw, 3rem);
   color: #4338ca;
 }
 
@@ -116,6 +117,7 @@
 
 .app-card__item {
   display: flex;
+  container-type: inline-size;
 }
 
 .app-card {
@@ -167,6 +169,20 @@
   .app-card:hover,
   .app-card:active {
     transform: none;
+  }
+}
+
+/*
+ * BUG-0007: on a narrow card (a 320 px phone with large text) the icon goes above the text, so
+ * the title and the "New!" badge keep enough room. Container rem follows the page's text size.
+ */
+@container (max-width: 16rem) {
+  .app-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'icon'
+      'body'
+      'play';
   }
 }
 
