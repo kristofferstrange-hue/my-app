@@ -197,3 +197,29 @@ New backlog items: none (per brief). Proposals for the SM/tech-lead to file:
 Blockers / needs from human: none
 Retro note: stacking the docs branch on another branch meant a plain squash conflicted after the base had been
 squash-merged. Cherry-picking only the branch's own commit fixed it. Next time, base writer branches on main.
+
+## Handoff — tech-lead — ENH-0032, ENH-0012, ENH-0031, ENH-0033 (refinement)
+Outcome: done (ENH-0032 `ready`, M; ENH-0012 re-cut, still `ready` M; ENH-0033 new, `ready` M, unplanned)
+Changed: `team/backlog/ENH-0032.md` (design, rationale, AC, technical/test notes, release hold),
+`team/backlog/ENH-0012.md` (level rules moved out; "Level moments" AC, what's-next line uses the
+ENH-0032 rule, constants imported from `logic/levels.ts`), `team/backlog/ENH-0031.md` (release
+hold note), `team/backlog/ENH-0033.md` (new). Team files only, no code.
+Design: up = 9-10 right two rounds in a row; down = 0-5 right two rounds in a row, never below 1,
+kind line, XP never lost; 6-8 = stay. Tricky times per kid in `app_progress.data` (no D1
+migration; app version 1 -> 2 + `migrate`): wrong -> re-asked next round, after a right answer a
+round's gap, learned after 2 right in different rounds (3 if the mistake was rushed < 2 s), max 3
+per round, only if it fits the level, list capped at 20. < 300 ms never counts. Nudge "Take your
+time" after the 2nd rushed mistake in a round; tag "Let's try this one again"; result screen
+"Let's practise these again" + "You learned N tricky times!". Server builds the list from the
+answers only.
+Release hold: next production release of tell-time must include ENH-0032 (noted in ENH-0031 and
+ENH-0032). Build order: ENH-0031 gaps -> ENH-0032 -> ENH-0012.
+Tests: none run (refinement only). Main CI check: the BUG-0007 run on `5d61352` was cancelled
+(superseded); run 46311487131 on `87d34c3` (same code) is still red: lint/unit/build pass, e2e
+322 passed, 19 skipped, 1 failed: `e2e/layout.spec.ts:128` [mobile-chromium] "signed out: /login
+and /setup (nb)" now fails on **/setup** (nb, 320 px, 200% text: scrollWidth 337 > 320), failed on
+retry too. /login passes. Not fixed here (owned by the other tech-lead).
+New backlog items: ENH-0033 (practice my tricky times + try again; stretch candidate).
+Blockers / needs from human: none.
+Retro note: having the plug-in contract's `version` + `migrate` already in place meant the new
+per-kid data needed no database change.
