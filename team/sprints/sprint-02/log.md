@@ -105,3 +105,14 @@ New backlog items: none (per brief).
 Blockers / needs from human: none. Merge note: this block and the developer's both append to
 this log, so the tech-lead may need to keep both when merging.
 Retro note: the developer's per-file doc list made this fast; every claim was still checked in the code.
+
+## Handoff — tech-writer — BUG-0010, BUG-0006, BUG-0007, BUG-0009, ENH-0026 (+ ENH-0022/0028 test docs)
+Outcome: done
+Changed: branch `docs/sprint02-fixes` (from origin/main 0c2c5cf):
+- `docs/user-guide.md`: new "If you are signed out while you play" under Sign in ("Please sign in first." / "Du må logge inn først.").
+- `CHANGELOG.md` [Unreleased]: Changed ENH-0026; Fixed BUG-0010, BUG-0006, BUG-0007, BUG-0009.
+- `docs/testing.md`: §2.7 ENH-0026 bullet; new §2.8 Session end, §2.9 Phone layout and large text, §2.10 Otto; `LAYOUT_SCREENSHOT_DIR` row in the variables table; `home-new`, `session-ended`, `layout` and `mascot` specs in the harness layout.
+Tests: docs only. Prettier check on the three docs passes. Facts checked against `e2e/layout.spec.ts` (fix/BUG-0010-0006-0007-phone-layout), `e2e/session-ended.spec.ts`, `e2e/home-new.spec.ts`, `api.test.ts`, `App.test.tsx`, `src/worker/routes/apps.test.ts` (fix/BUG-0009-ENH-0026-session-new), `Mascot.test.tsx` and `e2e/mascot.spec.ts` (main), and the en/nb `errors.AUTH_REQUIRED` strings.
+New backlog items: none (per brief).
+Blockers / needs from human: none. Merge notes: `docs/ENH-0031-0013` and `docs/ENH-0022-0028-otto` also edit CHANGELOG [Unreleased] and testing.md. New testing.md sections are numbered 2.8 to 2.10; renumber if another branch adds a 2.8. The "New!" user-guide sentence is on the session branch, not here. This block and the developer's both append to this log.
+Retro note: the developer's "docs needed" list plus the spec header comments made this quick; `e2e/tell-time.spec.ts` is still missing from the testing.md harness layout (left for the ENH-0031 docs branch).

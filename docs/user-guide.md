@@ -76,6 +76,12 @@ You are back on the sign-in page.
 Sign out when you are done, especially on a shared tablet or computer. If you do not sign out,
 the app remembers you on this device and browser. It forgets you after 30 days without a visit.
 
+### If you are signed out while you play
+
+Sometimes your sign-in ends while the app is open, for example when you signed out in another
+tab. Then the app takes you back to the sign-in page. It says **Please sign in first.**
+("Du må logge inn først."). Sign in again to go on.
+
 ### For the grown-up: about the pause
 
 - The pause is per nickname. Anyone who types that nickname with wrong PINs can start it. It
