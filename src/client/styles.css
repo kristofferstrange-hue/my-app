@@ -167,6 +167,8 @@ main:has(> .language-switcher:first-child) {
 }
 
 .field label {
+  /* BUG-0007: "Oppsettkode" at 200% text is wider than a 320 px page with Linux fonts. */
+  overflow-wrap: anywhere;
   font-size: 1.25rem;
   font-weight: 700;
 }
@@ -199,6 +201,7 @@ main:has(> .language-switcher:first-child) {
 .field__hint,
 .field__error {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: 1rem;
 }
 
