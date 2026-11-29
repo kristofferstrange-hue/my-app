@@ -264,3 +264,18 @@ fallback font (or in the Linux Playwright container) so Windows runs catch what 
 Blockers / needs from human: none.
 Retro note: a "green locally" e2e on Windows is not proof for text-overflow checks; Linux fonts
 are wider. Forcing Verdana in the spec found the remaining overflow in one run.
+
+## Handoff — qa-engineer — ENH-0013, ENH-0022, ENH-0028, BUG-0010, BUG-0006, BUG-0007, BUG-0009, ENH-0026 (verification)
+Outcome: done. Verdict **GO**. All eight items are `done`: ENH-0013 PASS, ENH-0022 PASS, ENH-0028 PASS, BUG-0010 PASS,
+BUG-0006 PASS, BUG-0007 PASS, BUG-0009 PASS, ENH-0026 PASS.
+Changed: `team/test-reports/2026-11-29-sprint-02-otto-why.md`; backlog notes/status on the eight items + TASK-0038 note;
+new BUG-0012, TASK-0041, TASK-0042.
+Tests: staging (`639f491`): smoke 11/11 (EXPECTED_VERSION), signed-out specs + probes 123 passed / 0 failed / 99 skipped.
+Local CI=1 (port 4377, same code): `npm test` 737/737 + scripts green; full e2e 3 projects 315 passed, 9 flaky (7 from
+my own parallel run clearing `test-results/`, 2 load timeouts), 0 failed, 18 skipped; item specs re-run with no
+retries 66/66; QA exploratory probes 42/42. axe 0 serious, CSP 0 violations, reduced motion 0 animations.
+New backlog items: BUG-0012 (S3, after a wrong answer on a <= 375x667 phone the labelled clock is out of view);
+TASK-0041, TASK-0042 (tech-lead proposals a/b, filed `--by tech-lead` on request).
+Blockers / needs from human: none.
+Retro note: two Playwright runs in one worktree corrupt each other's traces (shared `test-results/`); give each
+parallel run its own worktree or `--output` dir.
