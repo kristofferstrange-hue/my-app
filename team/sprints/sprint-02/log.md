@@ -223,3 +223,8 @@ New backlog items: ENH-0033 (practice my tricky times + try again; stretch candi
 Blockers / needs from human: none.
 Retro note: having the plug-in contract's `version` + `migrate` already in place meant the new
 per-kid data needed no database change.
+
+Addendum (tech-lead, ENH-0022/0028): CI is red on main head `87d34c3` (Deploy staging green). The only failure is
+`e2e/layout.spec.ts:128` "signed out: /login and /setup (nb)" on mobile-chromium: /setup at 320 px with 200% text is
+337 px wide. It has failed since `008310f` (BUG-0006/0007/0010 layout spec). It is not from the Otto merges: CI was green on
+`fb5df62` and `0c2c5cf`, and /setup has no mascot. Owner: the BUG-0007 track.
