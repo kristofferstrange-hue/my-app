@@ -166,3 +166,34 @@ New backlog items: none. Proposed: none beyond the ENH-0031 rework.
 Blockers / needs from human: none.
 Retro note: the developer started on ENH-0031 four minutes before its refinement landed, so code
 and AC drifted; assign an item only after it is `ready` on main.
+
+## Handoff — tech-lead — ENH-0022, ENH-0028 (review + merge)
+Outcome: done (both `in-test`)
+Changed: main `fb5df62` (squash of `feat/ENH-0022-0028-otto`; sprint-log conflict resolved by keeping both sides),
+main `c5a6c7c` (docs: only the Otto commit `da3b30e` from `docs/ENH-0022-0028-otto`; its base was already on main as
+`8bd73fa`), this status/handoff commit. Both branches deleted on origin. ENH-0022/0028 backlog notes.
+Tests: lint + prettier clean; build + tsc clean; vitest 692/692; e2e CI=1 (desktop/mobile/tablet, port 4355)
+289 passed, 19 skipped, 1 flaky (admin-users.spec.ts:239 "taken username", mobile, passed on retry; unrelated).
+Branch CI green on `ce9e734`. CI and Deploy staging green on main `fb5df62`.
+Review: CSP ok (inline SVG, no `style` attributes, no requests); decorative by default (`aria-hidden`,
+`focusable=false`), `label` gives `role="img"` + translated name; axe on /login (wrong PIN) and / pass;
+reduced motion via a live `matchMedia` hook plus a CSS safety net; bundle +2.3 kB JS / +0.35 kB CSS gzip
+(limit ~10 kB). API fits ENH-0027: `import { Mascot } from '../../../client/components/mascot'`,
+`<Mascot mood={right ? 'cheer' : 'help'} />`. The 10 test files with Hello->Ahoy / Hei->Ohoi are exact
+one-for-one swaps the AC needs; accepted.
+Decision: the sign-in intro line ("Welcome! Sign in to start your learning adventure.") stays for now. It
+is checked by the post-deploy smoke spec, `e2e/i18n.spec.ts` and `App.test.tsx`, and the docs describe the
+page with it. Dropping it is a separate S follow-up (proposal 1).
+New backlog items: none (per brief). Proposals for the SM/tech-lead to file:
+1. enh S: drop the duplicate intro line on /login now that Otto greets. Touches `LoginPage.tsx`,
+   `e2e/smoke/login-page.spec.ts` (intro -> "Sign in to set sail" / "Logg inn og sett seil"),
+   `e2e/i18n.spec.ts`, `App.test.tsx`, `docs/user-guide.md`. Keep `auth:login.intro` in the catalog.
+2. task S: shared test constants for the greeting strings (10 files assert them today).
+3. task S: local `CI=1` e2e on a fresh worktree fails with 500s (PIN_PEPPER missing) because `vite preview`
+   needs `.dev.vars` at build time. Run `scripts/ensure-dev-vars.mjs` in the CI branch of the Playwright
+   `webServer` command, or document it in `docs/testing.md`.
+4. bug S4: `e2e/admin-users.spec.ts:239` (taken username, mobile) is flaky locally.
+5. task S: `docs/testing.md` entries for `Mascot.test.tsx` and `e2e/mascot.spec.ts` (tech-writer note).
+Blockers / needs from human: none
+Retro note: stacking the docs branch on another branch meant a plain squash conflicted after the base had been
+squash-merged. Cherry-picking only the branch's own commit fixed it. Next time, base writer branches on main.
