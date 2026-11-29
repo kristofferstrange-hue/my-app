@@ -10,7 +10,7 @@
 | ENH-0031 | Tell the time: levels 4–5 | 1 | developer | Finishes the clock levels |
 | ENH-0013 | Explanation when an answer is wrong | 1 | developer | Biggest learning value |
 | ENH-0012 | Points, streaks, level up | 3 | developer | Motivation |
-| ENH-0011 | Match a digital time to the right clock (2nd mode) | 3 | developer | Variety |
+| ENH-0032 | Adapts to the kid: 90% to level up, drop back when struggling, repeat missed times (stakeholder 2026-11-29) | 3 | developer | Kids struggle with progression |
 | ENH-0022 | Otto as a reusable picture with moods | 3 | developer | Stakeholder picked Otto |
 | ENH-0027 | Otto reacts in the game | 1 | developer | Depends on ENH-0022 |
 | ENH-0028 | Otto greets on the sign-in and home pages | 1 | developer | Depends on ENH-0022 |
@@ -26,7 +26,7 @@ Total: 20 points.
 
 Build order and parallel batches:
 1. Batch A runs in parallel because the files don't overlap.
-   - **Tell the time track** (`src/apps/tell-time/**`): ENH-0031 → ENH-0013 → ENH-0012 → ENH-0011.
+   - **Tell the time track** (`src/apps/tell-time/**`): ENH-0031 → ENH-0013 → ENH-0032 → ENH-0012 (same level/XP code, so one developer, in sequence).
    - **Otto track** (`src/client/components/mascot/**`): ENH-0022, then ENH-0028.
    - **Layout and session track** (`src/client/styles.css`, shell and auth client): BUG-0010, BUG-0006, BUG-0007, BUG-0009, ENH-0026.
 2. ENH-0027 (Otto in the game) comes after both ENH-0022 and ENH-0013 are merged.
@@ -35,6 +35,7 @@ Build order and parallel batches:
 ## Stretch
 | ID | Title | Pts |
 |---|---|---|
+| ENH-0011 | Match a digital time to the right clock (2nd mode; moved out for ENH-0032) | 3 |
 | ENH-0030 | Sounds: music toggle, click sounds, a cheer and a "next time" sound (stakeholder idea) | 3 |
 | ENH-0008 + TASK-0024 | Admin: edit or delete a user, and clean up e2e users | 3+1 |
 
@@ -49,3 +50,4 @@ Build order and parallel batches:
 - 2026-11-28: Mascot is Otto.
 - 2026-11-28: "Tell the time" levels 1–3 approved for production; released as v0.5.0.
 - 2026-11-28: Sprint 2 pre-approved.
+- 2026-11-29: Stakeholder: kids struggle with the progression → ENH-0032 (adaptive difficulty) added; ENH-0011 moved to stretch. Team designs the mechanism.
