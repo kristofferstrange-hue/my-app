@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { AppComponentProps } from '../../types';
+import type { AppComponentProps, AppProgress } from '../../types';
 import { sameTime, toMinuteOfHalfDay, type ClockTime } from '../logic/clock';
+import { isRushed, type LevelNote } from '../logic/levels';
 import { clampLevel, makeRound, ROUND_LENGTH, seededRng, type Question } from '../logic/questions';
+import type { TrickyTime } from '../logic/tricky';
 import { timeInWords } from '../logic/wording';
 import type { TellTimeData, TellTimeResult } from '../server';
 import { AnalogClock } from './AnalogClock';
@@ -21,7 +23,17 @@ type Phase =
   | { name: 'play' }
   | { name: 'saving' }
   | { name: 'error' }
-  | { name: 'done'; correct: number; xpAwarded: number; levelUp: number | null };
+  | {
+      name: 'done';
+      correct: number;
+      xpAwarded: number;
+      /** The level before the round. */
+      before: number;
+      /** What the server decided (level, tricky times, result-screen fields). */
+      progress: AppProgress<TellTimeData>;
+      /** This round's wrong times, for when the server's data has none (older server). */
+      wrong: ClockTime[];
+    };
 
 const MAX_MS = 600_000;
 
@@ -30,17 +42,61 @@ function elapsedSince(start: number): number {
   return Math.min(MAX_MS, Math.max(0, Math.round(Date.now() - start)));
 }
 
-function newRound(level: number, seed = Date.now()): Question[] {
-  return makeRound(clampLevel(level), seededRng(seed));
+/** Stored data from the server is trusted for shape, but read defensively. */
+function trickyOf(data: Partial<TellTimeData> | null | undefined): TrickyTime[] {
+  return Array.isArray(data?.tricky) ? data.tricky : [];
+}
+
+function newRound(progress: AppProgress<TellTimeData>, seed = Date.now()): Question[] {
+  const rounds = typeof progress.data?.rounds === 'number' ? progress.data.rounds : 0;
+  return makeRound(
+    clampLevel(progress.level),
+    seededRng(seed),
+    trickyOf(progress.data),
+    rounds + 1,
+  );
+}
+
+/** "3:05": the digital time next to the words on the result screen. */
+const digits = (t: ClockTime) => `${t.h}:${String(t.m).padStart(2, '0')}`;
+
+/** The result-screen level line (ENH-0032), from what the server decided. */
+function levelLine(
+  tt: (key: string, options?: Record<string, unknown>) => string,
+  note: LevelNote | null | undefined,
+  before: number,
+  level: number,
+): string | null {
+  switch (note) {
+    case 'up':
+      return tt('result.levelUp', { level });
+    case 'oneMore':
+      return tt('result.oneMore', { level: level + 1 });
+    case 'top':
+      return tt('result.top');
+    case 'down':
+      return tt('result.down', { what: tt(`levelName.${level}`), level });
+    case 'floor':
+      return tt('result.floor');
+    case 'stay':
+      return tt('result.stay', { level });
+    default:
+      // A server without level notes: only say something when the level went up.
+      return level > before ? tt('result.levelUp', { level }) : null;
+  }
 }
 
 /**
- * "Tell the time" (ENH-0010, sprint-1 prototype): a round of 10 questions. Each shows an analog
- * clock and 4 big answer buttons. After an answer the right one is marked green with a check and
- * a wrong pick red with a cross, plus a text line (never colour alone). After a wrong pick the
- * clock labels its hands and "How to read it" explains the time (ENH-0013); the kid moves on
- * with "Got it", otherwise with Next. After the last question the round goes to the server,
- * which decides the score and XP.
+ * "Tell the time" (ENH-0010): a round of 10 questions. Each shows an analog clock and 4 big
+ * answer buttons. After an answer the right one is marked green with a check and a wrong pick
+ * red with a cross, plus a text line (never colour alone). After a wrong pick the clock labels
+ * its hands and "How to read it" explains the time (ENH-0013); the kid moves on with "Got it",
+ * otherwise with Next. After the last question the round goes to the server, which decides the
+ * score, XP, level and tricky times.
+ *
+ * ENH-0032: up to 3 of the kid's tricky times are mixed in, tagged "Let's try this one again";
+ * the second rushed wrong answer in a round shows a "Take your time" nudge once; the result
+ * screen shows the level line, "Let's practise these again" and "You learned N tricky times!".
  */
 export default function TellTimeApp({
   locale,
@@ -51,25 +107,40 @@ export default function TellTimeApp({
   const { t } = useTranslation('app.tell-time' as never);
   const tt = t as unknown as (key: string, options?: Record<string, unknown>) => string;
 
-  const [questions, setQuestions] = useState(() => newRound(progress.level));
+  // The latest progress: the prop, then what the server sent back after each round.
+  const [current, setCurrent] = useState(progress);
+  const [questions, setQuestions] = useState(() => newRound(progress));
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [picked, setPicked] = useState<ClockTime | null>(null);
   const [phase, setPhase] = useState<Phase>({ name: 'play' });
+  /** The question that shows the "Take your time" nudge (the 2nd rushed wrong answer). */
+  const [nudgeAt, setNudgeAt] = useState<number | null>(null);
   const shownAt = useRef(0);
   const questionRef = useRef<HTMLParagraphElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const clockRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
 
   const question = questions[index]!;
-  const level = clampLevel(progress.level);
+  const level = clampLevel(current.level);
   const isLast = index === questions.length - 1;
+  const pickedWrong = picked !== null && !sameTime(picked, question.time);
 
   // Keyboard and screen-reader users: after an answer go to Next; on a new question go to it.
+  // After a wrong answer (BUG-0012) the clock with the labelled hands is scrolled into view
+  // instead of the button: "Got it" gets focus without scrolling and stays visible (sticky).
   useEffect(() => {
-    if (picked) nextRef.current?.focus();
-  }, [picked]);
+    if (!picked) return;
+    if (!pickedWrong) {
+      nextRef.current?.focus();
+      return;
+    }
+    nextRef.current?.focus({ preventScroll: true });
+    // Optional call: jsdom (unit tests) has no scrollIntoView.
+    clockRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [picked, pickedWrong]);
   useEffect(() => {
     shownAt.current = Date.now();
     if (firstRender.current) {
@@ -85,8 +156,12 @@ export default function TellTimeApp({
   function choose(option: ClockTime) {
     if (picked) return;
     const ms = elapsedSince(shownAt.current);
+    const answer = { h: question.time.h, m: question.time.m, chosen: option, ms };
+    const all = [...answers, answer];
+    const rushedWrong = (a: Answer) => !sameTime(a, a.chosen) && isRushed(a.ms);
+    if (rushedWrong(answer) && all.filter(rushedWrong).length === 2) setNudgeAt(index);
     setPicked(option);
-    setAnswers((prev) => [...prev, { h: question.time.h, m: question.time.m, chosen: option, ms }]);
+    setAnswers(all);
   }
 
   async function send(all: Answer[]) {
@@ -94,13 +169,15 @@ export default function TellTimeApp({
     try {
       const res = await submitResult({ answers: all } satisfies TellTimeResult);
       const correct = all.filter((a) => sameTime(a, a.chosen)).length;
-      const newLevel = res.progress.level;
       setPhase({
         name: 'done',
         correct,
         xpAwarded: res.xpAwarded,
-        levelUp: newLevel > progress.level ? newLevel : null,
+        before: clampLevel(current.level),
+        progress: res.progress,
+        wrong: all.filter((a) => !sameTime(a, a.chosen)).map(({ h, m }) => ({ h, m })),
       });
+      setCurrent(res.progress);
     } catch {
       setPhase({ name: 'error' });
     }
@@ -116,10 +193,11 @@ export default function TellTimeApp({
   }
 
   function playAgain() {
-    setQuestions(newRound(progress.level));
+    setQuestions(newRound(current));
     setIndex(0);
     setAnswers([]);
     setPicked(null);
+    setNudgeAt(null);
     setPhase({ name: 'play' });
   }
 
@@ -150,6 +228,11 @@ export default function TellTimeApp({
   }
 
   if (phase.name === 'done') {
+    const data: Partial<TellTimeData> = phase.progress.data ?? {};
+    const after = clampLevel(phase.progress.level);
+    const line = levelLine(tt, data.lastNote, phase.before, after);
+    const wrong = Array.isArray(data.lastWrong) ? data.lastWrong : phase.wrong;
+    const learned = typeof data.lastLearned === 'number' ? data.lastLearned : 0;
     return (
       <section className="tell-time tt-result" data-testid="tell-time" data-locale={locale}>
         <StarArt />
@@ -157,8 +240,30 @@ export default function TellTimeApp({
           {tt('result.title', { correct: phase.correct, total: ROUND_LENGTH })}
         </h2>
         <p className="tt-result__xp">{tt('result.xp', { xp: phase.xpAwarded })}</p>
-        {phase.levelUp !== null ? (
-          <p className="tt-result__level-up">{tt('result.levelUp', { level: phase.levelUp })}</p>
+        {line ? (
+          <p
+            className={`tt-result__level tt-result__level--${data.lastNote ?? 'up'}`}
+            data-testid="tt-level-line"
+          >
+            {line}
+          </p>
+        ) : null}
+        {learned > 0 ? (
+          <p className="tt-result__learned" data-testid="tt-learned">
+            {tt('result.learned', { count: learned })}
+          </p>
+        ) : null}
+        {wrong.length > 0 ? (
+          <div className="tt-practise" data-testid="tt-practise">
+            <h3 className="tt-practise__title">{tt('result.practise')}</h3>
+            <ul className="tt-practise__list">
+              {wrong.map((t) => (
+                <li key={toMinuteOfHalfDay(t)}>
+                  {tt('result.wrongTime', { words: timeInWords(t, locale), digits: digits(t) })}
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
         <div className="tt-actions">
           <button type="button" className="tt-button" onClick={exit}>
@@ -190,13 +295,49 @@ export default function TellTimeApp({
       <p className="tt-question" ref={questionRef} tabIndex={-1}>
         {tt('question')}
       </p>
-      <AnalogClock
-        time={question.time}
-        label={tt('clock.label')}
-        highlight={
-          showWhy ? { hour: tt('clock.hourHand'), minute: tt('clock.minuteHand') } : undefined
-        }
-      />
+      {question.retry ? (
+        <p className="tt-retry" data-testid="tt-retry">
+          <RetryIcon />
+          <span>{tt('retry')}</span>
+        </p>
+      ) : null}
+      <div className="tt-clock-wrap" ref={clockRef}>
+        <AnalogClock
+          time={question.time}
+          label={tt('clock.label')}
+          highlight={
+            showWhy ? { hour: tt('clock.hourHand'), minute: tt('clock.minuteHand') } : undefined
+          }
+        />
+      </div>
+      {/* Right under the clock (BUG-0012): the explanation sits next to the hands it explains. */}
+      <div className="tt-feedback-slot" role="status" aria-live="polite">
+        {picked ? (
+          <p
+            className={`tt-feedback tt-feedback--${wasRight ? 'right' : 'wrong'}`}
+            data-testid="tt-feedback"
+          >
+            <FeedbackIcon right={wasRight} />
+            <span>
+              {wasRight ? (
+                tt('feedback.right')
+              ) : (
+                <>
+                  {tt('feedback.wrong')} {tt('feedback.answer', { time: correctWords })}
+                </>
+              )}
+            </span>
+          </p>
+        ) : null}
+        {picked && nudgeAt === index ? (
+          <p className="tt-nudge" data-testid="tt-nudge">
+            {tt('feedback.nudge')}
+          </p>
+        ) : null}
+        {showWhy ? (
+          <Explanation time={question.time} locale={locale} t={tt} mascot={EXPLANATION_MASCOT} />
+        ) : null}
+      </div>
       <div className="tt-options" role="group" aria-label={tt('options')}>
         {question.options.map((option) => {
           const isCorrect = sameTime(option, question.time);
@@ -218,28 +359,6 @@ export default function TellTimeApp({
             </button>
           );
         })}
-      </div>
-      <div className="tt-feedback-slot" role="status" aria-live="polite">
-        {picked ? (
-          <p
-            className={`tt-feedback tt-feedback--${wasRight ? 'right' : 'wrong'}`}
-            data-testid="tt-feedback"
-          >
-            <FeedbackIcon right={wasRight} />
-            <span>
-              {wasRight ? (
-                tt('feedback.right')
-              ) : (
-                <>
-                  {tt('feedback.wrong')} {tt('feedback.answer', { time: correctWords })}
-                </>
-              )}
-            </span>
-          </p>
-        ) : null}
-        {showWhy ? (
-          <Explanation time={question.time} locale={locale} t={tt} mascot={EXPLANATION_MASCOT} />
-        ) : null}
       </div>
       {picked ? (
         <button
@@ -278,6 +397,22 @@ function FeedbackIcon({ right }: { right: boolean }) {
           strokeLinecap="round"
         />
       )}
+    </svg>
+  );
+}
+
+/** Two round arrows next to "Let's try this one again". Decorative: the text says it. */
+function RetryIcon() {
+  return (
+    <svg className="tt-retry__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+      <path d="M19 3v5h-5M5 21v-5h5" fill="none" stroke="currentColor" strokeWidth="2.6" />
     </svg>
   );
 }

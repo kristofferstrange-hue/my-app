@@ -13,7 +13,16 @@
   "feedback": {
     "right": "Riktig!",
     "wrong": "Ikke helt.",
-    "answer": "Riktig svar er: {{time}}"
+    "answer": "Riktig svar er: {{time}}",
+    "nudge": "Ta den tiden du trenger. Se på den korte viseren først."
+  },
+  "retry": "Den prøver vi igjen",
+  "levelName": {
+    "1": "hele timer",
+    "2": "halvtimer",
+    "3": "kvarter",
+    "4": "hvert femte minutt",
+    "5": "alle minutter"
   },
   "why": {
     "title": "Slik leser du klokka",
@@ -52,6 +61,15 @@
     "title": "Du fikk {{correct}} av {{total}}",
     "xp": "+{{xp}} XP",
     "levelUp": "Nytt nivå! Du er nå på nivå {{level}}.",
+    "oneMore": "Bra runde! Én til sånn, så når du nivå {{level}}.",
+    "top": "Bra runde! Du er på det høyeste nivået.",
+    "stay": "Du blir på nivå {{level}}. Bare fortsett å øve!",
+    "down": "La oss øve litt mer på {{what}}. Du er på nivå {{level}} nå, og du beholder alle poengene dine.",
+    "floor": "Godt øvd! Nå fortsetter vi.",
+    "practise": "La oss øve på disse igjen",
+    "wrongTime": "{{words}} ({{digits}})",
+    "learned_one": "Du lærte {{count}} vrient klokkeslett!",
+    "learned_other": "Du lærte {{count}} vriene klokkeslett!",
     "saving": "Lagrer resultatet …",
     "error": "Vi fikk ikke lagret resultatet.",
     "retry": "Prøv igjen",

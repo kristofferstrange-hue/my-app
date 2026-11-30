@@ -9,7 +9,9 @@ import { timeInWords } from '../src/apps/tell-time/logic/wording';
 /**
  * "Tell the time" (ENH-0010): home card -> a full round of 10 in nb -> "Du fikk N av 10" ->
  * back home. A wrong answer shows "Slik leser du klokka" with labelled hands and a "Skjønner!"
- * button (ENH-0013). A kid on level 4 levels up to 5 (ENH-0031).
+ * button (ENH-0013). A kid on level 4 levels up to 5, and the longest level-5 wordings fit a
+ * 375 px phone (ENH-0031). Two hard rounds drop a kid back a level kindly, with XP kept, and
+ * wrong times come back tagged in the next round (ENH-0032).
  * Plays rounds (writes progress), so it skips on production.
  *
  * The questions are random, so the spec reads the time off the clock's hand angles
@@ -34,6 +36,29 @@ const NB = {
   result: (n: number) => `Du fikk ${n} av 10`,
   levelUp: (n: number) => `Nytt nivå! Du er nå på nivå ${n}.`,
   home: 'Tilbake til startsiden',
+  again: 'Spill igjen',
+  // ENH-0032
+  stay: (n: number) => `Du blir på nivå ${n}. Bare fortsett å øve!`,
+  dropTo1:
+    'La oss øve litt mer på hele timer. Du er på nivå 1 nå, og du beholder alle poengene dine.',
+  practise: 'La oss øve på disse igjen',
+  retryTag: 'Den prøver vi igjen',
+  nudge: 'Ta den tiden du trenger. Se på den korte viseren først.',
+};
+
+/** Tell-time progress data version 2 (ENH-0032) with nothing in it yet. */
+const V2_EMPTY = {
+  rounds: 0,
+  best: 0,
+  last: 0,
+  lastPlayedAt: null,
+  goodRounds: 0,
+  hardRounds: 0,
+  tricky: [],
+  lastChange: null,
+  lastNote: null,
+  lastWrong: [],
+  lastLearned: 0,
 };
 
 /** Browser globals used inside page functions (the e2e tsconfig has no DOM lib). */
@@ -195,6 +220,61 @@ test.describe('tell the time on a 375 px phone', () => {
   });
 });
 
+/** How much of `selector` (0..1, by height) is inside the viewport right now. */
+async function visibleShare(page: Page, selector: string): Promise<number> {
+  return page.evaluate((sel) => {
+    const g = globalThis as unknown as {
+      innerHeight: number;
+      document: {
+        querySelector(s: string): { getBoundingClientRect(): { top: number; bottom: number } };
+      };
+    };
+    const r = g.document.querySelector(sel).getBoundingClientRect();
+    const seen = Math.min(r.bottom, g.innerHeight) - Math.max(r.top, 0);
+    return Math.max(0, seen) / (r.bottom - r.top);
+  }, selector);
+}
+
+for (const viewport of [
+  { width: 375, height: 667 },
+  { width: 320, height: 568 },
+]) {
+  test.describe(`tell the time: clock stays in view after a wrong answer at ${viewport.width} x ${viewport.height} (BUG-0012)`, () => {
+    test.use({ viewport, hasTouch: true, isMobile: true });
+
+    test('the labelled clock and the explanation show together, Got it is focused and visible', async ({
+      page,
+      pageErrors,
+    }, testInfo) => {
+      await loginAsLearner(page);
+      await openGame(page);
+      const options = page.getByRole('group', { name: NB.options }).getByRole('button');
+      const right = timeInWords(await timeOnClock(page), 'nb');
+      const texts = await options.allTextContents();
+      await options.nth(texts.findIndex((t) => t !== right)).click();
+
+      const why = page.getByRole('status').getByTestId('tt-why');
+      await expect(why).toBeVisible();
+      const gotIt = page.getByRole('button', { name: NB.gotIt });
+      await expect(gotIt).toBeFocused();
+      await expect(gotIt).toBeInViewport();
+      // Let a smooth scroll (if any) settle before measuring.
+      await page.waitForTimeout(300);
+      const clock = await visibleShare(page, 'svg.tt-clock');
+      const explanation = await visibleShare(page, '[data-testid="tt-why"]');
+      await page.screenshot({ path: testInfo.outputPath('bug-0012-after-wrong.png') });
+      expect(clock, 'share of the clock on screen').toBeGreaterThanOrEqual(0.8);
+      expect(explanation, 'some of the explanation on screen').toBeGreaterThan(0.25);
+      const { scrollWidth, clientWidth } = await page.evaluate(() => {
+        const el = (globalThis as unknown as BrowserDoc).document.documentElement;
+        return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+      });
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+      expect(pageErrors).toEqual([]);
+    });
+  });
+}
+
 /** Signs in as the admin. Retries while e2e/setup.spec.ts briefly removes it (BUG-0004). */
 async function signInAsAdmin(page: Page): Promise<void> {
   const creds = requireCredentials('admin');
@@ -207,36 +287,153 @@ async function signInAsAdmin(page: Page): Promise<void> {
   throw new Error('admin sign-in failed');
 }
 
+interface SeededProgress {
+  level: number;
+  xp: number;
+  /** Stored `app_progress.schema_version` (1 = before ENH-0032, migrated on read). */
+  version: number;
+  data: Record<string, unknown>;
+}
+
+/**
+ * A fresh nb kid (so other specs playing rounds on the shared learner can't race it) with
+ * tell-time progress written straight into the LOCAL D1, signed in through the API.
+ * Delete it with `deleteKid`.
+ */
+async function seedKid(page: Page, prefix: string, progress: SeededProgress) {
+  const kid = { username: uniqueUsername(prefix), pin: '2468' };
+  await signInAsAdmin(page);
+  const created = await postJson(page.request, '/api/admin/users', {
+    ...kid,
+    role: 'learner',
+    language: 'nb',
+  });
+  expect(created.status(), 'create kid').toBe(201);
+  await logout(page);
+  localD1(
+    `INSERT INTO app_progress (user_id, app_id, schema_version, xp, level, data, updated_at) ` +
+      `SELECT id, 'tell-time', ${progress.version}, ${progress.xp}, ${progress.level}, ` +
+      `${sqlText(JSON.stringify(progress.data))}, '2026-11-28T00:00:00.000Z' ` +
+      `FROM users WHERE username = ${sqlText(kid.username)};`,
+  );
+  await loginViaApi(page, kid);
+  return kid;
+}
+
+function deleteKid(kid: { username: string } | undefined) {
+  if (kid) localD1(`DELETE FROM users WHERE username = ${sqlText(kid.username)};`);
+}
+
+/** Every one of the 720 times in words, longest first. */
+function longestWordings(locale: 'en' | 'nb', count: number): string[] {
+  const all: string[] = [];
+  for (let h = 1; h <= 12; h++)
+    for (let m = 0; m < 60; m++) all.push(timeInWords({ h, m }, locale));
+  return all.sort((a, b) => b.length - a.length).slice(0, count);
+}
+
+test.describe('tell the time: level 5 wordings on a 375 px phone (ENH-0031)', () => {
+  test.skip(!isLocalTarget(), 'sets the level in the local database');
+  test.describe.configure({ retries: 2 });
+  test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+
+  let kid: { username: string } | undefined;
+  test.afterEach(() => deleteKid(kid));
+
+  test('the longest wordings wrap inside the buttons, >= 44 px high, no horizontal scroll', async ({
+    page,
+    pageErrors,
+  }) => {
+    kid = await seedKid(page, 'tt-l5', {
+      version: 1,
+      xp: 400,
+      level: 5,
+      data: { rounds: 4, best: 9, last: 9, lastPlayedAt: null },
+    });
+    await page.goto('/');
+    await page.getByRole('link', { name: NB.card }).click();
+    await expect(page.getByText('Nivå 5', { exact: true })).toBeVisible();
+    const options = page.getByRole('group', { name: NB.options }).getByRole('button');
+    await expect(options).toHaveCount(4);
+
+    // The words the AC names, plus the longest of all 720 times in each language. The round
+    // is random, so the spec writes them into the 4 real buttons (same CSS, same font).
+    const longest = [
+      'twenty-three minutes past twelve',
+      'fjorten på halv tolv',
+      ...longestWordings('en', 3),
+      ...longestWordings('nb', 3),
+    ];
+    for (let i = 0; i < longest.length; i += 4) {
+      const texts = longest.slice(i, i + 4);
+      while (texts.length < 4) texts.push(longest[0]!);
+      const boxes = await page.evaluate((words) => {
+        type El = {
+          textContent: string;
+          scrollWidth: number;
+          clientWidth: number;
+          getBoundingClientRect(): { left: number; right: number; height: number };
+          querySelector(sel: string): El;
+        };
+        const doc = (
+          globalThis as unknown as {
+            document: {
+              querySelectorAll(sel: string): El[];
+              documentElement: { scrollWidth: number; clientWidth: number };
+            };
+          }
+        ).document;
+        const buttons = [...doc.querySelectorAll('.tt-option')];
+        return {
+          page: {
+            scrollWidth: doc.documentElement.scrollWidth,
+            clientWidth: doc.documentElement.clientWidth,
+          },
+          buttons: buttons.map((button, n) => {
+            const span = button.querySelector('span');
+            span.textContent = words[n]!;
+            const b = button.getBoundingClientRect();
+            const s = span.getBoundingClientRect();
+            return {
+              text: span.textContent,
+              height: b.height,
+              overflow: button.scrollWidth - button.clientWidth,
+              inside: s.left >= b.left - 0.5 && s.right <= b.right + 0.5,
+            };
+          }),
+        };
+      }, texts);
+      for (const b of boxes.buttons) {
+        expect(b.height, `"${b.text}" button height`).toBeGreaterThanOrEqual(44);
+        expect(b.overflow, `"${b.text}" overflows its button`).toBeLessThanOrEqual(0);
+        expect(b.inside, `"${b.text}" stays inside its button`).toBe(true);
+      }
+      expect(boxes.page.scrollWidth, 'horizontal scroll').toBeLessThanOrEqual(
+        boxes.page.clientWidth,
+      );
+    }
+    expect(pageErrors).toEqual([]);
+  });
+});
+
 test.describe('tell the time: level 4 to 5 (ENH-0031)', () => {
   test.skip(!isLocalTarget(), 'sets the level in the local database');
   test.describe.configure({ retries: 2 });
 
-  // A fresh kid per test, so other specs playing rounds on the shared learner can't race it.
-  const kid = { username: uniqueUsername('tt-lvl'), pin: '2468' };
+  let kid: { username: string } | undefined;
+  test.afterEach(() => deleteKid(kid));
 
-  test.afterEach(() => {
-    localD1(`DELETE FROM users WHERE username = ${sqlText(kid.username)};`);
-  });
-
-  test('a kid on level 4 plays every-5-minutes times, gets 10 right and reaches level 5', async ({
+  test('a kid on level 4 with one good round plays 5-minute times, gets 10 right, reaches 5', async ({
     page,
     pageErrors,
-  }) => {
-    await signInAsAdmin(page);
-    const created = await postJson(page.request, '/api/admin/users', {
-      ...kid,
-      role: 'learner',
-      language: 'nb',
+  }, testInfo) => {
+    // ENH-0032: level up needs two good rounds in a row; this kid already has one.
+    kid = await seedKid(page, 'tt-lvl', {
+      version: 2,
+      xp: 300,
+      level: 4,
+      data: { ...V2_EMPTY, rounds: 3, best: 9, last: 9, goodRounds: 1 },
     });
-    expect(created.status(), 'create kid').toBe(201);
-    await logout(page);
-    localD1(
-      `INSERT INTO app_progress (user_id, app_id, schema_version, xp, level, data, updated_at) ` +
-        `SELECT id, 'tell-time', 1, 300, 4, ` +
-        `'{"rounds":3,"best":9,"last":9,"lastPlayedAt":null}', '2026-11-28T00:00:00.000Z' ` +
-        `FROM users WHERE username = ${sqlText(kid.username)};`,
-    );
-    await loginViaApi(page, kid);
 
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'nb');
@@ -256,6 +453,8 @@ test.describe('tell the time: level 4 to 5 (ENH-0031)', () => {
       for (const text of await options.allTextContents()) {
         expect(text, 'level 4 options are 5-minute times').not.toMatch(/^(sju|åtte|ni) /);
       }
+      // A real look at the clock: answers under 300 ms never count for levels (ENH-0032).
+      await page.waitForTimeout(400);
       await options.filter({ hasText: new RegExp(`^${right}$`) }).click();
       await page.getByRole('button', { name: i < 9 ? NB.next : NB.finish }).click();
     }
@@ -264,12 +463,120 @@ test.describe('tell the time: level 4 to 5 (ENH-0031)', () => {
 
     await expect(page.getByRole('heading', { level: 2, name: NB.result(10) })).toBeVisible();
     await expect(page.getByText(NB.levelUp(5))).toBeVisible();
+    await expect(page.getByTestId('tt-practise')).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('s2-adaptive-level-up.png') });
     await page.getByRole('button', { name: NB.home }).click();
     await expect(page.getByRole('link', { name: NB.card })).toContainText('Nivå 5');
 
     // Level 5 asks any minute and is the top level.
     await page.getByRole('link', { name: NB.card }).click();
     await expect(page.getByText('Nivå 5', { exact: true })).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
+});
+
+test.describe('tell the time adapts: drop back and tricky times (ENH-0032)', () => {
+  test.skip(!isLocalTarget(), 'sets the level in the local database');
+  test.describe.configure({ retries: 2 });
+  test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+
+  let kid: { username: string } | undefined;
+  test.afterEach(() => deleteKid(kid));
+
+  /** Answers all 10 questions wrong; returns the times asked and which had the tag. */
+  async function playAllWrong(page: Page, onQuestion?: (i: number) => Promise<void>) {
+    const options = page.getByRole('group', { name: NB.options }).getByRole('button');
+    const asked: { h: number; m: number; retry: boolean }[] = [];
+    for (let i = 0; i < 10; i++) {
+      await expect(page.getByText(`Spørsmål ${i + 1} av 10`)).toBeVisible();
+      const time = await timeOnClock(page);
+      const retry = (await page.getByTestId('tt-retry').count()) > 0;
+      if (retry) await expect(page.getByTestId('tt-retry')).toHaveText(NB.retryTag);
+      asked.push({ ...time, retry });
+      const right = timeInWords(time, 'nb');
+      const texts = await options.allTextContents();
+      await options.nth(texts.findIndex((t) => t !== right)).click();
+      await onQuestion?.(i);
+      await page.getByRole('button', { name: NB.gotIt }).click();
+    }
+    return asked;
+  }
+
+  test('two hard rounds at level 2 drop to level 1 kindly, XP kept; wrong times come back tagged', async ({
+    page,
+    pageErrors,
+  }, testInfo) => {
+    // A progress row saved before ENH-0032 (data version 1): migrated on read.
+    kid = await seedKid(page, 'tt-adapt', {
+      version: 1,
+      xp: 300,
+      level: 2,
+      data: { rounds: 5, best: 8, last: 7, lastPlayedAt: null },
+    });
+    // Date.now stands still, so every answer takes 0 ms: rushed (and never a plausible right).
+    await page.clock.setFixedTime(new Date('2026-11-29T10:00:00.000Z'));
+    await page.goto('/');
+    const card = page.getByRole('link', { name: NB.card });
+    await expect(card).toContainText('Nivå 2');
+    await expect(card).toContainText('300 XP');
+    await card.click();
+    await expect(page.getByText('Nivå 2', { exact: true })).toBeVisible();
+
+    // Round 1: all wrong and fast. The 2nd rushed wrong answer shows the nudge once.
+    const status = page.getByRole('status');
+    const first = await playAllWrong(page, async (i) => {
+      const nudge = status.getByTestId('tt-nudge');
+      if (i === 1) {
+        await expect(nudge).toHaveText(NB.nudge);
+        const gotIt = page.getByRole('button', { name: NB.gotIt });
+        await expect(gotIt).toBeFocused();
+        await expect(gotIt).toBeInViewport();
+        const { scrollWidth, clientWidth } = await page.evaluate(() => {
+          const el = (globalThis as unknown as BrowserDoc).document.documentElement;
+          return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+        });
+        expect(scrollWidth, 'nudge makes the page too wide').toBeLessThanOrEqual(clientWidth);
+      } else {
+        await expect(nudge).toHaveCount(0);
+      }
+    });
+    expect(
+      first.some((q) => q.retry),
+      'no tricky times before the first wrong answer',
+    ).toBe(false);
+    await expect(page.getByRole('heading', { level: 2, name: NB.result(0) })).toBeVisible();
+    await expect(page.getByTestId('tt-level-line')).toHaveText(NB.stay(2));
+    await expect(page.getByTestId('tt-practise')).toContainText(NB.practise);
+    const listed = page.getByTestId('tt-practise').getByRole('listitem');
+    await expect(listed).toHaveCount(10);
+    const t0 = first[0]!;
+    await expect(listed.first()).toHaveText(
+      `${timeInWords(t0, 'nb')} (${t0.h}:${String(t0.m).padStart(2, '0')})`,
+    );
+    await page.screenshot({
+      path: testInfo.outputPath('s2-adaptive-tricky-times.png'),
+      fullPage: true,
+    });
+
+    // Round 2: 3 of round 1's wrong times come back, tagged. All wrong again -> level 1.
+    await page.getByRole('button', { name: NB.again }).click();
+    const second = await playAllWrong(page);
+    const tagged = second.filter((q) => q.retry);
+    expect(tagged, 'three tricky times are mixed in').toHaveLength(3);
+    const firstTimes = first.map((q) => `${q.h}:${q.m}`);
+    for (const q of tagged) expect(firstTimes).toContain(`${q.h}:${q.m}`);
+
+    await expect(page.getByRole('heading', { level: 2, name: NB.result(0) })).toBeVisible();
+    await expect(page.getByText('+0 XP')).toBeVisible();
+    await expect(page.getByTestId('tt-level-line')).toHaveText(NB.dropTo1);
+    await page.screenshot({
+      path: testInfo.outputPath('s2-adaptive-drop-back.png'),
+      fullPage: true,
+    });
+
+    await page.getByRole('button', { name: NB.home }).click();
+    await expect(card).toContainText('Nivå 1');
+    await expect(card).toContainText('300 XP');
     expect(pageErrors).toEqual([]);
   });
 });

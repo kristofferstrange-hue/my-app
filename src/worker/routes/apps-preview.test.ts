@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { demoCounter } from '../../apps/__fixtures__/demo-counter/manifest';
 import { tellTime } from '../../apps/tell-time/manifest';
+import { initialData } from '../../apps/tell-time/server';
 import { createApp } from '../app';
 import { resetDb } from '../db/test-helpers';
 import {
@@ -145,7 +146,7 @@ describe('tell-time is released (ENH-0010)', () => {
       const progress = await get(app, '/api/apps/tell-time/progress', { cookie, bindings });
       expect(progress.status).toBe(200);
       expect(await progress.json()).toEqual({
-        progress: { xp: 0, level: 1, data: { rounds: 0, best: 0, last: 0, lastPlayedAt: null } },
+        progress: { xp: 0, level: 1, data: initialData() },
       });
 
       const res = await postJson(
@@ -155,13 +156,30 @@ describe('tell-time is released (ENH-0010)', () => {
         { cookie, bindings },
       );
       expect(res.status).toBe(200);
-      // 8 of 10 right (the claimed "correct: 10" is ignored): 80 XP and level 2.
+      // 8 of 10 right (the claimed "correct: 10" is ignored): 80 XP. Since ENH-0032 that is
+      // "the right level" (level 1 stays), and the server stores the 2 wrong times as tricky
+      // (answered in 1.5 s, so rushed: 3 right answers needed).
       expect(await res.json()).toEqual({
         xpAwarded: 80,
         progress: {
           xp: 80,
-          level: 2,
-          data: { rounds: 1, best: 8, last: 8, lastPlayedAt: T0.toISOString() },
+          level: 1,
+          data: {
+            ...initialData(),
+            rounds: 1,
+            best: 8,
+            last: 8,
+            lastPlayedAt: T0.toISOString(),
+            tricky: [
+              { h: 9, m: 0, need: 3, right: 0, due: 2 },
+              { h: 10, m: 0, need: 3, right: 0, due: 2 },
+            ],
+            lastNote: 'stay',
+            lastWrong: [
+              { h: 9, m: 0 },
+              { h: 10, m: 0 },
+            ],
+          },
         },
       });
     });

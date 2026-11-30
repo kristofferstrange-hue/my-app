@@ -282,3 +282,49 @@ parallel run its own worktree or `--output` dir.
 
 ## Decision — scrum-master — release hold (2026-11-29)
 QA said GO for ENH-0013, ENH-0022, ENH-0028, BUG-0010/0006/0007/0009 and ENH-0026, but main also contains ENH-0031 (levels 4–5), and ENH-0031 is on hold until ENH-0032 (adaptive difficulty) is done. Reverting ENH-0031 would conflict with the tell-time work now in progress. So there is no production tag now. The next release (v0.6.0) ships everything together once ENH-0031, ENH-0032 and BUG-0012 pass QA. BUG-0012 was added to the developer's ENH-0032 branch.
+
+## Handoff — developer — ENH-0031, ENH-0032, BUG-0012
+Outcome: done (all three `in-review` on `feat/ENH-0031-0032-adaptive`, rebased on main `6d4d899`, one commit per item).
+Changed:
+- ENH-0031: `logic/questions.ts` (level-5 distractors: nearest five 3:17 -> 3:15/3:20, one tick off 3:16/3:18; level 4
+  unaffected), `logic/questions.test.ts`, `e2e/tell-time.spec.ts` (level-5 kid at 375 px: AC wordings + the 3 longest of
+  all 720 per language inside the buttons, >= 44 px, no horizontal scroll).
+- ENH-0032: new `logic/levels.ts` (all constants exported: GOOD_AT 9, HARD_AT_MOST 5, ROUNDS_TO_CHANGE 2,
+  MIN_PLAUSIBLE_MS 300, RUSHED_MS 2000, TRICKY_MAX 20, TRICKY_PER_ROUND 3, TRICKY_NEED(_RUSHED), MAX_LEVEL;
+  `nextLevelState`) and `logic/tricky.ts` (`updateTricky`, `dueTricky`, `cleanTricky`, `capTricky`); `server.ts`
+  (`TELL_TIME_DATA_VERSION = 2`, `initialData`, `normalizeData`, `migrate`, `countPlausibleCorrect`; LEVEL_UP_AT gone);
+  `manifest.ts` (version 2), `makeRound(level, rng, tricky, roundNo)`, `client/App.tsx` + CSS + i18n en/nb (tag, nudge,
+  level line, practise list, learned line). No D1 migration; result schema unchanged.
+  Small design deviation: `TellTimeData` also stores `lastNote` (`up|oneMore|top|down|floor|stay`) so the client shows
+  the server's level line. XP unchanged (10 per right, fast answers included; ENH-0012 owns that).
+  Outside my file list: `src/worker/routes/apps-preview.test.ts` asserted the v1 data shape and the 8/10 rule; updated
+  to the v2 shape with exact values (it now also proves the server stores tricky times). `e2e/home-new.spec.ts`
+  needed no change (result shape unchanged).
+- BUG-0012: `client/App.tsx` + CSS: feedback/explanation live region moved right under the clock; after a wrong pick the
+  clock scrolls into view, Got it is focused with `preventScroll` and is sticky at the bottom; smaller highlighted
+  clock on short screens. Failing e2e written first (clock 0 % visible at 375x667 and 320x568), now >= 80 %.
+Tests: eslint clean, prettier clean, `tsc -b` clean, `npm test` 800/800 + scripts green (tell-time 155),
+`npm run build` ok, full e2e CI=1 port 4311, 3 projects: 335 passed, 0 failed, 19 skipped. `layout.spec.ts:128`
+(/setup nb 320 px) did not fail locally; it is the known CI-only (Linux fonts) failure another tech-lead is fixing.
+Docs needed (not in this branch; ENH-0031 docs are already on main):
+- `docs/user-guide.md` (en + nb): "Points and levels": replace "8 or more right moves you up" with: 9 or 10 right in
+  two rounds in a row moves you up; 5 or fewer in two rounds in a row moves you back one level (never below 1), you
+  keep all your points; 6-8 right means you are on the right level. New "Tricky times": times you get wrong come back
+  in the next rounds with the tag "Let's try this one again", leave after 2 right answers in different rounds (3 if
+  answered wrong in a hurry); up to 3 per round; the result screen lists "Let's practise these again" and "You learned
+  N tricky times!". Very fast taps (under 0.3 s) don't count as right for levels; "Take your time" nudge. After a
+  wrong answer on a phone the clock stays on screen (BUG-0012).
+- `docs/architecture.md` section 4 "First app": level rules (two good / two hard rounds, 300 ms rule), tell-time
+  `version` 2 with `migrate`, `TellTimeData` v2 shape (`goodRounds`, `hardRounds`, `tricky[{h,m,need,right,due}]` max
+  20, `lastChange`, `lastNote`, `lastWrong` max 10, `lastLearned`), `logic/levels.ts` / `logic/tricky.ts`; replace
+  "level +1 after 8 or more right"; the explanation now sits under the clock. Section 3 note: `app_progress.data` for
+  tell-time is version 2 (no D1 migration).
+- `CHANGELOG.md`: Added adaptive levels and tricky times (ENH-0032); level-5 wrong options (ENH-0031); Fixed clock
+  out of view after a wrong answer on phones (BUG-0012).
+Screenshots: scratchpad `s2-adaptive-level-up.png`, `s2-adaptive-drop-back.png`, `s2-adaptive-tricky-times.png`,
+`s2-adaptive-bug-0012-375x667.png`, `s2-adaptive-bug-0012-320x568.png`.
+New backlog items: none.
+Blockers / needs from human: none. Release hold: this branch carries ENH-0032, so levels 4-5 can ship with it once merged
+and QA-passed.
+Retro note: a fresh worktree needs `.dev.vars` before `npm run build` (docs/development.md); building first gave a
+confusing login 500 in e2e.

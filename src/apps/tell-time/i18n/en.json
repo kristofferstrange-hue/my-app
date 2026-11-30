@@ -13,7 +13,16 @@
   "feedback": {
     "right": "Right!",
     "wrong": "Not quite.",
-    "answer": "The right answer is: {{time}}"
+    "answer": "The right answer is: {{time}}",
+    "nudge": "Take your time. Look at the short hand first."
+  },
+  "retry": "Let's try this one again",
+  "levelName": {
+    "1": "whole hours",
+    "2": "half hours",
+    "3": "quarter hours",
+    "4": "five-minute times",
+    "5": "every minute"
   },
   "why": {
     "title": "How to read it",
@@ -52,6 +61,15 @@
     "title": "You got {{correct}} of {{total}}",
     "xp": "+{{xp}} XP",
     "levelUp": "Level up! You are now on level {{level}}.",
+    "oneMore": "Great round! One more like that and you reach level {{level}}.",
+    "top": "Great round! You are on the top level.",
+    "stay": "You stay on level {{level}}. Keep practising!",
+    "down": "Let's practise {{what}} a bit more. You're on level {{level}} now, and you keep all your XP.",
+    "floor": "Good practice! Let's keep going.",
+    "practise": "Let's practise these again",
+    "wrongTime": "{{words}} ({{digits}})",
+    "learned_one": "You learned {{count}} tricky time!",
+    "learned_other": "You learned {{count}} tricky times!",
     "saving": "Saving your result…",
     "error": "We couldn't save your result.",
     "retry": "Try again",

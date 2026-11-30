@@ -8,7 +8,14 @@ import { handAngles, sameTime } from '../logic/clock';
 import { makeRound, seededRng, type Question } from '../logic/questions';
 import { timeInWords } from '../logic/wording';
 import { tellTime } from '../manifest';
-import type { TellTimeData, TellTimeResult } from '../server';
+import type { TrickyTime } from '../logic/tricky';
+import {
+  initialData,
+  tellTimeResult,
+  tellTimeServer,
+  type TellTimeData,
+  type TellTimeResult,
+} from '../server';
 import { AnalogClock, hourLabelSide } from './AnalogClock';
 import TellTimeApp from './App';
 import { Explanation, explanationSentences } from './Explanation';
@@ -19,7 +26,7 @@ const SEED = 1_700_000_000_000;
 const START: AppProgress<TellTimeData> = {
   xp: 0,
   level: 2,
-  data: { rounds: 0, best: 0, last: 0, lastPlayedAt: null },
+  data: initialData(),
 };
 
 let container: HTMLDivElement;
@@ -60,6 +67,7 @@ function render(
   locale: 'en' | 'nb',
   submitResult: (r: unknown) => Promise<SubmitResultResponse<TellTimeData>>,
   exit = vi.fn(),
+  progress: AppProgress<TellTimeData> = START,
 ) {
   const i18n = createI18n({ lng: locale, apps: [tellTime] });
   act(() =>
@@ -67,7 +75,7 @@ function render(
       <I18nextProvider i18n={i18n}>
         <TellTimeApp
           locale={locale}
-          progress={START}
+          progress={progress}
           submitResult={submitResult as never}
           exit={exit}
         />
@@ -75,6 +83,60 @@ function render(
     ),
   );
   return { exit };
+}
+
+/**
+ * A fake host that runs the real server reducer (ENH-0032: the server decides level and tricky
+ * times), keeping the progress between rounds like AppHost does.
+ */
+function realServer(start: AppProgress<TellTimeData>) {
+  let progress = start;
+  return vi.fn(async (body: unknown) => {
+    const out = tellTimeServer.applyResult(progress, tellTimeResult.parse(body), new Date(SEED));
+    progress = out.next;
+    return { progress: out.next, xpAwarded: out.xpAwarded };
+  });
+}
+
+/** Controls `Date.now`, so each answer takes exactly `ms` (the clock only moves when told). */
+function fakeClock() {
+  let now = SEED;
+  vi.spyOn(Date, 'now').mockImplementation(() => now);
+  return { tick: (ms: number) => (now += ms) };
+}
+
+/** The question on screen, read from the clock's minute/hour angles and the options. */
+function currentTime(): { h: number; m: number } {
+  const hour = Number(clock().getAttribute('data-hour-angle'));
+  const minute = Number(clock().getAttribute('data-minute-angle'));
+  return { h: Math.floor(hour / 30) || 12, m: minute / 6 };
+}
+
+/**
+ * Plays the round on screen: `rightCount` right answers first, then wrong ones, each taking
+ * `ms`. Returns the times asked and whether each showed the try-again tag.
+ */
+async function playRound(
+  locale: 'en' | 'nb',
+  rightCount: number,
+  ms: number,
+  tick: (ms: number) => void,
+) {
+  const asked: { time: { h: number; m: number }; retry: boolean; nudge: boolean }[] = [];
+  for (let i = 0; i < 10; i++) {
+    const time = currentTime();
+    const words = timeInWords(time, locale);
+    const retry = $('[data-testid="tt-retry"]') !== null;
+    tick(ms);
+    const target = options().find((b) =>
+      i < rightCount ? b.textContent === words : b.textContent !== words,
+    )!;
+    act(() => target.click());
+    asked.push({ time, retry, nudge: $('[data-testid="tt-nudge"]') !== null });
+    act(() => (container.querySelector('.tt-next') as HTMLButtonElement).click());
+  }
+  await settle();
+  return asked;
 }
 
 describe('AnalogClock', () => {
@@ -300,5 +362,187 @@ describe('TellTimeApp', () => {
     expect($('[data-testid="tt-why"]')).toBeNull();
     expect(clock().getAttribute('data-highlight')).toBeNull();
     expect(document.activeElement).toBe($('.tt-question'));
+  });
+});
+
+describe('TellTimeApp adapts (ENH-0032)', () => {
+  const at = (level: number, data: Partial<TellTimeData> = {}, xp = 500) => ({
+    xp,
+    level,
+    data: { ...initialData(), ...data },
+  });
+  const levelLine = () => $('[data-testid="tt-level-line"]')?.textContent ?? null;
+  const practise = () =>
+    [...container.querySelectorAll('[data-testid="tt-practise"] li')].map((li) => li.textContent);
+
+  it('9 right on level 2: "one more" line, the wrong time under "Let\'s practise these again"', async () => {
+    const { tick } = fakeClock();
+    const start = at(2);
+    render('en', realServer(start), vi.fn(), start);
+    const asked = await playRound('en', 9, 2500, tick);
+    expect($('h2')!.textContent).toBe('You got 9 of 10');
+    expect(levelLine()).toBe('Great round! One more like that and you reach level 3.');
+    expect($('[data-testid="tt-practise"] h3')!.textContent).toBe("Let's practise these again");
+    const t = asked[9]!.time;
+    expect(practise()).toEqual([
+      `${timeInWords(t, 'en')} (${t.h}:${String(t.m).padStart(2, '0')})`,
+    ]);
+    expect($('[data-testid="tt-learned"]')).toBeNull();
+  });
+
+  it('a second good round moves up with the "Level up!" line; none wrong: no practise block', async () => {
+    const { tick } = fakeClock();
+    const start = at(2, { goodRounds: 1 });
+    render('nb', realServer(start), vi.fn(), start);
+    await playRound('nb', 10, 2500, tick);
+    expect(levelLine()).toBe('Nytt nivå! Du er nå på nivå 3.');
+    expect($('[data-testid="tt-practise"]')).toBeNull();
+  });
+
+  it('two hard rounds on level 3: kind drop-back line in en and nb, XP kept', async () => {
+    for (const [locale, text] of [
+      [
+        'en',
+        "Let's practise half hours a bit more. You're on level 2 now, and you keep all your XP.",
+      ],
+      [
+        'nb',
+        'La oss øve litt mer på halvtimer. Du er på nivå 2 nå, og du beholder alle poengene dine.',
+      ],
+    ] as const) {
+      const { tick } = fakeClock();
+      const start = at(3, { hardRounds: 1 });
+      const submit = realServer(start);
+      render(locale, submit, vi.fn(), start);
+      await playRound(locale, 3, 2500, tick);
+      expect(levelLine()).toBe(text);
+      const saved = await submit.mock.results[0]!.value;
+      expect(saved.progress.level).toBe(2);
+      expect(saved.progress.xp).toBe(start.xp + 30);
+      expect(practise()).toHaveLength(7);
+      act(() => root.unmount());
+      root = createRoot(container);
+    }
+  });
+
+  it('level 1, two hard rounds: the encouraging line', async () => {
+    const { tick } = fakeClock();
+    const start = at(1, { hardRounds: 1 });
+    render('en', realServer(start), vi.fn(), start);
+    await playRound('en', 0, 2500, tick);
+    expect(levelLine()).toBe("Good practice! Let's keep going.");
+  });
+
+  it('answers under 300 ms do not count: 10 fast right answers are not a good round', async () => {
+    const { tick } = fakeClock();
+    const start = at(2);
+    render('en', realServer(start), vi.fn(), start);
+    await playRound('en', 10, 100, tick);
+    expect($('h2')!.textContent).toBe('You got 10 of 10');
+    expect(levelLine()).toBe('You stay on level 2. Keep practising!');
+  });
+
+  it('the second rushed wrong answer shows "Take your time" once, in the live region', async () => {
+    const { tick } = fakeClock();
+    const start = at(2);
+    render('en', realServer(start), vi.fn(), start);
+    const asked = await playRound('en', 0, 900, tick);
+    expect(asked.map((a) => a.nudge)).toEqual([
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it('nudge text and place: inside role=status, before "How to read it", Got it after it', () => {
+    const { tick } = fakeClock();
+    render('nb', vi.fn(), vi.fn(), at(2));
+    for (let i = 0; i < 2; i++) {
+      const words = timeInWords(currentTime(), 'nb');
+      tick(500);
+      act(() =>
+        options()
+          .find((b) => b.textContent !== words)!
+          .click(),
+      );
+      if (i === 0) act(() => buttonByText('Skjønner!').click());
+    }
+    const status = $('[role="status"]')!;
+    const nudge = status.querySelector('[data-testid="tt-nudge"]')!;
+    expect(nudge.textContent).toBe('Ta den tiden du trenger. Se på den korte viseren først.');
+    expect(status.getAttribute('aria-live')).toBe('polite');
+    expect(
+      nudge.compareDocumentPosition(status.querySelector('[data-testid="tt-why"]')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(document.activeElement).toBe(buttonByText('Skjønner!'));
+  });
+
+  it('slow wrong answers never nudge', async () => {
+    const { tick } = fakeClock();
+    render('en', realServer(at(2)), vi.fn(), at(2));
+    const asked = await playRound('en', 0, 2000, tick);
+    expect(asked.some((a) => a.nudge)).toBe(false);
+  });
+
+  it('tricky times come back tagged "Let\'s try this one again" and can be learned', async () => {
+    const { tick } = fakeClock();
+    const tricky: TrickyTime[] = [
+      { h: 3, m: 30, need: 2, right: 1, due: 1 },
+      { h: 8, m: 0, need: 2, right: 0, due: 1 },
+    ];
+    const start = at(2, { tricky, rounds: 0 });
+    render('en', realServer(start), vi.fn(), start);
+    const asked = await playRound('en', 10, 2500, tick);
+    const tagged = asked.filter((a) => a.retry).map((a) => a.time);
+    expect(tagged).toEqual(
+      expect.arrayContaining([
+        { h: 3, m: 30 },
+        { h: 8, m: 0 },
+      ]),
+    );
+    expect(tagged).toHaveLength(2);
+    // 3:30 had one right already: learned now. 8:00 needs one more round.
+    expect($('[data-testid="tt-learned"]')!.textContent).toBe('You learned 1 tricky time!');
+  });
+
+  it("tag text in nb, and the next round asks this round's wrong times again (play again)", async () => {
+    const { tick } = fakeClock();
+    const start = at(2);
+    render('nb', realServer(start), vi.fn(), start);
+    const first = await playRound('nb', 7, 2500, tick);
+    const wrongTimes = first.slice(7).map((a) => a.time);
+    act(() => buttonByText('Spill igjen').click());
+    expect($('[data-testid="tt-progress"]')!.textContent).toBe('Spørsmål 1 av 10');
+    const second = await playRound('nb', 10, 2500, tick);
+    const tagged = second.filter((a) => a.retry).map((a) => a.time);
+    expect(tagged).toHaveLength(3);
+    expect(wrongTimes).toEqual(expect.arrayContaining(tagged));
+  });
+
+  it('shows the tag as visible text on the question', () => {
+    fakeClock();
+    const start = at(2, { tricky: [{ h: 3, m: 30, need: 2, right: 0, due: 1 }] });
+    render('nb', vi.fn(), vi.fn(), start);
+    // Find the tagged question by playing through right answers until it shows.
+    for (let i = 0; i < 10; i++) {
+      const tag = $('[data-testid="tt-retry"]');
+      if (tag) {
+        expect(tag.textContent).toBe('Den prøver vi igjen');
+        expect(currentTime()).toEqual({ h: 3, m: 30 });
+        return;
+      }
+      const words = timeInWords(currentTime(), 'nb');
+      act(() => buttonByText(words).click());
+      act(() => buttonByText('Neste').click());
+    }
+    throw new Error('the tricky time was not asked');
   });
 });
