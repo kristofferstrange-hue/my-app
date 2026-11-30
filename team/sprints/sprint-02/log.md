@@ -350,3 +350,21 @@ New backlog items: none.
 Blockers / needs from human: none. Note for devops/tech-lead: once v2 data is stored, a rollback to a v1 build refuses
 tell-time progress rows (`resolveProgress` throws on a newer version); the runbook rollback section may need a line.
 Retro note: the developer's exact "docs needed" list and the constants in one file made every number quick to verify.
+
+## Handoff — tech-lead — ENH-0031, ENH-0032, BUG-0012 (review + merge)
+Outcome: done. All three PASS, `in-test`.
+Changed: main `f47a204` (squash of `feat/ENH-0031-0032-adaptive`, rebased on `4766662`), `633ad6c` (squash of
+`docs/ENH-0032-adaptive`), plus this bookkeeping commit. Rebase conflicts in `BUG-0012.md` and this log were resolved
+by keeping both sides (developer and tech-writer blocks both kept).
+Review: server stays authoritative (recount from answers, schema `{answers}` unchanged, claimed score and tricky list
+stripped); `lastNote` deviation accepted (server-written output only, allowlisted on read, needed to tell floor/stay
+and top/oneMore apart); `migrate` never throws (v1, `{}`, null, junk tested); XP unchanged; no D1 migration;
+`apps-preview.test.ts` still proves the claimed score is ignored end to end. Docs checked against the code (nb strings,
+constants, v2 shape incl. `lastNote`).
+Tests (branch 9f53c12; main only changed team files since): eslint, prettier, typecheck clean; `npm test` 800/800 +
+scripts 40/40; build ok; full e2e CI=1 port 4352, 3 projects: 335 passed, 0 failed, 19 skipped. CI on main: see the
+Scrum Master handoff.
+New backlog items: TASK-0043 (rollback below tell-time data v2 refuses stored progress; runbook line).
+Blockers / needs from human: none.
+Retro note: the developer's exact docs list let the writer and the review check every number quickly; the docs branch
+arriving after review cost one extra round trip.
