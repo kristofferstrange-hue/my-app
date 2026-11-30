@@ -368,3 +368,18 @@ New backlog items: TASK-0043 (rollback below tell-time data v2 refuses stored pr
 Blockers / needs from human: none.
 Retro note: the developer's exact docs list let the writer and the review check every number quickly; the docs branch
 arriving after review cost one extra round trip.
+
+## Handoff — qa-engineer — ENH-0031, ENH-0032, BUG-0012 (verification, v0.6.0 RC)
+Outcome: done. Verdict **GO** for production v0.6.0 (no open S1/S2). ENH-0031 PASS, ENH-0032 PASS, BUG-0012 PASS, all `done`.
+Changed: `team/test-reports/2026-11-30-sprint-02-adaptive-rc.md`; backlog status/notes on ENH-0031, ENH-0032, BUG-0012; notes on
+TASK-0043 (a rollback below v2 also 500s the home game list; do the runbook line with v0.6.0), BUG-0003 (`/robots.txt` is HTML too),
+ENH-0013; new BUG-0013, BUG-0014.
+Tests: staging `051b4d4`: smoke 11/11 (EXPECTED_VERSION), signed-out specs 42 passed / 0 failed / 34 skipped, headers OK,
+Lighthouse a11y 100 (perf not measurable, NO_NAVSTART). Local CI=1 `051b4d4` (port 4366): `npm test` 800/800 + scripts 40/40;
+full e2e 3 projects 332 passed, 1 failed + 2 flaky (all BUG-0014 harness timeouts), 19 skipped; tell-time + home-new alone, no
+retries, 24/24; QA probes 28 API rounds (levels/tricky/migration) + UI en/nb at 375x667 and 320x568 with 200% text: 13/14 (1 → BUG-0013).
+New backlog items: BUG-0013 (S3, nb explanation hand lines overflow at 320 px/200% text, from ENH-0013, not a regression of this
+release), BUG-0014 (S3, seeded tell-time e2e tests hit the 30 s timeout in a full local run).
+Blockers / needs from human: none.
+Retro note: driving the level and tricky rules straight through the results API (28 rounds in seconds) proved them much faster
+than playing them in the UI; a probe at 200% text across both languages found the one layout gap the specs miss.
