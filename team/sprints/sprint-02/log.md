@@ -328,3 +328,25 @@ Blockers / needs from human: none. Release hold: this branch carries ENH-0032, s
 and QA-passed.
 Retro note: a fresh worktree needs `.dev.vars` before `npm run build` (docs/development.md); building first gave a
 confusing login 500 in e2e.
+
+## Handoff — tech-writer — ENH-0031, ENH-0032, BUG-0012 (docs)
+Outcome: done
+Changed: branch `docs/ENH-0032-adaptive` (from origin/main `4766662`), docs commit `64fc674`:
+- `docs/user-guide.md`: "Points and levels" rewritten (9-10 right two rounds in a row up; 5 or fewer two rounds in a row
+  back one level, never below 1, XP kept; 6-8 stay; taps under 0.3 s do not count); new "Tricky times" section (tag, max 3
+  per round, one-round gap, 2 right in different rounds or 3 after a rushed (< 2 s) mistake, level fit, cap 20); "Your
+  result" lists the level line, "You learned N tricky times!" and "Let's practise these again"; "If you picked a wrong
+  answer" covers the phone clock (BUG-0012) and the "Take your time" nudge; "Tip for Norwegian" has an en/nb table of the
+  new lines, copied from `i18n/nb.json` on the feature branch.
+- `docs/architecture.md`: section 3 note (tell-time `app_progress.data` version 2, no D1 migration, host refuses newer
+  rows); section 4 level rules and constants, 300 ms rule, tricky-times algorithm, `TellTimeData` v2 shape incl.
+  `lastNote`, `migrate`/`normalizeData`, level-5 wrong options, feedback/explanation under the clock and the phone
+  behaviour; "level +1 after 8 or more right" and "version 1" removed.
+- `CHANGELOG.md` [Unreleased]: Added ENH-0031 (level-5 wrong options), ENH-0032; Fixed BUG-0012.
+Tests: docs only. `npx prettier --check` on the three files passes. Numbers checked against `logic/levels.ts`,
+`logic/tricky.ts`, `server.ts`, `client/App.tsx`, `manifest.ts`, `i18n/en.json`/`nb.json` on `origin/feat/ENH-0031-0032-adaptive` (`9f53c12`)
+and `src/worker/routes/apps-host.ts` on main.
+New backlog items: none.
+Blockers / needs from human: none. Note for devops/tech-lead: once v2 data is stored, a rollback to a v1 build refuses
+tell-time progress rows (`resolveProgress` throws on a newer version); the runbook rollback section may need a line.
+Retro note: the developer's exact "docs needed" list and the constants in one file made every number quick to verify.

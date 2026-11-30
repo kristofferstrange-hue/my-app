@@ -13,6 +13,14 @@ One line per done backlog item, ending with its ID.
 
 - Tell the time: levels 4 (every five minutes) and 5 (any minute). Level 5 is the highest.
   (ENH-0031)
+- Tell the time: at level 5 the wrong answers are typical mistakes, such as reading the long hand
+  to the nearest five (3:15 for 3:17) or one minute off (3:16). (ENH-0031)
+- Tell the time adapts to you: 9 or 10 right in two rounds in a row moves you up a level, 5 or
+  fewer in two rounds in a row moves you back one level (never below 1), and you keep all your
+  XP. Times you get wrong come back as tricky times ("Let's try this one again", at most 3 per
+  round) until you get them right in 2 different rounds (3 if you answered in a hurry). The
+  result lists "Let's practise these again" and "You learned N tricky times!". Taps under 0.3 s
+  do not count for levels. (ENH-0032)
 - Tell the time: after a wrong answer the clock labels its hands and "How to read it" ("Slik
   leser du klokka") explains the time; tap Got it ("Skjønner!") to go on. (ENH-0013)
 - Otto the otter, the SkillQuest mascot, for every page and game to use: four moods, three
@@ -27,6 +35,8 @@ One line per done backlog item, ending with its ID.
 
 ### Fixed
 
+- Tell the time: after a wrong answer on a phone, the clock with the labelled hands stays in
+  view next to the explanation. (BUG-0012)
 - On a phone, the language buttons no longer cover the game title. (BUG-0010)
 - With large text on a phone, the language buttons no longer cover the page heading. (BUG-0006)
 - With large text on a phone, the admin page and the Sign in button fit the screen and do not

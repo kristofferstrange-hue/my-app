@@ -221,6 +221,11 @@ Notes:
   180 days *(planned)*.
 - Write budget: a game round costs about 2 row writes, and a login about 2 or 3. That is far below
   100k/day.
+- `app_progress.data` for `tell-time` is version 2 since ENH-0032 (level counters and tricky
+  times, see [section 4](#first-app-tell-the-time-tell-time)). It is still one JSON column, so
+  there is **no D1 migration**. The host turns stored version-1 rows into version 2 with the
+  app's `migrate` when it reads them, and refuses a row from a newer version than the build (so
+  a rolled-back build never overwrites version-2 data).
 
 ## 4. Learning-app module interface
 
@@ -334,7 +339,7 @@ offer it. Use this to let the stakeholder try a new game on staging before kids 
 
 ### First app: "Tell the time" (`tell-time`)
 
-Built so far (ENH-0010, ENH-0031, ENH-0013):
+Built so far (ENH-0010, ENH-0031, ENH-0013, ENH-0032, BUG-0012):
 
 - Mode: **analog → choose the time**. The clock is an SVG (`client/AnalogClock.tsx`, accessible
   name "Analog clock" with no time in it). The hour hand moves in proportion to the minutes
@@ -342,13 +347,45 @@ Built so far (ENH-0010, ENH-0031, ENH-0013):
   (CSP).
 - A round is 10 questions with 4 answer buttons (time in words, each at least 56 px tall). No
   time is asked twice in a round. Wrong options are plausible mistakes: hands swapped, one hour
-  off, past/to mirrored (`logic/questions.ts`, seeded RNG).
+  off, past/to mirrored; at level 5 also the minute hand read to the nearest five (3:17 → 3:15
+  or 3:20) and one minute tick off (3:17 → 3:16 or 3:18) (`logic/questions.ts`, seeded RNG).
 - Levels 1 to 5 are playable: whole hours → half hours → quarters → every 5 minutes → any
-  minute (`MAX_PLAYABLE_LEVEL = 5`, ENH-0031). From level 2 up, at least half of a round uses
-  the level's newest minutes.
+  minute (`MAX_PLAYABLE_LEVEL = 5`, ENH-0031). From level 2 up, at least half of the
+  questions that are not tricky times use the level's newest minutes.
+- Level rules (ENH-0032), pure in `logic/levels.ts` (`nextLevelState`). Every number is an
+  exported constant there: `GOOD_AT = 9`, `HARD_AT_MOST = 5`, `ROUNDS_TO_CHANGE = 2`,
+  `MIN_PLAUSIBLE_MS = 300`, `RUSHED_MS = 2000`, `TRICKY_MAX = 20`, `TRICKY_PER_ROUND = 3`,
+  `TRICKY_NEED = 2`, `TRICKY_NEED_RUSHED = 3`, `MIN_LEVEL = 1`, `MAX_LEVEL = 5`.
+  - A round with 9 or 10 plausible right answers is **good**; two good rounds in a row move the
+    kid up one level (at most 5).
+  - A round with 0 to 5 is **hard**; two hard rounds in a row move the kid down one level
+    (never below 1). XP is never taken away.
+  - 6 to 8 right: the kid stays and both counters reset to 0. Any level change resets both.
+  - **300 ms rule:** a right answer faster than 300 ms is not plausible. It never counts for
+    levels or for learning a tricky time (`countPlausibleCorrect`, `isPlausible`). It still
+    earns XP today; ENH-0012 owns XP.
+  - The result is a `LevelNote` (`up`, `oneMore`, `top`, `down`, `floor`, `stay`) that the
+    client turns into the result-screen line.
+- Tricky times (ENH-0032), pure in `logic/tricky.ts`. The server builds the list from the
+  round's answers only (`updateTricky`); the client never sends it.
+  - Round number = `rounds + 1`. A wrong answer puts the time on the list with `right: 0`,
+    `due: round + 1` and `need` 2, or 3 when it took under 2 s ("rushed"); `need` never goes
+    down while the time is listed.
+  - A plausible right answer on a listed time adds 1 to `right` and sets `due: round + 2` (a
+    one-round gap). Each time counts at most once per round. The time leaves the list when
+    `right >= need`.
+  - Cap 20 (`capTricky`): the entries closest to learned are dropped first, then the oldest.
+    `cleanTricky` drops malformed stored entries.
+  - Round building (client): `makeRound(level, rng, tricky, roundNo)` takes up to 3 due
+    entries (`dueTricky`: `due <= roundNo`, minute allowed at the current level, earliest due
+    first) and fills the rest from the level without repeats. These questions have
+    `retry: true` and show "Let's try this one again" / "Den prøver vi igjen".
+  - The second wrong answer under 2 s in a round shows a nudge once in the feedback area
+    ("Take your time. Look at the short hand first.").
 - Feedback: the right option is green with a check, a wrong pick red with a cross, and a text
   line in a `role="status"` region with `aria-live="polite"` ("Not quite. The right answer is:
-  …"). Never colour alone.
+  …"). Never colour alone. The region sits right under the clock, above the answer buttons
+  (BUG-0012).
 - Wrong-answer explanation (ENH-0013). It shows only after a wrong pick, so it never gives the
   answer away.
   - `logic/explain.ts` (pure) picks the rule category for the minute and the locale, the
@@ -361,13 +398,41 @@ Built so far (ENH-0010, ENH-0031, ENH-0013):
     "minutes", nb "time" / "minutter"). The clock's accessible name stays "Analog clock".
   - The Next button becomes **Got it** / **Skjønner!**. It gets focus and never moves on by
     itself.
+  - Phones (BUG-0012): after a wrong pick the clock is scrolled into view, **Got it** gets focus
+    with `preventScroll` and is sticky at the bottom, and short screens use a smaller
+    highlighted clock, so the labelled hands and the explanation are visible together.
   - `Explanation` has a `mascot` prop, rendered in `[data-slot="mascot"]` only when set.
     `App.tsx` passes `EXPLANATION_MASCOT`, which stays `null` until ENH-0027 puts Otto there.
 - Server (`server.ts`): `resultSchema` = exactly 10 answers of `{h 1-12, m 0-59, chosen {h, m},
   ms 0-600000}`; unknown keys such as a claimed score are dropped. `applyResult` recounts the
-  right answers: 10 XP each (at most 100 per round), level +1 after 8 or more right, capped at
-  5. `data` = `{rounds, best, last, lastPlayedAt}`, `version` 1. Known limit: answers are
-  reported by the client, so a crafted request can still earn up to 100 XP per round (ENH-0012).
+  right answers: 10 XP each (at most 100 per round). It then calls `nextLevelState` and
+  `updateTricky` and stores what they decided. Known limit: answers are reported by the client,
+  so a crafted request can still earn up to 100 XP per round (ENH-0012). The client is trusted
+  only for which times it asked, so the worst case is a tricky time that is not re-asked, never
+  a false level-up.
+- Stored data: `TellTimeData`, `version` 2 (`TELL_TIME_DATA_VERSION`, ENH-0032). Version 1 was
+  `{rounds, best, last, lastPlayedAt}`. `server.migrate` (via `normalizeData`) keeps those
+  fields and starts the new ones empty; it accepts version 1, `{}` or broken data and never
+  throws. XP and level live in their own columns and are always kept.
+
+  ```ts
+  interface TellTimeData {
+    rounds: number;              // rounds played; the next round number is rounds + 1
+    best: number;                // best right answers in one round
+    last: number;                // right answers in the last round
+    lastPlayedAt: string | null;
+    goodRounds: number;          // 0-1: good rounds in a row at this level
+    hardRounds: number;          // 0-1: hard rounds in a row at this level
+    tricky: { h: number; m: number; need: 2 | 3; right: number; due: number }[]; // max 20
+    lastChange: 'up' | 'down' | null;                                     // last round
+    lastNote: 'up' | 'oneMore' | 'top' | 'down' | 'floor' | 'stay' | null; // level line
+    lastWrong: { h: number; m: number }[]; // max 10: "Let's practise these again"
+    lastLearned: number;                   // tricky times learned in the last round
+  }
+  ```
+
+  The `last*` fields let the result screen show what the server decided. The list stores only
+  times, counts and round numbers.
 - Wording per locale (en "quarter past three", nb "kvart over tre", "halv fire", "fem på halv
   fire") lives in `logic/wording.ts`, with unit tests for all 720 minutes in both languages.
 

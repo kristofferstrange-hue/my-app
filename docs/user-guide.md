@@ -243,12 +243,29 @@ The game shows you how to read the clock:
 1. Read the explanation. Take your time: the game waits for you.
 2. Tap **Got it** to go on.
 
+The explanation sits right under the clock. On a phone, the game scrolls so that you see the
+clock and the explanation together, and **Got it** stays at the bottom of the screen.
+
 With a keyboard, **Got it** is already selected. Press Enter or Space.
+
+Tapped two wrong answers in a hurry (in under 2 seconds) in one round? The game says "Take your
+time. Look at the short hand first." Look at the clock before you tap.
 
 ### Your result
 
 At the end you see how you did, for example "You got 8 of 10", and the points you earned, for
 example "+80 XP".
+
+Under that you may see:
+
+- A line about your level, for example "Great round! One more like that and you reach level 3."
+  See [Points and levels](#points-and-levels).
+- "You learned 2 tricky times!" when you learned times you got wrong before. See
+  [Tricky times](#tricky-times).
+- **Let's practise these again**: the times you got wrong in this round, in words and digits,
+  for example "half past three (3:30)". You do not see this list when you got all 10 right.
+
+Then choose:
 
 - **Play again**: start a new round.
 - **Back to the start page**: go back to your home page. The card shows your new level and
@@ -259,9 +276,25 @@ again, so you do not have to play the round again.
 
 ### Points and levels
 
-- Every right answer gives you 10 XP. A round with 10 right answers gives 100 XP.
-- Get 8 or more right in one round, and you go up one level. The game says, for example,
-  "Level up! You are now on level 2."
+Every right answer gives you 10 XP. A round with 10 right answers gives 100 XP. You never lose
+XP.
+
+The game finds the level that fits you. After each round it looks at how many you got right:
+
+- **9 or 10 right, two rounds in a row:** you go up one level. After the first good round the
+  game says, for example, "Great round! One more like that and you reach level 3." After the
+  second it says "Level up! You are now on level 3."
+- **6, 7 or 8 right:** this is the right level for you. You stay and keep practising.
+- **5 or fewer right, two rounds in a row:** you go back one level, so the game gets a bit
+  easier. You keep all your points. The game says, for example, "Let's practise half hours a
+  bit more. You're on level 2 now, and you keep all your XP." On level 1 you stay on level 1,
+  and the game says "Good practice! Let's keep going."
+
+The two rounds must come one after the other. A round with 6, 7 or 8 right in between starts
+the count again.
+
+Very fast taps, under 0.3 seconds, do not count as right for your level. Look at the clock
+before you tap.
 
 | Level | The clock shows | Example |
 |---|---|---|
@@ -271,7 +304,29 @@ again, so you do not have to play the round again.
 | 4 | Every 5 minutes | twenty-five past three (nb "fem på halv fire") |
 | 5 | Any minute | seven minutes past three (nb "sju over tre") |
 
-Level 5 is the highest level. A good round on level 5 keeps you on level 5.
+Level 5 is the highest level. Good rounds on level 5 keep you on level 5: "Great round! You are
+on the top level."
+
+### Tricky times
+
+A time you get wrong becomes one of your **tricky times**. The game asks it again in later
+rounds, until you know it.
+
+- A tricky time comes back in the next round. Above the clock it says
+  **Let's try this one again**.
+- A round has at most 3 tricky times. The other questions come from your level as usual.
+- Got it right? The time skips one round, then comes back.
+- Answer it right in 2 different rounds, and you have learned it. It leaves your list, and the
+  result says, for example, "You learned 1 tricky time!"
+- Got it wrong in a hurry (in under 2 seconds)? Then you need 3 right answers, in 3 different
+  rounds.
+- Got it wrong again? Its count starts over.
+- Very fast taps (under 0.3 seconds) do not count as right for a tricky time.
+- A tricky time only comes back on a level that has its minutes. For example, 3:20 is a level 4
+  time. If you go back to level 3, 3:20 waits until you are on level 4 again.
+
+For the grown-up: the game keeps at most 20 tricky times for each kid. It stores only the
+times and how often they were answered right, nothing else.
 
 ### Tip for Norwegian
 
@@ -280,6 +335,22 @@ In Norwegian, "halv fire" means 3:30, half an hour *before* four. "Kvart over tr
 halv fire" (3:35).
 
 The explanation after a wrong answer is called **Slik leser du klokka** (How to read it).
+
+What the game says in Norwegian:
+
+| English | Norwegian |
+|---|---|
+| Let's try this one again | Den prøver vi igjen |
+| Take your time. Look at the short hand first. | Ta den tiden du trenger. Se på den korte viseren først. |
+| Great round! One more like that and you reach level 3. | Bra runde! Én til sånn, så når du nivå 3. |
+| Level up! You are now on level 3. | Nytt nivå! Du er nå på nivå 3. |
+| You stay on level 2. Keep practising! | Du blir på nivå 2. Bare fortsett å øve! |
+| Let's practise half hours a bit more. You're on level 2 now, and you keep all your XP. | La oss øve litt mer på halvtimer. Du er på nivå 2 nå, og du beholder alle poengene dine. |
+| Good practice! Let's keep going. | Godt øvd! Nå fortsetter vi. |
+| Great round! You are on the top level. | Bra runde! Du er på det høyeste nivået. |
+| Let's practise these again | La oss øve på disse igjen |
+| You learned 1 tricky time! | Du lærte 1 vrient klokkeslett! |
+| You learned 2 tricky times! | Du lærte 2 vriene klokkeslett! |
 
 The buttons in Norwegian: **Neste** (Next), **Skjønner!** (Got it), **Se resultatet** (See my
 result), **Spill igjen** (Play again), **Tilbake til startsiden** (Back to the start page) and
