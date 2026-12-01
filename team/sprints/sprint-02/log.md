@@ -401,3 +401,16 @@ once CI and Deploy staging are green on that commit, re-run the v0.6.0 release (
 includes `fa20621`). BUG-0015 is an open S2, so policy B waits for it anyway.
 Retro note: a docs-only commit was enough to surface a newly published advisory; the "stop on red" rule kept a
 release from going out on a red main.
+
+## Handoff — developer — BUG-0015
+Outcome: done (in-review). Branch `fix/BUG-0015-cross-spawn`, commit `b230833` "BUG-0015: update cross-spawn via npm audit fix", pushed; not merged.
+Changed: `package-lock.json` only (3+/3-). `npm audit fix` without `--force`: `cross-spawn` 7.0.6 -> 7.1.2 (dev, via
+`eslint@10.15.0`; version, resolved, integrity). No other package changed; `package.json` untouched; no major bumps.
+Tests: `npm audit --audit-level=high` 0 vulnerabilities; `npx eslint . --ignore-pattern ".claude/**"` clean; typecheck ok;
+`npm test` 800/800 + scripts 40/40; build ok; e2e smoke CI=1 port 4377 desktop-chromium (home, auth, apps, csp, routing)
+32 passed, 0 failed, 1 skipped. Branch CI 46652122651: all jobs success incl. "Dependency audit" and E2E.
+No new regression test: dependency-only fix; the CI audit step is the guard.
+New backlog items: none.
+Blockers / needs from human: none. Needs tech-lead: review + squash-merge, then devops re-runs the v0.6.0 release on the new green head.
+Retro note: in a fresh worktree, `ensure-dev-vars.mjs` must run before `npm run build` for CI=1 e2e (preview reads `.dev.vars`
+from `dist/`); building first gave 20 false login failures and one wasted e2e run.
