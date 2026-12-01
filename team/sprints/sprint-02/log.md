@@ -383,3 +383,21 @@ release), BUG-0014 (S3, seeded tell-time e2e tests hit the 30 s timeout in a ful
 Blockers / needs from human: none.
 Retro note: driving the level and tricky rules straight through the results API (28 rounds in seconds) proved them much faster
 than playing them in the UI; a probe at 200% text across both languages found the one layout gap the specs miss.
+
+## Handoff — devops-engineer — TASK-0043, v0.6.0 release (stopped: CI red)
+Outcome: partial. TASK-0043 done and in-test. **v0.6.0 not released**: CI on main is red, so no tag was pushed, the
+production pipeline did not run and production is unchanged (still v0.5.0, `869d343`). CHANGELOG not moved.
+Changed: main `fa20621` "TASK-0043: runbook rollback note for tell-time data v2" (`docs/runbook.md` → Roll back:
+prefer roll-forward; rolling back to v0.5.0 or earlier gives a 500 in Tell the time and on `GET /api/apps` (home
+game list) for kids who played since v0.6.0, no progress lost; instead roll forward to v0.6.1, hide `tell-time` via
+`PREVIEW_ONLY_APP_IDS`, or roll back only to a v0.6.0+ version). TASK-0043 → in-test. Plus this team/ commit.
+Tests: on `fa20621`: Deploy staging 46609463034 **success**; CI 46609462850 **failure** — lint, typecheck, unit tests,
+build, E2E all passed; only "Dependency audit" (`npm audit --audit-level=high`) failed: cross-spawn 7.0.0-7.0.6
+critical (GHSA-ghv9-86vm-4v8m, command injection on Windows), via `eslint@10.15.0` (devDependency, not in the Worker
+bundle). New advisory: the same lockfile passed on 2026-11-30. Local prettier check on the changed docs clean.
+New backlog items: BUG-0015 (S2, ci: audit fails on cross-spawn; fix = `npm audit fix` lockfile bump on a fix branch).
+Blockers / needs from human: none. Needs Scrum Master: fix BUG-0015 (developer, small lockfile change) and merge;
+once CI and Deploy staging are green on that commit, re-run the v0.6.0 release (tag the new green head, which
+includes `fa20621`). BUG-0015 is an open S2, so policy B waits for it anyway.
+Retro note: a docs-only commit was enough to surface a newly published advisory; the "stop on red" rule kept a
+release from going out on a red main.
