@@ -414,3 +414,15 @@ New backlog items: none.
 Blockers / needs from human: none. Needs tech-lead: review + squash-merge, then devops re-runs the v0.6.0 release on the new green head.
 Retro note: in a fresh worktree, `ensure-dev-vars.mjs` must run before `npm run build` for CI=1 e2e (preview reads `.dev.vars`
 from `dist/`); building first gave 20 false login failures and one wasted e2e run.
+
+## Handoff — tech-lead — BUG-0015
+Outcome: done. Reviewed `fix/BUG-0015-cross-spawn` (`b230833`) and squash-merged it to `main`. BUG-0015 → in-test.
+Changed: `package-lock.json` (cross-spawn 7.0.6 -> 7.1.2, dev, via eslint), `team/backlog/BUG-0015.md`, this log.
+Review: diff is the single lockfile entry (3+/3-). The `resolved` URL is registry.npmjs.org, the integrity matches
+`npm view cross-spawn@7.1.2 dist.integrity`, the dependency ranges are unchanged, and `package.json` is untouched.
+Tests: branch CI 46652122651 all jobs success (lint/typecheck/unit/build/audit, E2E). The main CI and Deploy staging run
+IDs for the merge commit are in the handoff to the Scrum Master. `main` is held for v0.6.0, so there was no follow-up commit.
+New backlog items: none.
+Blockers / needs from human: none. Next: QA confirms the green "Dependency audit" step on the main CI run, then devops
+re-runs the v0.6.0 release on this head.
+Retro note: verifying the lockfile integrity against `npm view` took one command, which is cheap assurance for dependency-only fixes.
