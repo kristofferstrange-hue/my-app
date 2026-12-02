@@ -461,6 +461,35 @@ The sign-in and home pages use it.
 The line sits beside Otto when there is room and moves below him with large text, so nothing
 overlaps at 375 px with 200% text.
 
+### GameMascot
+
+`GameMascot` is Otto reacting to an answer in a game (ENH-0027). Tell the time uses it.
+`useMascotReaction(right, turn)` gives his mood and line:
+
+- Right: mood `cheer` and one of `mascot:game.right.1`-`3` ("Great job!").
+- Wrong: mood `help` and one of `mascot:game.wrong.1`-`3` ("Almost! Let's look together.").
+- `turn` (for example the question number) picks the line, so it varies from question to
+  question.
+
+```tsx
+import { GameMascot, useMascotReaction } from '../../../client/components/mascot';
+
+const otto = useMascotReaction(right, questionIndex);
+
+<div role="status" aria-live="polite">
+  <p>{feedbackText}</p>
+  {picked ? <GameMascot mood={otto.mood}>{otto.line}</GameMascot> : null}
+</div>;
+```
+
+- Put it inside the game's live region. The picture is decorative (`aria-hidden`) and the line
+  is plain text, so a screen reader reads it once, with the feedback.
+- `size`: default `s` (48 px), so the answer buttons and Next stay on screen on a phone.
+- `className`: an extra class on the row.
+
+The line sits beside Otto when there is room and wraps under him with large text. A mood change
+plays Otto's short animation, never with reduced motion.
+
 ## Config files
 
 | File | Purpose |

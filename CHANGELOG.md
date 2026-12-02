@@ -15,6 +15,8 @@ One line per done backlog item, ending with its ID.
   while you play; a perfect round gives 116 XP), 0 to 3 stars per round, and a result summary
   with a level badge and what's next. A result with the same time asked twice is rejected, and
   very fast taps (under 0.3 seconds) earn no XP. (ENH-0012)
+- Otto cheers and helps in Tell the time: he cheers on a right answer, says something kind on a
+  wrong one, and reacts to the round on the result screen. (ENH-0027)
 
 ## [0.6.0] - 2026-12-02
 
