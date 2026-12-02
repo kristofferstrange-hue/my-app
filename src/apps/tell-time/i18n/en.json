@@ -17,6 +17,7 @@
     "nudge": "Take your time. Look at the short hand first."
   },
   "retry": "Let's try this one again",
+  "streak": "{{n}} in a row!",
   "levelName": {
     "1": "whole hours",
     "2": "half hours",
@@ -60,6 +61,10 @@
   "result": {
     "title": "You got {{correct}} of {{total}}",
     "xp": "+{{xp}} XP",
+    "xpBonus": "+{{xp}} XP, including +{{bonus}} streak bonus",
+    "stars": "{{n}} of {{max}} stars",
+    "tryAgain": "Good practice! Try again?",
+    "totalXp": "{{xp}} XP",
     "levelUp": "Level up! You are now on level {{level}}.",
     "oneMore": "Great round! One more like that and you reach level {{level}}.",
     "top": "Great round! You are on the top level.",
@@ -75,5 +80,10 @@
     "retry": "Try again",
     "again": "Play again",
     "home": "Back to the start page"
+  },
+  "goal": {
+    "top": "Top level!",
+    "oneMore": "One more round with {{good}} of 10 to reach level {{level}}",
+    "rounds": "Get {{good}} of 10 two rounds in a row to reach level {{level}}"
   }
 }
