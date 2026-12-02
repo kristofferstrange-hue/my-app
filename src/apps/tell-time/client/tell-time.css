@@ -278,8 +278,8 @@
   color: #3730a3;
 }
 
-/* Result head (ENH-0012): Otto (ENH-0027) left of the title and his line, above them when
-   narrow or with large text. */
+/* Result head (ENH-0012): Otto (ENH-0027) left of the title and his line, also at 375 px;
+   above them when narrower or with large text. */
 .tt-result__head {
   width: 100%;
   display: flex;
@@ -294,7 +294,8 @@
 }
 
 .tt-result__intro {
-  flex: 0 1 15rem;
+  flex: 1 1 10rem;
+  max-width: 22rem;
   min-width: 0;
   display: flex;
   flex-direction: column;

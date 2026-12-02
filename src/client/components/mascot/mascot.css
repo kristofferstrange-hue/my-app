@@ -124,12 +124,13 @@
 
 /*
  * Otto reacting in a game (ENH-0027): a small Otto (48 px) with a short line, inside the game's
- * feedback. One row when there is room; with large text the line wraps under Otto. Small on
- * purpose, so the clock, the explanation and Next stay on screen on a 320 x 568 phone.
+ * feedback. Always one row: the line shrinks and wraps next to Otto (also with 200% text),
+ * which keeps the row short. Small on purpose, so the clock, the explanation and Next stay on
+ * screen on a 320 x 568 phone.
  */
 .game-mascot {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
   gap: 0.25rem 0.5rem;
