@@ -319,6 +319,13 @@ Rules for app authors:
 
    Every label is passed in already translated, from the app's own i18n namespace, so each game
    keeps its own wording. Animations respect `prefers-reduced-motion`.
+
+   For Otto's reaction to an answer, use `GameMascot` and `useMascotReaction(right, turn)` from
+   `src/client/components/mascot` (ENH-0027). The hook returns Otto's mood (`cheer` when right,
+   `help` when not) and one of three lines from the `mascot` namespace (`game.right.*` or
+   `game.wrong.*`). `turn`, for example the question number, picks the line. `GameMascot` shows
+   a small (48 px) decorative Otto with the line as plain text. Put it inside the game's
+   `role="status"` live region. See `docs/development.md`, "Using the mascot".
 5. Register the app with one import and one entry in `APPS` in `src/apps/registry.ts`. Routes
    are generic (`/apps/:appId` in the SPA, `/api/apps/:appId/*` in the API). Today `APPS` holds
    one app, `tell-time` (ENH-0010).
@@ -407,8 +414,8 @@ Built so far (ENH-0010, ENH-0031, ENH-0013, ENH-0032, BUG-0012, ENH-0012):
   - The client uses `currentRun(answers)` only to show `StreakCounter` ("3 in a row!") from the
     3rd counted answer in a row. The server's numbers are the ones stored and shown on the
     result screen.
-- Result screen (ENH-0012): "You got N of 10", then `StarRating` with the server's `lastStars`
-  (0 stars adds "Good practice! Try again?"), the XP line ("+92 XP, including +12 streak bonus"
+- Result screen (ENH-0012): "You got N of 10" with Otto beside it (ENH-0027), then `StarRating`
+  with the server's `lastStars`, the XP line ("+92 XP, including +12 streak bonus"
   when `lastBonus` > 0, else "+80 XP"), `LevelBadge` with the level and total XP (it pops on a
   level-up), the ENH-0032 level line, and a "what's next" line. The "what's next" line is left
   out when the level note is `oneMore` or `top`, because the level line already says it ("One
@@ -418,12 +425,18 @@ Built so far (ENH-0010, ENH-0031, ENH-0013, ENH-0032, BUG-0012, ENH-0012):
     stored; it never decides a level. On `MAX_LEVEL` it returns `top` ("Top level!"). Otherwise
     it returns `oneMore` when one more good round (`GOOD_AT` of 10) moves the kid up, else
     `rounds` with `ROUNDS_TO_CHANGE - goodRounds` rounds left (i18n keys `goal.*`).
-  - `resultMascot(correct)` in `App.tsx` is a mascot slot left of or above the title. It
-    returns `null` until ENH-0027 puts Otto there.
+  - Otto (ENH-0027) sits in `.tt-result__head` beside the title, 96 px and decorative.
+    `resultMood(correct, stars)` in `App.tsx` gives `cheer` for 8 or more right
+    (`ROUND_CHEER_FROM`) unless the round has 0 stars, else `help`. Under the title is one
+    encouraging line: Otto's `mascot:game.roundCheer` or `game.roundHelp` (`tt-otto-line`), or
+    at 0 stars ENH-0012's "Good practice! Try again?" (`tt-encourage`) instead. The kid reads
+    one line, not two.
 - Feedback: the right option is green with a check, a wrong pick red with a cross, and a text
   line in a `role="status"` region with `aria-live="polite"` ("Not quite. The right answer is:
   …"). Never colour alone. The region sits right under the clock, above the answer buttons
-  (BUG-0012).
+  (BUG-0012). After every answer the region also holds Otto's row (ENH-0027): a 48 px
+  decorative Otto and his line from `useMascotReaction`, under the feedback line. A screen
+  reader reads the line once, with the feedback.
 - Wrong-answer explanation (ENH-0013). It shows only after a wrong pick, so it never gives the
   answer away.
   - `logic/explain.ts` (pure) picks the rule category for the minute and the locale, the
@@ -440,7 +453,8 @@ Built so far (ENH-0010, ENH-0031, ENH-0013, ENH-0032, BUG-0012, ENH-0012):
     with `preventScroll` and is sticky at the bottom, and short screens use a smaller
     highlighted clock, so the labelled hands and the explanation are visible together.
   - `Explanation` has a `mascot` prop, rendered in `[data-slot="mascot"]` only when set.
-    `App.tsx` passes `EXPLANATION_MASCOT`, which stays `null` until ENH-0027 puts Otto there.
+    Tell the time leaves it unused: Otto sits in his own row in the live region, above the
+    explanation, so the explanation keeps its full width on a 320 px phone (ENH-0027).
 - Server (`server.ts`): `resultSchema` = exactly 10 answers of `{h 1-12, m 0-59, chosen {h, m},
   ms 0-600000}`; unknown keys such as a claimed score are dropped. A round never repeats a
   time, so a result with the same time asked twice gives `400 VALIDATION` with `answers` in
@@ -502,7 +516,7 @@ later, "set the clock" modes.
   | `apps` | The host page around a learning app (`/apps/:appId`): loading, "not found", "didn't load", back link | built (TASK-0007) |
   | `home` | Home page (`/`): subtitle, "Your games", game cards (level, XP, "New!"), "No games yet", the error and "Try again" | built (ENH-0004) |
   | `settings` | Settings page (`/settings`) and its home-page link: language picker, saved / not saved messages | built (ENH-0005) |
-  | `mascot` | Otto the mascot: `name`, `label.<mood>` (accessible names for `idle`, `cheer`, `help`, `wave`), `greeting.login` and `greeting.home` ("Ahoy, {{name}}!") | built (ENH-0022, ENH-0028) |
+  | `mascot` | Otto the mascot: `name`, `label.<mood>` (accessible names for `idle`, `cheer`, `help`, `wave`), `greeting.login` and `greeting.home` ("Ahoy, {{name}}!"), and the game reactions `game.right.1`-`3`, `game.wrong.1`-`3`, `game.roundCheer` and `game.roundHelp` | built (ENH-0022, ENH-0028, ENH-0027) |
 
   The home page's welcome text moved from `common` to `home` (ENH-0004). Since ENH-0028 Otto
   greets the kid with `mascot:greeting.home`, so `common:hello.title` is no longer shown. It stays

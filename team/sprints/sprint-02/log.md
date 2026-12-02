@@ -616,3 +616,11 @@ Screenshots (375 px, mobile-chromium): `s2-otto-game-{right,wrong,result}-{en,nb
 New backlog items: none.
 Blockers / needs from human: none. The nb lines are new strings in the `mascot` namespace only (no change to the nb tell-time file or `logic/*`), so no conflict with the parallel nb wording work. An nb native check of "Bra jobba!", "Godt forsøk! La oss se på viserne." and "Hver runde gjør deg flinkere. La oss øve videre!" during QA is welcome.
 Retro note: the prepared slots and the exact AC made this quick; the one design call was moving Otto out of the explanation slot, because a 72 px column there squeezed the explanation on a 320 px phone.
+
+## Handoff — tech-writer — ENH-0027 (docs)
+Outcome: done. Branch `docs/ENH-0027-otto-game` (from `1e1c53d`), pushed; not merged. Every line checked against `origin/feat/ENH-0027-otto-game` (`GameMascot.tsx`, `mascot/index.ts`, `Mascot.tsx` sizes, `tell-time/client/App.tsx`, `i18n/{en,nb}/mascot.json`, `e2e/tell-time.spec.ts`).
+Changed: `docs/architecture.md` (section 4 rule 4: `GameMascot` + `useMascotReaction` from `src/client/components/mascot`; result screen: Otto 96 px beside the title, `resultMood` cheer for 8+ right unless 0 stars, one line `tt-otto-line` or `tt-encourage`; feedback bullet: Otto's row in the live region; `Explanation` mascot slot unused; section 5 `mascot` row with `game.*` keys and ENH-0027), `docs/development.md` ("Using the mascot": new `GameMascot` subsection with example), `docs/user-guide.md` (Answer a question, If you picked a wrong answer, Your result; Otto's nb lines as a separate list under the "Tip for Norwegian" table, no table rows touched), `docs/testing.md` (§2.5: ENH-0027 e2e describe, nb full-round checks, unit/component files), `CHANGELOG.md` ([Unreleased] Added), this log.
+Tests: `prettier --check` on the 5 docs files: clean.
+New backlog items: none.
+Blockers / needs from human: none. Merge after `feat/ENH-0027-otto-game`. The user guide's "Good practice! Try again?" table row stays valid (Otto now says it at 0 stars). Small risk of a merge conflict with `chore/TASK-0038-nb-wording` only if it appends rows after "Top level!".
+Retro note: the developer's exact list plus the e2e spec's EN/NB string tables made checking every quoted line fast.

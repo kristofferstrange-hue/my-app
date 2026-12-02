@@ -227,6 +227,8 @@ A round has 10 questions. Each question shows a clock and asks **What time is it
    - If you were right, the game says **Right!**
    - If you picked a wrong one, it turns red with a cross. The game says, for example,
      "Not quite. The right answer is: half past three".
+   - Otto the otter reacts under that line. When you are right he cheers and says, for example,
+     "Great job!" or "Well done!".
 4. Tap **Next** to go to the next question. After question 10 the button says
    **See my result**.
 
@@ -237,7 +239,8 @@ Playing with a keyboard? After you answer, **Next** is already selected. Press E
 
 ### If you picked a wrong answer
 
-The game shows you how to read the clock:
+Otto thinks it over with you and says something kind, for example "Almost! Let's look
+together." Then the game shows you how to read the clock:
 
 - The clock writes **hour** on the short hand and **minutes** on the long hand.
 - Under **How to read it** you see where each hand points and the rule for the time, for
@@ -256,9 +259,16 @@ time. Look at the short hand first." Look at the clock before you tap.
 
 ### Your result
 
-At the end you see how you did, for example "You got 8 of 10". Under that you see:
+At the end you see how you did, for example "You got 8 of 10". Otto stands next to it:
 
-- **Stars**: 0 to 3 stars for the round. With 0 stars the game says "Good practice! Try again?"
+- 8 or more right: Otto cheers and says "What a round! I'm proud of you!"
+- Fewer than 8 right: Otto encourages you: "Every round makes you better. Let's keep
+  practising!"
+- 0 stars: Otto says "Good practice! Try again?"
+
+Under that you see:
+
+- **Stars**: 0 to 3 stars for the round.
 - **Your points** for this round, for example "+80 XP". With a streak bonus it says, for
   example, "+92 XP, including +12 streak bonus".
 - **Your level badge**: your level and all your points so far, for example "Level 2" and
@@ -380,6 +390,14 @@ What the game says in Norwegian:
 | +92 XP, including +12 streak bonus | +92 XP, inkludert +12 i rekkebonus |
 | Get 9 of 10 two rounds in a row to reach level 3 | Få 9 av 10 to runder på rad for å nå nivå 3 |
 | Top level! | Høyeste nivå! |
+
+What Otto says in Norwegian:
+
+- Right answer: "Kjempebra!", "Bra jobba!" or "Du klarte det!"
+- Wrong answer: "Nesten! Vi ser på det sammen.", "Godt forsøk! La oss se på viserne." or
+  "Nesten der! Vi finner ut av det sammen."
+- 8 or more right: "For en runde! Jeg er stolt av deg!"
+- Fewer than 8 right: "Hver runde gjør deg flinkere. La oss øve videre!"
 
 The buttons in Norwegian: **Neste** (Next), **Skjønner!** (Got it), **Se resultatet** (See my
 result), **Spill igjen** (Play again), **Tilbake til startsiden** (Back to the start page) and
