@@ -571,3 +571,20 @@ Tests: eslint clean, prettier clean, typecheck ok, `npm test` 845/845 + scripts,
 New backlog items: none.
 Blockers / needs from human: none. Remote branches `feat/ENH-0012-points` and `docs/ENH-0012-points` were not deleted (the permission system denied the push --delete); the Scrum Master or devops should delete them.
 Retro note: the developer's explicit "Choices for the tech-lead" list made the review quick; the one real issue (two lines saying the same thing) only showed up by reading the rendered strings side by side.
+
+## Handoff — developer — BUG-0016
+Outcome: done (in-review). Branch `fix/BUG-0016-ws` (`a611a82` + team/ commit), not merged.
+Changed: `package.json` (new `"overrides": { "ws": "^8.23.0" }`), `package-lock.json` (ws 8.22.0 -> 8.23.1 at the root;
+nested ws 8.21.0 copies under miniflare, wrangler and @cloudflare/vitest-plugin removed), `team/backlog/BUG-0016.md`, this log.
+No other package version changed (wrangler 4.168.0, @cloudflare/vite-plugin 1.70.1, @cloudflare/vitest-plugin 1.9.2, jsdom 27.4.0 as before).
+Why an override: the advisory is patched in ws 8.23.0, not 8.22.3. Plain `npm audit fix` offers only `--force` (rejected).
+Even the newest Cloudflare tooling pins ws exactly to vulnerable versions: miniflare 5.20261129.0-beta (wrangler 4.170.0,
+vitest-plugin 1.10.2) pins 8.21.0, and vite-plugin 1.70.2 pins 8.22.0. So a version bump does not help (and Dependabot PR #4 is only vite-plugin 1.70.2).
+Remove the override once Cloudflare ships ws >= 8.23.0. The ws 8.23.1 integrity matches `npm view`.
+Tests: `npm audit --audit-level=high` 0 vulnerabilities; eslint clean; typecheck ok; `npm test` 800/800 + scripts 40/40;
+build ok; full e2e CI=1 on port 4391: 342 passed, 21 skipped, 2 flaky (tell-time ENH-0031 level-4-to-5 on mobile-chromium, level-5
+wordings on tablet-chromium; both passed on retry and are unrelated to ws). Branch CI 46874141868 success (both jobs, incl. audit).
+wrangler/miniflare were not bumped, so I skipped the dev/D1 check.
+New backlog items: none (proposed: watch the 2 tell-time e2e flakes above; owner of `e2e/tell-time.spec.ts` to judge).
+Blockers / needs from human: none. Needs tech-lead: review + squash-merge.
+Retro note: checking the advisory's real first-patched version and the newest upstream pins first ruled out options 1 and 2 in two commands.
