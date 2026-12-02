@@ -9,6 +9,8 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-02
+
 ### Added
 
 - Tell the time: levels 4 (every five minutes) and 5 (any minute). Level 5 is the highest.
@@ -27,6 +29,8 @@ One line per done backlog item, ending with its ID.
   sizes, gentle motion that respects reduced motion. (ENH-0022)
 - Otto greets kids on the sign-in and home pages (en/nb): "Ahoy, ola_99!" replaces "Hello,
   ola_99!". (ENH-0028)
+- The runbook explains why a rollback below v0.6.0 breaks Tell the time and the home game list
+  for kids who played since v0.6.0, and to roll forward instead. (TASK-0043)
 
 ### Changed
 
@@ -44,6 +48,9 @@ One line per done backlog item, ending with its ID.
 - When your sign-in ends while the app is open, the next time the app talks to the server it
   takes you back to the sign-in page with "Please sign in first." ("Du må logge inn først.").
   (BUG-0009)
+- The dependency audit in CI passes again: the `cross-spawn` package used by the developer
+  tooling is updated to 7.1.2 (critical advisory GHSA-ghv9-86vm-4v8m). It is not part of the
+  app. (BUG-0015)
 
 ## [0.5.0] - 2026-11-28
 

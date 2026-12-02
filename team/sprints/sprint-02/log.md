@@ -439,3 +439,21 @@ Open S1/S2: 0.
 New backlog items: none.
 Blockers / needs from human: none for QA. Production release of v0.6.0 still needs the human's "go" (Scrum Master).
 Retro note: the "only lockfile + docs since the last GO" diff made a re-verification cheap and safe.
+
+## Handoff — devops-engineer — v0.6.0 release (second attempt)
+Outcome: done. **v0.6.0 is live on production** (https://skillquest.eikeli.workers.dev), commit `9c3141b`.
+Authorization: release policy B (QA GO for RC `9c3141b` in the 2026-12-02 addendum of
+`team/test-reports/2026-11-30-sprint-02-adaptive-rc.md`; `backlog.py list --status open` shows 0 open S1/S2).
+Changed: annotated tag `v0.6.0` → `9c3141b` (pushed; pre-checked CI 46678075152 and Deploy staging 46678075775 both
+success on `9c3141b`). Bookkeeping commit on main: `CHANGELOG.md` (`## [0.6.0] - 2026-12-02` under an empty
+`[Unreleased]`; added TASK-0043 under Added and BUG-0015 under Fixed as a dev-only line, like BUG-0001 in 0.2.0),
+`docs/runbook.md` Release history row v0.6.0, this log.
+Tests: Deploy production 46843843080 **success** (release guard, lint + unit gate, D1 migrations, deploy, PIN_PEPPER
+check, smoke job; admin setup code upload skipped, 1 admin exists). Local smoke against production
+(`BASE_URL=https://skillquest.eikeli.workers.dev EXPECTED_VERSION=9c3141b`): **11 passed, 0 failed** (10.3 s).
+`/api/health` → `{"status":"ok","db":"ok","version":"9c3141b"}`; headers CSP, HSTS (1 year, includeSubDomains),
+`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`; `http://` → 301 `https://`.
+`admin-access.yml` not run. No migration files changed since v0.5.0.
+New backlog items: none.
+Blockers / needs from human: none. Rollback note: do not roll back below v0.6.0 (runbook "Roll back", TASK-0043).
+Retro note: the "stop on red" first attempt plus a lockfile-only fix made the second attempt a straight run with no surprises.
