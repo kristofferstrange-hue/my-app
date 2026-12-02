@@ -678,6 +678,7 @@ test.describe('tell the time: points, streak and stars on a 375 px phone (ENH-00
           await expect(next).toBeInViewport();
         }
         if (i === 3) {
+          await page.waitForTimeout(400); // let the streak pop finish for a crisp picture
           await page.screenshot({ path: testInfo.outputPath(`s2-points-streak-${locale}.png`) });
         }
         await next.click();
