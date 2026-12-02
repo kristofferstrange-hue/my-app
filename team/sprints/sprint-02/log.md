@@ -426,3 +426,16 @@ New backlog items: none.
 Blockers / needs from human: none. Next: QA confirms the green "Dependency audit" step on the main CI run, then devops
 re-runs the v0.6.0 release on this head.
 Retro note: verifying the lockfile integrity against `npm view` took one command, which is cheap assurance for dependency-only fixes.
+
+Main-branch runs for `9c3141b` (BUG-0015 merge), logged by QA: CI 46678075152 success (incl. "Dependency audit"),
+Deploy staging 46678075775 success.
+
+## Handoff — qa-engineer — BUG-0015, TASK-0043, v0.6.0 RC re-check
+Outcome: done. **Verdict: GO for v0.6.0 at `9c3141b`.** BUG-0015 → done, TASK-0043 → done.
+Changed: `team/test-reports/2026-11-30-sprint-02-adaptive-rc.md` (addendum), `team/backlog/BUG-0015.md`, `team/backlog/TASK-0043.md`, this log.
+Tests: CI 46678075152 success (audit step green, E2E 335 passed/19 skipped); lockfile diff is only cross-spawn 7.0.6 → 7.1.2;
+since `051b4d4` only the runbook, the lockfile and team/ changed; staging `/api/health` version `9c3141b`; staging smoke 11/11 pass.
+Open S1/S2: 0.
+New backlog items: none.
+Blockers / needs from human: none for QA. Production release of v0.6.0 still needs the human's "go" (Scrum Master).
+Retro note: the "only lockfile + docs since the last GO" diff made a re-verification cheap and safe.

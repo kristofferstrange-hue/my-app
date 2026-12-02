@@ -117,3 +117,16 @@ own, all 24 tests in these specs pass with no retries. This is a harness problem
 - Rollback after v0.6.0 is one-way for tell-time progress (TASK-0043): prefer rolling forward.
 - Screenshots (QA scratch, not committed): `qa-adaptive-result-{up,down,practise}-{en,nb}-{320,375}-200.png`,
   `qa-adaptive-result-floor-*.png`, `qa-adaptive-nudge-*.png`, `qa-overflow-nb-L*-320-wrong*.png`.
+
+## Addendum 2026-12-02: release candidate is now `9c3141b`
+- **BUG-0015 (S2): PASS → done.** Main CI 46678075152 on `9c3141b` success, both jobs, including the
+  "Dependency audit" step; E2E 335 passed, 19 skipped. Deploy staging 46678075775 on `9c3141b` success.
+  `git show 9c3141b -- package-lock.json` is only `cross-spawn` 7.0.6 → 7.1.2 (dev; version, resolved, integrity).
+- **Changes since `051b4d4`** (`git diff --stat 051b4d4 9c3141b`): `docs/runbook.md`, `package-lock.json`, `team/` files only. No app code.
+- **Staging smoke:** `/api/health` → `{"status":"ok","db":"ok","version":"9c3141b"}`;
+  `BASE_URL=https://skillquest-staging.eikeli.workers.dev EXPECTED_VERSION=9c3141b npx playwright test --project=smoke --grep @smoke`
+  → 11 passed, 0 failed (9.9 s). Security headers (CSP, HSTS, nosniff, `X-Frame-Options: DENY`) unchanged.
+- **TASK-0043: PASS → done.** The runbook "Roll back" section matches the code (rollback below v0.6.0 gives a 500 in Tell the time
+  and on `GET /api/apps`, no data lost; roll forward, hide via `PREVIEW_ONLY_APP_IDS`, or roll back only to >= v0.6.0). The anchors resolve.
+- **Open S1/S2:** 0 (`backlog.py list --status open`).
+- **Verdict: GO for v0.6.0 at `9c3141b`** (policy B is met). The risks above still apply.
