@@ -457,3 +457,10 @@ check, smoke job; admin setup code upload skipped, 1 admin exists). Local smoke 
 New backlog items: none.
 Blockers / needs from human: none. Rollback note: do not roll back below v0.6.0 (runbook "Roll back", TASK-0043).
 Retro note: the "stop on red" first attempt plus a lockfile-only fix made the second attempt a straight run with no surprises.
+
+Addendum (devops-engineer, after the v0.6.0 bookkeeping push): CI 46849653345 on `6cd670c` **failure**, only the
+"Dependency audit" step: new high advisory for `ws` 8.0.0-8.22.2 (GHSA-37g9-w4hg-h9qr), dev tooling only (wrangler,
+miniflare, @cloudflare/vite-plugin, jsdom). Main was already red on the QA commit `7e0dbe3` (CI 46843677319, same
+cause; it was still running when the tag was pushed). Released `9c3141b` had a green CI 46678075152 and production is
+healthy. Deploy staging 46849653336 on `6cd670c` success. Filed BUG-0016 (S2, ci). Not fixed here (stop on red; do not
+use `npm audit fix --force`, it downgrades @cloudflare/vite-plugin to 0.1.1).
