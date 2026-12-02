@@ -464,3 +464,82 @@ miniflare, @cloudflare/vite-plugin, jsdom). Main was already red on the QA commi
 cause; it was still running when the tag was pushed). Released `9c3141b` had a green CI 46678075152 and production is
 healthy. Deploy staging 46849653336 on `6cd670c` success. Filed BUG-0016 (S2, ci). Not fixed here (stop on red; do not
 use `npm audit fix --force`, it downgrades @cloudflare/vite-plugin to 0.1.1).
+
+## Handoff — developer — BUG-0004, BUG-0011, TASK-0040
+Outcome: done (all three `in-review` on `fix/BUG-0004-0011-e2e-flakes`)
+Changed:
+- Root cause (BUG-0004 and BUG-0011): the "with zero admins" redeem test deleted every local
+  admin, and with them every admin session, while admin specs ran in parallel in the other
+  projects. It now lives in `e2e/setup-redeem.spec.ts`, which runs only in a new `zero-admin`
+  project. That project is the `teardown` of a new `local-d1` setup project, and the three
+  device projects depend on `local-d1`, so Playwright starts `zero-admin` only after all of them
+  have finished. This also works with `--project=desktop-chromium` alone, needs no
+  `package.json` change, and a failure in `zero-admin` never skips the other projects.
+- `playwright.config.ts`: the `local-d1` and `zero-admin` projects; the device projects get
+  `dependencies` and `testIgnore`. The CI webServer runs `node scripts/ensure-dev-vars.mjs --build`
+  first (TASK-0040).
+- `e2e/helpers/local-d1.ts`: every wrangler call is retried on SQLITE_BUSY with backoff (5 tries,
+  about 5 s, as the AC asks). This is a retry inside the helper, not a test retry. Each step makes
+  one wrangler call: `createLocalSetupCode(purpose, {beforeSql})`, and `resetLocalToSeed()`
+  replaces `localD1` + `reseedLocal` in afterAll. The beforeAll also resets, so "admin exists"
+  never depends on an earlier attempt. `reseedLocal` is removed (it had no other users).
+  Unit tests are in `e2e/helpers/local-d1.test.ts` (run in `local-d1`).
+- New files: `e2e/local-d1.setup.ts` (checks that the seed admin and learner can sign in) and
+  `e2e/helpers/setup-page.ts` (the /setup texts and `fillSetup`, shared by both setup specs).
+  `e2e/setup.spec.ts` keeps only the page checks.
+- `e2e/admin-users.spec.ts`: removed `retries: 2` and the 40 s sign-in wait loop. It now uses a
+  plain `loginViaApi`.
+- TASK-0040: `scripts/ensure-dev-vars.mjs --build` copies `.dev.vars` into `dist/<worker>/` when
+  the build has none, and never replaces an existing one. Unit tests are in
+  `scripts/ensure-dev-vars.test.mjs`. Checked by hand: removed dist and .dev.vars, built, ran
+  CI=1, and sign-ins worked.
+- `docs/testing.md`: new "Test projects" section, the redeem spec section rewritten, the harness
+  layout, the webServer paragraph, and the admin-console workaround paragraph removed.
+- Backlog files: BUG-0011 and TASK-0040 got a description and acceptance criteria.
+Tests: lint and prettier clean; build OK; vitest 737/737 (52 files); scripts 46/46.
+Affected specs (`setup.spec.ts`, `admin-users.spec.ts`, plus `local-d1` and `zero-admin`) with
+CI=1, 2 workers, `--retries=0`, all 3 projects, 5 runs in a row: 74 passed each time, 0 failed.
+`zero-admin` ran last in every run. Full `CI=1 npm run test:e2e --retries=0` once: 329 passed,
+9 skipped, 0 failed (4.9 min). Port 4388, own registry path, own `--output` for each run.
+BUG-0004 AC 3 asks for 5 full-suite runs; per the brief I ran the affected specs 5 times and the
+full suite once.
+Doc changes needed:
+- `docs/testing.md`: done in this branch.
+- `docs/testing.md` §2.5 ("level 4 to 5" in tell-time) and §2.7 (home.spec Admin link) still
+  describe `retries: 2` and the admin wait "while `e2e/setup.spec.ts` briefly removes the admin".
+  The code still has those workarounds and the files are not mine, so I left both lines. Update
+  them when the workarounds go (proposal 1).
+- `docs/development.md` around line 287-308 (CI e2e and .dev.vars): optionally add that a local
+  `CI=1` run now fixes a build made without `.dev.vars` by itself (TASK-0040).
+- CHANGELOG: none (developer-only change).
+New backlog items: none (per brief). Proposals:
+1. task S: remove the admin sign-in waits and `retries: 2` from `e2e/home.spec.ts`,
+   `e2e/layout.spec.ts`, `e2e/tell-time.spec.ts` and `e2e/home-new.spec.ts`. They are no longer
+   needed. Then update `docs/testing.md` §2.5 and §2.7.
+2. TASK-0019 (isolate the zero-admin window) is fixed by this branch. The tech-lead can close it
+   with the merge.
+Blockers / needs from human: none
+Retro note: Playwright `teardown` projects isolate a destructive spec without touching
+package.json or CI. Note that a file filter does not limit dependency projects (`--no-deps` skips
+them).
+
+## Handoff — tech-lead — BUG-0004, BUG-0011, TASK-0040, TASK-0019 (review + merge)
+Outcome: done (approved; squash-merged to `main` in this commit, `fix/BUG-0004-0011-e2e-flakes` deleted)
+Changed: rebased the branch on `161b437` (one conflict: this log, both sides kept), squash-merged.
+Backlog: BUG-0004, BUG-0011, TASK-0040 → `in-test`; TASK-0019 → `in-test` (sprint 2), fixed by the same change.
+Review: `zero-admin` is the Playwright `teardown` of `local-d1`; the three device projects depend on `local-d1`
+and ignore `setup-redeem.spec.ts` and `helpers/**`. Checked: it runs last in full runs; it also runs with
+`--project=desktop-chromium` alone; an injected failure in `zero-admin` exits 1, the rest of the serial
+block shows "did not run" (not skipped silently), and afterAll still leaves only the seed admin and 0 codes.
+SQLITE_BUSY retry is bounded (5 tries, about 5 s) and only on lock errors; other errors fail at once.
+CI timing: the zero-admin phase took about 30 s locally; full run 6.9 to 9.5 min on Windows, well inside the 20 min job.
+Tests: eslint + prettier clean; typecheck OK; vitest 800/800 (54 files); scripts 46/46; build OK.
+Full `CI=1` e2e (3 device projects, port 4393, own registry and output) twice: 341 passed, 9 skipped, 0 failed,
+0 retries each. CI run IDs: in the Scrum Master report.
+New backlog items: none (one agent files per batch). Proposed: task S, remove the leftover admin sign-in
+waits and `retries: 2` from `e2e/home.spec.ts`, `layout.spec.ts`, `home-new.spec.ts`, `language.spec.ts`,
+`tell-time.spec.ts` (after ENH-0012 merges), and update `docs/testing.md` §2.5 and §2.7.
+Non-blocking review note: the project-name guard in `setup-redeem.spec.ts` beforeAll would turn a project
+rename into 5 skips. `testMatch` already scopes the file, so the guard could be dropped in that follow-up.
+Blockers / needs from human: none
+Retro note: teardown projects isolate destructive specs cleanly; injecting a failure on purpose was the quickest way to prove nothing is masked.

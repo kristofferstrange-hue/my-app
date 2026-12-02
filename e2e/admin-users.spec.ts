@@ -10,16 +10,12 @@ import { isProductionTarget, uniqueUsername, type TestCredentials } from './help
  * Writes users and sessions, so it skips on production. Locally it uses the seed admin and
  * learner; on staging the E2E_ADMIN_* / E2E_LEARNER_* accounts (TASK-0013).
  *
- * Robust against `e2e/setup.spec.ts` (BUG-0004, TASK-0019): its "redeem a setup code" test
- * deletes every local admin for a few seconds and reseeds afterwards. So:
- * - `signInAsAdmin` waits for the admin to come back (it retries the API login), and
- * - every admin test may be retried, because that window can also delete the admin's session
- *   in the middle of a test.
- * Remove both once TASK-0019 keeps the zero-admin window away from other specs.
+ * The only spec that deletes the local admins (`e2e/setup-redeem.spec.ts`) runs in the
+ * `zero-admin` project after every device project has finished (BUG-0004, BUG-0011,
+ * TASK-0019), so the admin and its sessions stay put during this file. No retries needed.
  */
 
 test.skip(isProductionTarget(), 'creates users (writes data)');
-test.describe.configure({ retries: 2 });
 
 const TEXT = {
   en: {
@@ -78,20 +74,10 @@ function isFocused(el: unknown): boolean {
   return el === (globalThis as unknown as BrowserDoc).document.activeElement;
 }
 
-/**
- * API login as the admin, waiting up to ~40 s for the account to exist again (see the file
- * comment). Failed tries while the admin is missing are cleared by the reseed that ends that
- * window, so they never leave the admin locked.
- */
+/** API login as the test admin (seed admin locally). */
 async function signInAsAdmin(page: Page): Promise<TestCredentials> {
   const creds = requireCredentials('admin');
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const res = await postJson(page.request, '/api/auth/login', creds);
-    if (res.status() === 200) return creds;
-    if (![401, 429].includes(res.status())) break;
-    await page.waitForTimeout(1000);
-  }
-  await loginViaApi(page, creds); // Fails with a clear message.
+  await loginViaApi(page, creds);
   return creds;
 }
 
@@ -112,7 +98,6 @@ async function showInLanguage(page: Page, lang: Lang) {
 async function openAdmin(page: Page, lang: Lang) {
   await page.goto('/');
   const link = page.getByRole('link', { name: TEXT[lang].link, exact: true });
-  // Fails within the expect timeout if the session was lost (see the file comment); the test retries.
   await expect(link).toBeVisible();
   await link.click();
   await expect(page).toHaveURL(/\/admin$/);

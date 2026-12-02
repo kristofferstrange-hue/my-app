@@ -65,7 +65,7 @@ Covered almost entirely by **integration tests with injectable time**, never by 
 - Approve request: creates the user with the request's hash and language, and removes the request. Reject: deletes it. A username taken in between makes the approval fail cleanly.
 - Admin setup codes (TASK-0013/TASK-0010, ADR-0003): single use, 24 h expiry, only the hash stored, a bootstrap code is refused once an admin exists, a parallel redeem creates exactly one admin, a recovery code never touches learners. The rules are in [architecture.md, Setup code rules](architecture.md#setup-code-rules-post-apisetup).
   - Built for TASK-0013: integration `src/worker/routes/setup.test.ts` (happy path, wrong/expired/used code, bootstrap with an admin present, parallel redeem, `s:<client>` rate limit, admin PIN length, log line); unit `src/shared/setup-code.test.ts` and `src/shared/setup.test.ts`; component `src/client/pages/SetupPage.test.tsx`; script tests `scripts/admin-code.test.mjs` (including a parity check against `src/shared/setup-code.ts`); e2e `e2e/setup.spec.ts`.
-  - Built for TASK-0010 (recovery codes): integration `src/worker/routes/setup.test.ts` (an admin's PIN reset ends all their sessions and clears the username lock; a free username creates a new admin, also with zero admins; a learner's username gives `SETUP_INVALID` and changes nothing; a pending request gives `409`; a wrong code is invalid while a recovery code is live; parallel redeems give one `201`); component `SetupPage.test.tsx` (the "Forgot your PIN?" line); script tests `scripts/admin-code.test.mjs` (`--purpose recovery`, a live recovery code blocks a bootstrap code, `cf-deploy.mjs admin-recovery-code` with the fake wrangler: masking, no leak, summary, artifact; static checks on `admin-access.yml`: dispatch only, one choice input, `contents: read`, step-scoped secrets); e2e in `e2e/setup.spec.ts` (see [The setup redeem spec](#the-setup-redeem-spec)).
+  - Built for TASK-0010 (recovery codes): integration `src/worker/routes/setup.test.ts` (an admin's PIN reset ends all their sessions and clears the username lock; a free username creates a new admin, also with zero admins; a learner's username gives `SETUP_INVALID` and changes nothing; a pending request gives `409`; a wrong code is invalid while a recovery code is live; parallel redeems give one `201`); component `SetupPage.test.tsx` (the "Forgot your PIN?" line); script tests `scripts/admin-code.test.mjs` (`--purpose recovery`, a live recovery code blocks a bootstrap code, `cf-deploy.mjs admin-recovery-code` with the fake wrangler: masking, no leak, summary, artifact; static checks on `admin-access.yml`: dispatch only, one choice input, `contents: read`, step-scoped secrets); e2e in `e2e/setup-redeem.spec.ts` (see [The setup redeem spec](#the-setup-redeem-spec)).
 - Built for ENH-0007 (list and create users): integration `src/worker/routes/admin.test.ts` (401 signed out and 403 for a learner on GET and POST with nothing stored, CSRF refusal, sorted list without PINs or hashes, create a learner who can then sign in, create an admin with a 6 to 8 digit PIN, the configured iteration count, 400 `VALIDATION` incl. a non-JSON body, 409 `USERNAME_TAKEN` for a pending request and for a second create, 500 without a pepper); unit `src/shared/admin.test.ts` (role-aware PIN rule); component `src/client/pages/AdminPage.test.tsx`; e2e `e2e/admin-users.spec.ts` (see [The admin console spec](#the-admin-console-spec)). The authz matrix is a hand-written list of the two routes today, not driven from the route list.
 - E2E: an admin creates a user, the new user logs in *(built, ENH-0007)*; a kid requests an account, the admin approves it, the kid logs in *(planned, ENH-0009)*; a learner does not see the admin link, and `/admin` sends them to the home page *(built, ENH-0007)*.
 
@@ -201,6 +201,8 @@ npm run test:scripts              # only scripts/*.test.mjs (Node test runner)
 npm run test:e2e
 E2E_PORT=5183 npm run test:e2e   # use a free port if another dev server runs on 5173
 npx playwright test e2e/routing.spec.ts --project=desktop-chromium   # one file, one project
+                                  # (also runs the small local-d1 and zero-admin projects;
+                                  #  add --no-deps to skip them)
 npx playwright test --ui                                      # debug interactively
 npx playwright show-report                                    # last HTML report
 
@@ -233,20 +235,43 @@ npm scripts (`package.json`, owned by devops):
 
 | Script | Runs |
 |---|---|
-| `npm run test:e2e` | `playwright test --project=desktop-chromium --project=mobile-chromium --project=tablet-chromium`: every spec in `e2e/`, including the smoke specs, on all three viewports |
+| `npm run test:e2e` | `playwright test --project=desktop-chromium --project=mobile-chromium --project=tablet-chromium`: every spec in `e2e/`, including the smoke specs, on all three viewports. Playwright adds the `local-d1` project first and the `zero-admin` project last (see [Test projects](#test-projects)) |
 | `npm run test:smoke` | `playwright test --project=smoke --grep @smoke`: only `e2e/smoke/**` tests tagged `@smoke`, desktop Chromium, 2 retries |
 | `npm run e2e:install` | Installs Playwright Chromium (once per machine) |
 
 When `BASE_URL` is set, `playwright.config.ts` does not start a `webServer`. When it is unset,
 Playwright runs `npm run db:migrate:local && npm run db:seed:local` and then starts `npm run dev`
 on port 5173 locally, or `vite preview` of the build on port 4173 when `CI` is set (run
-`npm run build` first). Locally an already running server on that port is reused, and then the
+`npm run build` first). With `CI` set it first runs `node scripts/ensure-dev-vars.mjs --build`
+(TASK-0040): it creates `.dev.vars` if missing and copies it into the build's Worker folder
+(`dist/<worker>/`) when the build was made before `.dev.vars` existed. So `npm run build` then
+`CI=1 npm run test:e2e` works in a fresh worktree, without 500s for a missing `PIN_PEPPER`. Locally an already running server on that port is reused, and then the
 seed does not run: run `npm run db:seed:local` yourself, or pick another `E2E_PORT`.
 
 On local targets the `extraHTTPHeaders` fixture in `e2e/fixtures.ts` gives each test its own
 random `CF-Connecting-IP` (from the 198.18.0.0/15 test range). Without it the whole suite would
 share one client and lock itself out after 20 failed sign-ins (ENH-0003). It is never sent to
 staging or production.
+
+### Test projects
+
+| Project | Runs | When |
+|---|---|---|
+| `local-d1` | `e2e/local-d1.setup.ts` (the seed admin and learner can sign in, local only) and the unit tests in `e2e/helpers/*.test.ts` | First. The three device projects depend on it |
+| `desktop-chromium`, `mobile-chromium`, `tablet-chromium` | Every spec in `e2e/` except `setup-redeem.spec.ts` and `helpers/` | In parallel, after `local-d1` |
+| `zero-admin` | `e2e/setup-redeem.spec.ts` only, desktop Chromium, one worker, serial | Last: it is the `teardown` of `local-d1`, so Playwright starts it only when all three device projects have finished |
+| `smoke` | `e2e/smoke/**` tagged `@smoke` | Only with `npm run test:smoke` |
+
+Why (BUG-0004, BUG-0011, TASK-0019): the setup redeem spec deletes every local admin for a
+moment, and that also deletes the admin's sessions. While it ran next to the other specs,
+admin specs failed to sign in or lost their session mid-test. Now nothing else runs during that
+window, so the admin specs need no retries or sign-in waits. A failing `zero-admin` test does not
+skip the other projects (teardown), and a failing `local-d1` check skips them (the seed is
+broken, so they would all fail anyway).
+
+Running one file with `--project=...` also runs `local-d1` and `zero-admin` (Playwright does
+not filter dependencies by file). Add `--no-deps` to skip them, or run
+`npx playwright test --project=zero-admin` for the redeem spec alone.
 
 ### Harness layout
 
@@ -260,11 +285,16 @@ e2e/
                      #   loginAsAdmin/loginAsLearner
   helpers/a11y.ts    # expectNoA11yViolations(page): axe gate, see section 8
   helpers/security.ts  # security header expectations (TASK-0008)
-  helpers/local-d1.ts  # local D1 fixture: localD1(sql), createLocalSetupCode(), reseedLocal().
-                       #   Always `wrangler d1 execute --local`; throws on a non-local target
+  helpers/local-d1.ts  # local D1 fixture: localD1(sql), createLocalSetupCode(purpose, {beforeSql}),
+                       #   resetLocalToSeed(). Always `wrangler d1 execute --local`, one call per
+                       #   step, retried with backoff on SQLITE_BUSY (5 tries, about 5 s);
+                       #   throws on a non-local target. Unit tests: helpers/local-d1.test.ts
+  helpers/setup-page.ts  # /setup texts (en + nb) and fillSetup(), for both setup specs
+  local-d1.setup.ts  # `local-d1` project: the seed accounts can sign in (see Test projects)
   auth.spec.ts       # sign in and out, wrong PIN, keyboard, cookie flags, CSRF (ENH-0002)
-  setup.spec.ts      # /setup page en/nb, a11y, form checks; wrong codes, bootstrap and recovery
-                     #   redeem local only (TASK-0013, TASK-0010), see "The setup redeem spec" below
+  setup.spec.ts      # /setup page en/nb, a11y, form checks; wrong codes local only (TASK-0013)
+  setup-redeem.spec.ts  # bootstrap and recovery redeem, local only, `zero-admin` project
+                        #   (TASK-0013, TASK-0010), see "The setup redeem spec" below
   home.spec.ts       # home page en/nb: greeting, "No games yet", error + "Try again", Admin link,
                      #   375 px, keyboard, a11y (ENH-0004)
   language.spec.ts   # Settings language picker, stored language wins, PATCH /api/me (ENH-0005)
@@ -302,10 +332,16 @@ Spec conventions:
 
 ### The setup redeem spec
 
-`e2e/setup.spec.ts` has one block, "redeem a setup code (local D1)". It writes to the local D1
-directly, so it runs only on local targets, only in `desktop-chromium`, and in serial mode. Its
-timeout is **120 s** per test: each `localD1()` call spawns `wrangler d1 execute --local`, which
-can take 10 to 50 s on a busy Windows machine, and the default 30 s was too short. The tests, in
+`e2e/setup-redeem.spec.ts` has one block, "redeem a setup code (local D1)". It writes to the local
+D1 directly, so it runs only on local targets, only in the `zero-admin` project (after every other
+project, see [Test projects](#test-projects)), and in serial mode. Its timeout is **120 s** per
+test, because each wrangler call can take up to 50 s on a busy Windows machine (about 4 s on a
+quiet one). Every step does its D1 changes in **one** wrangler call, and a call that hits
+`SQLITE_BUSY` is tried again with backoff (BUG-0004).
+
+`beforeAll` and `afterAll` both run `resetLocalToSeed()`: in one wrangler call it deletes every
+setup code and every admin, then runs the same statements as `npm run db:seed:local`. So test 1
+always starts with the seed admin, whatever an earlier run or attempt left behind. The tests, in
 order:
 
 1. A bootstrap code does nothing while the seed admin exists (`400 SETUP_INVALID`).
@@ -315,17 +351,10 @@ order:
    now gets `401`, the old PIN fails, the new PIN works, the code is used up, and the admin
    keeps the stored language (en).
 4. Recovery with a kid's username gives `SETUP_INVALID`, and the kid can still sign in.
-5. With **zero admins**: it deletes every local admin, stores a fresh bootstrap code hash with
-   `createLocalSetupCode()` (`e2e/helpers/local-d1.ts`), redeems it on `/setup` in lower case
-   with spaces, checks the new user is an admin, signs in with the new PIN, and checks that a
-   second redeem gives `SETUP_INVALID`.
-
-`afterAll` deletes every code and every admin, then puts the seed accounts back with
-`reseedLocal()` (`scripts/seed-local.mjs`).
-
-During test 5, the local D1 briefly has no `admin` seed account. A spec in another file that signs
-in as the seed admin at that moment can fail. TASK-0019 tracks keeping future admin specs away
-from this window. BUG-0004 tracks a CI flake where the reseed hit `SQLITE_BUSY`.
+5. With **zero admins**: in one call it deletes every local admin and stores a fresh bootstrap
+   code hash (`createLocalSetupCode('bootstrap', {beforeSql})`), redeems it on `/setup` in lower
+   case with spaces, checks the new user is an admin, signs in with the new PIN, and checks that
+   a second redeem gives `SETUP_INVALID`.
 
 ### The admin console spec
 
@@ -343,14 +372,8 @@ from this window. BUG-0004 tracks a CI flake where the reseed hit `SQLITE_BUSY`.
 It writes users and sessions, so it skips on production. Locally it uses the seed accounts; on
 staging the `E2E_ADMIN_*` / `E2E_LEARNER_*` accounts.
 
-**Temporary workaround for the setup redeem spec** (remove both parts with TASK-0019 / BUG-0004):
-
-- `signInAsAdmin` retries the API sign-in once a second, up to 40 times, while
-  [the setup redeem spec](#the-setup-redeem-spec) has deleted every admin. Its reseed clears the
-  failed tries, so the seed admin never stays locked.
-- The spec sets `retries: 2`, because that window can also delete the admin's session in the
-  middle of a test. The first step asserts the **Admin** link is visible, so a lost session fails
-  within the 5 s expect timeout instead of the 90 s test timeout.
+It signs in with a plain `loginViaApi` and has no extra retries: the zero-admin window of
+[the setup redeem spec](#the-setup-redeem-spec) no longer overlaps it (BUG-0004, BUG-0011).
 
 ## 5. Smoke suite
 
