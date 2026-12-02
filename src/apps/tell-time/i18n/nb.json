@@ -47,12 +47,12 @@
       "quarterPast": "Den lange viseren på 3 betyr et kvarter over. Vi sier {{time}}.",
       "toHalf_one": "Den lange viseren er {{count}} minutt før halv. Vi sier {{time}}.",
       "toHalf_other": "Den lange viseren er {{count}} minutter før halv. Vi sier {{time}}.",
-      "half": "Den lange viseren på 6 betyr halv. På norsk sier vi halv til neste time: {{time}}.",
+      "half": "Den lange viseren på 6 betyr at vi er halvveis til neste time. Derfor sier vi {{time}}.",
       "pastHalf_one": "Den lange viseren er {{count}} minutt over halv. Vi sier {{time}}.",
       "pastHalf_other": "Den lange viseren er {{count}} minutter over halv. Vi sier {{time}}.",
       "quarterTo": "Den lange viseren på 9 betyr et kvarter igjen til neste time. Vi sier {{time}}.",
-      "to_one": "Den lange viseren mangler {{count}} minutt på å nå 12. Vi sier {{time}}.",
-      "to_other": "Den lange viseren mangler {{count}} minutter på å nå 12. Vi sier {{time}}."
+      "to_one": "Den lange viseren har {{count}} minutt igjen til 12. Vi sier {{time}}.",
+      "to_other": "Den lange viseren har {{count}} minutter igjen til 12. Vi sier {{time}}."
     },
     "gotIt": "Skjønner!"
   },

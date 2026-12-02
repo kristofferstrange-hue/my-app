@@ -8,8 +8,9 @@ import { nextHour, normalizeHour, type ClockTime } from './clock';
  *
  * Rule categories follow how each language says the time (see `wording.ts`):
  *   en: o'clock, N past (1-29), quarter past, half past, N to (31-59), quarter to.
- *   nb: klokka, N over (1-14), kvart over, N på halv (16-29), halv, N over halv (31-44),
- *       kvart på, N på (46-59).
+ *   nb: on the five-minute marks klokka, N over (5, 10), kvart over, N på halv (20, 25), halv,
+ *       N over halv (35, 40), kvart på, N på (50, 55); every other minute counts from the
+ *       nearest whole hour: N over (1-29), N på (31-59) (TASK-0038).
  */
 
 export const EXPLANATION_CATEGORIES = [
@@ -39,7 +40,7 @@ export function explanationCategory(m: number, locale: Locale): ExplanationCateg
   if (m === 15) return 'quarterPast';
   if (m === 30) return 'half';
   if (m === 45) return 'quarterTo';
-  if (locale === 'nb') {
+  if (locale === 'nb' && m % 5 === 0) {
     if (m < 15) return 'past';
     if (m < 30) return 'toHalf';
     if (m < 45) return 'pastHalf';

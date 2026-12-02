@@ -38,7 +38,7 @@ const EN_COUNT_WORDS = [
 ];
 const NB_COUNT_WORDS = [
   '',
-  'ett minutt',
+  'ett',
   'to',
   'tre',
   'fire',
@@ -52,6 +52,21 @@ const NB_COUNT_WORDS = [
   'tolv',
   'tretten',
   'fjorten',
+  'femten',
+  'seksten',
+  'sytten',
+  'atten',
+  'nitten',
+  'tjue',
+  'tjueen',
+  'tjueto',
+  'tjuetre',
+  'tjuefire',
+  'tjuefem',
+  'tjueseks',
+  'tjuesju',
+  'tjueåtte',
+  'tjueni',
 ];
 
 function enCount(word: string): number {
@@ -74,7 +89,7 @@ function ruleFromWords(words: string, locale: 'en' | 'nb'): [ExplanationCategory
   if (words.startsWith('kvart over ')) return ['quarterPast', 0];
   if (words.startsWith('kvart på ')) return ['quarterTo', 0];
   if (/^halv [a-zå]+$/.test(words)) return ['half', 0];
-  const m = /^(ett minutt|[a-zå]+) (over halv|på halv|over|på) [a-zå]+$/.exec(words);
+  const m = /^([a-zå]+)(?: minutt| minutter)? (over halv|på halv|over|på) [a-zå]+$/.exec(words);
   if (!m) throw new Error(`unparsed nb: ${words}`);
   const kind = { 'over halv': 'pastHalf', 'på halv': 'toHalf', over: 'past', på: 'to' } as const;
   return [kind[m[2] as keyof typeof kind], NB_COUNT_WORDS.indexOf(m[1]!)];
