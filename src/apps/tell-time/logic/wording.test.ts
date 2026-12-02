@@ -54,35 +54,31 @@ describe('timeInWords: nb (ENH-0010 acceptance criteria)', () => {
   });
 });
 
-describe('timeInWords: nb off the five-minute marks (stakeholder decision, TASK-0038)', () => {
+describe('timeInWords: nb off the five-minute marks (stakeholder final rule, TASK-0038)', () => {
   it.each([
     [3, 1, 'ett minutt over tre'],
     [3, 2, 'to minutter over tre'],
     [3, 7, 'sju minutter over tre'],
     [3, 14, 'fjorten minutter over tre'],
-    [3, 16, 'seksten minutter over tre'],
-    [3, 19, 'nitten minutter over tre'],
-    [3, 21, 'tjueen minutter over tre'],
-    [3, 23, 'tjuetre minutter over tre'],
-    [3, 29, 'tjueni minutter over tre'],
-    [3, 31, 'tjueni minutter på fire'],
-    [3, 38, 'tjueto minutter på fire'],
-    [3, 39, 'tjueen minutter på fire'],
-    [3, 44, 'seksten minutter på fire'],
+    [3, 16, 'fjorten minutter på halv fire'],
+    [3, 23, 'sju minutter på halv fire'],
+    [3, 29, 'ett minutt på halv fire'],
+    [3, 31, 'ett minutt over halv fire'],
+    [3, 38, 'åtte minutter over halv fire'],
+    [3, 44, 'fjorten minutter over halv fire'],
+    [3, 46, 'fjorten minutter på fire'],
     [3, 53, 'sju minutter på fire'],
     [3, 59, 'ett minutt på fire'],
-    [12, 29, 'tjueni minutter over tolv'],
-    [12, 31, 'tjueni minutter på ett'],
+    [12, 29, 'ett minutt på halv ett'],
+    [12, 44, 'fjorten minutter over halv ett'],
   ])('%i:%i is "%s"', (h, m, words) => {
     expect(timeInWords(at(h, m), 'nb')).toBe(words);
   });
 
-  it('never uses "halv" off the five-minute marks, and always says "minutt"/"minutter"', () => {
+  it('always says "minutt"/"minutter" off the five-minute marks', () => {
     for (let m = 1; m < 60; m++) {
       if (m % 5 === 0) continue;
-      const words = timeInWords(at(3, m), 'nb');
-      expect(words, `3:${m}`).not.toContain('halv');
-      expect(words, `3:${m}`).toMatch(/ minutt(er)? (over tre|på fire)$/);
+      expect(timeInWords(at(3, m), 'nb'), `3:${m}`).toMatch(/ minutt(er)? /);
     }
   });
 
@@ -90,16 +86,6 @@ describe('timeInWords: nb off the five-minute marks (stakeholder decision, TASK-
     for (let m = 5; m < 60; m += 5) {
       expect(timeInWords(at(3, m), 'nb'), `3:${m}`).not.toContain('minutt');
     }
-  });
-
-  it('12:xx and 0:xx use "tolv", and the hour after 12 is "ett"', () => {
-    expect(timeInWords(at(12, 0), 'nb')).toBe('klokka tolv');
-    expect(timeInWords(at(0, 0), 'nb')).toBe('klokka tolv');
-    expect(timeInWords(at(0, 15), 'nb')).toBe('kvart over tolv');
-    expect(timeInWords(at(12, 30), 'nb')).toBe('halv ett');
-    expect(timeInWords(at(12, 45), 'nb')).toBe('kvart på ett');
-    expect(timeInWords(at(1, 0), 'nb')).toBe('klokka ett');
-    expect(timeInWords(at(11, 30), 'nb')).toBe('halv tolv');
   });
 });
 

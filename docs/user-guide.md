@@ -358,10 +358,19 @@ In Norwegian, "halv fire" means 3:30, half an hour *before* four. "Kvart over tr
 "kvart på fire" is 3:45. Levels 4 and 5 also practise "fem på halv fire" (3:25) and "fem over
 halv fire" (3:35).
 
-On level 5, a minute that is not on a five-minute mark is counted from the nearest whole hour,
-with the word "minutter": 3:07 is "sju minutter over tre", 3:16 is "seksten minutter over tre"
-and 3:53 is "sju minutter på fire". One minute is "ett minutt": 3:01 is "ett minutt over tre".
-The game only says "halv" on the five-minute marks.
+On level 5, a minute that is not on a five-minute mark is counted the same way, from the
+nearest whole or half hour, with the word "minutter". One minute is "ett minutt".
+
+| Time | Norwegian |
+|---|---|
+| 3:01 | ett minutt over tre |
+| 3:07 | sju minutter over tre |
+| 3:16 | fjorten minutter på halv fire |
+| 3:23 | sju minutter på halv fire |
+| 3:38 | åtte minutter over halv fire |
+| 3:44 | fjorten minutter over halv fire |
+| 3:46 | fjorten minutter på fire |
+| 3:53 | sju minutter på fire |
 
 The explanation after a wrong answer is called **Slik leser du klokka** (How to read it).
 

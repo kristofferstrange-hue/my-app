@@ -52,21 +52,6 @@ const NB_COUNT_WORDS = [
   'tolv',
   'tretten',
   'fjorten',
-  'femten',
-  'seksten',
-  'sytten',
-  'atten',
-  'nitten',
-  'tjue',
-  'tjueen',
-  'tjueto',
-  'tjuetre',
-  'tjuefire',
-  'tjuefem',
-  'tjueseks',
-  'tjuesju',
-  'tjueåtte',
-  'tjueni',
 ];
 
 function enCount(word: string): number {

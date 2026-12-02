@@ -47,30 +47,23 @@ describe('explanationCategory', () => {
     expect(en(45)).toBe('quarterTo');
   });
 
-  it('nb: halv system on the five-minute marks, other minutes from the whole hour', () => {
+  it('nb: klokka, over, kvart over, på halv, halv, over halv, kvart på, på', () => {
     const nbCat = (m: number) => explanationCategory(m, 'nb');
     const range = (cat: ExplanationCategory) => MINUTES.filter((m) => nbCat(m) === cat);
-    const offFive = (m: number) => m % 5 !== 0;
     expect(range('oclock')).toEqual([0]);
-    expect(range('past')).toEqual(
-      MINUTES.filter((m) => m === 5 || m === 10 || (m < 30 && offFive(m))),
-    );
+    expect(range('past')).toEqual(MINUTES.slice(1, 15));
     expect(range('quarterPast')).toEqual([15]);
-    expect(range('toHalf')).toEqual([20, 25]);
+    expect(range('toHalf')).toEqual(MINUTES.slice(16, 30));
     expect(range('half')).toEqual([30]);
-    expect(range('pastHalf')).toEqual([35, 40]);
+    expect(range('pastHalf')).toEqual(MINUTES.slice(31, 45));
     expect(range('quarterTo')).toEqual([45]);
-    expect(range('to')).toEqual(
-      MINUTES.filter((m) => m === 50 || m === 55 || (m > 30 && offFive(m))),
-    );
+    expect(range('to')).toEqual(MINUTES.slice(46));
   });
 
   it('counts the minutes the rule talks about', () => {
     expect(minuteCount(7, 'past')).toBe(7);
     expect(minuteCount(25, 'toHalf')).toBe(5);
     expect(minuteCount(38, 'pastHalf')).toBe(8);
-    expect(minuteCount(23, 'past')).toBe(23);
-    expect(minuteCount(38, 'to')).toBe(22);
     expect(minuteCount(53, 'to')).toBe(7);
     expect(minuteCount(30, 'half')).toBe(0);
   });
@@ -151,7 +144,10 @@ describe('explanation text', () => {
       rule: 'Den lange viseren har 7 minutter igjen til 12. Vi sier sju minutter på fire.',
     });
     expect(explanationSentences({ h: 3, m: 16 }, 'nb', tNb).rule).toBe(
-      'Den lange viseren har gått 16 minutter forbi 12. Vi sier seksten minutter over tre.',
+      'Den lange viseren er 14 minutter før halv. Vi sier fjorten minutter på halv fire.',
+    );
+    expect(explanationSentences({ h: 3, m: 38 }, 'nb', tNb).rule).toBe(
+      'Den lange viseren er 8 minutter over halv. Vi sier åtte minutter over halv fire.',
     );
     expect(explanationSentences({ h: 3, m: 59 }, 'nb', tNb).rule).toBe(
       'Den lange viseren har 1 minutt igjen til 12. Vi sier ett minutt på fire.',
