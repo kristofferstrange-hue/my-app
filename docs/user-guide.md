@@ -326,7 +326,7 @@ the count again.
 | 2 | Whole and half hours | half past three |
 | 3 | Whole, half and quarter hours | quarter past three, quarter to four |
 | 4 | Every 5 minutes | twenty-five past three (nb "fem på halv fire") |
-| 5 | Any minute | seven minutes past three (nb "sju over tre") |
+| 5 | Any minute | seven minutes past three (nb "sju minutter over tre") |
 
 Level 5 is the highest level. Good rounds on level 5 keep you on level 5: "Great round! You are
 on the top level."
@@ -358,6 +358,11 @@ In Norwegian, "halv fire" means 3:30, half an hour *before* four. "Kvart over tr
 "kvart på fire" is 3:45. Levels 4 and 5 also practise "fem på halv fire" (3:25) and "fem over
 halv fire" (3:35).
 
+On level 5, a minute that is not on a five-minute mark is counted from the nearest whole hour,
+with the word "minutter": 3:07 is "sju minutter over tre", 3:16 is "seksten minutter over tre"
+and 3:53 is "sju minutter på fire". One minute is "ett minutt": 3:01 is "ett minutt over tre".
+The game only says "halv" on the five-minute marks.
+
 The explanation after a wrong answer is called **Slik leser du klokka** (How to read it).
 
 What the game says in Norwegian:
@@ -380,6 +385,8 @@ What the game says in Norwegian:
 | +92 XP, including +12 streak bonus | +92 XP, inkludert +12 i rekkebonus |
 | Get 9 of 10 two rounds in a row to reach level 3 | Få 9 av 10 to runder på rad for å nå nivå 3 |
 | Top level! | Høyeste nivå! |
+| The long hand on 6 means half an hour has gone. We say half past three. | Den lange viseren på 6 betyr at vi er halvveis til neste time. Derfor sier vi halv fire. |
+| The long hand needs 7 more minutes to reach the 12. We say seven minutes to four. | Den lange viseren har 7 minutter igjen til 12. Vi sier sju minutter på fire. |
 
 The buttons in Norwegian: **Neste** (Next), **Skjønner!** (Got it), **Se resultatet** (See my
 result), **Spill igjen** (Play again), **Tilbake til startsiden** (Back to the start page) and
