@@ -589,6 +589,14 @@ New backlog items: none (proposed: watch the 2 tell-time e2e flakes above; owner
 Blockers / needs from human: none. Needs tech-lead: review + squash-merge.
 Retro note: checking the advisory's real first-patched version and the newest upstream pins first ruled out options 1 and 2 in two commands.
 
+## Handoff — developer — TASK-0038
+Outcome: done (in-review, not merged)
+Changed: branch `chore/TASK-0038-nb-wording` (bd222ab, 0b78ff6): src/apps/tell-time/logic/wording.ts (+test), explain.ts (+explain.test.ts, explain.property.test.ts), src/apps/tell-time/i18n/nb.json (why.rule.half, why.rule.to_one/_other), e2e/tell-time.spec.ts (375 px longest-wording list), docs/user-guide.md (level-5 example, Norwegian tip). Rule: five-minute marks keep the halv system; all other minutes count from the nearest whole hour with "minutt/minutter" (3:16 "seksten minutter over tre", 3:38 "tjueto minutter på fire"); "halv" never off the five-minute marks. Before/after table in TASK-0038 notes.
+Tests: eslint 0 errors, prettier clean, typecheck ok, npm test 57 files / 860 passed, build ok; e2e tell-time.spec.ts (desktop/mobile/tablet, CI=1, port 4395): 37 passed, 1 flaky (ENH-0012 en perfect-round on desktop, passed on retry, unrelated to wording); 375 px fit check passed with "tjueåtte minutter over elleve".
+New backlog items: none
+Blockers / needs from human: please confirm 3:16 = "seksten minutter over tre" (decision (a) wrote "seksten over tre"; I applied (c) "include minutter" to every non-five minute), and that 3:23 "tjuetre minutter over tre" / 3:38 "tjueto minutter på fire" are fine (the alternative keeps "på/over halv" for 20-40).
+Retro note: the explicit tie-break rule from the SM ("non-five minutes = N minutter over/på") made the 20-40 range decidable without another round-trip.
+
 ## Handoff — tech-lead — BUG-0016
 Outcome: done. Approved and squash-merged `fix/BUG-0016-ws` to `main` as `9e055fa`; BUG-0016 `in-test`; remote branch deleted.
 Review: npm `overrides` `"ws": "^8.23.0"` accepted (miniflare/wrangler/vitest-plugin pin ws 8.21.0 exactly, vite-plugin 8.22.0; first patched is 8.23.0; 8.21 -> 8.23 is semver-minor). The overridden ws is exercised by unit tests (vitest-plugin -> miniflare) and e2e (wrangler d1 migrate/seed + vite preview -> miniflare/workerd). Caret is right (excludes vulnerable range, stays < 9, takes later 8.x patches). Lockfile diff is ws only; 8.23.1 integrity matches `npm view`. Removal note is in BUG-0016.
