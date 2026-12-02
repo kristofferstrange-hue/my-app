@@ -156,13 +156,14 @@ describe('tell-time is released (ENH-0010)', () => {
         { cookie, bindings },
       );
       expect(res.status).toBe(200);
-      // 8 of 10 right (the claimed "correct: 10" is ignored): 80 XP. Since ENH-0032 that is
-      // "the right level" (level 1 stays), and the server stores the 2 wrong times as tricky
-      // (answered in 1.5 s, so rushed: 3 right answers needed).
+      // 8 of 10 right (the claimed "correct: 10" is ignored): 80 XP plus a 12 XP streak bonus
+      // for the 3rd to 8th right in a row (ENH-0012). Since ENH-0032 that is "the right level"
+      // (level 1 stays), and the server stores the 2 wrong times as tricky (answered in 1.5 s,
+      // so rushed: 3 right answers needed). 8 right is 2 stars.
       expect(await res.json()).toEqual({
-        xpAwarded: 80,
+        xpAwarded: 92,
         progress: {
-          xp: 80,
+          xp: 92,
           level: 1,
           data: {
             ...initialData(),
@@ -175,6 +176,9 @@ describe('tell-time is released (ENH-0010)', () => {
               { h: 10, m: 0, need: 3, right: 0, due: 2 },
             ],
             lastNote: 'stay',
+            lastStars: 2,
+            lastBonus: 12,
+            bestStreak: 8,
             lastWrong: [
               { h: 9, m: 0 },
               { h: 10, m: 0 },
@@ -184,6 +188,35 @@ describe('tell-time is released (ENH-0010)', () => {
       });
     });
   }
+
+  it('rejects a round that asks the same time twice: 400 VALIDATION, progress unchanged (ENH-0012)', async () => {
+    const first = await postJson(
+      app,
+      '/api/apps/tell-time/results',
+      { answers },
+      { cookie, bindings: OFF },
+    );
+    expect(first.status).toBe(200);
+    const before = await (
+      await get(app, '/api/apps/tell-time/progress', { cookie, bindings: OFF })
+    ).json();
+
+    const twice = answers.map((a, i) => (i === 9 ? { ...answers[0]! } : a));
+    const res = await postJson(
+      app,
+      '/api/apps/tell-time/results',
+      { answers: twice },
+      { cookie, bindings: OFF },
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({
+      error: { code: 'VALIDATION', details: { fields: ['answers'] } },
+    });
+    const after = await (
+      await get(app, '/api/apps/tell-time/progress', { cookie, bindings: OFF })
+    ).json();
+    expect(after).toEqual(before);
+  });
 
   it('rejects a round that is not exactly 10 answers', async () => {
     const res = await postJson(
