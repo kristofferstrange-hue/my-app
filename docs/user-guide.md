@@ -230,6 +230,9 @@ A round has 10 questions. Each question shows a clock and asks **What time is it
 4. Tap **Next** to go to the next question. After question 10 the button says
    **See my result**.
 
+Got 3 or more right in a row? Next to **Right!** the game says, for example, **3 in a row!**
+Each right answer in the run adds a streak bonus. See [Points and levels](#points-and-levels).
+
 Playing with a keyboard? After you answer, **Next** is already selected. Press Enter.
 
 ### If you picked a wrong answer
@@ -253,10 +256,18 @@ time. Look at the short hand first." Look at the clock before you tap.
 
 ### Your result
 
-At the end you see how you did, for example "You got 8 of 10", and the points you earned, for
-example "+80 XP".
+At the end you see how you did, for example "You got 8 of 10". Under that you see:
 
-Under that you may see:
+- **Stars**: 0 to 3 stars for the round. With 0 stars the game says "Good practice! Try again?"
+- **Your points** for this round, for example "+80 XP". With a streak bonus it says, for
+  example, "+92 XP, including +12 streak bonus".
+- **Your level badge**: your level and all your points so far, for example "Level 2" and
+  "240 XP".
+- **What's next**: what you need for the next level, for example "Get 9 of 10 two rounds in a
+  row to reach level 3" or "One more round with 9 of 10 to reach level 3". On level 5 it says
+  "Top level!"
+
+You may also see:
 
 - A line about your level, for example "Great round! One more like that and you reach level 3."
   See [Points and levels](#points-and-levels).
@@ -276,8 +287,24 @@ again, so you do not have to play the round again.
 
 ### Points and levels
 
-Every right answer gives you 10 XP. A round with 10 right answers gives 100 XP. You never lose
-XP.
+Every right answer gives you 10 XP. You never lose XP.
+
+**Streak bonus.** From the 3rd right answer in a row, each right answer gives 2 extra XP. While
+you play, the game shows **3 in a row!**, **4 in a row!** and so on. A wrong answer ends the
+run, and the next right answer starts a new one. A perfect round, 10 right in a row, gives
+116 XP: 100 XP plus a 16 XP streak bonus.
+
+**Very fast taps.** A right answer tapped in under 0.3 seconds gives 0 XP and ends the run. It
+does not count for stars or for your level either. Look at the clock before you tap.
+
+**Stars.** The stars count your right answers in the round (not the very fast taps):
+
+| Right answers | Stars |
+|---|---|
+| 0 to 4 | 0 |
+| 5 to 7 | 1 |
+| 8 or 9 | 2 |
+| 10 | 3 |
 
 The game finds the level that fits you. After each round it looks at how many you got right:
 
@@ -292,9 +319,6 @@ The game finds the level that fits you. After each round it looks at how many yo
 
 The two rounds must come one after the other. A round with 6, 7 or 8 right in between starts
 the count again.
-
-Very fast taps, under 0.3 seconds, do not count as right for your level. Look at the clock
-before you tap.
 
 | Level | The clock shows | Example |
 |---|---|---|
@@ -341,6 +365,7 @@ What the game says in Norwegian:
 | English | Norwegian |
 |---|---|
 | Let's try this one again | Den prøver vi igjen |
+| 3 in a row! | 3 på rad! |
 | Take your time. Look at the short hand first. | Ta den tiden du trenger. Se på den korte viseren først. |
 | Great round! One more like that and you reach level 3. | Bra runde! Én til sånn, så når du nivå 3. |
 | Level up! You are now on level 3. | Nytt nivå! Du er nå på nivå 3. |
@@ -351,6 +376,11 @@ What the game says in Norwegian:
 | Let's practise these again | La oss øve på disse igjen |
 | You learned 1 tricky time! | Du lærte 1 vrient klokkeslett! |
 | You learned 2 tricky times! | Du lærte 2 vriene klokkeslett! |
+| Good practice! Try again? | Godt øvd! Vil du prøve igjen? |
+| +92 XP, including +12 streak bonus | +92 XP, inkludert +12 i rekkebonus |
+| Get 9 of 10 two rounds in a row to reach level 3 | Få 9 av 10 to runder på rad for å nå nivå 3 |
+| One more round with 9 of 10 to reach level 3 | Én runde til med 9 av 10, så når du nivå 3 |
+| Top level! | Høyeste nivå! |
 
 The buttons in Norwegian: **Neste** (Next), **Skjønner!** (Got it), **Se resultatet** (See my
 result), **Spill igjen** (Play again), **Tilbake til startsiden** (Back to the start page) and

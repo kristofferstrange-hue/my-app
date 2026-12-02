@@ -9,6 +9,13 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Added
+
+- Tell the time: a streak bonus (+2 XP for each right answer from the 3rd in a row, "3 in a row!"
+  while you play; a perfect round gives 116 XP), 0 to 3 stars per round, and a result summary
+  with a level badge and what's next. A result with the same time asked twice is rejected, and
+  very fast taps (under 0.3 seconds) earn no XP. (ENH-0012)
+
 ## [0.6.0] - 2026-12-02
 
 ### Added

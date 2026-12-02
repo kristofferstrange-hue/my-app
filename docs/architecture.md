@@ -221,11 +221,12 @@ Notes:
   180 days *(planned)*.
 - Write budget: a game round costs about 2 row writes, and a login about 2 or 3. That is far below
   100k/day.
-- `app_progress.data` for `tell-time` is version 2 since ENH-0032 (level counters and tricky
-  times, see [section 4](#first-app-tell-the-time-tell-time)). It is still one JSON column, so
-  there is **no D1 migration**. The host turns stored version-1 rows into version 2 with the
-  app's `migrate` when it reads them, and refuses a row from a newer version than the build (so
-  a rolled-back build never overwrites version-2 data).
+- `app_progress.data` for `tell-time` is version 3 since ENH-0012 (version 2 since ENH-0032:
+  level counters and tricky times; version 3 adds stars, streak bonus and best streak, see
+  [section 4](#first-app-tell-the-time-tell-time)). It is still one JSON column, so there is
+  **no D1 migration**. The host turns stored version-1 and version-2 rows into version 3 with
+  the app's `migrate` when it reads them, and refuses a row from a newer version than the build
+  (so a rolled-back build never overwrites version-3 data).
 
 ## 4. Learning-app module interface
 
@@ -308,8 +309,16 @@ Rules for app authors:
 3. The client sends **what happened** (e.g. questions + answers + time taken), not a score. The
    server's `applyResult` decides XP and level. It rejects or caps implausible results. The host
    also refuses more than 1000 XP per round.
-4. Use the shared gamification UI primitives in `src/client/components/game/` (XP bar, level badge,
-   streak counter, feedback toast) *(planned)*, so all games feel consistent.
+4. Use the shared game components in `src/client/components/game/` (ENH-0012), so all games
+   feel consistent. Import them from `src/client/components/game` (`index.ts`):
+   - `LevelBadge`: the level and total XP, for example "Level 3" and "240 XP". `animate` plays a
+     short pop for a level-up.
+   - `StreakCounter`: "3 in a row!" with a flame, inline next to the answer feedback.
+   - `StarRating`: 0 to `max` stars (default 3), one `role="img"` with the label as its
+     accessible name.
+
+   Every label is passed in already translated, from the app's own i18n namespace, so each game
+   keeps its own wording. Animations respect `prefers-reduced-motion`.
 5. Register the app with one import and one entry in `APPS` in `src/apps/registry.ts`. Routes
    are generic (`/apps/:appId` in the SPA, `/api/apps/:appId/*` in the API). Today `APPS` holds
    one app, `tell-time` (ENH-0010).
@@ -339,7 +348,7 @@ offer it. Use this to let the stakeholder try a new game on staging before kids 
 
 ### First app: "Tell the time" (`tell-time`)
 
-Built so far (ENH-0010, ENH-0031, ENH-0013, ENH-0032, BUG-0012):
+Built so far (ENH-0010, ENH-0031, ENH-0013, ENH-0032, BUG-0012, ENH-0012):
 
 - Mode: **analog → choose the time**. The clock is an SVG (`client/AnalogClock.tsx`, accessible
   name "Analog clock" with no time in it). The hour hand moves in proportion to the minutes
@@ -362,8 +371,7 @@ Built so far (ENH-0010, ENH-0031, ENH-0013, ENH-0032, BUG-0012):
     (never below 1). XP is never taken away.
   - 6 to 8 right: the kid stays and both counters reset to 0. Any level change resets both.
   - **300 ms rule:** a right answer faster than 300 ms is not plausible. It never counts for
-    levels or for learning a tricky time (`countPlausibleCorrect`, `isPlausible`). It still
-    earns XP today; ENH-0012 owns XP.
+    levels, XP, stars or learning a tricky time (`countsAsRight`, `isPlausible`).
   - The result is a `LevelNote` (`up`, `oneMore`, `top`, `down`, `floor`, `stay`) that the
     client turns into the result-screen line.
 - Tricky times (ENH-0032), pure in `logic/tricky.ts`. The server builds the list from the
@@ -382,6 +390,33 @@ Built so far (ENH-0010, ENH-0031, ENH-0013, ENH-0032, BUG-0012):
     `retry: true` and show "Let's try this one again" / "Den prøver vi igjen".
   - The second wrong answer under 2 s in a round shows a nudge once in the feedback area
     ("Take your time. Look at the short hand first.").
+- Scoring (ENH-0012), pure in `logic/scoring.ts`. Every number is an exported constant there:
+  `XP_PER_CORRECT = 10`, `STREAK_FROM = 3`, `STREAK_BONUS = 2`, `MAX_ROUND_XP = 150`,
+  `STAR_BANDS = [5, 8, 10]`, `MAX_STARS = 3`.
+  - An answer **counts** when it is right and took at least `MIN_PLAUSIBLE_MS` (300 ms,
+    `countsAsRight`). A wrong answer or a right one under 300 ms earns 0 XP and ends the run;
+    the rest of the round still counts.
+  - `scoreRound(answers)` returns `{correct, counted, base, bonus, xp, stars, bestRun}`. `base`
+    is 10 XP per counted answer. The 3rd counted answer in a row and every one after it in the
+    run add `STREAK_BONUS` (2 XP). `xp = min(150, base + bonus)`. A perfect round is 100 + 16 =
+    **116 XP**, so the 150 cap is only a guard.
+  - Stars from `counted`: 0-4 = 0, 5-7 = 1, 8-9 = 2, 10 = 3 (`starsFor`). `correct` counts
+    every right answer, fast or not, for "You got N of 10".
+  - `scoreRound` never reads or returns a level. The server passes `counted` to
+    `nextLevelState`, so the level rules above are unchanged.
+  - The client uses `currentRun(answers)` only to show `StreakCounter` ("3 in a row!") from the
+    3rd counted answer in a row. The server's numbers are the ones stored and shown on the
+    result screen.
+- Result screen (ENH-0012): "You got N of 10", then `StarRating` with the server's `lastStars`
+  (0 stars adds "Good practice! Try again?"), the XP line ("+92 XP, including +12 streak bonus"
+  when `lastBonus` > 0, else "+80 XP"), `LevelBadge` with the level and total XP (it pops on a
+  level-up), the ENH-0032 level line, and a "what's next" line.
+  - `nextGoal(level, goodRounds)` in `logic/summary.ts` is pure and reads only what the server
+    stored; it never decides a level. On `MAX_LEVEL` it returns `top` ("Top level!"). Otherwise
+    it returns `oneMore` when one more good round (`GOOD_AT` of 10) moves the kid up, else
+    `rounds` with `ROUNDS_TO_CHANGE - goodRounds` rounds left (i18n keys `goal.*`).
+  - `resultMascot(correct)` in `App.tsx` is a mascot slot left of or above the title. It
+    returns `null` until ENH-0027 puts Otto there.
 - Feedback: the right option is green with a check, a wrong pick red with a cross, and a text
   line in a `role="status"` region with `aria-live="polite"` ("Not quite. The right answer is:
   …"). Never colour alone. The region sits right under the clock, above the answer buttons
@@ -404,16 +439,22 @@ Built so far (ENH-0010, ENH-0031, ENH-0013, ENH-0032, BUG-0012):
   - `Explanation` has a `mascot` prop, rendered in `[data-slot="mascot"]` only when set.
     `App.tsx` passes `EXPLANATION_MASCOT`, which stays `null` until ENH-0027 puts Otto there.
 - Server (`server.ts`): `resultSchema` = exactly 10 answers of `{h 1-12, m 0-59, chosen {h, m},
-  ms 0-600000}`; unknown keys such as a claimed score are dropped. `applyResult` recounts the
-  right answers: 10 XP each (at most 100 per round). It then calls `nextLevelState` and
-  `updateTricky` and stores what they decided. Known limit: answers are reported by the client,
-  so a crafted request can still earn up to 100 XP per round (ENH-0012). The client is trusted
-  only for which times it asked, so the worst case is a tricky time that is not re-asked, never
-  a false level-up.
-- Stored data: `TellTimeData`, `version` 2 (`TELL_TIME_DATA_VERSION`, ENH-0032). Version 1 was
-  `{rounds, best, last, lastPlayedAt}`. `server.migrate` (via `normalizeData`) keeps those
-  fields and starts the new ones empty; it accepts version 1, `{}` or broken data and never
-  throws. XP and level live in their own columns and are always kept.
+  ms 0-600000}`; unknown keys such as a claimed score are dropped. A round never repeats a
+  time, so a result with the same time asked twice gives `400 VALIDATION` with `answers` in
+  `fields` (ENH-0012). `applyResult` scores the answers with `scoreRound` (XP with the streak
+  bonus, stars, best run). It then calls `nextLevelState` with the counted answers and
+  `updateTricky`, and stores what they decided. Known limit: answers are reported by the
+  client, so a crafted request can still earn up to 116 XP per round (a perfect round). The
+  client is trusted only for which times it asked, so the worst case is a tricky time that is
+  not re-asked, never a false level-up.
+- Stored data: `TellTimeData`, `version` 3 (`TELL_TIME_DATA_VERSION`, ENH-0012). Version 1 was
+  `{rounds, best, last, lastPlayedAt}`. Version 2 (ENH-0032) added the level counters, tricky
+  times and the `last*` result-screen fields. Version 3 adds `lastStars`, `lastBonus` and
+  `bestStreak`. `server.migrate` (via `normalizeData`) keeps every stored field that is valid
+  and starts missing or broken ones at their initial value (the v3 fields at 0). It accepts
+  version 1, version 2, `{}` or broken data and never throws. XP and level live in their own
+  columns and are always kept. A build before ENH-0012 (v0.6.0 and older) answers `500` for a
+  version-3 row; see [runbook: Roll back](runbook.md#roll-back).
 
   ```ts
   interface TellTimeData {
@@ -428,6 +469,9 @@ Built so far (ENH-0010, ENH-0031, ENH-0013, ENH-0032, BUG-0012):
     lastNote: 'up' | 'oneMore' | 'top' | 'down' | 'floor' | 'stay' | null; // level line
     lastWrong: { h: number; m: number }[]; // max 10: "Let's practise these again"
     lastLearned: number;                   // tricky times learned in the last round
+    lastStars: 0 | 1 | 2 | 3;              // v3: stars for the last round
+    lastBonus: number;                     // v3: streak bonus XP in the last round (part of its XP)
+    bestStreak: number;                    // v3: longest run of counted answers in one round, ever
   }
   ```
 
@@ -437,7 +481,7 @@ Built so far (ENH-0010, ENH-0031, ENH-0013, ENH-0032, BUG-0012):
   fire") lives in `logic/wording.ts`, with unit tests for all 720 minutes in both languages.
 
 Planned (sprint 2 and later): **digital → choose the matching analog clock** (ENH-0011) and,
-later, "set the clock" modes; streak bonus and stars per round (ENH-0012).
+later, "set the clock" modes.
 
 ## 5. i18n approach
 
@@ -551,7 +595,7 @@ flowchart LR
 │  │  ├─ pages/              # LoginPage.tsx, SetupPage.tsx (/setup, signed out only), HomePage.tsx (/),
 │  │  │                      #   SettingsPage.tsx (/settings), AdminPage.tsx (/admin, admins only),
 │  │  │                      #   AppHost.tsx (/apps/:appId)
-│  │  ├─ components/         # shared UI: LanguageSwitcher, ErrorMessage (+ game/ primitives, planned)
+│  │  ├─ components/         # shared UI: LanguageSwitcher, ErrorMessage, game/ (LevelBadge, StreakCounter, StarRating)
 │  │  │  ├─ admin/           # AdminLink (home page), UserList, NewUserForm, admin.css
 │  │  │  ├─ home/            # GameList, AppCard, apps.ts (joinApps), useAppSummaries (GET /api/apps),
 │  │  │  │                   #   home.css (ENH-0004)
