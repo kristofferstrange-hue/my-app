@@ -561,3 +561,13 @@ Tests: `prettier --check` on the 4 docs files: clean.
 New backlog items: none.
 Blockers / needs from human: none. Merge after `feat/ENH-0012-points`. At release, devops replaces "planned as v0.7.0" with the real tag in the runbook if it differs. The user-guide example "+92 XP, including +12 streak bonus" is 8 right in a row (80 + 6 x 2).
 Retro note: the developer's exact "Doc changes needed" list made this a straight check-and-write; the one fix was an impossible XP example I first drafted (+94/+14 with 8 right).
+
+## Handoff — tech-lead — ENH-0012
+Outcome: done. Reviewed and squash-merged code `a39f9ff` and docs `5a6bb55` to `main` (both rebased onto `d447486`; log conflicts were append-only, all sides kept). ENH-0012 → in-test.
+Decisions: (1) stars from `data.lastStars` accepted: `data.last` still counts sub-300 ms taps. (2) a right answer under 300 ms breaks the streak, consistent with the level rule and the AC. (3) one next-step line: review fix commit hides the "what's next" line (`tt-goal`) when ENH-0032's level note is `oneMore` or `top` (same message twice otherwise); unit test added; user guide and architecture updated to match. Also fixed the `tell-time/` repo-layout line in `docs/architecture.md`.
+Checked: XP is a server recount; result schema still `{answers}`; `migrate` 1/2 → 3 never throws (junk inputs tested); a time asked twice gives `400 VALIDATION` on `answers`, progress unchanged; no D1 migration; `src/client/components/game/` is where the item asked for the shared primitives, so it is in scope. Seams for TASK-0038 (`logic/wording.ts` untouched) and ENH-0027 (`resultMascot()`, `EXPLANATION_MASCOT`) are clean. Runbook rollback rule is now "not below the release with ENH-0012 (planned v0.7.0)".
+Changed: `src/apps/tell-time/client/App.tsx`, `App.test.tsx` (review fix), `docs/architecture.md`, `docs/user-guide.md` (review edits), `team/backlog/ENH-0012.md`, this log.
+Tests: eslint clean, prettier clean, typecheck ok, `npm test` 845/845 + scripts, build ok; full e2e `CI=1 E2E_PORT=4394` 356 passed, 0 failed, 11 skipped (6.7 min). Main CI 46874248299 on `5a6bb55`: E2E success, only "Dependency audit" fails (BUG-0016). Deploy staging 46874248402 success (`a39f9ff`: CI 46874158272 cancelled by the docs push, Deploy staging 46874158144 success).
+New backlog items: none.
+Blockers / needs from human: none. Remote branches `feat/ENH-0012-points` and `docs/ENH-0012-points` were not deleted (the permission system denied the push --delete); the Scrum Master or devops should delete them.
+Retro note: the developer's explicit "Choices for the tech-lead" list made the review quick; the one real issue (two lines saying the same thing) only showed up by reading the rendered strings side by side.
