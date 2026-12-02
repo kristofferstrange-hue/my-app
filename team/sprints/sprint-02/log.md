@@ -588,3 +588,12 @@ wrangler/miniflare were not bumped, so I skipped the dev/D1 check.
 New backlog items: none (proposed: watch the 2 tell-time e2e flakes above; owner of `e2e/tell-time.spec.ts` to judge).
 Blockers / needs from human: none. Needs tech-lead: review + squash-merge.
 Retro note: checking the advisory's real first-patched version and the newest upstream pins first ruled out options 1 and 2 in two commands.
+
+## Handoff — tech-lead — BUG-0016
+Outcome: done. Approved and squash-merged `fix/BUG-0016-ws` to `main` as `9e055fa`; BUG-0016 `in-test`; remote branch deleted.
+Review: npm `overrides` `"ws": "^8.23.0"` accepted (miniflare/wrangler/vitest-plugin pin ws 8.21.0 exactly, vite-plugin 8.22.0; first patched is 8.23.0; 8.21 -> 8.23 is semver-minor). The overridden ws is exercised by unit tests (vitest-plugin -> miniflare) and e2e (wrangler d1 migrate/seed + vite preview -> miniflare/workerd). Caret is right (excludes vulnerable range, stays < 9, takes later 8.x patches). Lockfile diff is ws only; 8.23.1 integrity matches `npm view`. Removal note is in BUG-0016.
+Changed: `package.json`, `package-lock.json`, `team/backlog/BUG-0016.md`, `team/backlog/BUG-0014.md` (note: the 2 flaky tell-time specs again, now also on mobile-chromium), this log. Append-only conflict with the ENH-0012 handoff in this log kept both sides.
+Tests: local on merged tree: `npm ci`; `npm audit --audit-level=high` 0 vulnerabilities; `npm ls ws` only 8.23.1; eslint clean (with `.claude/**` ignored, TASK-0021); `npm test` 57 files / 845 passed. Main CI 46934690281 on `9e055fa` success (both jobs, incl. "Dependency audit"); Deploy staging 46934690317 success.
+New backlog items: none.
+Blockers / needs from human: none.
+Retro note: the developer's log listed the exact upstream pins and the unchanged packages, so the lockfile review was a quick check against that list.
