@@ -11,7 +11,9 @@ import { timeInWords } from '../src/apps/tell-time/logic/wording';
  * back home. A wrong answer shows "Slik leser du klokka" with labelled hands and a "Skjønner!"
  * button (ENH-0013). A kid on level 4 levels up to 5, and the longest level-5 wordings fit a
  * 375 px phone (ENH-0031). Two hard rounds drop a kid back a level kindly, with XP kept, and
- * wrong times come back tagged in the next round (ENH-0032).
+ * wrong times come back tagged in the next round (ENH-0032). Right answers in a row show a
+ * streak counter, and the result shows stars, XP with the streak bonus, the level badge and
+ * what's next (ENH-0012).
  * Plays rounds (writes progress), so it skips on production.
  *
  * The questions are random, so the spec reads the time off the clock's hand angles
@@ -44,6 +46,29 @@ const NB = {
   practise: 'La oss øve på disse igjen',
   retryTag: 'Den prøver vi igjen',
   nudge: 'Ta den tiden du trenger. Se på den korte viseren først.',
+  // ENH-0012
+  streak: (n: number) => `${n} på rad!`,
+  stars: (n: number) => `${n} av 3 stjerner`,
+  xpBonus: (xp: number, bonus: number) => `+${xp} XP, inkludert +${bonus} i rekkebonus`,
+  badge: (level: number, xp: number) => `Nivå ${level}, ${xp} XP`,
+  goalTwo: (n: number) => `Få 9 av 10 to runder på rad for å nå nivå ${n}`,
+  goalTop: 'Høyeste nivå!',
+};
+
+/** The same texts in English (ENH-0012 screenshots and checks). */
+const EN = {
+  card: 'Tell the time',
+  clock: 'Analog clock',
+  options: 'Choose the time',
+  next: 'Next',
+  finish: 'See my result',
+  result: (n: number) => `You got ${n} of 10`,
+  levelUp: (n: number) => `Level up! You are now on level ${n}.`,
+  streak: (n: number) => `${n} in a row!`,
+  stars: (n: number) => `${n} of 3 stars`,
+  xpBonus: (xp: number, bonus: number) => `+${xp} XP, including +${bonus} streak bonus`,
+  badge: (level: number, xp: number) => `Level ${level}, ${xp} XP`,
+  goalTwo: (n: number) => `Get 9 of 10 two rounds in a row to reach level ${n}`,
 };
 
 /** Tell-time progress data version 2 (ENH-0032) with nothing in it yet. */
@@ -76,8 +101,8 @@ async function showInNorwegian(page: Page) {
 }
 
 /** The time on the clock, read from the hand angles. */
-async function timeOnClock(page: Page): Promise<{ h: number; m: number }> {
-  const clock = page.getByRole('img', { name: NB.clock });
+async function timeOnClock(page: Page, name = NB.clock): Promise<{ h: number; m: number }> {
+  const clock = page.getByRole('img', { name });
   const hour = Number(await clock.getAttribute('data-hour-angle'));
   const minute = Number(await clock.getAttribute('data-minute-angle'));
   return { h: Math.floor(hour / 30) || 12, m: minute / 6 };
@@ -112,6 +137,8 @@ test.describe('tell the time (nb)', () => {
       // Nothing gives the answer away before the kid picks.
       await expect(why).toHaveCount(0);
       await expect(clock).not.toHaveAttribute('data-highlight', 'true');
+      // A real look at the clock: answers under 300 ms earn no XP (ENH-0012).
+      await page.waitForTimeout(350);
       if (i === 0) {
         // One wrong answer: red, with a cross and the right answer in words.
         const wrong = texts.find((t) => t !== right)!;
@@ -137,8 +164,16 @@ test.describe('tell the time (nb)', () => {
         await expect(page.getByRole('button', { name: NB.next })).toHaveCount(0);
       } else {
         await options.filter({ hasText: new RegExp(`^${right}$`) }).click();
-        await expect(feedback).toHaveText(NB.right);
-        await expect(status).toHaveText(NB.right);
+        // ENH-0012: from the 3rd right in a row a streak counter shows on the feedback line.
+        // Question 1 was wrong, so after question i + 1 there are i right answers in a row.
+        if (i >= 3) {
+          await expect(feedback).toHaveText(NB.right + NB.streak(i));
+          await expect(status.getByTestId('game-streak')).toHaveText(NB.streak(i));
+        } else {
+          await expect(feedback).toHaveText(NB.right);
+          await expect(status).toHaveText(NB.right);
+          await expect(status.getByTestId('game-streak')).toHaveCount(0);
+        }
         await expect(why).toHaveCount(0);
       }
       await expect(options.filter({ hasText: new RegExp(`^${right}$`) })).toHaveAttribute(
@@ -154,7 +189,9 @@ test.describe('tell the time (nb)', () => {
     }
 
     await expect(page.getByRole('heading', { level: 2, name: NB.result(9) })).toBeVisible();
-    await expect(page.getByText('+90 XP')).toBeVisible();
+    // 9 right in a row after a wrong start: 90 + 7 x 2 (ENH-0012); 9 right = 2 stars.
+    await expect(page.getByTestId('tt-xp')).toHaveText(NB.xpBonus(104, 14));
+    await expect(page.getByRole('img', { name: NB.stars(2) })).toBeVisible();
     await page.getByRole('button', { name: NB.home }).click();
 
     await expect(page).toHaveURL(/\/$/);
@@ -300,13 +337,18 @@ interface SeededProgress {
  * tell-time progress written straight into the LOCAL D1, signed in through the API.
  * Delete it with `deleteKid`.
  */
-async function seedKid(page: Page, prefix: string, progress: SeededProgress) {
+async function seedKid(
+  page: Page,
+  prefix: string,
+  progress: SeededProgress,
+  language: 'nb' | 'en' = 'nb',
+) {
   const kid = { username: uniqueUsername(prefix), pin: '2468' };
   await signInAsAdmin(page);
   const created = await postJson(page.request, '/api/admin/users', {
     ...kid,
     role: 'learner',
-    language: 'nb',
+    language,
   });
   expect(created.status(), 'create kid').toBe(201);
   await logout(page);
@@ -456,6 +498,7 @@ test.describe('tell the time: level 4 to 5 (ENH-0031)', () => {
       // A real look at the clock: answers under 300 ms never count for levels (ENH-0032).
       await page.waitForTimeout(400);
       await options.filter({ hasText: new RegExp(`^${right}$`) }).click();
+      if (i >= 2) await expect(page.getByTestId('game-streak')).toHaveText(NB.streak(i + 1));
       await page.getByRole('button', { name: i < 9 ? NB.next : NB.finish }).click();
     }
     // At least half the round practises the new 5-minute steps (not :00, :15, :30, :45).
@@ -464,9 +507,15 @@ test.describe('tell the time: level 4 to 5 (ENH-0031)', () => {
     await expect(page.getByRole('heading', { level: 2, name: NB.result(10) })).toBeVisible();
     await expect(page.getByText(NB.levelUp(5))).toBeVisible();
     await expect(page.getByTestId('tt-practise')).toHaveCount(0);
+    // ENH-0012: a perfect round is 3 stars and 100 + 16 XP; level 5 is the top.
+    await expect(page.getByRole('img', { name: NB.stars(3) })).toBeVisible();
+    await expect(page.getByTestId('tt-xp')).toHaveText(NB.xpBonus(116, 16));
+    await expect(page.getByTestId('game-level-badge')).toHaveText(NB.badge(5, 416));
+    await expect(page.getByTestId('tt-goal')).toHaveText(NB.goalTop);
     await page.screenshot({ path: testInfo.outputPath('s2-adaptive-level-up.png') });
     await page.getByRole('button', { name: NB.home }).click();
     await expect(page.getByRole('link', { name: NB.card })).toContainText('Nivå 5');
+    await expect(page.getByRole('link', { name: NB.card })).toContainText('416 XP');
 
     // Level 5 asks any minute and is the top level.
     await page.getByRole('link', { name: NB.card }).click();
@@ -579,4 +628,79 @@ test.describe('tell the time adapts: drop back and tricky times (ENH-0032)', () 
     await expect(card).toContainText('300 XP');
     expect(pageErrors).toEqual([]);
   });
+});
+
+test.describe('tell the time: points, streak and stars on a 375 px phone (ENH-0012)', () => {
+  test.skip(!isLocalTarget(), 'sets the level in the local database');
+  test.describe.configure({ retries: 2 });
+  test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+
+  let kid: { username: string } | undefined;
+  test.afterEach(() => deleteKid(kid));
+
+  for (const locale of ['en', 'nb'] as const) {
+    const L = locale === 'nb' ? NB : EN;
+
+    test(`${locale}: a perfect round shows the streak, 3 stars, the bonus and the level-up`, async ({
+      page,
+      pageErrors,
+    }, testInfo) => {
+      // Level 2 with one good round: a second perfect round moves up to 3.
+      kid = await seedKid(
+        page,
+        `tt-pts-${locale}`,
+        {
+          version: 2,
+          xp: 200,
+          level: 2,
+          data: { ...V2_EMPTY, rounds: 2, best: 9, last: 9, goodRounds: 1 },
+        },
+        locale,
+      );
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      await page.getByRole('link', { name: L.card }).click();
+      const options = page.getByRole('group', { name: L.options }).getByRole('button');
+
+      for (let i = 0; i < 10; i++) {
+        await expect(options).toHaveCount(4);
+        await expect(options.first()).toBeEnabled();
+        const right = timeInWords(await timeOnClock(page, L.clock), locale);
+        await page.waitForTimeout(350);
+        await options.filter({ hasText: new RegExp(`^${right}$`) }).click();
+        const streak = page.getByRole('status').getByTestId('game-streak');
+        const next = page.getByRole('button', { name: i < 9 ? L.next : L.finish });
+        if (i < 2) {
+          await expect(streak).toHaveCount(0);
+        } else {
+          await expect(streak).toHaveText(L.streak(i + 1));
+          // The streak sits on the feedback line: Next stays on screen.
+          await expect(next).toBeInViewport();
+        }
+        if (i === 3) {
+          await page.waitForTimeout(400); // let the streak pop finish for a crisp picture
+          await page.screenshot({ path: testInfo.outputPath(`s2-points-streak-${locale}.png`) });
+        }
+        await next.click();
+      }
+
+      await expect(page.getByRole('heading', { level: 2, name: L.result(10) })).toBeVisible();
+      await expect(page.getByRole('img', { name: L.stars(3) })).toBeVisible();
+      await expect(page.getByTestId('tt-xp')).toHaveText(L.xpBonus(116, 16));
+      await expect(page.getByTestId('tt-level-line')).toHaveText(L.levelUp(3));
+      await expect(page.getByTestId('game-level-badge')).toHaveText(L.badge(3, 316));
+      await expect(page.getByTestId('tt-goal')).toHaveText(L.goalTwo(4));
+      const { scrollWidth, clientWidth } = await page.evaluate(() => {
+        const el = (globalThis as unknown as BrowserDoc).document.documentElement;
+        return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+      });
+      expect(scrollWidth, 'result page too wide').toBeLessThanOrEqual(clientWidth);
+      await expectNoA11yViolations(page);
+      await page.screenshot({
+        path: testInfo.outputPath(`s2-points-result-${locale}.png`),
+        fullPage: true,
+      });
+      expect(pageErrors).toEqual([]);
+    });
+  }
 });

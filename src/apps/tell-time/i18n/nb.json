@@ -17,6 +17,7 @@
     "nudge": "Ta den tiden du trenger. Se på den korte viseren først."
   },
   "retry": "Den prøver vi igjen",
+  "streak": "{{n}} på rad!",
   "levelName": {
     "1": "hele timer",
     "2": "halvtimer",
@@ -60,6 +61,10 @@
   "result": {
     "title": "Du fikk {{correct}} av {{total}}",
     "xp": "+{{xp}} XP",
+    "xpBonus": "+{{xp}} XP, inkludert +{{bonus}} i rekkebonus",
+    "stars": "{{n}} av {{max}} stjerner",
+    "tryAgain": "Godt øvd! Vil du prøve igjen?",
+    "totalXp": "{{xp}} XP",
     "levelUp": "Nytt nivå! Du er nå på nivå {{level}}.",
     "oneMore": "Bra runde! Én til sånn, så når du nivå {{level}}.",
     "top": "Bra runde! Du er på det høyeste nivået.",
@@ -75,5 +80,10 @@
     "retry": "Prøv igjen",
     "again": "Spill igjen",
     "home": "Tilbake til startsiden"
+  },
+  "goal": {
+    "top": "Høyeste nivå!",
+    "oneMore": "Én runde til med {{good}} av 10, så når du nivå {{level}}",
+    "rounds": "Få {{good}} av 10 to runder på rad for å nå nivå {{level}}"
   }
 }

@@ -233,6 +233,7 @@
 .tt-feedback {
   margin: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
@@ -277,9 +278,17 @@
   color: #3730a3;
 }
 
-.tt-result__art {
-  width: 8rem;
-  height: auto;
+/* Result head (ENH-0012): a spot for Otto (ENH-0027) left of the title, above it when narrow. */
+.tt-result__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.tt-result__mascot {
+  flex: none;
 }
 
 .tt-result__title {
@@ -289,9 +298,29 @@
 }
 
 .tt-result__xp {
+  margin: 0;
+  max-width: 28rem;
   font-size: 1.5rem;
   font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
   color: #b45309;
+}
+
+/* 0 stars (ENH-0012): an encouraging line, never red. */
+.tt-result__encourage {
+  margin: 0;
+  font-weight: 700;
+  color: #3730a3;
+}
+
+/* "What's next" under the level badge (ENH-0012). */
+.tt-result__goal {
+  margin: 0;
+  max-width: 28rem;
+  line-height: 1.4;
+  text-align: center;
+  color: #374151;
 }
 
 /* Level line (ENH-0032): up / one more / top / stay / down / floor. Kind in every case. */

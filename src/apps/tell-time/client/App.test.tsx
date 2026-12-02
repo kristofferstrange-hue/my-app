@@ -418,7 +418,8 @@ describe('TellTimeApp adapts (ENH-0032)', () => {
       expect(levelLine()).toBe(text);
       const saved = await submit.mock.results[0]!.value;
       expect(saved.progress.level).toBe(2);
-      expect(saved.progress.xp).toBe(start.xp + 30);
+      // 3 right in a row: 30 + 2 streak bonus (ENH-0012).
+      expect(saved.progress.xp).toBe(start.xp + 32);
       expect(practise()).toHaveLength(7);
       act(() => root.unmount());
       root = createRoot(container);
@@ -544,5 +545,161 @@ describe('TellTimeApp adapts (ENH-0032)', () => {
       act(() => buttonByText('Neste').click());
     }
     throw new Error('the tricky time was not asked');
+  });
+});
+
+describe('TellTimeApp points, streaks and stars (ENH-0012)', () => {
+  const at = (level: number, data: Partial<TellTimeData> = {}, xp = 500) => ({
+    xp,
+    level,
+    data: { ...initialData(), ...data },
+  });
+  const text = (testId: string) => $(`[data-testid="${testId}"]`)?.textContent ?? null;
+
+  /** Answers one question right or wrong after `ms`; returns the streak text (or null). */
+  function answer(right: boolean, ms: number, tick: (ms: number) => void, locale: 'en' | 'nb') {
+    const words = timeInWords(currentTime(), locale);
+    tick(ms);
+    act(() =>
+      options()
+        .find((b) => (right ? b.textContent === words : b.textContent !== words))!
+        .click(),
+    );
+    const streak = $('[role="status"] [data-testid="game-streak"]');
+    const shown = streak?.textContent ?? null;
+    act(() => (container.querySelector('.tt-next') as HTMLButtonElement).click());
+    return shown;
+  }
+
+  it('"3 in a row!" from the 3rd right answer, in the live region; a wrong answer hides it', () => {
+    const { tick } = fakeClock();
+    render('en', vi.fn(), vi.fn(), at(2));
+    const seen = [true, true, true, true, false, true, true, true].map((r) =>
+      answer(r, 2500, tick, 'en'),
+    );
+    expect(seen).toEqual([
+      null,
+      null,
+      '3 in a row!',
+      '4 in a row!',
+      null,
+      null,
+      null,
+      '3 in a row!',
+    ]);
+  });
+
+  it('nb text, and it sits on the feedback line next to "Riktig!"', () => {
+    const { tick } = fakeClock();
+    render('nb', vi.fn(), vi.fn(), at(2));
+    for (let i = 0; i < 2; i++) answer(true, 2500, tick, 'nb');
+    const words = timeInWords(currentTime(), 'nb');
+    tick(2500);
+    act(() => buttonByText(words).click());
+    const feedback = $('[data-testid="tt-feedback"]')!;
+    expect(feedback.querySelector('[data-testid="game-streak"]')!.textContent).toBe('3 på rad!');
+    expect(feedback.textContent).toBe('Riktig!3 på rad!');
+  });
+
+  it('answers under 300 ms do not grow the streak', () => {
+    const { tick } = fakeClock();
+    render('en', vi.fn(), vi.fn(), at(2));
+    const seen = [0, 1, 2, 3].map(() => answer(true, 100, tick, 'en'));
+    expect(seen).toEqual([null, null, null, null]);
+  });
+
+  it('a perfect round: 3 stars, "+116 XP, including +16 streak bonus", badge, one next-step line', async () => {
+    const { tick } = fakeClock();
+    const start = at(2);
+    render('en', realServer(start), vi.fn(), start);
+    await playRound('en', 10, 2500, tick);
+    expect($('h2')!.textContent).toBe('You got 10 of 10');
+    const stars = $('[data-testid="game-stars"]')!;
+    expect(stars.getAttribute('aria-label')).toBe('3 of 3 stars');
+    expect(stars.getAttribute('data-stars')).toBe('3');
+    expect(text('tt-xp')).toBe('+116 XP, including +16 streak bonus');
+    expect(text('game-level-badge')).toBe('Level 2, 616 XP');
+    expect(text('tt-level-line')).toBe('Great round! One more like that and you reach level 3.');
+    // The level line already says what's next, so the goal line is left out (no double message).
+    expect($('[data-testid="tt-goal"]')).toBeNull();
+    expect($('[data-testid="tt-encourage"]')).toBeNull();
+    // No Otto yet: the spot is there for ENH-0027 but renders nothing.
+    expect($('[data-slot="mascot"]')).toBeNull();
+    expect($('.tt-result__head h2')).not.toBeNull();
+    // Buttons
+    expect(buttonByText('Play again')).toBeTruthy();
+    expect(buttonByText('Back to the start page')).toBeTruthy();
+  });
+
+  it('a second perfect round: the "Level up!" moment, the badge pops, new goal (nb)', async () => {
+    const { tick } = fakeClock();
+    const start = at(2, { goodRounds: 1 });
+    render('nb', realServer(start), vi.fn(), start);
+    await playRound('nb', 10, 2500, tick);
+    expect(text('tt-level-line')).toBe('Nytt nivå! Du er nå på nivå 3.');
+    expect(text('tt-xp')).toBe('+116 XP, inkludert +16 i rekkebonus');
+    expect(text('game-level-badge')).toBe('Nivå 3, 616 XP');
+    expect($('.game-level-badge--animate')).not.toBeNull();
+    expect(text('tt-goal')).toBe('Få 9 av 10 to runder på rad for å nå nivå 4');
+    expect($('[data-testid="game-stars"]')!.getAttribute('aria-label')).toBe('3 av 3 stjerner');
+  });
+
+  it('level 5: "Top level!"', async () => {
+    const { tick } = fakeClock();
+    const start = at(5);
+    render('en', realServer(start), vi.fn(), start);
+    await playRound('en', 8, 2500, tick);
+    expect(text('tt-goal')).toBe('Top level!');
+    expect($('[data-testid="game-stars"]')!.getAttribute('aria-label')).toBe('2 of 3 stars');
+    // 8 in a row: 80 + 12.
+    expect(text('tt-xp')).toBe('+92 XP, including +12 streak bonus');
+    expect($('.game-level-badge--animate')).toBeNull();
+  });
+
+  it('a great round on level 5: only the "top level" line, no extra "Top level!"', async () => {
+    const { tick } = fakeClock();
+    const start = at(5);
+    render('nb', realServer(start), vi.fn(), start);
+    await playRound('nb', 10, 2500, tick);
+    expect(text('tt-level-line')).toBe('Bra runde! Du er på det høyeste nivået.');
+    expect($('[data-testid="tt-goal"]')).toBeNull();
+  });
+
+  it('0-4 right: 0 stars with an encouraging line; no bonus called out', async () => {
+    const { tick } = fakeClock();
+    const start = at(2);
+    render('en', realServer(start), vi.fn(), start);
+    await playRound('en', 2, 2500, tick);
+    expect($('[data-testid="game-stars"]')!.getAttribute('aria-label')).toBe('0 of 3 stars');
+    expect(text('tt-encourage')).toBe('Good practice! Try again?');
+    expect(text('tt-xp')).toBe('+20 XP');
+    expect(text('tt-goal')).toBe('Get 9 of 10 two rounds in a row to reach level 3');
+  });
+
+  it("stars are the server's: 10 fast right answers show 0 stars and +0 XP", async () => {
+    const { tick } = fakeClock();
+    const start = at(2);
+    render('en', realServer(start), vi.fn(), start);
+    await playRound('en', 10, 100, tick);
+    expect($('h2')!.textContent).toBe('You got 10 of 10');
+    expect($('[data-testid="game-stars"]')!.getAttribute('aria-label')).toBe('0 of 3 stars');
+    expect(text('tt-xp')).toBe('+0 XP');
+  });
+
+  it('an older server without stars: no stars shown, no error', async () => {
+    const submit = vi.fn(async () => ({
+      xpAwarded: 100,
+      progress: { xp: 100, level: 2, data: {} },
+    }));
+    render('en', submit as never);
+    const round: Question[] = makeRound(2, seededRng(SEED));
+    for (let i = 0; i < 10; i++) {
+      act(() => buttonByText(timeInWords(round[i]!.time, 'en')).click());
+      act(() => buttonByText(i < 9 ? 'Next' : 'See my result').click());
+    }
+    await settle();
+    expect($('h2')!.textContent).toBe('You got 10 of 10');
+    expect($('[data-testid="game-stars"]')).toBeNull();
+    expect(text('tt-xp')).toBe('+100 XP');
   });
 });

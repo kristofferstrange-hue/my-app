@@ -3,7 +3,6 @@ import type { AppProgress, AppServer } from '../types';
 import { sameTime, type ClockTime } from './logic/clock';
 import {
   clampLevel,
-  isPlausible,
   MAX_LEVEL as LEVELS_MAX,
   nextLevelState,
   ROUNDS_TO_CHANGE,
@@ -11,13 +10,15 @@ import {
   type LevelNote,
 } from './logic/levels';
 import { ROUND_LENGTH } from './logic/questions';
+import { countsAsRight, MAX_ROUND_XP, MAX_STARS, scoreRound, type Stars } from './logic/scoring';
 import { cleanTricky, updateTricky, type TrickyTime } from './logic/tricky';
 
 /**
- * Server part of "Tell the time" (ENH-0010, ENH-0032). The client reports what happened in the
- * round (the time asked, the time chosen, how long it took); the server decides what was right,
- * how much XP that is worth, the level (`logic/levels.ts`) and the kid's tricky times
- * (`logic/tricky.ts`). A claimed score is never read, and the client never sends the list.
+ * Server part of "Tell the time" (ENH-0010, ENH-0032, ENH-0012). The client reports what
+ * happened in the round (the time asked, the time chosen, how long it took); the server decides
+ * what was right, the XP, streak bonus and stars (`logic/scoring.ts`), the level
+ * (`logic/levels.ts`) and the kid's tricky times (`logic/tricky.ts`). A claimed score is never
+ * read, and the client never sends the list.
  */
 
 const hour = z.number().int().min(1).max(12);
@@ -32,17 +33,31 @@ export const tellTimeAnswer = z.object({
   ms: z.number().int().min(0).max(600_000),
 });
 
-export const tellTimeResult = z.object({
-  answers: z.array(tellTimeAnswer).length(ROUND_LENGTH),
-});
+const timeKey = (t: ClockTime) => t.h * 60 + t.m;
+
+/**
+ * Exactly 10 answers, no time asked twice (a round never repeats a time, ENH-0012): a round
+ * with a repeated time is not plausible and gets `400 VALIDATION` on `answers`.
+ */
+export const tellTimeResult = z
+  .object({
+    answers: z.array(tellTimeAnswer).length(ROUND_LENGTH),
+  })
+  .superRefine((result, ctx) => {
+    const asked = new Set(result.answers.map(timeKey));
+    if (asked.size !== result.answers.length) {
+      ctx.addIssue({ code: 'custom', path: ['answers'], message: 'a time is asked twice' });
+    }
+  });
 
 export type TellTimeResult = z.infer<typeof tellTimeResult>;
 
 /**
  * Shape version of `TellTimeData` (the manifest `version`). 1: `{rounds, best, last,
  * lastPlayedAt}`. 2 (ENH-0032): + level counters, tricky times, result-screen fields.
+ * 3 (ENH-0012): + `lastStars`, `lastBonus`, `bestStreak`.
  */
-export const TELL_TIME_DATA_VERSION = 2;
+export const TELL_TIME_DATA_VERSION = 3;
 
 export interface TellTimeData {
   rounds: number;
@@ -65,9 +80,15 @@ export interface TellTimeData {
   lastWrong: ClockTime[];
   /** Tricky times learned (taken off the list) in the last round. */
   lastLearned: number;
+  /** Stars (0-3) for the last round, from the server's count (ENH-0012). */
+  lastStars: Stars;
+  /** Streak bonus XP in the last round (part of its XP), ENH-0012. */
+  lastBonus: number;
+  /** Longest run of right answers in one round, ever (ENH-0012). */
+  bestStreak: number;
 }
 
-export const XP_PER_CORRECT = 10;
+export { XP_PER_CORRECT } from './logic/scoring';
 /** Level 5 (any minute) is the top (ENH-0031). */
 export const MAX_LEVEL = LEVELS_MAX;
 
@@ -80,7 +101,7 @@ export function countCorrect(result: TellTimeResult): number {
  * `MIN_PLAUSIBLE_MS` (a blind tap is not reading the clock).
  */
 export function countPlausibleCorrect(result: TellTimeResult): number {
-  return result.answers.filter((a) => sameTime(a, a.chosen) && isPlausible(a.ms)).length;
+  return result.answers.filter(countsAsRight).length;
 }
 
 export function initialData(): TellTimeData {
@@ -96,6 +117,9 @@ export function initialData(): TellTimeData {
     lastNote: null,
     lastWrong: [],
     lastLearned: 0,
+    lastStars: 0,
+    lastBonus: 0,
+    bestStreak: 0,
   };
 }
 
@@ -115,7 +139,7 @@ function cleanTimes(value: unknown, max: number): ClockTime[] {
 }
 
 /**
- * Any stored data (version 1, version 2, `{}` or junk) as a valid version-2 `TellTimeData`.
+ * Any stored data (version 1, 2 or 3, `{}` or junk) as a valid version-3 `TellTimeData`.
  * Known values are kept; missing or broken ones get their initial value. Never throws.
  */
 export function normalizeData(value: unknown): TellTimeData {
@@ -134,6 +158,9 @@ export function normalizeData(value: unknown): TellTimeData {
     lastNote: LEVEL_NOTES.includes(d.lastNote as LevelNote) ? (d.lastNote as LevelNote) : null,
     lastWrong: cleanTimes(d.lastWrong, ROUND_LENGTH),
     lastLearned: count(d.lastLearned, ROUND_LENGTH),
+    lastStars: count(d.lastStars, MAX_STARS) as Stars,
+    lastBonus: count(d.lastBonus, MAX_ROUND_XP),
+    bestStreak: count(d.bestStreak, ROUND_LENGTH),
   };
 }
 
@@ -142,13 +169,15 @@ export const tellTimeServer: AppServer<TellTimeResult, TellTimeData> = {
   initialProgress: () => ({ xp: 0, level: 1, data: initialData() }),
   applyResult(prev: AppProgress<TellTimeData>, result: TellTimeResult, now: Date) {
     const data = normalizeData(prev.data);
-    const correct = countCorrect(result);
-    // XP is as before ENH-0032: 10 per right answer, at most 100 per round, never taken away.
-    const xpAwarded = correct * XP_PER_CORRECT;
+    // ENH-0012: 10 XP per right answer that counts (>= MIN_PLAUSIBLE_MS) plus the streak
+    // bonus, at most MAX_ROUND_XP per round. XP is never taken away.
+    const score = scoreRound(result.answers);
+    const correct = score.correct;
+    const xpAwarded = score.xp;
     const roundNo = data.rounds + 1;
     const step = nextLevelState(
       { level: clampLevel(prev.level), goodRounds: data.goodRounds, hardRounds: data.hardRounds },
-      countPlausibleCorrect(result),
+      score.counted,
     );
     const tricky = updateTricky(data.tricky, result.answers, roundNo);
     const lastWrong = result.answers
@@ -171,10 +200,16 @@ export const tellTimeServer: AppServer<TellTimeResult, TellTimeData> = {
           lastNote: step.note,
           lastWrong,
           lastLearned: tricky.learned,
+          lastStars: score.stars,
+          lastBonus: score.bonus,
+          bestStreak: Math.max(data.bestStreak, score.bestRun),
         },
       },
     };
   },
-  /** Version 1 (and anything older or broken): keep the round stats, start the rest empty. */
+  /**
+   * Versions 1 and 2 (and anything older or broken): keep what is stored and valid, start the
+   * new fields (v2: counters, tricky times; v3: stars, bonus, best streak) at 0. Never throws.
+   */
   migrate: (_fromVersion, data) => normalizeData(data),
 };

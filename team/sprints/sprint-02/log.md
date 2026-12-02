@@ -543,3 +543,13 @@ Non-blocking review note: the project-name guard in `setup-redeem.spec.ts` befor
 rename into 5 skips. `testMatch` already scopes the file, so the guard could be dropped in that follow-up.
 Blockers / needs from human: none
 Retro note: teardown projects isolate destructive specs cleanly; injecting a failure on purpose was the quickest way to prove nothing is masked.
+
+## Handoff — developer — ENH-0012
+Outcome: done (in-review). Branch `feat/ENH-0012-points` (from `161b437`), pushed; not merged.
+Changed: new `src/apps/tell-time/logic/scoring.ts` (+test), `logic/summary.ts` (+test); `server.ts` (+test): XP via `scoreRound` (10 per right answer >= 300 ms, +2 from the 3rd in a row, cap 150, perfect = 116; < 300 ms = 0 XP and breaks the run), duplicate time -> `400 VALIDATION` on `answers`, data version 2 -> 3 (`lastStars`, `lastBonus`, `bestStreak`; `migrate` keeps v1/v2, never throws). `client/App.tsx`, `tell-time.css`, `i18n/en.json`, `i18n/nb.json`, `App.test.tsx`: streak pill on the feedback line, summary (Otto slot, stars, XP with bonus, level badge, ENH-0032 level line, what's next). New shared `src/client/components/game/` (LevelBadge, StreakCounter, StarRating, game.css, test). `src/worker/routes/apps-preview.test.ts` (new XP numbers + duplicate 400). `e2e/tell-time.spec.ts` (new XP/stars/streak checks, new 375 px en+nb spec). `team/backlog/ENH-0012.md`.
+No D1 migration. Result schema still `{answers}`. Level rules untouched (`scoreRound` never sees `level`).
+Tests: eslint clean; prettier clean; typecheck ok; `npm test` 844/844 + scripts; build ok; full e2e `CI=1 E2E_PORT=4392` (desktop/mobile/tablet) 341 passed, 0 failed, 19 skipped (9.8 min); tell-time spec re-run after a screenshot tweak 9/9. BUG-0014 not hit, no timeouts raised.
+New backlog items: none.
+Blockers / needs from human: none.
+Doc changes needed: user-guide.md (Your result + Points and levels: stars bands, streak bonus, 0 XP under 0.3 s, what's next, "3 in a row!"), architecture.md section 4 (scoring.ts, data v3 shape, duplicate 400, known limit now 116 XP, shared game components no longer "planned"), CHANGELOG [Unreleased] Added line, runbook.md Roll back (do not roll back below the release with ENH-0012: data v3 rows give 500 on v0.6.0).
+Retro note: reusing ENH-0032's `realServer` fake host in App tests made the summary checks exact with no mocks to keep in sync.

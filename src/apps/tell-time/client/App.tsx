@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LevelBadge, StarRating, StreakCounter } from '../../../client/components/game';
 import type { AppComponentProps, AppProgress } from '../../types';
 import { sameTime, toMinuteOfHalfDay, type ClockTime } from '../logic/clock';
 import { isRushed, type LevelNote } from '../logic/levels';
 import { clampLevel, makeRound, ROUND_LENGTH, seededRng, type Question } from '../logic/questions';
+import { currentRun, MAX_STARS, STREAK_FROM } from '../logic/scoring';
+import { nextGoal, type NextGoal } from '../logic/summary';
 import type { TrickyTime } from '../logic/tricky';
 import { timeInWords } from '../logic/wording';
 import type { TellTimeData, TellTimeResult } from '../server';
@@ -16,6 +19,13 @@ import './tell-time.css';
  * encouraging mood). Nothing is shown while it is null.
  */
 const EXPLANATION_MASCOT: ReactNode = null;
+
+/**
+ * Mascot spot on the result screen (ENH-0012), left of or above "You got N of 10". ENH-0027
+ * puts Otto here (cheer for 8 or more right, help below), given the round's right answers.
+ * Nothing is shown while it returns null.
+ */
+const resultMascot: (correct: number) => ReactNode = () => null;
 
 type Answer = TellTimeResult['answers'][number];
 
@@ -60,6 +70,15 @@ function newRound(progress: AppProgress<TellTimeData>, seed = Date.now()): Quest
 /** "3:05": the digital time next to the words on the result screen. */
 const digits = (t: ClockTime) => `${t.h}:${String(t.m).padStart(2, '0')}`;
 
+/** "What's next" (ENH-0012) under the level badge, by the ENH-0032 rules. */
+function goalLine(
+  tt: (key: string, options?: Record<string, unknown>) => string,
+  goal: NextGoal,
+): string {
+  if (goal.kind === 'top') return tt('goal.top');
+  return tt(`goal.${goal.kind}`, { level: goal.level, good: goal.good });
+}
+
 /** The result-screen level line (ENH-0032), from what the server decided. */
 function levelLine(
   tt: (key: string, options?: Record<string, unknown>) => string,
@@ -97,6 +116,9 @@ function levelLine(
  * ENH-0032: up to 3 of the kid's tricky times are mixed in, tagged "Let's try this one again";
  * the second rushed wrong answer in a round shows a "Take your time" nudge once; the result
  * screen shows the level line, "Let's practise these again" and "You learned N tricky times!".
+ *
+ * ENH-0012: "3 in a row!" next to the feedback; the result screen shows the server's stars,
+ * the XP with the streak bonus, the level badge with total XP and "what's next".
  */
 export default function TellTimeApp({
   locale,
@@ -233,13 +255,49 @@ export default function TellTimeApp({
     const line = levelLine(tt, data.lastNote, phase.before, after);
     const wrong = Array.isArray(data.lastWrong) ? data.lastWrong : phase.wrong;
     const learned = typeof data.lastLearned === 'number' ? data.lastLearned : 0;
+    // ENH-0012: stars and the streak bonus come from the server (an older server has none).
+    const stars = typeof data.lastStars === 'number' ? data.lastStars : null;
+    const bonus = typeof data.lastBonus === 'number' ? data.lastBonus : 0;
+    const goodRounds = typeof data.goodRounds === 'number' ? data.goodRounds : 0;
+    // "What's next" is left out when ENH-0032's level line already says it: "One more like that
+    // and you reach level N" (oneMore) and "You are on the top level" (top). One message, not two.
+    const sameAsLevelLine = data.lastNote === 'oneMore' || data.lastNote === 'top';
+    const mascot = resultMascot(phase.correct);
     return (
       <section className="tell-time tt-result" data-testid="tell-time" data-locale={locale}>
-        <StarArt />
-        <h2 className="tt-result__title" ref={resultRef} tabIndex={-1}>
-          {tt('result.title', { correct: phase.correct, total: ROUND_LENGTH })}
-        </h2>
-        <p className="tt-result__xp">{tt('result.xp', { xp: phase.xpAwarded })}</p>
+        <div className="tt-result__head">
+          {mascot ? (
+            <div className="tt-result__mascot" data-slot="mascot">
+              {mascot}
+            </div>
+          ) : null}
+          <h2 className="tt-result__title" ref={resultRef} tabIndex={-1}>
+            {tt('result.title', { correct: phase.correct, total: ROUND_LENGTH })}
+          </h2>
+        </div>
+        {stars !== null ? (
+          <StarRating
+            stars={stars}
+            max={MAX_STARS}
+            label={tt('result.stars', { n: stars, max: MAX_STARS })}
+          />
+        ) : null}
+        {stars === 0 ? (
+          <p className="tt-result__encourage" data-testid="tt-encourage">
+            {tt('result.tryAgain')}
+          </p>
+        ) : null}
+        <p className="tt-result__xp" data-testid="tt-xp">
+          {bonus > 0
+            ? tt('result.xpBonus', { xp: phase.xpAwarded, bonus })
+            : tt('result.xp', { xp: phase.xpAwarded })}
+        </p>
+        <LevelBadge
+          className="tt-result__badge"
+          level={tt('level', { level: after })}
+          xp={tt('result.totalXp', { xp: phase.progress.xp })}
+          animate={data.lastNote === 'up' || (!data.lastNote && after > phase.before)}
+        />
         {line ? (
           <p
             className={`tt-result__level tt-result__level--${data.lastNote ?? 'up'}`}
@@ -248,6 +306,11 @@ export default function TellTimeApp({
             {line}
           </p>
         ) : null}
+        {sameAsLevelLine ? null : (
+          <p className="tt-result__goal" data-testid="tt-goal">
+            {goalLine(tt, nextGoal(after, goodRounds))}
+          </p>
+        )}
         {learned > 0 ? (
           <p className="tt-result__learned" data-testid="tt-learned">
             {tt('result.learned', { count: learned })}
@@ -279,6 +342,9 @@ export default function TellTimeApp({
 
   const wasRight = picked ? sameTime(picked, question.time) : false;
   const correctWords = timeInWords(question.time, locale);
+  // ENH-0012: "3 in a row!" from the 3rd right answer in a row (same rule as the server's bonus).
+  const run = picked ? currentRun(answers) : 0;
+  const showStreak = wasRight && run >= STREAK_FROM;
   // Only after a wrong pick, so the explanation never gives the answer away (ENH-0013).
   const showWhy = picked !== null && !wasRight;
   let nextLabel = tt(isLast ? 'finish' : 'next');
@@ -327,6 +393,9 @@ export default function TellTimeApp({
                 </>
               )}
             </span>
+            {showStreak ? (
+              <StreakCounter className="tt-streak" count={run} label={tt('streak', { n: run })} />
+            ) : null}
           </p>
         ) : null}
         {picked && nudgeAt === index ? (
@@ -413,23 +482,6 @@ function RetryIcon() {
         strokeLinecap="round"
       />
       <path d="M19 3v5h-5M5 21v-5h5" fill="none" stroke="currentColor" strokeWidth="2.6" />
-    </svg>
-  );
-}
-
-/** Decorative stars for the result screen. */
-function StarArt() {
-  return (
-    <svg className="tt-result__art" viewBox="0 0 120 48" aria-hidden="true" focusable="false">
-      <path d="M60 4l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z" fill="#f59e0b" />
-      <path
-        d="M22 18l3.5 7 7.5 1-5.5 5.5 1.3 7.5-6.8-3.6-6.8 3.6 1.3-7.5L11 26l7.5-1z"
-        fill="#ec4899"
-      />
-      <path
-        d="M98 18l3.5 7 7.5 1-5.5 5.5 1.3 7.5-6.8-3.6-6.8 3.6 1.3-7.5L87 26l7.5-1z"
-        fill="#14b8a6"
-      />
     </svg>
   );
 }

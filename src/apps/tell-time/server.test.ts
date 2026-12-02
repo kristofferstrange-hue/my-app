@@ -84,6 +84,19 @@ describe('tell-time resultSchema', () => {
     expect(parse(one({ chosen: { h: 3 } })).success).toBe(false);
   });
 
+  it('rejects a round that asks the same time twice, on "answers" (ENH-0012)', () => {
+    const answers = round(10).answers;
+    const twice = { answers: answers.map((a, i) => (i === 9 ? { ...answers[0]! } : a)) };
+    const parsed = parse(twice);
+    expect(parsed.success).toBe(false);
+    expect(parsed.error!.issues.map((i) => i.path)).toEqual([['answers']]);
+    // 3:30 and 3:30 again with a different pick is still the same time asked.
+    const picked = {
+      answers: answers.map((a, i) => (i === 9 ? { ...answers[0]!, chosen: { h: 4, m: 30 } } : a)),
+    };
+    expect(parse(picked).success).toBe(false);
+  });
+
   it('drops a claimed score and a claimed tricky list (the client never sends it)', () => {
     const parsed = parse({ ...round(1), correct: 10, xp: 999, tricky: [{ h: 1, m: 0 }] });
     expect(parsed.success && Object.keys(parsed.data)).toEqual(['answers']);
@@ -91,8 +104,8 @@ describe('tell-time resultSchema', () => {
 });
 
 describe('tell-time applyResult', () => {
-  it('starts at level 1 with no XP, no counters and no tricky times (data version 2)', () => {
-    expect(TELL_TIME_DATA_VERSION).toBe(2);
+  it('starts at level 1 with no XP, no counters and no tricky times (data version 3)', () => {
+    expect(TELL_TIME_DATA_VERSION).toBe(3);
     expect(tellTime.version).toBe(TELL_TIME_DATA_VERSION);
     expect(start).toEqual({
       xp: 0,
@@ -109,23 +122,29 @@ describe('tell-time applyResult', () => {
         lastNote: null,
         lastWrong: [],
         lastLearned: 0,
+        lastStars: 0,
+        lastBonus: 0,
+        bestStreak: 0,
       },
     });
   });
 
-  it('recomputes correctness and awards 10 XP per right answer', () => {
+  it('recomputes correctness and awards 10 XP per right answer plus the streak bonus', () => {
+    // 6 right in a row: 60 + 2 for the 3rd, 4th, 5th and 6th = 68 (ENH-0012).
     const { next, xpAwarded } = apply(start, round(6));
-    expect(xpAwarded).toBe(60);
+    expect(xpAwarded).toBe(68);
     expect(next).toMatchObject({
-      xp: 60,
+      xp: 68,
       level: 1,
       data: { rounds: 1, best: 6, last: 6, lastPlayedAt: T.toISOString(), lastNote: 'stay' },
     });
   });
 
-  it('is bounded: at most 100 XP per round', () => {
-    const { xpAwarded } = apply(start, round(10));
-    expect(xpAwarded).toBe(100);
+  it('is bounded: a perfect round is 116 XP, at most 150 (ENH-0012)', () => {
+    const { xpAwarded, next } = apply(start, round(10));
+    expect(xpAwarded).toBe(116);
+    expect(next.data).toMatchObject({ lastStars: 3, lastBonus: 16, bestStreak: 10 });
+    expect(xpAwarded).toBeLessThanOrEqual(150);
     expect(xpAwarded).toBeLessThanOrEqual(MAX_XP_PER_ROUND);
   });
 
@@ -171,7 +190,8 @@ describe('tell-time applyResult', () => {
       data: { goodRounds: 0, hardRounds: 0, lastChange: 'down', lastNote: 'down' },
     });
     expect(second!.xp).toBeGreaterThanOrEqual(before.xp);
-    expect(second!.xp).toBe(before.xp + 80);
+    // 5 in a row (50 + 6) then 3 in a row (30 + 2).
+    expect(second!.xp).toBe(before.xp + 88);
   });
 
   it('one hard round alone does not drop; 6-8 between two hard rounds resets the count', () => {
@@ -186,10 +206,11 @@ describe('tell-time applyResult', () => {
     expect(b!.data).toMatchObject({ lastNote: 'floor', lastChange: null, hardRounds: 0 });
   });
 
-  it('answers under 300 ms never count as right for levels (but XP stays as today)', () => {
+  it('answers under 300 ms never count as right for levels, and earn no XP (ENH-0012)', () => {
     const fast = round(10, MIN_PLAUSIBLE_MS - 1);
     const [a, b] = [apply(at(2), fast), apply(at(2, { hardRounds: 1 }), fast)];
-    expect(a.xpAwarded).toBe(100);
+    expect(a.xpAwarded).toBe(0);
+    expect(a.next.data).toMatchObject({ last: 10, lastStars: 0, lastBonus: 0 });
     // 0 plausible right answers: a hard round, not a good one.
     expect(a.next.data).toMatchObject({ goodRounds: 0, hardRounds: 1 });
     expect(b.next.level).toBe(1);
@@ -217,7 +238,7 @@ describe('tell-time applyResult', () => {
     const prev = at(2, { rounds: 3, best: 9, last: 9 });
     const { next } = apply(prev, round(4));
     expect(next.data).toMatchObject({ rounds: 4, best: 9, last: 4 });
-    expect(next.xp).toBe(540);
+    expect(next.xp).toBe(544);
     expect(next.level).toBe(2);
   });
 });
@@ -268,7 +289,86 @@ describe('tell-time tricky times on the server (ENH-0032)', () => {
   });
 });
 
-describe('tell-time migrate (data version 1 -> 2)', () => {
+describe('tell-time stars and streak bonus on the server (ENH-0012)', () => {
+  it('stars come from the server count of right answers that count', () => {
+    const stars = [4, 5, 7, 8, 9, 10].map((n) => apply(start, round(n)).next.data.lastStars);
+    expect(stars).toEqual([0, 1, 1, 2, 2, 3]);
+  });
+
+  it('stores the streak bonus and the best streak ever', () => {
+    let p = apply(start, round(10)).next;
+    expect(p.data).toMatchObject({ lastBonus: 16, bestStreak: 10 });
+    p = apply(p, round(4)).next;
+    expect(p.data).toMatchObject({ lastBonus: 4, bestStreak: 10, lastStars: 0 });
+  });
+
+  it('a fast answer in the middle: 0 XP for it, the rest of the round still counts', () => {
+    const answers = round(10).answers.map((a, i) => (i === 4 ? { ...a, ms: 100 } : a));
+    const { xpAwarded, next } = apply(start, { answers });
+    // Runs of 4 and 5 that count: 90 + 10.
+    expect(xpAwarded).toBe(100);
+    expect(next.data).toMatchObject({ last: 10, lastStars: 2, lastBonus: 10, bestStreak: 5 });
+  });
+
+  it('applyResult never reads a level from the scoring (levels stay ENH-0032)', () => {
+    // 10 right at level 2 without a good round before: still level 2 ("one more").
+    expect(apply(at(2), round(10)).next).toMatchObject({ level: 2, data: { lastNote: 'oneMore' } });
+  });
+});
+
+describe('tell-time migrate (data version 2 -> 3, ENH-0012)', () => {
+  const v2 = {
+    rounds: 7,
+    best: 10,
+    last: 9,
+    lastPlayedAt: '2026-11-30T10:00:00.000Z',
+    goodRounds: 1,
+    hardRounds: 0,
+    tricky: [{ h: 3, m: 30, need: 2, right: 1, due: 9 }],
+    lastChange: null,
+    lastNote: 'oneMore',
+    lastWrong: [{ h: 3, m: 30 }],
+    lastLearned: 0,
+  };
+
+  it('keeps every v2 field and starts stars, bonus and best streak at 0', () => {
+    expect(tellTimeServer.migrate!(2, v2)).toEqual({
+      ...v2,
+      lastStars: 0,
+      lastBonus: 0,
+      bestStreak: 0,
+    });
+  });
+
+  it('keeps valid v3 fields and resets broken ones, never throws', () => {
+    expect(normalizeData({ ...v2, lastStars: 2, lastBonus: 16, bestStreak: 7 })).toMatchObject({
+      lastStars: 2,
+      lastBonus: 16,
+      bestStreak: 7,
+    });
+    expect(normalizeData({ ...v2, lastStars: 4, lastBonus: -1, bestStreak: 11 })).toMatchObject({
+      lastStars: 0,
+      lastBonus: 0,
+      bestStreak: 0,
+    });
+    expect(
+      normalizeData({ ...v2, lastStars: '3', lastBonus: 1.5, bestStreak: null }),
+    ).toMatchObject({ lastStars: 0, lastBonus: 0, bestStreak: 0 });
+    for (const junk of [undefined, null, 0, 'x', [], { lastStars: {} }]) {
+      expect(() => tellTimeServer.migrate!(2, junk)).not.toThrow();
+      expect(tellTimeServer.migrate!(2, junk)).toEqual(initialData());
+    }
+  });
+
+  it('a stored v2 row plays on with its level counter kept', () => {
+    const progress = { xp: 700, level: 3, data: tellTimeServer.migrate!(2, v2) };
+    const { next } = apply(progress, round(9));
+    // The v2 good round still counts: 9 of 10 again moves up.
+    expect(next).toMatchObject({ xp: 700 + 104, level: 4, data: { lastNote: 'up', lastStars: 2 } });
+  });
+});
+
+describe('tell-time migrate (data version 1 -> 3)', () => {
   it('keeps the v1 round stats and starts with no tricky times and 0 counters', () => {
     const v1 = { rounds: 3, best: 9, last: 7, lastPlayedAt: '2026-11-20T10:00:00.000Z' };
     expect(tellTimeServer.migrate!(1, v1)).toEqual({ ...initialData(), ...v1 });
@@ -293,7 +393,7 @@ describe('tell-time migrate (data version 1 -> 2)', () => {
     };
     expect(progress).toMatchObject({ xp: 300, level: 4, data: { rounds: 3, tricky: [] } });
     const { next } = apply(progress, round(10));
-    expect(next).toMatchObject({ xp: 400, level: 4, data: { rounds: 4, goodRounds: 1 } });
+    expect(next).toMatchObject({ xp: 416, level: 4, data: { rounds: 4, goodRounds: 1 } });
   });
 
   it('applyResult also copes with v1-shaped data passed straight in', () => {
