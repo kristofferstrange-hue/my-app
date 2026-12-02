@@ -553,3 +553,11 @@ New backlog items: none.
 Blockers / needs from human: none.
 Doc changes needed: user-guide.md (Your result + Points and levels: stars bands, streak bonus, 0 XP under 0.3 s, what's next, "3 in a row!"), architecture.md section 4 (scoring.ts, data v3 shape, duplicate 400, known limit now 116 XP, shared game components no longer "planned"), CHANGELOG [Unreleased] Added line, runbook.md Roll back (do not roll back below the release with ENH-0012: data v3 rows give 500 on v0.6.0).
 Retro note: reusing ENH-0032's `realServer` fake host in App tests made the summary checks exact with no mocks to keep in sync.
+
+## Handoff — tech-writer — ENH-0012 (docs)
+Outcome: done. Branch `docs/ENH-0012-points` (from `161b437`), pushed; not merged. Every number checked against `origin/feat/ENH-0012-points` (`logic/scoring.ts`, `logic/summary.ts`, `logic/levels.ts`, `server.ts`, `client/App.tsx`, `src/client/components/game/`, `i18n/en.json`, `i18n/nb.json`).
+Changed: `docs/user-guide.md` (Answer a question: "3 in a row!"; Your result: stars, "+N XP, including +M streak bonus", level badge, what's next; Points and levels: streak bonus, perfect round 116 XP, under 0.3 s = 0 XP and ends the run, star bands table; Tip for Norwegian: new nb strings), `docs/architecture.md` (section 3 data note v3; section 4: shared game components LevelBadge/StreakCounter/StarRating with labels passed in, no longer planned; Scoring and Result screen bullets; duplicate time -> 400 VALIDATION on `answers`; known limit 116 XP; data v3 shape and 1/2 -> 3 migrate; ENH-0012 dropped from Planned; repo layout), `docs/runbook.md` (Roll back: do not roll back below the release with ENH-0012, planned v0.7.0; data version table; v3 rows give 500 on v0.6.0), `CHANGELOG.md` ([Unreleased] Added, one ENH-0012 line), this log.
+Tests: `prettier --check` on the 4 docs files: clean.
+New backlog items: none.
+Blockers / needs from human: none. Merge after `feat/ENH-0012-points`. At release, devops replaces "planned as v0.7.0" with the real tag in the runbook if it differs. The user-guide example "+92 XP, including +12 streak bonus" is 8 right in a row (80 + 6 x 2).
+Retro note: the developer's exact "Doc changes needed" list made this a straight check-and-write; the one fix was an impossible XP example I first drafted (+94/+14 with 8 right).

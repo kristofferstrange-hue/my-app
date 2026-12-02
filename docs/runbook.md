@@ -256,36 +256,46 @@ Migrations are **not** rolled back by this. Migrations run before the deploy, so
 must keep working with the newer schema. That is why every migration stays additive and backward
 compatible. A Worker rollback therefore does not need a database rollback.
 
-**Rolling back past v0.6.0: prefer rolling forward.** v0.6.0 stores Tell the time progress as
-data version 2 (ENH-0032). Builds from v0.5.0 or earlier only know version 1. They refuse a
-newer row and never overwrite it (TASK-0043). So after a rollback to v0.5.0 or earlier, every
-kid who played Tell the time on v0.6.0 or later gets:
+**Do not roll back below the release that includes ENH-0012 (planned as v0.7.0): prefer rolling
+forward.** Tell the time stores its progress with a data version, and each release only reads
+versions up to its own:
+
+| Release | Tell the time data version |
+|---|---|
+| v0.5.0 and earlier | 1 |
+| v0.6.0 (ENH-0032) | 2 |
+| The release with ENH-0012 (v0.7.0) and later | 3 (adds stars, streak bonus, best streak) |
+
+An older build refuses a newer row and never overwrites it (TASK-0043). So after a rollback below
+the release with ENH-0012, every kid who played Tell the time on that release or later gets:
 
 - a `500` in Tell the time (`GET /api/apps/tell-time/progress` and `POST .../results`);
 - a `500` on `GET /api/apps`, so the **whole home page game list** fails ("Try again"), not
   only Tell the time.
 
-Kids who have not played since v0.6.0 are not affected. **No progress is lost**: the rows stay
-as they are, and everything works again as soon as v0.6.0 or newer is live.
+The same is true for a rollback to v0.5.0 or earlier for kids who played on v0.6.0 or later.
+Kids who have not played since the newer release are not affected. **No progress is lost**: the
+rows stay as they are, and everything works again as soon as a build that knows their version is
+live.
 
 What to do instead:
 
 1. **Roll forward** (first choice): fix on a `fix/<ID>-slug` branch, merge, and tag a new patch
-   version (`v0.6.1`).
+   version (for example `v0.7.1`).
 2. **If the problem is Tell the time only and it cannot wait:** take the game off production as in
    the **Undo** of [Release a preview app](#release-a-preview-app) (put `tell-time` back in
    `PREVIEW_ONLY_APP_IDS`) and release that, instead of rolling back the Worker.
 3. **If a rollback is unavoidable** (for example the whole app is down): roll back only to a
-   v0.6.0 or newer version id from `wrangler deployments list` (check the SHA against
-   [Release history](#release-history)). Roll back below v0.6.0 only if the stakeholder accepts
-   that kids who played since v0.6.0 lose the home page game list until the roll-forward; file
-   an S1 bug and roll forward as soon as possible. Never edit or delete `app_progress` rows to
-   "fix" this.
+   version id of the release with ENH-0012 or newer, from `wrangler deployments list` (check the
+   SHA against [Release history](#release-history)). Roll back below it only if the stakeholder
+   accepts that kids who played since that release lose the home page game list until the
+   roll-forward; file an S1 bug and roll forward as soon as possible. Never edit or delete
+   `app_progress` rows to "fix" this.
 
 **Bad migration or damaged data:** restore with D1 Time Travel (see
 [D1 backups and restore](#d1-backups-and-restore)), then fix forward.
 
-**Bad release in general:** roll back the code first (but not below v0.6.0, see above), file an S1/S2 bug, fix forward on a
+**Bad release in general:** roll back the code first (but not below the release with ENH-0012, see above), file an S1/S2 bug, fix forward on a
 `fix/<ID>-slug` branch, and tag a new patch version.
 
 ## Logs
