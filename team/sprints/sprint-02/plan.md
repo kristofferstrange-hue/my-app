@@ -51,3 +51,5 @@ Build order and parallel batches:
 - 2026-11-28: "Tell the time" levels 1–3 approved for production; released as v0.5.0.
 - 2026-11-28: Sprint 2 pre-approved.
 - 2026-11-29: Stakeholder: kids struggle with the progression → ENH-0032 (adaptive difficulty) added; ENH-0011 moved to stretch. Team designs the mechanism.
+- 2026-12-02: Kids have played Tell the time on production → ENH-0010 done.
+- 2026-12-02: Norwegian wording (TASK-0038): 3:16 'seksten over tre', 3:01 'ett minutt over tre', 3:07 'sju minutter over tre'.
