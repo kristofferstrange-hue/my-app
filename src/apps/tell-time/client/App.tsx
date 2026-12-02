@@ -1,6 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LevelBadge, StarRating, StreakCounter } from '../../../client/components/game';
+import {
+  GameMascot,
+  Mascot,
+  useMascotReaction,
+  type MascotMood,
+} from '../../../client/components/mascot';
 import type { AppComponentProps, AppProgress } from '../../types';
 import { sameTime, toMinuteOfHalfDay, type ClockTime } from '../logic/clock';
 import { isRushed, type LevelNote } from '../logic/levels';
@@ -14,18 +20,16 @@ import { AnalogClock } from './AnalogClock';
 import { Explanation } from './Explanation';
 import './tell-time.css';
 
-/**
- * Mascot hook for the wrong-answer explanation. ENH-0027 puts Otto here (decorative, e.g. an
- * encouraging mood). Nothing is shown while it is null.
- */
-const EXPLANATION_MASCOT: ReactNode = null;
+/** ENH-0027: on the result screen Otto cheers from this many right answers; below it he helps. */
+export const ROUND_CHEER_FROM = 8;
 
 /**
- * Mascot spot on the result screen (ENH-0012), left of or above "You got N of 10". ENH-0027
- * puts Otto here (cheer for 8 or more right, help below), given the round's right answers.
- * Nothing is shown while it returns null.
+ * Otto's mood on the result screen (ENH-0027): cheer for 8 or more right, else his kind "help".
+ * 0 stars (e.g. answers too fast to count) is never a cheer, so mood and line agree.
  */
-const resultMascot: (correct: number) => ReactNode = () => null;
+export function resultMood(correct: number, stars: number | null): MascotMood {
+  return correct >= ROUND_CHEER_FROM && stars !== 0 ? 'cheer' : 'help';
+}
 
 type Answer = TellTimeResult['answers'][number];
 
@@ -119,6 +123,12 @@ function levelLine(
  *
  * ENH-0012: "3 in a row!" next to the feedback; the result screen shows the server's stars,
  * the XP with the streak bonus, the level badge with total XP and "what's next".
+ *
+ * ENH-0027: Otto reacts to every answer with a small picture and a short line inside the live
+ * region, under the feedback line: "cheer" when right, a gentle "help" when not. After a wrong
+ * answer he sits in that row above "How to read it" rather than in `Explanation`'s mascot slot,
+ * so the explanation keeps its full width on a 320 px phone. On the result screen he sits next
+ * to the title: "cheer" for 8 or more right, else "help" with an encouraging line.
  */
 export default function TellTimeApp({
   locale,
@@ -128,6 +138,7 @@ export default function TellTimeApp({
 }: AppComponentProps<TellTimeData>) {
   const { t } = useTranslation('app.tell-time' as never);
   const tt = t as unknown as (key: string, options?: Record<string, unknown>) => string;
+  const { t: tm } = useTranslation('mascot');
 
   // The latest progress: the prop, then what the server sent back after each round.
   const [current, setCurrent] = useState(progress);
@@ -149,6 +160,8 @@ export default function TellTimeApp({
   const level = clampLevel(current.level);
   const isLast = index === questions.length - 1;
   const pickedWrong = picked !== null && !sameTime(picked, question.time);
+  // ENH-0027: Otto's mood and line for this answer (the line varies with the question).
+  const otto = useMascotReaction(!pickedWrong, index);
 
   // Keyboard and screen-reader users: after an answer go to Next; on a new question go to it.
   // After a wrong answer (BUG-0012) the clock with the labelled hands is scrolled into view
@@ -262,18 +275,29 @@ export default function TellTimeApp({
     // "What's next" is left out when ENH-0032's level line already says it: "One more like that
     // and you reach level N" (oneMore) and "You are on the top level" (top). One message, not two.
     const sameAsLevelLine = data.lastNote === 'oneMore' || data.lastNote === 'top';
-    const mascot = resultMascot(phase.correct);
+    // ENH-0027: Otto next to the title. One encouraging line, not two: at 0 stars he says
+    // ENH-0012's "Good practice! Try again?" instead of his own line.
+    const mood = resultMood(phase.correct, stars);
+    let ottoLine = tm(mood === 'cheer' ? 'game.roundCheer' : 'game.roundHelp');
+    if (stars === 0) ottoLine = tt('result.tryAgain');
     return (
       <section className="tell-time tt-result" data-testid="tell-time" data-locale={locale}>
         <div className="tt-result__head">
-          {mascot ? (
-            <div className="tt-result__mascot" data-slot="mascot">
-              {mascot}
-            </div>
-          ) : null}
-          <h2 className="tt-result__title" ref={resultRef} tabIndex={-1}>
-            {tt('result.title', { correct: phase.correct, total: ROUND_LENGTH })}
-          </h2>
+          <div className="tt-result__mascot" data-slot="mascot">
+            <Mascot mood={mood} size="m" />
+          </div>
+          <div className="tt-result__intro">
+            <h2 className="tt-result__title" ref={resultRef} tabIndex={-1}>
+              {tt('result.title', { correct: phase.correct, total: ROUND_LENGTH })}
+            </h2>
+            <p
+              className="tt-result__otto"
+              data-testid={stars === 0 ? 'tt-encourage' : 'tt-otto-line'}
+              data-mood={mood}
+            >
+              {ottoLine}
+            </p>
+          </div>
         </div>
         {stars !== null ? (
           <StarRating
@@ -281,11 +305,6 @@ export default function TellTimeApp({
             max={MAX_STARS}
             label={tt('result.stars', { n: stars, max: MAX_STARS })}
           />
-        ) : null}
-        {stars === 0 ? (
-          <p className="tt-result__encourage" data-testid="tt-encourage">
-            {tt('result.tryAgain')}
-          </p>
         ) : null}
         <p className="tt-result__xp" data-testid="tt-xp">
           {bonus > 0
@@ -398,14 +417,14 @@ export default function TellTimeApp({
             ) : null}
           </p>
         ) : null}
+        {/* ENH-0027: Otto cheers or helps, his line read once with the feedback above. */}
+        {picked ? <GameMascot mood={otto.mood}>{otto.line}</GameMascot> : null}
         {picked && nudgeAt === index ? (
           <p className="tt-nudge" data-testid="tt-nudge">
             {tt('feedback.nudge')}
           </p>
         ) : null}
-        {showWhy ? (
-          <Explanation time={question.time} locale={locale} t={tt} mascot={EXPLANATION_MASCOT} />
-        ) : null}
+        {showWhy ? <Explanation time={question.time} locale={locale} t={tt} /> : null}
       </div>
       <div className="tt-options" role="group" aria-label={tt('options')}>
         {question.options.map((option) => {
