@@ -571,3 +571,11 @@ Tests: eslint clean, prettier clean, typecheck ok, `npm test` 845/845 + scripts,
 New backlog items: none.
 Blockers / needs from human: none. Remote branches `feat/ENH-0012-points` and `docs/ENH-0012-points` were not deleted (the permission system denied the push --delete); the Scrum Master or devops should delete them.
 Retro note: the developer's explicit "Choices for the tech-lead" list made the review quick; the one real issue (two lines saying the same thing) only showed up by reading the rendered strings side by side.
+
+## Handoff — developer — TASK-0038 (final nb rule)
+Outcome: done (in-review, not merged)
+Changed: branch `chore/TASK-0038-nb-wording` (bd222ab, 0b78ff6, 69c38c0 + backlog/log commit): src/apps/tell-time/logic/wording.ts (+test), explain.property.test.ts, explain.test.ts (explain.ts ends identical to main), src/apps/tell-time/i18n/nb.json (why.rule.half "halvveis", why.rule.to "igjen til 12"), e2e/tell-time.spec.ts (375 px list: "fjorten minutter over halv elleve", longest nb, 33 chars), docs/user-guide.md (Norwegian tip + level-5 table). Rule: the stakeholder's final rule — halv system for every minute, "minutter" off the five-minute marks ("ett minutt" for 1). Before/after table in TASK-0038 notes.
+Tests: eslint 0 errors, prettier clean, typecheck ok, npm test 57 files / 857 passed, build ok; e2e tell-time.spec.ts (desktop/mobile/tablet, CI=1, port 4395): 37 passed, 1 flaky (ENH-0012 en perfect-round, tablet, passed on retry; same test flaked on desktop in the previous run; unrelated to wording).
+New backlog items: none
+Blockers / needs from human: none. Note: the main checkout still has uncommitted TASK-0038.md / sprint-02 log.md edits from the first pass (superseded by this branch); the SM should discard them instead of committing.
+Retro note: a rule given as a full table (all four ranges + examples) settled it in one pass; the earlier single-example decision needed a guess.
