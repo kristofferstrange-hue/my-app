@@ -13,7 +13,8 @@ import { timeInWords } from '../src/apps/tell-time/logic/wording';
  * 375 px phone (ENH-0031). Two hard rounds drop a kid back a level kindly, with XP kept, and
  * wrong times come back tagged in the next round (ENH-0032). Right answers in a row show a
  * streak counter, and the result shows stars, XP with the streak bonus, the level badge and
- * what's next (ENH-0012).
+ * what's next (ENH-0012). Otto cheers on a right answer, helps gently on a wrong one and reacts
+ * to the round on the result screen, without pushing Next or the clock off a phone (ENH-0027).
  * Plays rounds (writes progress), so it skips on production.
  *
  * The questions are random, so the spec reads the time off the clock's hand angles
@@ -53,6 +54,14 @@ const NB = {
   badge: (level: number, xp: number) => `Nivå ${level}, ${xp} XP`,
   goalTwo: (n: number) => `Få 9 av 10 to runder på rad for å nå nivå ${n}`,
   goalTop: 'Høyeste nivå!',
+  // ENH-0027 (mascot namespace)
+  ottoRight: ['Kjempebra!', 'Bra jobba!', 'Du klarte det!'],
+  ottoWrong: [
+    'Nesten! Vi ser på det sammen.',
+    'Godt forsøk! La oss se på viserne.',
+    'Nesten der! Vi finner ut av det sammen.',
+  ],
+  ottoRoundCheer: 'For en runde! Jeg er stolt av deg!',
 };
 
 /** The same texts in English (ENH-0012 screenshots and checks). */
@@ -69,7 +78,23 @@ const EN = {
   xpBonus: (xp: number, bonus: number) => `+${xp} XP, including +${bonus} streak bonus`,
   badge: (level: number, xp: number) => `Level ${level}, ${xp} XP`,
   goalTwo: (n: number) => `Get 9 of 10 two rounds in a row to reach level ${n}`,
+  gotIt: 'Got it',
+  why: 'How to read it',
+  // ENH-0027 (mascot namespace)
+  ottoRight: ['Great job!', 'Well done!', "You've got it!"],
+  ottoWrong: [
+    "Almost! Let's look together.",
+    "Good try! Let's look at the hands.",
+    "Nearly there! Let's work it out together.",
+  ],
+  ottoRoundCheer: "What a round! I'm proud of you!",
 };
+
+/** Matches exactly one of `lines` (Otto's lines vary from question to question). */
+function oneOf(lines: string[], prefix = ''): RegExp {
+  const alts = lines.map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  return new RegExp(`^${prefix}(${alts})$`);
+}
 
 /** Tell-time progress data version 2 (ENH-0032) with nothing in it yet. */
 const V2_EMPTY = {
@@ -162,6 +187,11 @@ test.describe('tell the time (nb)', () => {
         await expect(clock).toHaveAccessibleName(NB.clock);
         // It waits for the kid: no Next, only "Skjønner!".
         await expect(page.getByRole('button', { name: NB.next })).toHaveCount(0);
+        // ENH-0027: Otto helps, gently, in the same live region, above the explanation.
+        const otto = status.getByTestId('game-mascot');
+        await expect(otto).toHaveAttribute('data-mood', 'help');
+        await expect(otto).toHaveText(oneOf(NB.ottoWrong));
+        await expect(otto.locator('svg.mascot')).toHaveAttribute('aria-hidden', 'true');
       } else {
         await options.filter({ hasText: new RegExp(`^${right}$`) }).click();
         // ENH-0012: from the 3rd right in a row a streak counter shows on the feedback line.
@@ -171,9 +201,11 @@ test.describe('tell the time (nb)', () => {
           await expect(status.getByTestId('game-streak')).toHaveText(NB.streak(i));
         } else {
           await expect(feedback).toHaveText(NB.right);
-          await expect(status).toHaveText(NB.right);
+          // ENH-0027: the live region says "Riktig!" and Otto's line, nothing else.
+          await expect(status).toHaveText(oneOf(NB.ottoRight, NB.right));
           await expect(status.getByTestId('game-streak')).toHaveCount(0);
         }
+        await expect(status.getByTestId('game-mascot')).toHaveAttribute('data-mood', 'cheer');
         await expect(why).toHaveCount(0);
       }
       await expect(options.filter({ hasText: new RegExp(`^${right}$`) })).toHaveAttribute(
@@ -192,6 +224,9 @@ test.describe('tell the time (nb)', () => {
     // 9 right in a row after a wrong start: 90 + 7 x 2 (ENH-0012); 9 right = 2 stars.
     await expect(page.getByTestId('tt-xp')).toHaveText(NB.xpBonus(104, 14));
     await expect(page.getByRole('img', { name: NB.stars(2) })).toBeVisible();
+    // ENH-0027: 9 right, so Otto cheers next to the title.
+    await expect(page.locator('.tt-result__head svg.mascot')).toHaveAttribute('data-mood', 'cheer');
+    await expect(page.getByTestId('tt-otto-line')).toHaveText(NB.ottoRoundCheer);
     await page.getByRole('button', { name: NB.home }).click();
 
     await expect(page).toHaveURL(/\/$/);
@@ -703,4 +738,116 @@ test.describe('tell the time: points, streak and stars on a 375 px phone (ENH-00
       expect(pageErrors).toEqual([]);
     });
   }
+});
+
+test.describe('tell the time: Otto cheers and helps on a 375 px phone (ENH-0027)', () => {
+  test.skip(!isLocalTarget(), 'creates a kid in the local database');
+  test.describe.configure({ retries: 2 });
+  test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+
+  let kid: { username: string } | undefined;
+  test.afterEach(() => deleteKid(kid));
+
+  for (const locale of ['en', 'nb'] as const) {
+    const L = locale === 'nb' ? NB : EN;
+
+    test(`${locale}: cheer on a right answer, gentle help on a wrong one, cheer for 8 of 10`, async ({
+      page,
+      pageErrors,
+    }, testInfo) => {
+      kid = await seedKid(
+        page,
+        `tt-otto-${locale}`,
+        { version: 2, xp: 0, level: 2, data: { ...V2_EMPTY } },
+        locale,
+      );
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      await page.getByRole('link', { name: L.card }).click();
+      const options = page.getByRole('group', { name: L.options }).getByRole('button');
+      const status = page.getByRole('status');
+      const otto = status.getByTestId('game-mascot');
+
+      // Questions 2 and 5 wrong, the rest right: 8 of 10.
+      for (let i = 0; i < 10; i++) {
+        await expect(options).toHaveCount(4);
+        await expect(options.first()).toBeEnabled();
+        await expect(otto).toHaveCount(0);
+        const right = timeInWords(await timeOnClock(page, L.clock), locale);
+        const texts = await options.allTextContents();
+        const wrongPick = i === 1 || i === 4;
+        await page.waitForTimeout(350);
+        const pick = wrongPick ? texts.find((t) => t !== right)! : right;
+        await options.filter({ hasText: new RegExp(`^${pick}$`) }).click();
+
+        if (wrongPick) {
+          await expect(otto).toHaveAttribute('data-mood', 'help');
+          await expect(otto).toHaveText(oneOf(L.ottoWrong));
+          await expect(status.getByTestId('tt-why')).toContainText(L.why);
+          const gotIt = page.getByRole('button', { name: L.gotIt });
+          await expect(gotIt).toBeFocused();
+          await expect(gotIt).toBeInViewport();
+          if (i === 1) {
+            await page.waitForTimeout(600); // let Otto's tilt finish for a still picture
+            await page.screenshot({
+              path: testInfo.outputPath(`s2-otto-game-wrong-${locale}.png`),
+            });
+          }
+          await gotIt.click();
+        } else {
+          await expect(otto).toHaveAttribute('data-mood', 'cheer');
+          await expect(otto).toHaveText(oneOf(L.ottoRight));
+          await expect(otto.locator('svg.mascot')).toHaveAttribute('aria-hidden', 'true');
+          // Small Otto: the answer buttons keep their size and Next stays on screen.
+          const box = await options.first().boundingBox();
+          expect(box!.height).toBeGreaterThanOrEqual(44);
+          const next = page.getByRole('button', { name: i < 9 ? L.next : L.finish });
+          await expect(next).toBeFocused();
+          await expect(next).toBeInViewport();
+          if (i === 0) {
+            await page.waitForTimeout(600); // let Otto's hop finish for a still picture
+            await page.screenshot({
+              path: testInfo.outputPath(`s2-otto-game-right-${locale}.png`),
+            });
+          }
+          await next.click();
+        }
+      }
+
+      await expect(page.getByRole('heading', { level: 2, name: L.result(8) })).toBeFocused();
+      const head = page.locator('.tt-result__head');
+      await expect(head.locator('svg.mascot')).toHaveAttribute('data-mood', 'cheer');
+      await expect(head.locator('svg.mascot')).toHaveAttribute('aria-hidden', 'true');
+      await expect(page.getByTestId('tt-otto-line')).toHaveText(L.ottoRoundCheer);
+      await expect(page.getByRole('img', { name: L.stars(2) })).toBeVisible();
+      const { scrollWidth, clientWidth } = await page.evaluate(() => {
+        const el = (globalThis as unknown as BrowserDoc).document.documentElement;
+        return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+      });
+      expect(scrollWidth, 'result page too wide').toBeLessThanOrEqual(clientWidth);
+      await expectNoA11yViolations(page);
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: testInfo.outputPath(`s2-otto-game-result-${locale}.png`) });
+      expect(pageErrors).toEqual([]);
+    });
+  }
+
+  test('reduced motion: Otto changes mood without animating', async ({ page, pageErrors }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await loginAsLearner(page);
+    await openGame(page);
+    const options = page.getByRole('group', { name: NB.options }).getByRole('button');
+    const right = timeInWords(await timeOnClock(page), 'nb');
+    await options.filter({ hasText: new RegExp(`^${right}$`) }).click();
+    const picture = page.getByRole('status').getByTestId('game-mascot').locator('svg.mascot');
+    await expect(picture).toHaveAttribute('data-mood', 'cheer');
+    await expect(picture).not.toHaveClass(/mascot--animate/);
+    const animations = await picture.evaluate(
+      (el) =>
+        (el as unknown as { getAnimations(o: object): unknown[] }).getAnimations({ subtree: true })
+          .length,
+    );
+    expect(animations).toBe(0);
+    expect(pageErrors).toEqual([]);
+  });
 });

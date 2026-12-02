@@ -15,3 +15,11 @@ export {
   type MascotSize,
 } from './Mascot';
 export { MascotGreeting, type MascotGreetingProps } from './MascotGreeting';
+export {
+  GameMascot,
+  REACTION_LINES,
+  reactionLineNo,
+  reactionMood,
+  useMascotReaction,
+  type GameMascotProps,
+} from './GameMascot';

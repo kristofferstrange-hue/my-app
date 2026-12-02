@@ -9,5 +9,19 @@
   "greeting": {
     "login": "Ohoi! Logg inn og sett seil.",
     "home": "Ohoi, {{name}}!"
+  },
+  "game": {
+    "right": {
+      "1": "Kjempebra!",
+      "2": "Bra jobba!",
+      "3": "Du klarte det!"
+    },
+    "wrong": {
+      "1": "Nesten! Vi ser på det sammen.",
+      "2": "Godt forsøk! La oss se på viserne.",
+      "3": "Nesten der! Vi finner ut av det sammen."
+    },
+    "roundCheer": "For en runde! Jeg er stolt av deg!",
+    "roundHelp": "Hver runde gjør deg flinkere. La oss øve videre!"
   }
 }

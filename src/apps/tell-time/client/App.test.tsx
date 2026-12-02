@@ -623,8 +623,10 @@ describe('TellTimeApp points, streaks and stars (ENH-0012)', () => {
     // The level line already says what's next, so the goal line is left out (no double message).
     expect($('[data-testid="tt-goal"]')).toBeNull();
     expect($('[data-testid="tt-encourage"]')).toBeNull();
-    // No Otto yet: the spot is there for ENH-0027 but renders nothing.
-    expect($('[data-slot="mascot"]')).toBeNull();
+    // ENH-0027: Otto cheers in the result head's mascot spot.
+    expect($('.tt-result__head [data-slot="mascot"] svg.mascot')!.getAttribute('data-mood')).toBe(
+      'cheer',
+    );
     expect($('.tt-result__head h2')).not.toBeNull();
     // Buttons
     expect(buttonByText('Play again')).toBeTruthy();
@@ -701,5 +703,154 @@ describe('TellTimeApp points, streaks and stars (ENH-0012)', () => {
     expect($('h2')!.textContent).toBe('You got 10 of 10');
     expect($('[data-testid="game-stars"]')).toBeNull();
     expect(text('tt-xp')).toBe('+100 XP');
+  });
+});
+
+describe('Otto reacts in the game (ENH-0027)', () => {
+  const at = (level: number) => ({ xp: 0, level, data: initialData() });
+  const status = () => $('[role="status"]')!;
+  const otto = () => status().querySelector('[data-testid="game-mascot"]');
+  const ottoPicture = () => otto()!.querySelector('svg.mascot')!;
+  const ottoLine = () => otto()!.querySelector('.game-mascot__line')!.textContent;
+
+  /** Picks the right or a wrong option for the question on screen. */
+  function pick(right: boolean, locale: 'en' | 'nb') {
+    const words = timeInWords(currentTime(), locale);
+    act(() =>
+      options()
+        .find((b) => (right ? b.textContent === words : b.textContent !== words))!
+        .click(),
+    );
+  }
+  const next = () => act(() => (container.querySelector('.tt-next') as HTMLButtonElement).click());
+
+  /** `matchMedia` answering `(prefers-reduced-motion: reduce)` with `reduce`. */
+  function stubReducedMotion(reduce: boolean) {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: reduce && query.includes('reduce'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+  }
+
+  function remount() {
+    act(() => root.unmount());
+    root = createRoot(container);
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('not there before an answer; right -> cheer + a line in the live region, after the feedback', () => {
+    render('en', vi.fn(), vi.fn(), at(2));
+    expect(otto()).toBeNull();
+    pick(true, 'en');
+    expect(otto()!.getAttribute('data-mood')).toBe('cheer');
+    expect(ottoPicture().getAttribute('data-mood')).toBe('cheer');
+    expect(['Great job!', 'Well done!', "You've got it!"]).toContain(ottoLine());
+    // Read once, as part of the feedback: the picture is decorative and has no name of its own.
+    expect(ottoPicture().getAttribute('aria-hidden')).toBe('true');
+    expect(ottoPicture().getAttribute('aria-label')).toBeNull();
+    expect(status().getAttribute('aria-live')).toBe('polite');
+    expect(status().textContent).toBe(`Right!${ottoLine()}`);
+    expect(container.querySelectorAll('[aria-live]')).toHaveLength(1);
+    const feedback = $('[data-testid="tt-feedback"]')!;
+    expect(
+      feedback.compareDocumentPosition(otto()!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // The feedback line itself is unchanged.
+    expect(feedback.textContent).toBe('Right!');
+    next();
+    expect(otto()).toBeNull();
+  });
+
+  it('wrong -> help + a gentle line above "How to read it", which stays whole; Got it keeps focus', () => {
+    render('nb', vi.fn(), vi.fn(), at(2));
+    pick(false, 'nb');
+    expect(otto()!.getAttribute('data-mood')).toBe('help');
+    expect(ottoPicture().getAttribute('data-mood')).toBe('help');
+    expect([
+      'Nesten! Vi ser på det sammen.',
+      'Godt forsøk! La oss se på viserne.',
+      'Nesten der! Vi finner ut av det sammen.',
+    ]).toContain(ottoLine());
+    const why = status().querySelector('[data-testid="tt-why"]')!;
+    // Beside (above) the explanation, never inside or over it.
+    expect(otto()!.compareDocumentPosition(why) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(why.contains(otto())).toBe(false);
+    expect(document.activeElement).toBe(buttonByText('Skjønner!'));
+  });
+
+  it('the lines vary from question to question (en right, nb wrong)', () => {
+    for (const [locale, right, label] of [
+      ['en', true, 'Next'],
+      ['nb', false, 'Skjønner!'],
+    ] as const) {
+      remount();
+      render(locale, vi.fn(), vi.fn(), at(2));
+      const lines = new Set<string | null>();
+      for (let i = 0; i < 3; i++) {
+        pick(right, locale);
+        lines.add(ottoLine());
+        act(() => buttonByText(label).click());
+      }
+      expect(lines.size).toBe(3);
+    }
+  });
+
+  it('animates the mood change, but not with prefers-reduced-motion: reduce', () => {
+    stubReducedMotion(false);
+    render('en', vi.fn(), vi.fn(), at(2));
+    pick(true, 'en');
+    expect(ottoPicture().classList.contains('mascot--animate')).toBe(true);
+    remount();
+    stubReducedMotion(true);
+    render('en', vi.fn(), vi.fn(), at(2));
+    pick(false, 'en');
+    expect(ottoPicture().getAttribute('data-mood')).toBe('help');
+    expect(ottoPicture().classList.contains('mascot--animate')).toBe(false);
+  });
+
+  it('result: 8 right -> cheer with his line next to the title', async () => {
+    const { tick } = fakeClock();
+    const start = at(2);
+    render('en', realServer(start), vi.fn(), start);
+    await playRound('en', 8, 2500, tick);
+    const head = $('.tt-result__head')!;
+    expect(head.querySelector('svg.mascot')!.getAttribute('data-mood')).toBe('cheer');
+    expect(head.querySelector('svg.mascot')!.getAttribute('aria-hidden')).toBe('true');
+    expect(head.querySelector('[data-testid="tt-otto-line"]')!.textContent).toBe(
+      "What a round! I'm proud of you!",
+    );
+    expect($('[data-testid="tt-encourage"]')).toBeNull();
+    // The title still gets focus (screen readers start there, then read Otto's line).
+    expect(document.activeElement).toBe(head.querySelector('h2'));
+  });
+
+  it('result: 7 right -> help with an encouraging line (nb)', async () => {
+    const { tick } = fakeClock();
+    const start = at(2);
+    render('nb', realServer(start), vi.fn(), start);
+    await playRound('nb', 7, 2500, tick);
+    const head = $('.tt-result__head')!;
+    expect(head.querySelector('svg.mascot')!.getAttribute('data-mood')).toBe('help');
+    expect(head.querySelector('[data-testid="tt-otto-line"]')!.textContent).toBe(
+      'Hver runde gjør deg flinkere. La oss øve videre!',
+    );
+  });
+
+  it('result: 0 stars -> help, and Otto says the one "Try again?" line (not two lines)', async () => {
+    const { tick } = fakeClock();
+    const start = at(2);
+    render('en', realServer(start), vi.fn(), start);
+    // 10 right but all too fast: 0 stars, so no cheer either.
+    await playRound('en', 10, 100, tick);
+    const head = $('.tt-result__head')!;
+    expect(head.querySelector('svg.mascot')!.getAttribute('data-mood')).toBe('help');
+    expect(head.querySelector('[data-testid="tt-encourage"]')!.textContent).toBe(
+      'Good practice! Try again?',
+    );
+    expect(container.textContent).not.toContain('Every round makes you better');
+    expect(container.querySelectorAll('[data-testid="tt-encourage"]')).toHaveLength(1);
   });
 });

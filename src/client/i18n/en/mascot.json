@@ -9,5 +9,19 @@
   "greeting": {
     "login": "Ahoy! Sign in to set sail.",
     "home": "Ahoy, {{name}}!"
+  },
+  "game": {
+    "right": {
+      "1": "Great job!",
+      "2": "Well done!",
+      "3": "You've got it!"
+    },
+    "wrong": {
+      "1": "Almost! Let's look together.",
+      "2": "Good try! Let's look at the hands.",
+      "3": "Nearly there! Let's work it out together."
+    },
+    "roundCheer": "What a round! I'm proud of you!",
+    "roundHelp": "Every round makes you better. Let's keep practising!"
   }
 }
