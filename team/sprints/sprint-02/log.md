@@ -632,3 +632,11 @@ Tests: eslint 0 errors, prettier clean, typecheck ok, npm test 57 files / 857 pa
 New backlog items: none
 Blockers / needs from human: none. Note: the main checkout still has uncommitted TASK-0038.md / sprint-02 log.md edits from the first pass (superseded by this branch); the SM should discard them instead of committing.
 Retro note: a rule given as a full table (all four ranges + examples) settled it in one pass; the earlier single-example decision needed a guess.
+
+## Handoff — qa-engineer — sprint 02 regression, v0.7.0 RC (ENH-0012, ENH-0027, TASK-0038, BUG-0016, BUG-0004, BUG-0011, TASK-0019, TASK-0040)
+Outcome: done. **Verdict: GO** for production v0.7.0 at `1e2a391`. Open S1/S2: 0.
+Changed: `team/test-reports/2026-12-03-sprint-02-regression.md` (new); backlog: ENH-0012, ENH-0027, TASK-0038, BUG-0016, BUG-0004, BUG-0011, TASK-0019, TASK-0040 → done (notes); notes on BUG-0014 and BUG-0013; new BUG-0017, ENH-0037; this log.
+Tests: main CI 47063798554 on 1e2a391: Vitest 870/870, scripts 46/46, audit 0, e2e 355 passed (1 flaky, BUG-0014). Local CI=1 full e2e on 3 projects: run 4 355 passed / 0 failed / 9 skipped / 1 flaky (BUG-0014); run 5 (with QA probe load) 0 product failures / 2 flaky (BUG-0014); a clean rerun was stopped by the host for low memory (void). QA probe 45/51 (6 = BUG-0013 known + my own badge-text check). Staging: smoke EXPECTED_VERSION=1e2a391 11/11; signed-out e2e 46 passed, 50 skipped. Upgrade v2 → v3: XP, level and tricky times kept, stored schema_version 3.
+New backlog items: BUG-0017 (S4, Otto's bubble at 320 px 200%), ENH-0037 (value 2, explain fast taps on the result).
+Blockers / needs from human: none for the release (policy B met). Native nb check of Otto's lines welcome (listed in the report).
+Retro note: stubbing the progress response to put chosen times on the tricky list let me check exact nb wordings in the real UI without writing data; the host's memory is now the limit for back-to-back full e2e runs.
