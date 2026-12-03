@@ -6,9 +6,13 @@ import { nextHour, normalizeHour, type ClockTime } from './clock';
  *
  * en: "three o'clock", "five past three", "quarter past three", "half past three",
  *     "twenty-five to four", "quarter to four", "seven minutes past three", "eight minutes to four".
- * nb: "klokka tre", "fem over tre", "kvart over tre", "ti på halv fire" (3:20), "halv fire",
- *     "fem over halv fire" (3:35), "kvart på fire", "fem på fire", "sju over tre" (3:07),
- *     "sju på halv fire" (3:23), "åtte over halv fire" (3:38), "sju på fire" (3:53).
+ * nb (stakeholder's final rule, TASK-0038): counted from the nearest whole or half hour, the
+ *     halv system taught at school: "klokka tre", "fem over tre", "kvart over tre",
+ *     "ti på halv fire" (3:20), "fem på halv fire", "halv fire", "fem over halv fire" (3:35),
+ *     "ti over halv fire", "kvart på fire", "ti på fire", "fem på fire". Minutes off the
+ *     five-minute marks say "minutt"/"minutter": "ett minutt over tre" (3:01), "sju minutter over
+ *     tre" (3:07), "fjorten minutter på halv fire" (3:16), "åtte minutter over halv fire" (3:38),
+ *     "sju minutter på fire" (3:53).
  *     12:xx uses "tolv" and the hour after 12 is "ett".
  */
 
@@ -58,10 +62,10 @@ const NB_HOURS = [
   'tolv',
 ];
 
-/** Minute counts 1..14 (nb never needs more: 16..29 are said as "på halv"). */
-const NB_MINUTES = [
+/** Minute counts 1..14 (nb never needs more: it counts from the nearest whole or half hour). */
+const NB_NUMBERS = [
   '',
-  'ett minutt',
+  'ett',
   'to',
   'tre',
   'fire',
@@ -76,6 +80,11 @@ const NB_MINUTES = [
   'tretten',
   'fjorten',
 ];
+
+function nbMinutes(n: number): string {
+  if (n % 5 === 0) return NB_NUMBERS[n]!;
+  return n === 1 ? 'ett minutt' : `${NB_NUMBERS[n]!} minutter`;
+}
 
 function wordingEn(h: number, m: number): string {
   const hour = enNumber(h);
@@ -98,10 +107,10 @@ function wordingNb(h: number, m: number): string {
   if (m === 15) return `kvart over ${hour}`;
   if (m === 30) return `halv ${next}`;
   if (m === 45) return `kvart på ${next}`;
-  if (m < 15) return `${NB_MINUTES[m]!} over ${hour}`;
-  if (m < 30) return `${NB_MINUTES[30 - m]!} på halv ${next}`;
-  if (m < 45) return `${NB_MINUTES[m - 30]!} over halv ${next}`;
-  return `${NB_MINUTES[60 - m]!} på ${next}`;
+  if (m < 15) return `${nbMinutes(m)} over ${hour}`;
+  if (m < 30) return `${nbMinutes(30 - m)} på halv ${next}`;
+  if (m < 45) return `${nbMinutes(m - 30)} over halv ${next}`;
+  return `${nbMinutes(60 - m)} på ${next}`;
 }
 
 /** The time in words in `locale`. `h` may be 0..23 (0 and 12 both read "twelve" / "tolv"). */

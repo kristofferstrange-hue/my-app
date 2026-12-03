@@ -437,7 +437,7 @@ test.describe('tell the time: level 5 wordings on a 375 px phone (ENH-0031)', ()
     // is random, so the spec writes them into the 4 real buttons (same CSS, same font).
     const longest = [
       'twenty-three minutes past twelve',
-      'fjorten på halv tolv',
+      'fjorten minutter over halv elleve',
       ...longestWordings('en', 3),
       ...longestWordings('nb', 3),
     ];

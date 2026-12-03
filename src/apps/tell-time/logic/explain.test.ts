@@ -133,7 +133,7 @@ describe('explanation text', () => {
       rule: 'The long hand on 6 means half an hour has gone. We say half past three.',
     });
     expect(explanationSentences({ h: 3, m: 30 }, 'nb', tNb).rule).toBe(
-      'Den lange viseren på 6 betyr halv. På norsk sier vi halv til neste time: halv fire.',
+      'Den lange viseren på 6 betyr at vi er halvveis til neste time. Derfor sier vi halv fire.',
     );
     expect(explanationSentences({ h: 3, m: 1 }, 'en', tEn).rule).toBe(
       'The long hand has gone 1 minute past the 12. We say one minute past three.',
@@ -141,8 +141,17 @@ describe('explanation text', () => {
     expect(explanationSentences({ h: 3, m: 53 }, 'nb', tNb)).toMatchObject({
       hour: 'Den korte viseren viser timen. Den er mellom 3 og 4, nærmest 4.',
       minute: 'Den lange viseren viser minuttene. Den er mellom 10 og 11.',
-      rule: 'Den lange viseren mangler 7 minutter på å nå 12. Vi sier sju på fire.',
+      rule: 'Den lange viseren har 7 minutter igjen til 12. Vi sier sju minutter på fire.',
     });
+    expect(explanationSentences({ h: 3, m: 16 }, 'nb', tNb).rule).toBe(
+      'Den lange viseren er 14 minutter før halv. Vi sier fjorten minutter på halv fire.',
+    );
+    expect(explanationSentences({ h: 3, m: 38 }, 'nb', tNb).rule).toBe(
+      'Den lange viseren er 8 minutter over halv. Vi sier åtte minutter over halv fire.',
+    );
+    expect(explanationSentences({ h: 3, m: 59 }, 'nb', tNb).rule).toBe(
+      'Den lange viseren har 1 minutt igjen til 12. Vi sier ett minutt på fire.',
+    );
   });
 
   it('all 720 times in both languages: full sentences with the right time in words', () => {

@@ -49,10 +49,6 @@ describe('timeInWords: nb (ENH-0010 acceptance criteria)', () => {
     [3, 45, 'kvart på fire'],
     [3, 50, 'ti på fire'],
     [3, 55, 'fem på fire'],
-    [3, 7, 'sju over tre'],
-    [3, 23, 'sju på halv fire'],
-    [3, 38, 'åtte over halv fire'],
-    [3, 53, 'sju på fire'],
   ])('%i:%i is "%s"', (h, m, words) => {
     expect(timeInWords(at(h, m), 'nb')).toBe(words);
   });
@@ -65,6 +61,41 @@ describe('timeInWords: nb (ENH-0010 acceptance criteria)', () => {
     expect(timeInWords(at(12, 45), 'nb')).toBe('kvart på ett');
     expect(timeInWords(at(1, 0), 'nb')).toBe('klokka ett');
     expect(timeInWords(at(11, 30), 'nb')).toBe('halv tolv');
+  });
+});
+
+describe('timeInWords: nb off the five-minute marks (stakeholder final rule, TASK-0038)', () => {
+  it.each([
+    [3, 1, 'ett minutt over tre'],
+    [3, 2, 'to minutter over tre'],
+    [3, 7, 'sju minutter over tre'],
+    [3, 14, 'fjorten minutter over tre'],
+    [3, 16, 'fjorten minutter på halv fire'],
+    [3, 23, 'sju minutter på halv fire'],
+    [3, 29, 'ett minutt på halv fire'],
+    [3, 31, 'ett minutt over halv fire'],
+    [3, 38, 'åtte minutter over halv fire'],
+    [3, 44, 'fjorten minutter over halv fire'],
+    [3, 46, 'fjorten minutter på fire'],
+    [3, 53, 'sju minutter på fire'],
+    [3, 59, 'ett minutt på fire'],
+    [12, 29, 'ett minutt på halv ett'],
+    [12, 44, 'fjorten minutter over halv ett'],
+  ])('%i:%i is "%s"', (h, m, words) => {
+    expect(timeInWords(at(h, m), 'nb')).toBe(words);
+  });
+
+  it('always says "minutt"/"minutter" off the five-minute marks', () => {
+    for (let m = 1; m < 60; m++) {
+      if (m % 5 === 0) continue;
+      expect(timeInWords(at(3, m), 'nb'), `3:${m}`).toMatch(/ minutt(er)? /);
+    }
+  });
+
+  it('the five-minute marks keep the halv system without "minutter"', () => {
+    for (let m = 5; m < 60; m += 5) {
+      expect(timeInWords(at(3, m), 'nb'), `3:${m}`).not.toContain('minutt');
+    }
   });
 });
 
