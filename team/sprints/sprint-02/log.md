@@ -640,3 +640,13 @@ Tests: main CI 47063798554 on 1e2a391: Vitest 870/870, scripts 46/46, audit 0, e
 New backlog items: BUG-0017 (S4, Otto's bubble at 320 px 200%), ENH-0037 (value 2, explain fast taps on the result).
 Blockers / needs from human: none for the release (policy B met). Native nb check of Otto's lines welcome (listed in the report).
 Retro note: stubbing the progress response to put chosen times on the tricky list let me check exact nb wordings in the real UI without writing data; the host's memory is now the limit for back-to-back full e2e runs.
+
+## Handoff — devops-engineer — v0.7.0 release bookkeeping (TASK-0045 filed)
+Outcome: done. v0.7.0 (`1e2a391`, tag `v0.7.0`) has been live on production since 2026-12-04 (Deploy production run 47369978818). Policy B: QA GO (`team/test-reports/2026-12-03-sprint-02-regression.md`), 0 open S1/S2.
+CI smoke: the "Smoke test production" job in run 47369978818 was cancelled at its 10-min timeout during `npx playwright install --with-deps chromium` (slow Ubuntu apt mirror); it never ran the tests. Release guard and deploy were OK. I did not re-run the smoke job (I could not confirm that a re-run cannot redeploy), so the smoke was run locally instead.
+Local smoke 2026-12-07: `BASE_URL=https://skillquest.eikeli.workers.dev EXPECTED_VERSION=1e2a391 npx playwright test --project=smoke --grep @smoke`: 11/11 passed. curl: `/api/health` `{"status":"ok","db":"ok","version":"1e2a391"}`; CSP, HSTS, nosniff, Referrer-Policy: no-referrer, X-Frame-Options: DENY present; `http://` returns 301 to `https://`. `admin-access.yml` not run. No migration files changed since v0.6.0.
+Changed: `CHANGELOG.md` (`## [0.7.0] - 2026-12-04` under an empty `[Unreleased]`; added the missing TASK-0038 nb-wording line (Changed) and BUG-0016 (Fixed, dev-only)); `docs/runbook.md` (Release history row v0.7.0; Roll back: "planned as v0.7.0" now "v0.7.0"); `team/backlog/TASK-0045.md` (new); this log.
+Tests: production smoke 11/11 (local); prettier clean on CHANGELOG.md and runbook.
+New backlog items: TASK-0045 (effort S: make the staging and production smoke jobs in `_deploy.yml` robust against a slow apt mirror).
+Blockers / needs from human: none.
+Retro note: the deploy and the smoke check are separate jobs, so a broken smoke job cost the check but not the release; installing browsers from apt in each smoke run is the weak point (TASK-0045).

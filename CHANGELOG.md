@@ -9,6 +9,8 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-04
+
 ### Added
 
 - Tell the time: a streak bonus (+2 XP for each right answer from the 3rd in a row, "3 in a row!"
@@ -17,6 +19,17 @@ One line per done backlog item, ending with its ID.
   very fast taps (under 0.3 seconds) earn no XP. (ENH-0012)
 - Otto cheers and helps in Tell the time: he cheers on a right answer, says something kind on a
   wrong one, and reacts to the round on the result screen. (ENH-0027)
+
+### Changed
+
+- Tell the time in Norwegian says "minutter" for every time that is not on a five-minute mark,
+  counted from the nearest whole or half hour: 3:07 is "sju minutter over tre", 3:16 is "fjorten
+  minutter på halv fire" (was "fjorten på halv fire"). Five-minute marks are unchanged. (TASK-0038)
+
+### Fixed
+
+- The dependency audit in CI passes again: the `ws` package used by the developer tooling is
+  updated to 8.23.1 (high advisory GHSA-37g9-w4hg-h9qr). It is not part of the app. (BUG-0016)
 
 ## [0.6.0] - 2026-12-02
 
