@@ -37,7 +37,10 @@
     "5": "mixed problems",
     "6": "the 2, 5 and 10 times tables",
     "7": "the times tables from 1 to 10",
-    "8": "dividing"
+    "8": "dividing",
+    "9": "adding and taking away up to 100",
+    "10": "carrying and borrowing up to 100",
+    "11": "adding and taking away up to 1000"
   },
   "why": {
     "title": "How to think",
@@ -50,6 +53,10 @@
     "timesAdd": "{{a}} × {{b}} means {{b}} added {{a}} times.",
     "timesOne": "1 × {{b}} is just one {{b}}.",
     "divide": "Which number times {{b}} makes {{a}}? {{q}} × {{b}} = {{a}}, so {{a}} : {{b}} = {{q}}.",
+    "splitAdd": "Add the tens and the ones on their own, then put them together.",
+    "splitAdd3": "Add the hundreds, the tens and the ones on their own, then put them together.",
+    "splitSub": "Take away the tens first, then the ones.",
+    "splitSub3": "Take away the hundreds first, then the tens, then the ones.",
     "gotIt": "Got it"
   },
   "next": "Next",

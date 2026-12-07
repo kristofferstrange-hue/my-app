@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { explain, formatProblem, ottoWrongLine } from './explain';
 import {
   answerOf,
+  BIG_LEVELS,
+  bigLevelOf,
   clampMathLevel,
   crossesTenAdd,
   crossesTenSub,
   isValidProblem,
+  makeOptions,
   makeRound,
   MAX_LEVEL,
+  needsRegrouping,
   optionBounds,
   poolForLevel,
   OPTION_COUNT,
@@ -15,6 +19,7 @@ import {
   resultOf,
   ROUND_LENGTH,
   seededRng,
+  swappedDigits,
   type Problem,
 } from './problems';
 
@@ -59,11 +64,11 @@ describe('makeRound (ENH-0015)', () => {
     }
   });
 
-  it('clamps a junk level (top is now level 8, division: ENH-0038)', () => {
+  it('clamps a junk level (top is now level 11, within 1000: ENH-0039)', () => {
     expect(makeRound(Number.NaN, seededRng(1))[0]!.op).toBe('+');
-    expect(makeRound(99, seededRng(1)).every((q) => q.op === ':')).toBe(true);
+    expect(makeRound(99, seededRng(1)).every((q) => bigLevelOf(q) === 11)).toBe(true);
     expect(clampMathLevel(99)).toBe(MAX_LEVEL);
-    expect(MAX_LEVEL).toBe(8);
+    expect(MAX_LEVEL).toBe(11);
   });
 });
 
@@ -153,7 +158,7 @@ describe('Otto after a wrong answer (BUG-0018)', () => {
   });
 
   it('for every question any level asks', () => {
-    for (let level = 1; level <= 8; level++) {
+    for (let level = 1; level <= MAX_LEVEL; level++) {
       for (const q of rounds(level, 30).flat()) {
         const makesTen = explain(q).some((s) => s.key.startsWith('makeTen'));
         expect(ottoWrongLine(q, 1) === '2').toBe(makesTen);
@@ -229,10 +234,165 @@ describe('explain ("make ten")', () => {
   });
 
   it('every explanation ends in the right answer, for every question any level asks', () => {
-    for (const level of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    for (let level = 1; level <= MAX_LEVEL; level++) {
       for (const q of rounds(level, 50).flat()) {
         const steps = explain(q);
         expect(steps[0]!.eq.endsWith(`= ${answerOf(q)}`)).toBe(true);
+      }
+    }
+  });
+});
+
+describe('within 100 and 1000 (ENH-0039)', () => {
+  const p = (a: number, op: Problem['op'], b: number, blank: Problem['blank'] = 'c'): Problem => ({
+    a,
+    op,
+    b,
+    blank,
+  });
+
+  it('carry and borrow classification', () => {
+    expect(needsRegrouping(43, '+', 25)).toBe(false);
+    expect(needsRegrouping(47, '+', 28)).toBe(true);
+    expect(needsRegrouping(68, '-', 23)).toBe(false);
+    expect(needsRegrouping(72, '-', 38)).toBe(true);
+    expect(needsRegrouping(150, '+', 160)).toBe(true); // tens carry
+    expect(needsRegrouping(523, '-', 141)).toBe(true); // tens borrow
+    expect(needsRegrouping(523, '-', 121)).toBe(false);
+    expect(needsRegrouping(100, '-', 10)).toBe(true); // 0 tens
+  });
+
+  it('which level asks what', () => {
+    expect(bigLevelOf(p(43, '+', 25))).toBe(9);
+    expect(bigLevelOf(p(68, '-', 23))).toBe(9);
+    expect(bigLevelOf(p(47, '+', 28))).toBe(10);
+    expect(bigLevelOf(p(72, '-', 38))).toBe(10);
+    expect(bigLevelOf(p(47, '+', 53))).toBe(10); // 100 is within 100
+    expect(bigLevelOf(p(347, '+', 285))).toBe(11);
+    expect(bigLevelOf(p(532, '-', 85))).toBe(11);
+    expect(bigLevelOf(p(500, '+', 500))).toBe(11);
+    for (const q of [
+      p(60, '+', 41), // 101: beyond 100 for two-digit numbers
+      p(47, '+', 28, 'a'), // no missing numbers
+      p(38, '-', 72), // negative
+      p(38, '-', 38), // 0 is not asked
+      p(47, '+', 8), // one-digit second number
+      p(85, '+', 347), // the three-digit number comes first
+      p(600, '+', 401), // above 1000
+      p(1000, '-', 10),
+      p(7, 'x', 80),
+    ])
+      expect(bigLevelOf(q)).toBeNull();
+  });
+
+  it('the server check accepts exactly these (and still slice 1 and 2)', () => {
+    expect(isValidProblem(p(347, '+', 285))).toBe(true);
+    expect(isValidProblem(p(47, '+', 28))).toBe(true);
+    expect(isValidProblem(p(8, '+', 5))).toBe(true);
+    expect(isValidProblem(p(38, '-', 72))).toBe(false);
+    expect(isValidProblem(p(600, '+', 401))).toBe(false);
+    expect(isValidProblem(p(47, '+', 28, 'b'))).toBe(false);
+    expect(isValidProblem(p(15, '+', 9))).toBe(false);
+  });
+
+  it.each(BIG_LEVELS)(
+    'level %i: 10 different valid questions of that level, never negative, half + and half -',
+    (level) => {
+      for (const round of rounds(level)) {
+        expect(round).toHaveLength(ROUND_LENGTH);
+        expect(new Set(round.map(problemKey)).size).toBe(ROUND_LENGTH);
+        expect(round.filter((q) => q.op === '+')).toHaveLength(ROUND_LENGTH / 2);
+        for (const q of round) {
+          expect(isValidProblem(q)).toBe(true);
+          expect(bigLevelOf(q)).toBe(level);
+          expect(q.blank).toBe('c');
+          expect(resultOf(q)).toBeGreaterThan(0);
+          expect(resultOf(q)).toBeLessThanOrEqual(level === 11 ? 1000 : 100);
+          if (level === 9) expect(needsRegrouping(q.a, q.op as '+', q.b)).toBe(false);
+          if (level === 10) expect(needsRegrouping(q.a, q.op as '+', q.b)).toBe(true);
+          if (level !== 11) expect(q.a <= 99 && q.b <= 99).toBe(true);
+          else expect(q.a >= 100 && q.a <= 999).toBe(true);
+        }
+      }
+    },
+  );
+
+  it('property: options are 4 different whole numbers in range, one the answer, mostly near', () => {
+    let near = 0;
+    let wrong = 0;
+    for (const level of BIG_LEVELS) {
+      for (const q of rounds(level, 500).flat()) {
+        const answer = answerOf(q);
+        const [lo, hi] = optionBounds(q);
+        expect(q.options).toHaveLength(OPTION_COUNT);
+        expect(new Set(q.options).size).toBe(OPTION_COUNT);
+        expect(q.options.filter((o) => o === answer)).toHaveLength(1);
+        expect([...q.options].sort((x, y) => x - y)).toEqual(q.options);
+        for (const o of q.options) expect(Number.isInteger(o) && o >= lo && o <= hi).toBe(true);
+        for (const o of q.options.filter((x) => x !== answer)) {
+          wrong++;
+          const d = Math.abs(o - answer);
+          if ([1, 10, 100].includes(d) || swappedDigits(answer).includes(o)) near++;
+        }
+      }
+    }
+    // Off by 1, 10 (or 100 on level 11), or swapped digits: nearly always.
+    expect(near / wrong).toBeGreaterThan(0.95);
+  });
+
+  it('property: options stay unique for any seed and edge answers (1, 100, 1000)', () => {
+    for (let seed = 0; seed < 2000; seed++) {
+      const rng = seededRng(seed);
+      for (const q of [p(11, '-', 10), p(47, '+', 53), p(500, '+', 500), p(101, '-', 100)]) {
+        const o = makeOptions(q, rng);
+        expect(new Set(o).size).toBe(OPTION_COUNT);
+        expect(o).toContain(answerOf(q));
+      }
+    }
+  });
+
+  it('swapped digits', () => {
+    expect(swappedDigits(47)).toEqual([74]);
+    expect(swappedDigits(632)).toEqual([362, 623]);
+    expect(swappedDigits(55)).toEqual([]);
+    expect(swappedDigits(30)).toEqual([]); // 03 is not a number a kid writes
+  });
+
+  it('explains by splitting into tens and ones: 47 + 28 = 40 + 20 + 7 + 8', () => {
+    expect(explain(p(47, '+', 28))).toEqual([
+      {
+        key: 'splitAdd',
+        eq: '47 + 28 = 40 + 20 + 7 + 8 = 60 + 15 = 75',
+        params: { a: 47, b: 28, c: 75 },
+      },
+    ]);
+    expect(explain(p(347, '+', 285))[0]).toMatchObject({
+      key: 'splitAdd3',
+      eq: '347 + 285 = 300 + 200 + 40 + 80 + 7 + 5 = 500 + 120 + 12 = 632',
+    });
+    expect(explain(p(347, '+', 85))[0]!.eq).toBe(
+      '347 + 85 = 300 + 40 + 80 + 7 + 5 = 300 + 120 + 12 = 432',
+    );
+    expect(explain(p(40, '+', 20))[0]!.eq).toBe('40 + 20 = 60');
+    expect(explain(p(72, '-', 38))[0]).toMatchObject({
+      key: 'splitSub',
+      eq: '72 − 38 = 72 − 30 − 8 = 42 − 8 = 34',
+    });
+    expect(explain(p(532, '-', 285))[0]).toMatchObject({
+      key: 'splitSub3',
+      eq: '532 − 285 = 532 − 200 − 80 − 5 = 332 − 80 − 5 = 252 − 5 = 247',
+    });
+    expect(explain(p(532, '-', 85))[0]!.key).toBe('splitSub');
+    expect(explain(p(72, '-', 30))[0]!.eq).toBe('72 − 30 = 42');
+  });
+
+  it('every split step stays at 0 or more, and Otto never says "make ten" here', () => {
+    for (const level of BIG_LEVELS) {
+      for (const q of rounds(level, 100).flat()) {
+        const [step] = explain(q);
+        expect(step!.key.startsWith('split')).toBe(true);
+        expect(step!.eq).not.toMatch(/-\d/);
+        expect(ottoWrongLine(q, 0)).not.toBe('2');
       }
     }
   });
