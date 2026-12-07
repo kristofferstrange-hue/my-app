@@ -2,7 +2,7 @@
 
 - **Goal:** Kids get a second game (math: + and − within 20), stickers and medals to earn with XP, and Tell the time in French; the parent can manage accounts and see each kid's progress.
 - **Capacity:** 20 points (last velocity: 20 committed + unplanned work)
-- **Approved by human:** pending — 2026-12-07
+- **Approved by human:** yes — 2026-12-07
 
 ## Committed
 | ID | Title | Pts | Owner | Why now |
@@ -31,4 +31,7 @@ migration numbers 0003 (ENH-0036) / 0004 (ENH-0035); ENH-0015 moves shared scori
 ENH-0008 + ENH-0018 share admin files (one developer, in sequence).
 
 ## Decisions from the human
-_(pending)_
+- 2026-12-07: plan approved as proposed. French (ENH-0041 + TASK-0046) before sounds (ENH-0030 stays stretch).
+- 2026-12-07: the stakeholder has a French-speaking contact for TASK-0046 once French is on staging.
+- 2026-12-07: account requests are still wanted: kids can ask for an account, an admin must approve before they can sign in (ENH-0006 + ENH-0009, sprint 4 candidates).
+- 2026-12-07: the team may create its own branches (feat/fix/chore) and merge to `main` (staging). Production still needs the human's go per release policy.
