@@ -8,7 +8,12 @@ import {
   type Role,
 } from '../../../shared/admin';
 import { PIN_MAX_LENGTH, USERNAME_MAX_LENGTH } from '../../../shared/auth';
-import { LOCALES, LOCALE_NAMES, type Locale } from '../../../shared/i18n/locales';
+import {
+  DEFAULT_LOCALE,
+  LOCALE_NAMES,
+  OFFERED_LOCALES,
+  type Locale,
+} from '../../../shared/i18n/locales';
 import { api } from '../../api';
 import { ErrorMessage } from '../ErrorMessage';
 import { useLanguage, type UiErrorCode } from '../../i18n';
@@ -43,7 +48,11 @@ export function NewUserForm({ onCreated }: NewUserFormProps) {
     pinConfirm: '',
   });
   const [role, setRole] = useState<Role>('learner');
-  const [language, setLanguage] = useState<Locale>(uiLanguage);
+  // Only OFFERED languages (ENH-0036): French must not reach a kid before ENH-0041 + TASK-0046,
+  // so an admin cannot pick it here yet, even when the admin's own UI is French.
+  const [language, setLanguage] = useState<Locale>(
+    OFFERED_LOCALES.includes(uiLanguage) ? uiLanguage : DEFAULT_LOCALE,
+  );
   const [problems, setProblems] = useState<Partial<Record<TextField, Problem>>>({});
   const [error, setError] = useState<UiErrorCode | null>(null);
   const [created, setCreated] = useState<string | null>(null);
@@ -199,7 +208,7 @@ export function NewUserForm({ onCreated }: NewUserFormProps) {
 
       <fieldset className="choice">
         <legend>{t('form.language')}</legend>
-        {LOCALES.map((l) => (
+        {OFFERED_LOCALES.map((l) => (
           <label key={l} className="choice__option">
             <input
               type="radio"

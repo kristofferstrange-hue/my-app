@@ -278,7 +278,8 @@ test.describe('PATCH /api/me', () => {
 /**
  * French (ENH-0036). It exists in the code and on accounts, but is only OFFERED in the pickers
  * once ENH-0041 (Tell the time in French) and TASK-0046 (wording check) are done. Until then the
- * admin gives a kid French, which is also how QA reaches it on staging.
+ * admin API (POST /api/admin/users with language fr) gives a kid French; the admin FORM only lists
+ * offered languages. That API call is also how QA reaches French on staging.
  */
 const FR_OFFERED = OFFERED_LOCALES.includes('fr');
 
