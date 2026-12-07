@@ -14,8 +14,13 @@
 .rewards h1 {
   margin: 0;
   color: #4338ca;
-  font-size: clamp(1.75rem, 6vw, 2.5rem);
-  overflow-wrap: anywhere;
+  /* BUG-0019: on a 320 px phone with 200% text the smallest size is capped a little (16vw,
+     no change at 100% text), so "rewards" fits on its line. Wrap between words; only a word
+     wider than the page itself may break (`anywhere` also shrank the min-content width, so
+     short words broke mid-word). */
+  font-size: clamp(min(1.75rem, 16vw), 6vw, 2.5rem);
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .rewards p {
@@ -62,7 +67,9 @@
   border: 3px solid #4338ca;
   border-radius: 1rem;
   background: #ffffff;
-  overflow-wrap: anywhere;
+  /* BUG-0019: a grid item may be narrower than its longest word; that word alone may break. */
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .reward--locked {
@@ -93,6 +100,12 @@
 
 .rewards__back {
   margin-top: 1rem;
+}
+
+/* BUG-0019: the shared `.button` breaks anywhere; these links wrap between words. */
+.rewards .rewards__back,
+.home .home__rewards-link {
+  overflow-wrap: break-word;
 }
 
 .reward-notice {

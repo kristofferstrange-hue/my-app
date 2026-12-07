@@ -31,7 +31,8 @@
 
 .home__brand {
   margin: 0;
-  overflow-wrap: anywhere;
+  /* BUG-0021: wrap between words; only a word wider than the line by itself may break. */
+  overflow-wrap: break-word;
   font-size: clamp(min(2rem, 11.25vw), 7vw, 3rem);
   color: #4338ca;
 }
@@ -40,7 +41,7 @@
   margin: 0;
   font-size: clamp(1.5rem, 5vw, 2rem);
   font-weight: 700;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .home__subtitle {
@@ -215,15 +216,15 @@
   font-size: 1.5rem;
   font-weight: 800;
   color: #3730a3;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .app-card__description {
   font-size: 1.125rem;
   /* Long words (nb "gangetabellen", fr "multiplication") at 320 px with 200% text must wrap,
-     never widen the page (ENH-0038). */
-  overflow-wrap: anywhere;
-  hyphens: auto;
+     never widen the page (ENH-0038). BUG-0021: `break-word` breaks only a word that does not
+     fit on a line by itself; no `hyphens: auto`, which split words that fit ("rik-tig"). */
+  overflow-wrap: break-word;
 }
 
 .app-card__progress {
@@ -277,4 +278,10 @@
 .home__footer .button,
 .home__footer .admin-link {
   margin-top: 0;
+}
+
+/* BUG-0021: "Premiene mine", "Innstillinger" wrap between words (the shared `.button` breaks
+   anywhere). */
+.home__footer .button {
+  overflow-wrap: break-word;
 }
