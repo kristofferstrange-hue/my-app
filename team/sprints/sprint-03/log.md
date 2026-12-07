@@ -301,3 +301,11 @@ Tests: lint, typecheck, build OK; vitest 1129/1129; scripts 47/47; local (CI-lik
 New backlog items: none (proposed: flaky layout.spec:156 desktop, Settings h1 box null, also on main)
 Blockers / needs from human: none
 Retro note: FONTCONFIG mapping to DejaVu made the local layout checks use CI's fonts.
+
+## Handoff — tech-lead — ENH-0038, BUG-0018 (r2 merge)
+Outcome: done (merged; main CI watch follows)
+Changed: main (squash of feat/ENH-0038-math-tables-r2 f47c866); delta reviewed vs approved r1: short math description en/nb/fr, wrapping card descriptions, runbook rollback line
+Tests: branch CI 47928940561 green (unit 1129, e2e 480)
+New backlog items: TASK-0050 (flaky layout.spec.ts:156)
+Blockers / needs from human: none
+Retro note: reviewing only the delta after a revert kept re-land cheap.
