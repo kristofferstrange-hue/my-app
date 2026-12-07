@@ -1,0 +1,73 @@
+{
+  "title": "Math",
+  "description": "Add and take away. Find the right number.",
+  "question": {
+    "result": "What is the answer?",
+    "missing": "Which number is missing?"
+  },
+  "say": {
+    "plus": "plus",
+    "minus": "minus",
+    "equals": "equals",
+    "blank": "what number"
+  },
+  "progress": "Question {{n}} of {{total}}",
+  "level": "Level {{level}}",
+  "options": "Choose the answer",
+  "feedback": {
+    "right": "Right!",
+    "wrong": "Not quite.",
+    "answer": "The right answer is {{answer}}."
+  },
+  "otto": {
+    "wrong": {
+      "1": "Almost! Let's work it out together.",
+      "2": "Good try! Let's make ten.",
+      "3": "Nearly there! Let's look at it step by step."
+    }
+  },
+  "streak": "{{n}} in a row!",
+  "levelName": {
+    "1": "adding up to 10",
+    "2": "taking away within 10",
+    "3": "adding past 10",
+    "4": "taking away past 10",
+    "5": "mixed problems"
+  },
+  "why": {
+    "title": "How to think",
+    "makeTenAdd": "First make ten: {{a}} + {{need}} = 10. Then add the rest: 10 + {{rest}} = {{c}}.",
+    "makeTenSub": "First go down to ten: {{a}} − {{down}} = 10. Then take away the rest: 10 − {{rest}} = {{c}}.",
+    "countOn": "Start at {{from}} and count on {{steps}}: {{seq}}.",
+    "countBack": "Start at {{from}} and count back {{steps}}: {{seq}}.",
+    "missingAdd": "In {{shown}}, turn it round and add.",
+    "missingSub": "In {{shown}}, turn it round and take away.",
+    "gotIt": "Got it"
+  },
+  "next": "Next",
+  "finish": "See my result",
+  "result": {
+    "title": "You got {{correct}} of {{total}}",
+    "xp": "+{{xp}} XP",
+    "xpBonus": "+{{xp}} XP, including +{{bonus}} streak bonus",
+    "stars": "{{n}} of {{max}} stars",
+    "tryAgain": "Good practice! Try again?",
+    "totalXp": "{{xp}} XP",
+    "levelUp": "Level up! You are now on level {{level}}.",
+    "oneMore": "Great round! One more like that and you reach level {{level}}.",
+    "top": "Great round! You are on the top level.",
+    "stay": "You stay on level {{level}}. Keep practising!",
+    "down": "Let's practise {{what}} a bit more. You're on level {{level}} now, and you keep all your XP.",
+    "floor": "Good practice! Let's keep going.",
+    "saving": "Saving your result…",
+    "error": "We couldn't save your result.",
+    "retry": "Try again",
+    "again": "Play again",
+    "home": "Back to the start page"
+  },
+  "goal": {
+    "top": "Top level!",
+    "oneMore": "One more round with {{good}} of 10 to reach level {{level}}",
+    "rounds": "Get {{good}} of 10 two rounds in a row to reach level {{level}}"
+  }
+}

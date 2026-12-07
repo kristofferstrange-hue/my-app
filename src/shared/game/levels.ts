@@ -63,9 +63,6 @@ export function clampLevel(level: number, maxLevel = DEFAULT_MAX_LEVEL): number 
 const counter = (n: unknown): number =>
   typeof n === 'number' && Number.isInteger(n) && n > 0 ? Math.min(n, ROUNDS_TO_CHANGE - 1) : 0;
 
-/** A stored good/hard counter as a valid value (0 .. ROUNDS_TO_CHANGE - 1). */
-export const cleanCounter = counter;
-
 export const isGoodRound = (correct: number) => correct >= GOOD_AT;
 export const isHardRound = (correct: number) => correct <= HARD_AT_MOST;
 
