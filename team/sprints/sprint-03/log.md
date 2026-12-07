@@ -121,3 +121,11 @@ Tests: main CI 47854884008 (`fd6d85d`) green, e2e 414/0 flaky; staging deploy + 
 New backlog items: none
 Blockers / needs from human: production deploy needs the human's "go" (first production release rule).
 Retro note: printing axe node targets turned the BUG-0020 "flake" into a known cause in one run. Add it to e2e/helpers/a11y.ts permanently.
+
+## Handoff — devops-engineer — release v0.8.0
+Outcome: blocked. v0.8.0 NOT released; production unchanged (still v0.7.0 `1e2a391`). Target was `fd6d85d` (CI 47854884008 green, Deploy staging 47854884528 success, contains migration 0004 and no 0005; the release guard accepts it, so main HEAD `1a4a412` would not be needed).
+Changed: this log only (branch `chore/release-v0.8.0`). No tag, no deploy, no CHANGELOG/runbook release row (nothing was released).
+Tests: none run (no deploy). Attempt at 2026-12-07T15:42:58Z: `git push origin v0.8.0` → HTTP 403 from the sandbox git proxy; `gh api .../git/tags` and `.../git/refs` → 403 "Write access to this GitHub API path is not permitted through this proxy". Without a tag, `workflow_dispatch` cannot pass the guard, so it was not tried.
+New backlog items: none
+Blockers / needs from human: someone with push rights pushes the tag: `git tag -a v0.8.0 -m v0.8.0 fd6d85d && git push origin v0.8.0` (or GitHub UI → Releases → new tag v0.8.0 on fd6d85d). Note the UTC time first for D1 Time Travel. Then a DevOps follow-up records the run, CHANGELOG [0.8.0] and the runbook history row.
+Retro note: the agent sandbox cannot create tags; agree before the release who pushes the tag.
