@@ -20,6 +20,10 @@ export const API_ERROR_CODES = [
   'SETUP_INVALID',
   /** A non-GET request over plain http on staging/production (BUG-0002). */
   'HTTPS_REQUIRED',
+  /** An admin tried to delete their own account (ENH-0008). */
+  'CANNOT_DELETE_SELF',
+  /** The change would leave no admin: deleting or demoting the last one (ENH-0008). */
+  'LAST_ADMIN',
   'INTERNAL',
 ] as const;
 

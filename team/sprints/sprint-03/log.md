@@ -10,3 +10,80 @@ Tests: none run (refinement only)
 New backlog items: ENH-0038, ENH-0039 (math slices), ENH-0040 (Otto outfits), ENH-0041 (tell-time fr), TASK-0046 (fr check)
 Blockers / needs from human: TASK-0046 needs someone who speaks French to check a one-page list of sentences (about 15 minutes) once French is on the test site.
 Retro note: the CLI has only set/note, so the acceptance criteria live in log notes; the empty item templates still show "Given / When / Then".
+
+## Handoff — developer — ENH-0015
+Outcome: done (all 5 levels; nothing deferred to ENH-0038)
+Changed: branch `feat/ENH-0015-math` (code at e56e4fd): new `src/apps/math/**`, `src/shared/game/{levels,scoring}.ts`, tell-time `logic/{scoring,levels,summary}.ts` now delegate to it (no behaviour change), one line in `src/apps/registry.ts`, `e2e/math.spec.ts`, CHANGELOG
+Tests: lint + typecheck + build green; `npm test` 900/900 vitest + 46/46 scripts (tell-time 212 unchanged); e2e/math.spec.ts 9/9 on desktop/mobile/tablet (+ setup projects 11/11)
+New backlog items: none
+Blockers / needs from human: none
+Notes: Math is released everywhere (not preview-only), so the home page now shows 2 cards. The shared Otto line "Let's look at the hands" is clock-specific, so math uses its own 3 gentle lines for wrong answers (suggest moving game-specific lines out of `mascot.json`). Local e2e: the sandbox's Chromium (1243) does not match Playwright 1.65 (1255); I ran with an uncommitted wrapper config setting `launchOptions.executablePath` to the pre-installed headless shell.
+Retro note: tell-time's clean split of scoring/levels made the shared extraction a thin re-export with zero test edits.
+
+## Handoff — tech-lead — ENH-0015 review
+Outcome: done. Review PASS, squash-merged to `main`, ENH-0015 → in-test (merge a001870). Remote branch NOT deleted: push --delete refused by proxy (403).
+Tests: lint + typecheck OK; vitest 900/900 (tell-time tests unchanged); branch CI d408b5c green (unit + e2e).
+New backlog items: none (Chromium 1243/1255 mismatch is sandbox-only, CI e2e green)
+Blockers / needs from human: none
+Main CI + staging: a001870 deploy green (CI e2e superseded by ENH-0008 push); 81ec226 CI + staging green.
+Retro note: thin re-export of tell-time scoring/levels made the shared extraction easy to verify.
+
+## Handoff — developer — ENH-0008
+Outcome: done (in-review)
+Changed: branch `feat/ENH-0008-admin-edit`: PATCH/DELETE `/api/admin/users/:id`, POST `.../unlock` (routes/admin.ts, new db/adminUsers.ts, guards in one D1 batch); `lockedUntil` in the admin list; codes CANNOT_DELETE_SELF, LAST_ADMIN; Edit/Unlock/Delete + native `<dialog>`s; en/nb; CHANGELOG. No migration, runbook unchanged.
+Tests: lint, typecheck, build green; `npm test` 917 vitest + 46 script tests pass; e2e admin-users.spec (+layout.spec) on desktop/mobile/tablet: 71 + 23 pass.
+New backlog items: none
+Blockers / needs from human: none. Merge notes: ENH-0036 must add `fr` texts for the 2 new `common.errors` codes; existing admin.test key-list now includes `lockedUntil` (contract change).
+Retro note: local Playwright 1.65 wants chromium-1255 but the sandbox has 1243; ran with PLAYWRIGHT_BROWSERS_PATH pointing at a scratch dir of symlinks (no install).
+
+## Handoff — tech-lead — ENH-0008 review
+Outcome: done. Review PASS, rebased on ENH-0015 (CHANGELOG + log kept both sides), squash-merged to `main` as `ENH-0008: Admin: edit or delete a user`; ENH-0008 → in-test; branch `feat/ENH-0008-admin-edit` deleted.
+Tests: lint + typecheck OK; vitest 947/947 + scripts 46/46; e2e admin-users.spec desktop/mobile/tablet 71/71 (local, Chromium 1243 via symlinked PLAYWRIGHT_BROWSERS_PATH).
+Review: last-admin guard in the UPDATE/DELETE WHERE, session + lock deletes gated on the new salted hash, all in one D1 batch; learner 403 / signed-out 401 / CSRF on all 3 new routes; native `<dialog>` showModal (focus trap, Escape, Cancel autofocus).
+New backlog items: none
+Blockers / needs from human: none. ENH-0036 must add `fr` for CANNOT_DELETE_SELF / LAST_ADMIN and handle fr in the admin form.
+Retro note: conditional writes keyed on a fresh salted hash make "did the guarded UPDATE happen" checkable inside one batch.
+
+## Handoff — developer — ENH-0035
+Outcome: done
+Changed: branch `feat/ENH-0035-rewards`: `migrations/0004_user_rewards.sql`, `src/shared/rewards.ts`, `src/worker/db/rewards.ts`, hook in `src/worker/routes/apps.ts` (+ `extra` stmts in `saveResult`), `GET /api/me/rewards` in `me.ts`, `/rewards` page, home link, `RewardNotice` in `AppHost` (all games), en+nb `rewards.json`, `e2e/rewards.spec.ts`, CHANGELOG
+Tests: lint + typecheck + build green; `npm test` 933/933 vitest + 46/46 scripts; e2e/rewards.spec.ts 1/1 on desktop + mobile (other specs not run locally, per brief)
+**FK note for tech-lead:** `user_rewards.user_id REFERENCES users(id) ON DELETE CASCADE` (AC needs the cascade). If 0003's `users` rebuild runs after 0004 anywhere (e.g. 0003 merged second and renumbered), it must preserve `user_rewards` like sessions/app_progress/app_results, or rewards are wiped. 0004 does not depend on 0003's content.
+New backlog items: none
+Blockers / needs from human: none
+Notes: 3 existing exact-shape tests (apps.test, apps-preview.test) gained the new `reward` field; nothing removed. Backfill runs in the migration; rounds saved between migrate and deploy do not count.
+Retro note: putting the reward SQL in the existing results batch kept the cap atomic with no app code.
+
+## Handoff — tech-lead — ENH-0035 review
+Outcome: done. Review PASS, rebased on main (CHANGELOG + log kept both sides), squash-merged as `ENH-0035: Reward track ...`; ENH-0035 → in-test. Remote branch `feat/ENH-0035-rewards` left (proxy blocks deletion).
+Tests: lint + typecheck OK; vitest 980/980 + scripts 46/46; ad-hoc 6 concurrent saves → exactly 400 reward XP; e2e local (rewards, a11y, layout, apps, home; desktop/mobile/tablet) 86/86. Added /rewards to layout.spec (320 px, 200% text) and a11y.spec (axe).
+Review: reward upsert is in the round's D1 batch from server xpAwarded only; cap is SQL-atomic per Oslo day; backfill min(total,1000) runs once (migration tracking); no buy/trade path; en/nb parity.
+Migration order decision: 0004 (ENH-0035) ships first; ENH-0036 renumbers to 0005_language_fr.sql and backs up/restores user_rewards in the users rebuild, row-count test extended (note on ENH-0036).
+New backlog items: none. Blockers: none.
+Retro note: hooking rewards into the existing results batch made the cap atomic without app code.
+
+## Handoff — developer — BUG-0014
+Outcome: done (in-review)
+Changed: branch `fix/BUG-0014-e2e-seed`: e2e/helpers/local-d1.ts (cross-worker mkdir lock around every wrangler write; `retryOnServerError` 500/503), new e2e/helpers/seed.ts (`seedLearner`/`deleteLearner`/`signInAsAdmin`/`SEEDED_TIMEOUT_MS`, takes `appId`, for math ENH-0015), e2e/tell-time.spec.ts (5 seeded describes: timeout 120 s, use the shared helper), e2e/helpers/local-d1.test.ts (+6 unit tests)
+Tests: lint + typecheck green. Local tell-time x 3 projects, 2 runs: every seeded test first-try green except ENH-0012 (axe color-contrast, sandbox-only: same failure on main's e2e code with the sandbox's older Chromium 1243). Branch CI full run 47801054705: 362 passed, 0 flaky, 0 failed; CI 47802609413: 362 passed, 0 flaky (2 full runs in a row).
+New backlog items: none (proposed: task "sandbox Chromium 1243 vs Playwright 1.65.1 (1255): axe color-contrast fails ENH-0012 locally")
+Blockers / needs from human: none. Main-CI "3 runs without SQLITE_BUSY" AC can only be checked after merge.
+Retro note: sandbox browsers do not match Playwright 1.65.1; PLAYWRIGHT_BROWSERS_PATH pointing at a symlinked 1255 -> 1243 copy in the scratchpad works without installing.
+
+## Handoff — qa-engineer — ENH-0015, ENH-0008
+Outcome: done. Both items PASS → `done`. Verdict **GO**. Report: `team/test-reports/2026-12-07-sprint-03-math-admin.md`. Branch `chore/sprint-03-qa-1`.
+Changed: test report, backlog (ENH-0015/ENH-0008 notes + done, BUG-0017 note, new BUG-0018, ENH-0042), this log.
+Tests: staging deploy + smoke 11/11 with `/api/health` = `a351bf1` (CI 47805375954); local CI=1 a351bf1: math/admin-users/home-new/apps e2e 98/98 on 3 projects; QA probe 6/6 (levels 1-5, forged results, fast taps, nb 375 px 200% keyboard + axe, last admin, cascade, PIN reset clears the lock, rename rules).
+Not verified on staging: signed-in flows. The sandbox proxy refuses the staging host (403) and has no `E2E_*` credentials (TASK-0028).
+New backlog items: BUG-0018 (S4 Otto "make ten" line on counting questions), ENH-0042 (v2 check questions vs. level)
+Blockers / needs from human: none
+Retro note: staging is unreachable from this sandbox. Signed-in staging checks need TASK-0028 plus an allowed host, or they stay CI/local-only.
+
+## Handoff — tech-lead — BUG-0014 review
+Outcome: done. Review PASS after a tech-lead review fix (997ce2c on `fix/BUG-0014-e2e-seed-r2`): the stale takeover could let two workers write (a live owner was taken over after 120 s, but one locked call can run 5 wrangler tries; two waiters that both saw a stale lock could both replace it). Now: a live owner is never taken over, takeover happens under a guard dir with a re-check, PID reuse is caught through held tokens, and the `local-d1` setup project clears a crashed run's lock. Squash-merged to `main` as 441a737; BUG-0014 → in-test. CHANGELOG line added.
+Tests: lint + typecheck OK; vitest 980/980; lock/retry helper tests 14/14; branch CI 47804867595 (r2): 399 passed, 0 flaky, 0 failed.
+QA: AC 4 "3 main CI runs without SQLITE_BUSY flake" still to check. `seed.ts` is generic (`appId`) and reusable by math.
+New backlog items: TASK-0047 (rewards.spec should use seedLearner). QA branch `chore/sprint-03-qa-1` merged to main (log kept both sides). Remote branches `fix/BUG-0014-e2e-seed(-r2)` and `chore/sprint-03-qa-1` NOT deleted (the proxy blocks it).
+Blockers / needs from human: none
+Retro note: mkdir locks need a guarded, re-checked takeover; "stale by age" is unsafe when the holder can run longer than the limit.
+ENH-0035 main CI + staging: 9bf975e staging deploy green, migration 0004_user_rewards applied on staging (CI run cancelled by the next push); 8e9796c (includes 9bf975e) CI + staging green.

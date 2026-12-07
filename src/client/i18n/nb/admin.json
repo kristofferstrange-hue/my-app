@@ -1,7 +1,7 @@
 {
   "link": "Admin",
   "title": "Admin",
-  "intro": "Her ser du alle som bruker SkillQuest, og du kan legge til en ny bruker.",
+  "intro": "Her ser du alle som bruker SkillQuest. Du kan legge til en ny bruker, og endre, låse opp eller slette en bruker.",
   "back": "Tilbake til forsiden",
   "users": {
     "title": "Brukere",
@@ -9,7 +9,15 @@
     "empty": "Ingen brukere ennå.",
     "role": "Rolle",
     "language": "Språk",
-    "created": "Opprettet"
+    "created": "Opprettet",
+    "locked": "Låst ({{minutes}} min)",
+    "actions": "Hva vil du gjøre med {{name}}",
+    "edit": "Endre",
+    "editLabel": "Endre {{name}}",
+    "unlock": "Lås opp",
+    "unlockLabel": "Lås opp {{name}}",
+    "delete": "Slett",
+    "deleteLabel": "Slett {{name}}"
   },
   "roles": {
     "learner": "Barn",
@@ -34,5 +42,26 @@
     "language": "Språk",
     "submit": "Opprett",
     "created": "Brukeren {{name}} er opprettet."
+  },
+  "notice": {
+    "saved": "Endringene for {{name}} er lagret.",
+    "unlocked": "{{name}} kan logge inn igjen.",
+    "deleted": "{{name}} er slettet."
+  },
+  "edit": {
+    "title": "Endre {{name}}",
+    "intro": "Endre det du trenger, og trykk Lagre.",
+    "pin": "Ny PIN-kode",
+    "pinHint": "La feltet stå tomt for å beholde PIN-koden. En ny PIN-kode logger {{name}} ut på alle enheter.",
+    "pinHintPromote": "En voksen trenger en ny PIN-kode med 6 til 8 tall.",
+    "pinConfirm": "Skriv den nye PIN-koden igjen",
+    "save": "Lagre",
+    "cancel": "Avbryt"
+  },
+  "delete": {
+    "title": "Slette {{name}}?",
+    "body": "{{name}} og all fremgangen blir borte. Dette kan ikke angres.",
+    "confirm": "Ja, slett",
+    "cancel": "Avbryt"
   }
 }

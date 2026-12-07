@@ -1,6 +1,14 @@
 import { Hono } from 'hono';
 import type { MeResponse } from '../../shared/auth';
 import { validateUpdateMe } from '../../shared/me';
+import {
+  DAILY_REWARD_XP_CAP,
+  rewardDay,
+  todayXp,
+  unlockedIds,
+  type MyRewardsResponse,
+} from '../../shared/rewards';
+import { getRewardState } from '../db/rewards';
 import { toPublicUser, updateUserLanguage } from '../db/users';
 import { apiError } from '../http/errors';
 import { requireUser } from '../middleware/session';
@@ -14,6 +22,8 @@ import type { AppEnv } from '../types';
  *   `400 VALIDATION {fields: ['language']}` for a missing or unsupported language or a body
  *   that is not JSON. Other keys are ignored: a user can never change their own role,
  *   username or PIN here. The CSRF guard (JSON + same Origin) runs before this router.
+ * - `GET /rewards` (ENH-0035) -> `200 {rewards: {rewardXp, todayXp, dailyCap, unlocked}}` for the
+ *   signed-in user only (there is no user id in the path). Read-only.
  */
 export const me = new Hono<AppEnv>();
 
@@ -22,6 +32,18 @@ me.use('*', requireUser());
 me.get('/', (c) => {
   // requireUser guarantees a user; toPublicUser drops the PIN hash.
   return c.json<MeResponse>({ user: toPublicUser(c.var.user!) });
+});
+
+me.get('/rewards', async (c) => {
+  const state = await getRewardState(c.env.DB, c.var.user!.id);
+  return c.json<MyRewardsResponse>({
+    rewards: {
+      rewardXp: state.rewardXp,
+      todayXp: todayXp(state, rewardDay(c.var.now())),
+      dailyCap: DAILY_REWARD_XP_CAP,
+      unlocked: unlockedIds(state.rewardXp),
+    },
+  });
 });
 
 me.patch('/', async (c) => {

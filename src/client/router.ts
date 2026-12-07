@@ -15,6 +15,8 @@ export const SETUP_PATH = '/setup';
 export const ADMIN_PATH = '/admin';
 /** The signed-in user's own settings, e.g. language (ENH-0005). */
 export const SETTINGS_PATH = '/settings';
+/** The kid's reward track, "My rewards" (ENH-0035). */
+export const REWARDS_PATH = '/rewards';
 
 /** A learning app (TASK-0007). The app is looked up in the registry by `appId`. */
 export const APP_PATH = '/apps/:appId';

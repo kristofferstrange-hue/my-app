@@ -21,6 +21,8 @@
     "USERNAME_TAKEN": "That username is already taken. Pick another one.",
     "SETUP_INVALID": "That code doesn't work. Ask for a new one.",
     "HTTPS_REQUIRED": "This page must be opened with a secure (https) address. Check the address and try again.",
+    "CANNOT_DELETE_SELF": "You can't delete your own account.",
+    "LAST_ADMIN": "There must always be at least one grown-up. Make someone else a grown-up first.",
     "INTERNAL": "Something went wrong on our side. Try again later.",
     "NETWORK": "Can't reach SkillQuest. Check your internet connection and try again.",
     "UNKNOWN": "Something went wrong. Try again."

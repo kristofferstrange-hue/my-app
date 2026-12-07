@@ -136,7 +136,10 @@ test.describe('phone layout and large text', () => {
       expect(pageErrors).toEqual([]);
     });
 
-    test(`kid: home, settings and a game (${lang})`, async ({ page, pageErrors }, testInfo) => {
+    test(`kid: home, settings, rewards and a game (${lang})`, async ({
+      page,
+      pageErrors,
+    }, testInfo) => {
       test.skip(isProductionTarget(), 'signs in (writes a session)');
       await loginViaApi(page, requireCredentials('learner'));
       await page.goto('/');
@@ -147,6 +150,12 @@ test.describe('phone layout and large text', () => {
       await page.getByRole('link', { name: /^(settings|innstillinger)$/i }).click();
       await expect(page).toHaveURL(/\/settings$/);
       await checkPage(page, testInfo, 'settings', lang, { hasSwitcher: false });
+
+      // ENH-0035: My rewards (track grid, progress text).
+      await page.goto('/rewards');
+      await showInLanguage(page, lang);
+      await expect(page.getByTestId('rewards-next')).toBeVisible();
+      await checkPage(page, testInfo, 'rewards', lang);
 
       await page.goto('/apps/tell-time');
       await showInLanguage(page, lang);

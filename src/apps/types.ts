@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { ZodType } from '../shared/zod';
 import type { Locale } from '../shared/i18n/locales';
+import type { RoundReward } from '../shared/rewards';
 
 /**
  * The learning-app plug-in contract (docs/architecture.md section 4, TASK-0007).
@@ -126,6 +127,8 @@ export interface ProgressResponse<Data = unknown> {
 export interface SubmitResultResponse<Data = unknown> {
   progress: AppProgress<Data>;
   xpAwarded: number;
+  /** ENH-0035: what the round added to the reward track (server-computed). */
+  reward?: RoundReward;
 }
 
 /** `GET /api/apps`: installed apps with the user's summary (progress `data` is left out). */
