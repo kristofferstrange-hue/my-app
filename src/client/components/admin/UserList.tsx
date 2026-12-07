@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AdminUser } from '../../../shared/admin';
 import { LOCALE_NAMES } from '../../../shared/i18n/locales';
 import { useLanguage } from '../../i18n';
+import { UserProgress, type ProgressView } from './UserProgress';
 
 /**
  * "Nov 26, 2026" / "26. nov. 2026": the created date in the active UI language and the
@@ -33,6 +35,8 @@ export interface UserListProps {
   actions?: UserActions;
   /** For "Locked (N min)": when the list was loaded. Without it no lock is shown. */
   now?: Date;
+  /** ENH-0018: everyone's games. With it, each card has a "Progress" toggle. */
+  progress?: ProgressView;
 }
 
 /**
@@ -41,12 +45,21 @@ export interface UserListProps {
  * sideways scrolling. The parent sorts the users.
  *
  * ENH-0008: "Locked (N min)" after too many wrong PINs, and Edit / Unlock / Delete buttons.
- * Each button's accessible name includes the username ("Edit kari"). More per-user views
- * (e.g. progress, ENH-0018) can be added as further buttons in `.user-card__actions`.
+ * Each button's accessible name includes the username ("Edit kari").
+ *
+ * ENH-0018: a "Progress" toggle (aria-expanded) shows the user's games under the buttons.
  */
-export function UserList({ users, actions, now }: UserListProps) {
+export function UserList({ users, actions, now, progress }: UserListProps) {
   const { t } = useTranslation('admin');
   const { language } = useLanguage();
+  const [openProgress, setOpenProgress] = useState<ReadonlySet<number>>(new Set());
+
+  const toggleProgress = (id: number) =>
+    setOpenProgress((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
 
   if (users.length === 0) return <p>{t('users.empty')}</p>;
   return (
@@ -54,6 +67,8 @@ export function UserList({ users, actions, now }: UserListProps) {
       {users.map((user) => {
         const minutes = now ? lockMinutesLeft(user.lockedUntil, now) : null;
         const name = user.username;
+        const progressId = `user-progress-${user.id}`;
+        const progressOpen = progress !== undefined && openProgress.has(user.id);
         return (
           <li key={user.id} className="user-card">
             <p className="user-card__name">{name}</p>
@@ -76,21 +91,35 @@ export function UserList({ users, actions, now }: UserListProps) {
             {minutes !== null ? (
               <span className="user-card__locked">{t('users.locked', { minutes })}</span>
             ) : null}
-            {actions ? (
+            {actions || progress ? (
               <div
                 className="user-card__actions"
                 role="group"
                 aria-label={t('users.actions', { name })}
               >
-                <button
-                  type="button"
-                  className="button button--small button--outline"
-                  aria-label={t('users.editLabel', { name })}
-                  onClick={() => actions.onEdit(user)}
-                >
-                  {t('users.edit')}
-                </button>
-                {minutes !== null ? (
+                {progress ? (
+                  <button
+                    type="button"
+                    className="button button--small button--outline"
+                    aria-label={t('users.progressLabel', { name })}
+                    aria-expanded={progressOpen}
+                    aria-controls={progressId}
+                    onClick={() => toggleProgress(user.id)}
+                  >
+                    {t('users.progress')}
+                  </button>
+                ) : null}
+                {actions ? (
+                  <button
+                    type="button"
+                    className="button button--small button--outline"
+                    aria-label={t('users.editLabel', { name })}
+                    onClick={() => actions.onEdit(user)}
+                  >
+                    {t('users.edit')}
+                  </button>
+                ) : null}
+                {actions && minutes !== null ? (
                   <button
                     type="button"
                     className="button button--small button--outline"
@@ -100,15 +129,20 @@ export function UserList({ users, actions, now }: UserListProps) {
                     {t('users.unlock')}
                   </button>
                 ) : null}
-                <button
-                  type="button"
-                  className="button button--small button--danger-outline"
-                  aria-label={t('users.deleteLabel', { name })}
-                  onClick={() => actions.onDelete(user)}
-                >
-                  {t('users.delete')}
-                </button>
+                {actions ? (
+                  <button
+                    type="button"
+                    className="button button--small button--danger-outline"
+                    aria-label={t('users.deleteLabel', { name })}
+                    onClick={() => actions.onDelete(user)}
+                  >
+                    {t('users.delete')}
+                  </button>
+                ) : null}
               </div>
+            ) : null}
+            {progress && progressOpen ? (
+              <UserProgress id={progressId} name={name} view={progress} userId={user.id} />
             ) : null}
           </li>
         );

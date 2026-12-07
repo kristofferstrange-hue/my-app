@@ -17,7 +17,22 @@
     "unlock": "Lås opp",
     "unlockLabel": "Lås opp {{name}}",
     "delete": "Slett",
-    "deleteLabel": "Slett {{name}}"
+    "deleteLabel": "Slett {{name}}",
+    "progress": "Fremgang",
+    "progressLabel": "Fremgang for {{name}}"
+  },
+  "progress": {
+    "title": "Spill {{name}} har spilt",
+    "loading": "Laster fremgang ...",
+    "none": "Har ikke spilt ennå.",
+    "level": "Nivå",
+    "xp": "XP",
+    "lastPlayed": "Sist spilt",
+    "when": "{{date}} ({{relative}})",
+    "today": "i dag",
+    "yesterday": "i går",
+    "daysAgo_one": "for {{count}} dag siden",
+    "daysAgo_other": "for {{count}} dager siden"
   },
   "roles": {
     "learner": "Barn",

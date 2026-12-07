@@ -146,3 +146,23 @@ export interface CreateUserResponse {
 export interface UpdateUserResponse {
   user: AdminUser;
 }
+
+/** One game a user has played (ENH-0018). Never the raw progress `data`. */
+export interface AdminAppProgress {
+  appId: string;
+  level: number;
+  xp: number;
+  /** Time of the latest saved round (ISO 8601 UTC): `app_progress.updated_at`. */
+  lastPlayedAt: string;
+}
+
+export interface AdminUserProgress {
+  userId: number;
+  /** Only games the user has played, most recently played first. Empty: not played yet. */
+  apps: AdminAppProgress[];
+}
+
+/** `GET /api/admin/progress` (ENH-0018): every user's games, in one request for the page. */
+export interface AdminProgressResponse {
+  users: AdminUserProgress[];
+}

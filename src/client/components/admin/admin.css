@@ -303,3 +303,36 @@ a.button:focus-visible {
 .admin-form .admin-dialog__buttons .button {
   align-self: auto;
 }
+
+/* ENH-0018: a user's games under the card's buttons. Wraps at 320 px with 200% text. */
+
+.user-progress {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 2px solid #e5e7eb;
+  min-width: 0;
+}
+
+.user-progress__empty {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.user-progress__list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.user-progress__game {
+  min-width: 0;
+}
+
+.user-progress__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}

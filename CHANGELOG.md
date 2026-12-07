@@ -18,6 +18,8 @@ One line per done backlog item, ending with its ID.
   (up to 400 reward XP a day; kids who already played start with up to 1000). (ENH-0035)
 - Tests: local e2e runs serialize their database seeding and retry a busy database, so the
   seeded game tests no longer time out or fail at random. (BUG-0014)
+- Admin console: "Progress" on each user shows the games they have played, the level and XP
+  reached, and when each was last played ("today", "3 days ago"). (ENH-0018)
 
 ## [0.7.0] - 2026-12-04
 

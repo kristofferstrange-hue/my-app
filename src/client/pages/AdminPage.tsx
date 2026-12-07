@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
-import type { AdminUser, AdminUsersResponse, UpdateUserResponse } from '../../shared/admin';
+import type {
+  AdminAppProgress,
+  AdminProgressResponse,
+  AdminUser,
+  AdminUsersResponse,
+  UpdateUserResponse,
+} from '../../shared/admin';
 import { api } from '../api';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
@@ -9,6 +15,7 @@ import { DeleteUserDialog } from '../components/admin/DeleteUserDialog';
 import { EditUserDialog } from '../components/admin/EditUserDialog';
 import { NewUserForm } from '../components/admin/NewUserForm';
 import { UserList, type UserActions } from '../components/admin/UserList';
+import type { ProgressView } from '../components/admin/UserProgress';
 import '../components/admin/admin.css';
 import type { UiErrorCode } from '../i18n';
 import { HOME_PATH } from '../router';
@@ -36,6 +43,8 @@ const byUsername = (a: AdminUser, b: AdminUser) =>
  *
  * ENH-0008: each user card has Edit (dialog), Unlock (when locked) and Delete (confirmation
  * dialog). Results are announced in a polite live region under the list heading.
+ *
+ * ENH-0018: each card's "Progress" button shows the games played, level, XP and last played.
  */
 export function AdminPage() {
   const { t } = useTranslation(['admin', 'common']);
@@ -43,6 +52,24 @@ export function AdminPage() {
   const [list, setList] = useState<ListState>({ status: 'loading' });
   const [dialog, setDialog] = useState<Dialog>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [progress, setProgress] = useState<ProgressView>({ status: 'loading' });
+
+  // ENH-0018: everyone's games in one request, shown behind each card's "Progress" button.
+  // A 403 is left to the users request above (it sends the browser home).
+  useEffect(() => {
+    let cancelled = false;
+    void api<AdminProgressResponse>('/api/admin/progress').then((res) => {
+      if (cancelled) return;
+      if (!res.ok) return setProgress({ status: 'error', code: res.code });
+      const byUser = new Map<number, readonly AdminAppProgress[]>(
+        res.data.users.map((u) => [u.userId, u.apps]),
+      );
+      setProgress({ status: 'ready', byUser, loadedAt: new Date() });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -141,7 +168,12 @@ export function AdminPage() {
           ) : list.status === 'error' ? (
             <ErrorMessage code={list.code} />
           ) : (
-            <UserList users={list.users} actions={actions} now={list.loadedAt} />
+            <UserList
+              users={list.users}
+              actions={actions}
+              now={list.loadedAt}
+              progress={progress}
+            />
           )}
         </section>
       </div>
