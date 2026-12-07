@@ -4,7 +4,7 @@ import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminUser } from '../../shared/admin';
 import type { MeUser } from '../../shared/auth';
-import type { Locale } from '../../shared/i18n/locales';
+import { OFFERED_LOCALES, type Locale } from '../../shared/i18n/locales';
 import { App } from '../App';
 import { formatCreated } from '../components/admin/UserList';
 import { bindDocumentLanguage, createI18n } from '../i18n';
@@ -318,6 +318,14 @@ describe('Admin console (/admin, ENH-0007)', () => {
       expect(legends).toEqual(['Who is it for?', 'Language']);
       expect(radio('Kid').checked).toBe(true);
       expect(radio('English').checked).toBe(true);
+    });
+
+    it('ENH-0036: offers only OFFERED languages (no Français until ENH-0041), even to a French admin', async () => {
+      await renderApp('fr');
+      const options = [...container.querySelectorAll<HTMLInputElement>('input[name="language"]')];
+      expect(options.map((r) => r.value)).toEqual([...OFFERED_LOCALES]);
+      // A French admin's own language is not offered yet, so the form starts on English.
+      if (!OFFERED_LOCALES.includes('fr')) expect(radio('English').checked).toBe(true);
     });
 
     it('creates a kid: sends the right body, the user appears at once, "User ola created."', async () => {

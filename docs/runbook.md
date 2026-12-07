@@ -333,7 +333,7 @@ What to do instead:
   Before the production deploy that applies it: note the current UTC time as the Time Travel
   restore point (`npx wrangler d1 time-travel info skillquest-db --env production --config wrangler.jsonc`),
   and record the row counts of `users`, `sessions`, `app_progress`, `app_results`,
-  `account_requests`, `login_attempts` before and after (same counts expected). Do the same on
+  `account_requests`, `login_attempts`, `admin_setup_codes` before and after (same counts expected). Do the same on
   staging first. Older Workers still run on the new schema (a `fr` user just shows in English).
 
 ## D1 backups and restore

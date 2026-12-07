@@ -21,8 +21,8 @@ One line per done backlog item, ending with its ID.
 - Admin console: "Progress" on each user shows the games they have played, the level and XP
   reached, and when each was last played ("today", "3 days ago"). (ENH-0018)
 - French (Français) as a third language for the whole app: sign-in, home, settings, admin, errors
-  and Otto. The admin can give a user French; it is not offered in the language buttons yet,
-  until the games speak French too (ENH-0041). The database now allows `fr` (migration 0003,
+  and Otto. It is not offered in the language buttons or the admin form yet, until the games
+  speak French too and the wording is checked (ENH-0041, TASK-0046). The database now allows `fr` (migration 0003,
   no data changes). (ENH-0036)
 
 ## [0.7.0] - 2026-12-04
