@@ -263,3 +263,9 @@ Tests: main CI 47871269585 green, e2e 450/0 flaky; staging deploy+smoke 47871269
 New backlog items: TASK-0049 (smoke: sign-in page in fr)
 Blockers / needs from human: production tag push (proxy blocks tags); note the UTC time first (0004 + 0005 run on production).
 Retro note: dumping every table to sorted JSON before/after and reusing saved session cookies made the migration proof concrete in minutes.
+
+## SM note — 2026-12-07 21:xx UTC: release target changed to v0.9.0
+- QA GO for **v0.9.0 at 3c370a4** (3c370a4a457d03b40c9f24bc27606b62d03735e9): everything since v0.7.0 incl. French (migrations 0004 + 0005). Report: `team/test-reports/2026-12-07-sprint-03-french-rc.md`.
+- This supersedes the v0.8.0 plan (fd6d85d is never released on its own). The stakeholder's go covers v0.8.0 content and French.
+- Tag on the PC: `git tag -a v0.9.0 -m v0.9.0 3c370a4 && git push origin v0.9.0`. Note the UTC time first (D1 Time Travel). Then devops checks deploy, smoke (link it on TASK-0045), `/api/health` version 3c370a4, CHANGELOG `[0.9.0]` and runbook row.
+- Main after 3c370a4 (ENH-0038, ENH-0030) is NOT in this release; it goes in the next one after QA.
