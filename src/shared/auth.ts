@@ -1,3 +1,4 @@
+import type { Locale } from './i18n/locales';
 import { z } from './zod';
 import { validateBody, type Validation } from './validation';
 
@@ -52,7 +53,7 @@ export interface MeUser {
   id: number;
   username: string;
   role: 'learner' | 'admin';
-  language: 'en' | 'nb';
+  language: Locale;
   createdAt: string;
 }
 

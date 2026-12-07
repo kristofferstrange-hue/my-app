@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LOCALES, LOCALE_NAMES, type Locale } from '../../../shared/i18n/locales';
+import { LOCALE_NAMES, pickerLocales, type Locale } from '../../../shared/i18n/locales';
 import { useLanguage } from '../../i18n';
 import './language.css';
 
@@ -38,7 +38,7 @@ export function LanguagePicker() {
         {t('language.hint')}
       </p>
       <div className="language-picker__options">
-        {LOCALES.map((locale) => (
+        {pickerLocales(language).map((locale) => (
           <label key={locale} lang={locale} className="language-picker__option">
             <input
               type="radio"

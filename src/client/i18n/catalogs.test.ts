@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { API_ERROR_CODES } from '../../shared/errors';
-import { LOCALES, type Locale } from '../../shared/i18n/locales';
+import {
+  LOCALES,
+  OFFERED_LOCALES,
+  appCatalogLocales,
+  type Locale,
+} from '../../shared/i18n/locales';
 import { UI_ERROR_CODES } from './errors';
-import { checkParity, flattenCatalog, type Catalog } from './parity';
+import { checkNamespaceParity, checkParity, flattenCatalog, type Catalog } from './parity';
 import { CORE_NAMESPACES, coreResources } from './resources';
 
 /**
@@ -44,9 +49,24 @@ describe('translation catalogs (release-blocking)', () => {
     expect(Object.keys(core)).toContain('common');
   });
 
-  it('every key exists in en and nb, no value is empty, placeholders match', () => {
-    const problems = checkParity({ ...core, ...apps });
+  it('core: every key exists in every locale (en, nb, fr), no value is empty, placeholders match', () => {
+    expect(Object.keys(core.common ?? {}).sort()).toEqual([...LOCALES].sort());
+    const problems = checkParity(core, LOCALES);
     expect(problems, `Translation problems:\n${problems.join('\n')}`).toEqual([]);
+  });
+
+  // ENH-0036: an app must be complete in every OFFERED language plus any language it ships.
+  // A game without French therefore blocks offering French (no English fallback in a fr game).
+  it('apps: complete in every offered language and in every language they ship', () => {
+    const problems = Object.keys(apps)
+      .sort()
+      .flatMap((ns) => checkNamespaceParity(ns, apps[ns] ?? {}, appCatalogLocales(apps[ns] ?? {})));
+    expect(problems, `Translation problems:\n${problems.join('\n')}`).toEqual([]);
+  });
+
+  it('offers only supported languages, English first', () => {
+    expect(OFFERED_LOCALES[0]).toBe('en');
+    for (const l of OFFERED_LOCALES) expect(LOCALES).toContain(l);
   });
 
   it('every core namespace file on disk is bundled in resources.ts', () => {

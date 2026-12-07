@@ -204,6 +204,43 @@ describe('language setting (ENH-0005)', () => {
       expect(status()).toBe('');
     });
 
+    it('ENH-0036: French is not offered yet, but a user stored as fr gets French and a checked Français', async () => {
+      server.account = { ...OLA, language: 'fr' };
+      await start('/settings');
+      expect($('h1')?.textContent).toBe('Réglages');
+      expect(document.documentElement.lang).toBe('fr');
+      const labels = [...container.querySelectorAll('.language-picker label')];
+      expect(labels.map((l) => [l.textContent, l.getAttribute('lang')])).toEqual([
+        ['English', 'en'],
+        ['Norsk (bokmål)', 'nb'],
+        ['Français', 'fr'],
+      ]);
+      expect(radio('fr').checked).toBe(true);
+
+      await choose('en');
+      expect($('h1')?.textContent).toBe('Settings');
+      expect(patches().map((c) => c.body)).toEqual([{ language: 'en' }]);
+    });
+
+    it('ENH-0036: signed out, a French browser gets English and no Français button', async () => {
+      server.signedIn = false;
+      await start('/login', 'fr');
+      expect(document.documentElement.lang).toBe('en');
+      const names = [...container.querySelectorAll('.language-switcher button')].map(
+        (b) => b.textContent,
+      );
+      expect(names).toEqual(['English', 'Norsk (bokmål)']);
+    });
+
+    it('ENH-0036: signed out with lang=fr (left by a French account), the sign-in page is French', async () => {
+      server.signedIn = false;
+      document.cookie = 'lang=fr; Path=/';
+      await start('/login');
+      expect(document.documentElement.lang).toBe('fr');
+      expect(text()).toContain('Se connecter');
+      expect(button('Français').getAttribute('aria-pressed')).toBe('true');
+    });
+
     it('choosing Norsk (bokmål) switches the UI at once, then stores nb with PATCH /api/me', async () => {
       server.hold = true;
       await start('/settings');
