@@ -285,3 +285,11 @@ Tests: lint, typecheck, build OK; vitest 1110/1110, scripts 47/47; e2e sounds x3
 New backlog items: none
 Blockers / needs from human: none. Manual listen on staging (phone + laptop) still to do.
 Retro note: hooking sounds into GameMascot/LevelBadge gave both games sound with zero app code.
+
+## Handoff — tech-lead — ENH-0030 (review + merge)
+Outcome: done (merged efaa278; in-test)
+Changed: main squash efaa278 "ENH-0030: ..."; rebased twice (ENH-0038 merge, then its revert), kept both sides in CHANGELOG/french-check/log.
+Tests: lint OK; vitest 1129/1129; CI full e2e green on rebased branch review/ENH-0030-rebased2 (run 47922865121).
+New backlog items: none
+Blockers / needs from human: a listening check on a phone and a laptop on staging (volume, loop gap, nothing harsh).
+Retro note: the same 5 layout failures on both main and my branch proved they were ENH-0038's, not the new top row.
