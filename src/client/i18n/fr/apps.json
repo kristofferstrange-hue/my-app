@@ -2,5 +2,9 @@
   "loading": "Chargement du jeu…",
   "notFound": "Nous n’avons pas trouvé ce jeu.",
   "loadFailed": "Le jeu ne s’est pas chargé. Vérifie ta connexion Internet et réessaie.",
-  "back": "Retour à l’accueil"
+  "back": "Retour à l’accueil",
+  "result": {
+    "tooFast_one": "{{count}} réponse était trop rapide et n’a pas compté. Regarde bien avant de toucher !",
+    "tooFast_other": "{{count}} réponses étaient trop rapides et n’ont pas compté. Regarde bien avant de toucher !"
+  }
 }

@@ -2,5 +2,9 @@
   "loading": "Laster spillet …",
   "notFound": "Vi fant ikke det spillet.",
   "loadFailed": "Spillet ble ikke lastet. Sjekk internettet og prøv igjen.",
-  "back": "Tilbake til startsiden"
+  "back": "Tilbake til startsiden",
+  "result": {
+    "tooFast_one": "{{count}} svar gikk for fort og telte ikke. Se nøye før du trykker!",
+    "tooFast_other": "{{count}} svar gikk for fort og telte ikke. Se nøye før du trykker!"
+  }
 }

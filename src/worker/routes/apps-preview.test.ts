@@ -172,6 +172,7 @@ describe('tell-time is released (ENH-0010)', () => {
             rounds: 1,
             best: 8,
             last: 8,
+            lastCounted: 8,
             lastPlayedAt: T0.toISOString(),
             tricky: [
               { h: 9, m: 0, need: 3, right: 0, due: 2 },
