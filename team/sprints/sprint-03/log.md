@@ -129,3 +129,17 @@ Tests: none run (no deploy). Attempt at 2026-12-07T15:42:58Z: `git push origin v
 New backlog items: none
 Blockers / needs from human: someone with push rights pushes the tag: `git tag -a v0.8.0 -m v0.8.0 fd6d85d && git push origin v0.8.0` (or GitHub UI → Releases → new tag v0.8.0 on fd6d85d). Note the UTC time first for D1 Time Travel. Then a DevOps follow-up records the run, CHANGELOG [0.8.0] and the runbook history row.
 Retro note: the agent sandbox cannot create tags; agree before the release who pushes the tag.
+
+## Handover — scrum-master — 2026-12-07 (cloud session ends; moving to the stakeholder's PC)
+- **Release v0.8.0: stakeholder said "go". Not deployed yet**: the cloud proxy refuses tag pushes (HTTP 403). Next step on the PC:
+  - `git tag -a v0.8.0 -m v0.8.0 fd6d85d && git push origin v0.8.0`. This starts `deploy-production.yml`. fd6d85d = CI 47854884008 green, QA GO (`team/test-reports/2026-12-07-sprint-03-rc.md`), contains migration 0004, no French.
+  - Note the UTC time just before the push (D1 Time Travel). Then devops: check deploy + smoke + `/api/health`, CHANGELOG `[0.8.0]`, runbook row.
+- **Sprint 03 status:**
+  - done: ENH-0015, ENH-0008, ENH-0018, ENH-0035, BUG-0014.
+  - ENH-0036 (French platform, migration 0005): approved, branch `feat/ENH-0036-french-r3`. Merge right AFTER v0.8.0 is tagged.
+  - ENH-0041 (tell-time + math in French): developer branch `feat/ENH-0041-french-games` (WIP, see the ENH-0041 note). Stakeholder decision: French goes LIVE without a gate. The contact checks it on production (TASK-0046, using `team/sprints/sprint-03/french-check.md`).
+  - The stakeholder's message is a go for releasing French as v0.9.0 once QA says GO.
+- **Then:** QA ENH-0036 + ENH-0041 → release v0.9.0 → tell the stakeholder "French is live" (they asked) → sprint review/retro → sprint 4 planning (ENH-0006 + ENH-0009 account requests first).
+- **New small items:** BUG-0019 (S4), BUG-0020 (S3 test timing), ENH-0042, ENH-0043, TASK-0047, TASK-0048.
+- **Stray remote branches to delete** (the cloud could not): feat/ENH-0008-admin-edit, feat/ENH-0015-math, feat/ENH-0018-admin-progress, feat/ENH-0035-rewards, feat/ENH-0036-french (+ -r2 once r3 merges), fix/BUG-0014-e2e-seed(-r2), chore/sprint-03-qa-1/2/3, chore/release-v0.8.0, plus the sprint-02 ones.
+- Retro notes for this sprint: the cloud cannot tag or delete branches; concurrent pushes cancel main CI runs; the 5-hour rate limit stopped 3 agents mid-task (resuming them worked).
