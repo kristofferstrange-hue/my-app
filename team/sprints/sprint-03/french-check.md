@@ -448,3 +448,19 @@ something else) be better? The same word is used for both buttons ("Musique" and
 | On | Oui | `common:sound.on` |  |  |
 | Off | Non | `common:sound.off` |  |  |
 | Music and sounds (heading on the settings page) | Musique et sons | `settings:sound.title` |  |  |
+
+## Sprint 04
+
+### Game: Math, within 100 and 1000 (ENH-0039)
+
+Shown after a wrong answer, above a line such as "47 + 28 = 40 + 20 + 7 + 8 = 60 + 15 = 75".
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| adding and taking away up to 100 | les additions et soustractions jusqu’à 100 | `levelName.9` |  |  |
+| carrying and borrowing up to 100 | les additions et soustractions avec retenue jusqu’à 100 | `levelName.10` |  |  |
+| adding and taking away up to 1000 | les additions et soustractions jusqu’à 1000 | `levelName.11` |  |  |
+| Add the tens and the ones on their own, then put them together. | Additionne séparément les dizaines et les unités, puis ajoute les résultats. | `why.splitAdd` |  |  |
+| Add the hundreds, the tens and the ones on their own, then put them together. | Additionne séparément les centaines, les dizaines et les unités, puis ajoute les résultats. | `why.splitAdd3` |  |  |
+| Take away the tens first, then the ones. | Enlève d’abord les dizaines, puis les unités. | `why.splitSub` |  |  |
+| Take away the hundreds first, then the tens, then the ones. | Enlève d’abord les centaines, puis les dizaines, puis les unités. | `why.splitSub3` |  |  |

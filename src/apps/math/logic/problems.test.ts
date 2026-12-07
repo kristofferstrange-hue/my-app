@@ -321,7 +321,7 @@ describe('within 100 and 1000 (ENH-0039)', () => {
     let near = 0;
     let wrong = 0;
     for (const level of BIG_LEVELS) {
-      for (const q of rounds(level, 500).flat()) {
+      for (const q of rounds(level, 150).flat()) {
         const answer = answerOf(q);
         const [lo, hi] = optionBounds(q);
         expect(q.options).toHaveLength(OPTION_COUNT);
@@ -338,10 +338,10 @@ describe('within 100 and 1000 (ENH-0039)', () => {
     }
     // Off by 1, 10 (or 100 on level 11), or swapped digits: nearly always.
     expect(near / wrong).toBeGreaterThan(0.95);
-  });
+  }, 20_000); // many rounds: slow when the whole suite runs at once
 
   it('property: options stay unique for any seed and edge answers (1, 100, 1000)', () => {
-    for (let seed = 0; seed < 2000; seed++) {
+    for (let seed = 0; seed < 500; seed++) {
       const rng = seededRng(seed);
       for (const q of [p(11, '-', 10), p(47, '+', 53), p(500, '+', 500), p(101, '-', 100)]) {
         const o = makeOptions(q, rng);

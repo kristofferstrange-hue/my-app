@@ -285,6 +285,7 @@ rows stay as they are, and everything works again as soon as a build that knows 
 live.
 
 Math: rolling back below ENH-0038 lowers math levels 6-8 to 5 on the next round (no `500`, XP kept; the kid has to level up again after the roll-forward).
+Math: rolling back below ENH-0039 lowers math levels 9-11 to 8 on the next round (no `500`, XP kept; the kid has to level up again after the roll-forward).
 
 What to do instead:
 

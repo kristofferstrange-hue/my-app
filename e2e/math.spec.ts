@@ -35,6 +35,7 @@ const TEXT = {
     home: 'Back to the start page',
     again: 'Play again',
     levelUp: (level: number) => `Level up! You are now on level ${level}.`,
+    makeTen: "Let's make ten.",
   },
   nb: {
     card: /^Matte/,
@@ -50,6 +51,7 @@ const TEXT = {
     home: 'Tilbake til startsiden',
     again: 'Spill igjen',
     levelUp: (level: number) => `Nytt nivå! Du er nå på nivå ${level}.`,
+    makeTen: 'La oss lage ti.',
   },
 } as const;
 type Lang = keyof typeof TEXT;
@@ -100,10 +102,25 @@ function tablesWhy(problem: string): string[] {
 }
 
 /**
- * Plays a full round; question 1 is answered wrong. Ends on the result screen. With `op`, every
- * question must be that kind (× or :) and the explanation must be the tables one.
+ * What "How to think" must start with for a level 9-11 question (ENH-0039): the tens and ones
+ * split, "47 + 28 = 40 + 20 + ..." or "72 − 38 = 72 − 30 − ...". Both numbers are 10..99 on
+ * levels 9 and 10, so their tens are never 0.
  */
-async function playRound(page: Page, lang: Lang, op?: '×' | ':') {
+function splitWhy(problem: string): string {
+  const [a, op, b] = problem.split(' ');
+  const tens = (n: string) => String(Math.floor(Number(n) / 10) * 10);
+  return op === '+'
+    ? `${a} + ${b} = ${tens(a!)} + ${tens(b!)}`
+    : `${a} − ${b} = ${a} − ${tens(b!)}`;
+}
+
+/**
+ * Plays a full round; question 1 is answered wrong. Ends on the result screen. With `op`, every
+ * question must be that kind (× or :) and the explanation must be the tables one. With `within`
+ * (ENH-0039, levels 9-11), every question is + or − of two numbers of 10 or more with a result
+ * from 1 to `within`; on levels 9-10 (`within` 100) the explanation splits tens and ones.
+ */
+async function playRound(page: Page, lang: Lang, op?: '×' | ':', within?: 100 | 1000) {
   const t = TEXT[lang];
   const options = page.getByRole('group', { name: t.options }).getByRole('button');
   for (let i = 0; i < 10; i++) {
@@ -115,6 +132,14 @@ async function playRound(page: Page, lang: Lang, op?: '×' | ':') {
       expect(problem.split(' ')[1]).toBe(op);
       expect(Number.isInteger(answer)).toBe(true);
       if (op === ':') expect(problem).not.toMatch(/: 0 /);
+    }
+    if (within) {
+      const [a, sign, b] = problem.split(' ');
+      expect(['+', '−']).toContain(sign);
+      expect(Number(a)).toBeGreaterThanOrEqual(within === 1000 ? 100 : 10);
+      expect(Number(b)).toBeGreaterThanOrEqual(10);
+      expect(answer).toBeGreaterThanOrEqual(1);
+      expect(answer).toBeLessThanOrEqual(within);
     }
     const texts = await options.allTextContents();
     expect(new Set(texts).size).toBe(4);
@@ -131,6 +156,9 @@ async function playRound(page: Page, lang: Lang, op?: '×' | ':') {
       await expect(why).toContainText(t.why);
       await expect(why).toContainText(`= ${answer}`);
       if (op) for (const line of tablesWhy(problem)) await expect(why).toContainText(line);
+      if (within === 100) await expect(why).toContainText(splitWhy(problem));
+      // Otto only says "Let's make ten" when the explanation makes ten.
+      if (within) await expect(status.getByTestId('game-mascot')).not.toContainText(t.makeTen);
       await expect(status.getByTestId('game-mascot')).toHaveAttribute('data-mood', 'help');
       await page.getByRole('button', { name: t.gotIt }).click();
     } else {
@@ -368,6 +396,106 @@ test.describe('math division on a 320 px phone with 200% text (ENH-0038)', () =>
       const b = (await options.nth(i).boundingBox())!;
       expect(b.height).toBeGreaterThanOrEqual(44);
       expect(b.y).toBeGreaterThanOrEqual(why.y + why.height - 1);
+    }
+    const { scrollWidth, clientWidth } = await page.evaluate(() => {
+      const el = (globalThis as unknown as BrowserDoc).document.documentElement;
+      return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+    });
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  });
+});
+
+test.describe('math within 100 and 1000 (ENH-0039)', () => {
+  test.setTimeout(150_000);
+
+  test('after division a kid levels up to within 100 and gets the tens-and-ones split (en)', async ({
+    page,
+    pageErrors,
+  }) => {
+    await newKid(page, 'math100', 'en');
+    // On level 8 with one good round: the old top is no longer the end.
+    await levelUpTo(page, 8, 1);
+    await page.goto('/apps/math');
+    await playRound(page, 'en', ':');
+    await expect(page.getByTestId('m-level-line')).toHaveText(TEXT.en.levelUp(9));
+    await page.getByRole('button', { name: TEXT.en.again }).click();
+    await expect(page.locator('.m-badge')).toHaveText('Level 9');
+    await playRound(page, 'en', undefined, 100);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('on level 11 a kid adds and takes away within 1000 (nb)', async ({ page, pageErrors }) => {
+    await newKid(page, 'math1000', 'nb');
+    await levelUpTo(page, 11);
+    await page.goto('/apps/math');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'nb');
+    await expect(page.locator('.m-badge')).toHaveText('Nivå 11');
+    await playRound(page, 'nb', undefined, 1000);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('forged level 9-11 results get 400 VALIDATION', async ({ page }) => {
+    await newKid(page, 'math1000f', 'en');
+    const ok = { a: 347, op: '+', b: 285, blank: 'c', chosen: 632, ms: 2000 };
+    const good = Array.from({ length: 10 }, (_, i) => ({ ...ok, b: 285 + i, chosen: 632 + i }));
+    const forged = [
+      { a: 38, op: '-', b: 72, blank: 'c', chosen: 0, ms: 2000 }, // negative
+      { a: 600, op: '+', b: 401, blank: 'c', chosen: 1001, ms: 2000 }, // above 1000
+      { a: 347, op: '+', b: 285, blank: 'a', chosen: 347, ms: 2000 }, // no missing numbers
+      { a: 1001, op: '-', b: 10, blank: 'c', chosen: 991, ms: 2000 },
+    ];
+    expect(
+      (await postJson(page.request, '/api/apps/math/results', { answers: good })).status(),
+    ).toBe(200);
+    for (const bad of forged) {
+      const answers = [...good.slice(0, 9), bad];
+      const res = await postJson(page.request, '/api/apps/math/results', { answers });
+      expect(res.status()).toBe(400);
+      expect(await errorCode(res)).toBe('VALIDATION');
+    }
+  });
+});
+
+test.describe('math within 1000 on a 320 px phone with 200% text (ENH-0039)', () => {
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+  test.setTimeout(150_000);
+
+  test('long numbers and the split explanation fit: no overlap, no sideways scroll', async ({
+    page,
+  }) => {
+    await newKid(page, 'math1000p', 'en');
+    await levelUpTo(page, 11);
+    await page.goto('/apps/math');
+    const options = page.getByRole('group', { name: TEXT.en.options }).getByRole('button');
+    await expect(options).toHaveCount(4);
+    await page.evaluate(() => {
+      (globalThis as unknown as BrowserDoc).document.documentElement.style.fontSize = '200%';
+    });
+    const answer = await currentAnswer(page);
+    const texts = await options.allTextContents();
+    await options
+      .filter({ hasText: new RegExp(`^${texts.find((x) => x !== String(answer))}$`) })
+      .click();
+    await expect(page.getByTestId('m-why')).toContainText(`= ${answer}`);
+    const problem = (await page.getByTestId('m-problem').boundingBox())!;
+    const otto = (await page.getByTestId('game-mascot').boundingBox())!;
+    const why = (await page.getByTestId('m-why').boundingBox())!;
+    expect(problem.y + problem.height).toBeLessThanOrEqual(otto.y + 1);
+    expect(otto.y + otto.height).toBeLessThanOrEqual(why.y + 1);
+    for (let i = 0; i < 4; i++) {
+      const button = options.nth(i);
+      const b = (await button.boundingBox())!;
+      expect(b.height).toBeGreaterThanOrEqual(44);
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(320);
+      expect(b.y).toBeGreaterThanOrEqual(why.y + why.height - 1);
+      // The number (and the check or cross) stays inside its button.
+      const fits = await button.evaluate(
+        (el) =>
+          (el as unknown as BrowserDoc['document']['documentElement']).scrollWidth <=
+          (el as unknown as BrowserDoc['document']['documentElement']).clientWidth,
+      );
+      expect(fits).toBe(true);
     }
     const { scrollWidth, clientWidth } = await page.evaluate(() => {
       const el = (globalThis as unknown as BrowserDoc).document.documentElement;
