@@ -143,3 +143,6 @@ Retro note: the agent sandbox cannot create tags; agree before the release who p
 - **New small items:** BUG-0019 (S4), BUG-0020 (S3 test timing), ENH-0042, ENH-0043, TASK-0047, TASK-0048.
 - **Stray remote branches to delete** (the cloud could not): feat/ENH-0008-admin-edit, feat/ENH-0015-math, feat/ENH-0018-admin-progress, feat/ENH-0035-rewards, feat/ENH-0036-french (+ -r2 once r3 merges), fix/BUG-0014-e2e-seed(-r2), chore/sprint-03-qa-1/2/3, chore/release-v0.8.0, plus the sprint-02 ones.
 - Retro notes for this sprint: the cloud cannot tag or delete branches; concurrent pushes cancel main CI runs; the 5-hour rate limit stopped 3 agents mid-task (resuming them worked).
+
+## SM note — 2026-12-07 (cloud session continues)
+Stakeholder: "keep building; I'll do the release later." v0.8.0 tag stays on **fd6d85d** even though main moves on (French will merge now). Pulled into the sprint (unplanned, test/CI only): BUG-0020, TASK-0047, plus stretch TASK-0045.
