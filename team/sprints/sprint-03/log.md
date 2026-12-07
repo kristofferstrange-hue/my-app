@@ -255,3 +255,11 @@ Tests: lint OK; vitest 1099/1099; local e2e not run (relying on CI).
 New backlog items: none
 Blockers / needs from human: none
 Retro note: no data-version bump was right; the rollback cost (level drop to 5) is now one runbook line.
+
+## Handoff — qa-engineer — ENH-0036, ENH-0041, TASK-0045, BUG-0020, TASK-0047, RC v0.9.0
+Outcome: done. All 5 PASS → `done` (TASK-0045: production smoke AC stays open until the v0.9.0 release run). RC verdict **GO** for production v0.9.0 at main **`3c370a4`** (policy B: 0 open S1/S2). Do NOT tag main HEAD `1d442ec` (ENH-0038/BUG-0018 not QA'd). Report: `team/test-reports/2026-12-07-sprint-03-french-rc.md`. Branch `chore/sprint-03-qa-4`.
+Changed: test report, backlog (5 items done + notes, new TASK-0049), this log.
+Tests: main CI 47871269585 green, e2e 450/0 flaky; staging deploy+smoke 47871269603 11/11 in Playwright image; staging applied 0005 once (47863030416). Local CI=1 RC full e2e 3 projects: 449 passed, 0 failed, 1 flaky (layout.spec:144, sandbox-only TASK-0048), 9 skipped. Migration rehearsal (real play data, 2 live sessions): 8 tables identical, FK check empty, kids still signed in. French probe 8/8: 40 wrong-answer screens L2-5 match QA's own French table; Français in switcher/settings/admin; fr-FR browser + cookie; en/nb unchanged; fr 320 px/200% on home, games, results, rewards, settings, admin.
+New backlog items: TASK-0049 (smoke: sign-in page in fr)
+Blockers / needs from human: production tag push (proxy blocks tags); note the UTC time first (0004 + 0005 run on production).
+Retro note: dumping every table to sorted JSON before/after and reusing saved session cookies made the migration proof concrete in minutes.
