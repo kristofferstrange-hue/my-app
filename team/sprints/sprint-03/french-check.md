@@ -417,3 +417,18 @@ in place of `{{time}}`, e.g. "On dit trois heures et quart."
 | Top level! | Plus haut niveau ! | `goal.top` |  |  |
 | One more round with {{good}} of 10 to reach level {{level}} | Encore une manche avec {{good}} sur 10 pour atteindre le niveau {{level}} | `goal.oneMore` |  |  |
 | Get {{good}} of 10 two rounds in a row to reach level {{level}} | Obtiens {{good}} sur 10 deux manches d’affilée pour atteindre le niveau {{level}} | `goal.rounds` |  |  |
+
+### Music and sound switches (ENH-0030)
+
+Two buttons at the top of the page. Each shows its name and whether it is on or off, for
+example "Musique · Non". Is "Oui"/"Non" natural here, or would "activée"/"désactivée" (or
+something else) be better? The same word is used for both buttons ("Musique" and "Sons").
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Sound (name of the group of two buttons, read by screen readers) | Son | `common:sound.label` |  |  |
+| Music | Musique | `common:sound.music` |  |  |
+| Sounds (sound effects) | Sons | `common:sound.sounds` |  |  |
+| On | Oui | `common:sound.on` |  |  |
+| Off | Non | `common:sound.off` |  |  |
+| Music and sounds (heading on the settings page) | Musique et sons | `settings:sound.title` |  |  |

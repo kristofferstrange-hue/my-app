@@ -74,6 +74,18 @@ async function expectReadableTop(page: Page, label: string, hasSwitcher: boolean
       viewport.width,
     );
   }
+  // ENH-0030: the Music and Sounds switches on signed-in kid pages may wrap onto their own row,
+  // but never cover the heading or the language buttons, and stay on screen.
+  const sound = page.getByRole('group', { name: /^(sound|lyd|son)$/i });
+  if ((await sound.count()) === 0) return;
+  for (const button of await sound.getByRole('button').all()) {
+    const b = (await button.boundingBox())!;
+    expect(intersects(b, h1), `${label}: a sound switch covers the heading`).toBe(false);
+    expect(intersects(b, box), `${label}: a sound switch covers the language buttons`).toBe(false);
+    expect(b.x, `${label}: sound switch starts on screen`).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width, `${label}: sound switch on screen`).toBeLessThanOrEqual(viewport.width);
+    expect(b.height, `${label}: sound switch >= 44 px`).toBeGreaterThanOrEqual(44);
+  }
 }
 
 async function expectNoSidewaysScroll(page: Page, label: string) {
