@@ -26,5 +26,12 @@
     "INTERNAL": "Something went wrong on our side. Try again later.",
     "NETWORK": "Can't reach SkillQuest. Check your internet connection and try again.",
     "UNKNOWN": "Something went wrong. Try again."
+  },
+  "sound": {
+    "label": "Sound",
+    "music": "Music",
+    "sounds": "Sounds",
+    "on": "On",
+    "off": "Off"
   }
 }

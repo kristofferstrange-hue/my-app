@@ -26,5 +26,12 @@
     "INTERNAL": "Un problème est survenu de notre côté. Réessaie plus tard.",
     "NETWORK": "Impossible de joindre SkillQuest. Vérifie ta connexion Internet et réessaie.",
     "UNKNOWN": "Un problème est survenu. Réessaie."
+  },
+  "sound": {
+    "label": "Son",
+    "music": "Musique",
+    "sounds": "Sons",
+    "on": "Oui",
+    "off": "Non"
   }
 }

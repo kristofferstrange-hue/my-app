@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { playSound } from '../../audio';
 import { Mascot, type MascotMood, type MascotSize } from './Mascot';
 
 /** How many lines Otto has for each kind of answer (`mascot:game.right.1` ... `.3`). */
@@ -50,6 +51,10 @@ export interface GameMascotProps {
  * feedback around it. Always one row: the line wraps beside Otto, also with large text.
  * A mood change plays Otto's short animation (none with reduced motion).
  *
+ * Sound (ENH-0030): showing Otto cheering plays the cheer, showing him helping plays the
+ * gentle "next time" sound, when the kid has Sounds on. Every game that uses GameMascot gets
+ * this without code of its own; the text and Otto stay the real signal.
+ *
  * ```tsx
  * const otto = useMascotReaction(right, questionIndex);
  * <div role="status" aria-live="polite">
@@ -59,6 +64,10 @@ export interface GameMascotProps {
  * ```
  */
 export function GameMascot({ mood, children, size = 's', className }: GameMascotProps) {
+  useEffect(() => {
+    if (mood === 'cheer') playSound('right');
+    else if (mood === 'help') playSound('wrong');
+  }, [mood]);
   return (
     <div
       className={['game-mascot', className].filter(Boolean).join(' ')}

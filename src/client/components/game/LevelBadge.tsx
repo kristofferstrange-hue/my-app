@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { playSound } from '../../audio';
 import { usePrefersReducedMotion } from '../mascot';
 import './game.css';
 
@@ -17,6 +19,10 @@ export interface LevelBadgeProps {
  */
 export function LevelBadge({ level, xp, animate = false, className }: LevelBadgeProps) {
   const reduced = usePrefersReducedMotion();
+  // ENH-0030: the level-up moment cheers too (with Sounds on; motion settings don't matter).
+  useEffect(() => {
+    if (animate) playSound('levelUp');
+  }, [animate]);
   const pop = animate && !reduced;
   const classes = ['game-level-badge', pop ? 'game-level-badge--animate' : null, className]
     .filter(Boolean)
