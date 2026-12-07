@@ -34,9 +34,7 @@ const T = '2026-12-07T10:00:00.000Z';
 const hex = (n: number) => n.toString(16).padStart(64, '0');
 
 async function dump(table: string): Promise<unknown[]> {
-  const { results } = await mdb()
-    .prepare(`SELECT * FROM ${table} ORDER BY ${TABLES[table]}`)
-    .all();
+  const { results } = await mdb().prepare(`SELECT * FROM ${table} ORDER BY ${TABLES[table]}`).all();
   return results;
 }
 
@@ -195,9 +193,9 @@ describe('migration 0003 (language fr): rebuilds users without losing any row', 
         ?.language,
     ).toBe('fr');
 
-    await expect(
-      d.prepare(`UPDATE users SET language = 'xx' WHERE id = 12`).run(),
-    ).rejects.toThrow(/CHECK constraint failed/);
+    await expect(d.prepare(`UPDATE users SET language = 'xx' WHERE id = 12`).run()).rejects.toThrow(
+      /CHECK constraint failed/,
+    );
     await expect(
       d
         .prepare(

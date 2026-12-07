@@ -1,0 +1,38 @@
+{
+  "link": "Admin",
+  "title": "Administration",
+  "intro": "Ici, vous voyez toutes les personnes qui utilisent SkillQuest et vous pouvez ajouter un utilisateur.",
+  "back": "Retour à l’accueil",
+  "users": {
+    "title": "Utilisateurs",
+    "loading": "Chargement des utilisateurs…",
+    "empty": "Pas encore d’utilisateurs.",
+    "role": "Rôle",
+    "language": "Langue",
+    "created": "Créé le"
+  },
+  "roles": {
+    "learner": "Enfant",
+    "admin": "Adulte"
+  },
+  "form": {
+    "title": "Nouvel utilisateur",
+    "intro": "Choisissez un pseudo, pas un vrai nom. Donnez le code PIN au nouvel utilisateur.",
+    "username": "Nom d’utilisateur",
+    "usernameHint": "3 à 20 lettres (a-z), chiffres, - ou _. Par exemple ola_99.",
+    "usernameInvalid": "Utilisez 3 à 20 lettres (a-z), chiffres, - ou _.",
+    "usernameTaken": "Ce nom d’utilisateur est déjà pris. Choisissez-en un autre.",
+    "pin": "Code PIN",
+    "pinHintLearner": "Le code PIN d’un enfant a 4 à 8 chiffres.",
+    "pinHintAdmin": "Le code PIN d’un adulte a 6 à 8 chiffres.",
+    "pinInvalidLearner": "Le code PIN doit avoir 4 à 8 chiffres.",
+    "pinInvalidAdmin": "Le code PIN d’un adulte doit avoir 6 à 8 chiffres.",
+    "pinConfirm": "Retapez le code PIN",
+    "pinConfirmHint": "Pour vérifier qu’il est bien tapé.",
+    "pinMismatch": "Les deux codes PIN ne sont pas identiques. Retapez-les.",
+    "role": "Pour qui ?",
+    "language": "Langue",
+    "submit": "Créer",
+    "created": "Utilisateur {{name}} créé."
+  }
+}

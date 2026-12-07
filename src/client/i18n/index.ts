@@ -63,7 +63,7 @@ export function detectInitialLocale(
   return resolveLocale({ cookie: readLangCookie(doc.cookie), browser });
 }
 
-/** The active locale of an instance, always `en` or `nb`. */
+/** The active locale of an instance, always one of `LOCALES`. */
 export function currentLocale(i18n: I18n): Locale {
   return toLocale(i18n.resolvedLanguage ?? i18n.language);
 }

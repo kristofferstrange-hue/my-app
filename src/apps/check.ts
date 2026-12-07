@@ -1,4 +1,4 @@
-import { LOCALES } from '../shared/i18n/locales';
+import { appCatalogLocales } from '../shared/i18n/locales';
 import { APP_ID_MAX_LENGTH, APP_ID_PATTERN, type AnyAppDefinition } from './types';
 
 /** Looks up a dotted key (`round.title`) in a nested catalog. */
@@ -29,7 +29,7 @@ export function checkApps(
     seen.add(id);
     if (!Number.isInteger(app.version) || app.version < 1)
       problems.push(`${id}: version must be a whole number >= 1`);
-    for (const locale of LOCALES) {
+    for (const locale of appCatalogLocales(app.i18n)) {
       const catalog = app.i18n[locale] ?? {};
       for (const key of [app.titleKey, app.descriptionKey]) {
         if (!hasKey(catalog, key)) problems.push(`${id}: "${key}" is missing in ${locale}`);

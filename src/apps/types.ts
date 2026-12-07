@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import type { ZodType } from '../shared/zod';
-import type { Locale } from '../shared/i18n/locales';
+import type { AppCatalogs, Locale } from '../shared/i18n/locales';
 import type { RoundReward } from '../shared/rewards';
 
 /**
@@ -14,7 +14,8 @@ import type { RoundReward } from '../shared/rewards';
  *   client/App.tsx   default export: the game, a component taking `AppComponentProps`.
  *                    Found by convention and lazy-loaded as its own chunk (`src/apps/client.ts`).
  *   icon.svg         found by convention, bundled.
- *   i18n/en.json, i18n/nb.json   namespace `app.<id>`.
+ *   i18n/en.json, i18n/nb.json   namespace `app.<id>` (more languages optional, e.g. fr.json;
+ *                    every OFFERED language is required, see `appCatalogLocales`).
  *
  * The client joins the definition with its client part into the documented `AppManifest`.
  */
@@ -30,7 +31,7 @@ export interface AppManifest<Result = unknown, Data = unknown> {
   descriptionKey: string;
   /** URL of the bundled SVG (`src/apps/<id>/icon.svg`). */
   icon: string;
-  i18n: Record<Locale, Record<string, unknown>>;
+  i18n: AppCatalogs<Record<string, unknown>>;
   loadClient: () => Promise<{ default: ComponentType<AppComponentProps<Data>> }>;
   server: AppServer<Result, Data>;
 }

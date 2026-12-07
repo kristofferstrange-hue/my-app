@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  APP_BASE_LOCALES,
   DEFAULT_LOCALE,
   LOCALES,
   LOCALE_NAMES,
+  OFFERED_LOCALES,
+  appCatalogLocales,
   isLocale,
+  pickerLocales,
   langCookie,
   matchLocale,
   readLangCookie,
@@ -12,16 +16,17 @@ import {
 } from './locales';
 
 describe('locales', () => {
-  it('supports exactly en and nb, with en as the default', () => {
-    expect(LOCALES).toEqual(['en', 'nb']);
+  it('supports en, nb and fr, with en as the default; each named in itself', () => {
+    expect(LOCALES).toEqual(['en', 'nb', 'fr']);
     expect(DEFAULT_LOCALE).toBe('en');
-    expect(Object.keys(LOCALE_NAMES).sort()).toEqual(['en', 'nb']);
+    expect(LOCALE_NAMES).toEqual({ en: 'English', nb: 'Norsk (bokmål)', fr: 'Français' });
   });
 
   it('isLocale accepts only supported codes', () => {
     expect(isLocale('en')).toBe(true);
     expect(isLocale('nb')).toBe(true);
-    for (const bad of ['no', 'nn', 'EN', 'en-GB', '', null, undefined, 1]) {
+    expect(isLocale('fr')).toBe(true);
+    for (const bad of ['no', 'nn', 'EN', 'en-GB', 'fr-FR', 'FR', 'xx', '', null, undefined, 1]) {
       expect(isLocale(bad)).toBe(false);
     }
   });
@@ -37,11 +42,15 @@ describe('locales', () => {
     ['en', 'en'],
     ['en-US', 'en'],
     ['en-GB', 'en'],
+    ['fr', 'fr'],
+    ['fr-FR', 'fr'],
+    ['fr-CA', 'fr'],
+    ['FR_be', 'fr'],
   ])('matchLocale(%s) = %s', (tag, expected) => {
     expect(matchLocale(tag)).toBe(expected);
   });
 
-  it.each(['de', 'sv-SE', 'da', 'fr-FR', '', '  ', 'x'])(
+  it.each(['de', 'sv-SE', 'da', 'it-IT', '', '  ', 'x'])(
     'matchLocale(%j) is null and toLocale falls back to en',
     (tag) => {
       expect(matchLocale(tag)).toBeNull();
@@ -75,6 +84,18 @@ describe('locales', () => {
       expect(resolveLocale({ browser: ['de-DE', 'fr'] })).toBe('en');
     });
 
+    it('a stored user setting or cookie of fr is honoured even while fr is not offered', () => {
+      expect(resolveLocale({ user: 'fr', cookie: 'en', browser: ['en'] }, ['en', 'nb'])).toBe('fr');
+      expect(resolveLocale({ cookie: 'fr', browser: ['nb'] }, ['en', 'nb'])).toBe('fr');
+    });
+
+    it('a French browser gets French only once fr is offered (ENH-0036 hidden until ENH-0041)', () => {
+      expect(resolveLocale({ browser: ['fr-FR'] }, ['en', 'nb'])).toBe('en');
+      expect(resolveLocale({ browser: ['fr-FR', 'nb'] }, ['en', 'nb'])).toBe('nb');
+      expect(resolveLocale({ browser: ['fr-FR', 'nb'] }, ['en', 'nb', 'fr'])).toBe('fr');
+      expect(resolveLocale({ browser: ['fr-CA'] }, ['en', 'nb', 'fr'])).toBe('fr');
+    });
+
     it('skips invalid user and cookie values instead of trusting them', () => {
       expect(resolveLocale({ user: 'de', cookie: 'xx', browser: ['nb-NO'] })).toBe('nb');
       expect(resolveLocale({ user: null, cookie: 'no', browser: [] })).toBe('en');
@@ -85,6 +106,7 @@ describe('locales', () => {
     it('reads the lang cookie among others', () => {
       expect(readLangCookie('a=1; lang=nb; b=2')).toBe('nb');
       expect(readLangCookie('lang=en')).toBe('en');
+      expect(readLangCookie('lang=fr')).toBe('fr');
     });
 
     it('ignores missing, unknown or look-alike cookies', () => {
@@ -101,6 +123,31 @@ describe('locales', () => {
       expect(langCookie('en', { secure: true })).toBe(
         'lang=en; Path=/; Max-Age=31536000; SameSite=Lax; Secure',
       );
+    });
+  });
+
+  describe('offered languages (ENH-0036: French hidden until ENH-0041 + TASK-0046)', () => {
+    it('French is not offered yet; en and nb are', () => {
+      expect(OFFERED_LOCALES).toEqual(['en', 'nb']);
+    });
+
+    it('pickers show the offered languages, plus the active one if it is hidden', () => {
+      expect(pickerLocales('en', ['en', 'nb'])).toEqual(['en', 'nb']);
+      expect(pickerLocales('nb', ['en', 'nb'])).toEqual(['en', 'nb']);
+      expect(pickerLocales('fr', ['en', 'nb'])).toEqual(['en', 'nb', 'fr']);
+      expect(pickerLocales('en', ['en', 'nb', 'fr'])).toEqual(['en', 'nb', 'fr']);
+    });
+
+    it('apps must be complete in every offered language and every language they ship', () => {
+      expect(APP_BASE_LOCALES).toEqual(['en', 'nb']);
+      expect(appCatalogLocales({ en: {}, nb: {} }, ['en', 'nb'])).toEqual(['en', 'nb']);
+      expect(appCatalogLocales({ en: {}, nb: {}, fr: {} }, ['en', 'nb'])).toEqual([
+        'en',
+        'nb',
+        'fr',
+      ]);
+      // Offering French makes it required for a game that does not ship it yet.
+      expect(appCatalogLocales({ en: {}, nb: {} }, ['en', 'nb', 'fr'])).toEqual(['en', 'nb', 'fr']);
     });
   });
 });
