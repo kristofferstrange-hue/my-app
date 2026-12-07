@@ -1,3 +1,4 @@
+import { OFFERED_LOCALES } from '../src/shared/i18n/locales';
 import { test, expect, type Page } from './fixtures';
 import { expectNoA11yViolations } from './helpers/a11y';
 
@@ -9,15 +10,23 @@ import { expectNoA11yViolations } from './helpers/a11y';
 
 const EN = { title: 'Welcome! Sign in to start your learning adventure.', body: 'Username' };
 const NB = { title: 'Velkommen! Logg inn for å starte læringseventyret ditt.', body: 'Brukernavn' };
+// ENH-0036. U+202F (narrow no-break space) before "!", as French typography wants.
+const FR = {
+  title: 'Bienvenue\u202f! Connecte-toi pour commencer ton aventure d’apprentissage.',
+  body: 'Nom d’utilisateur',
+};
+const TEXTS = { en: EN, nb: NB, fr: FR } as const;
+/** French reaches kids only once it is offered (ENH-0041 + TASK-0046 add it). */
+const FR_OFFERED = OFFERED_LOCALES.includes('fr');
 
-async function expectLanguage(page: Page, lang: 'en' | 'nb') {
-  const text = lang === 'en' ? EN : NB;
-  const other = lang === 'en' ? NB : EN;
+async function expectLanguage(page: Page, lang: 'en' | 'nb' | 'fr') {
   const main = page.getByRole('main');
   await expect(page.locator('html')).toHaveAttribute('lang', lang);
-  await expect(main).toContainText(text.title);
-  await expect(main).toContainText(text.body);
-  await expect(main).not.toContainText(other.title);
+  await expect(main).toContainText(TEXTS[lang].title);
+  await expect(main).toContainText(TEXTS[lang].body);
+  for (const other of ['en', 'nb', 'fr'] as const) {
+    if (other !== lang) await expect(main).not.toContainText(TEXTS[other].title);
+  }
 }
 
 async function langCookie(page: Page): Promise<string | undefined> {
@@ -128,5 +137,48 @@ test.describe('language: other browser languages', () => {
   test('fall back to English', async ({ gotoApp, page }) => {
     await gotoApp('/');
     await expectLanguage(page, 'en');
+  });
+});
+
+test.describe('language: French (ENH-0036)', () => {
+  test.describe('French browser', () => {
+    test.use({ locale: 'fr-FR' });
+
+    test(`gets ${FR_OFFERED ? 'French' : 'English, and no Français button, while French is not offered'}`, async ({
+      gotoApp,
+      page,
+    }) => {
+      await gotoApp('/');
+      await expectLanguage(page, FR_OFFERED ? 'fr' : 'en');
+      await expect(page.getByRole('button', { name: 'Français' })).toHaveCount(FR_OFFERED ? 1 : 0);
+    });
+  });
+
+  test.describe('lang=fr cookie (left by a French account)', () => {
+    test.use({ locale: 'en-US' });
+
+    test('the sign-in page is all French, Français is pressed, and it can switch back', async ({
+      gotoApp,
+      page,
+      baseURL,
+      pageErrors,
+    }) => {
+      await page.context().addCookies([{ name: 'lang', value: 'fr', url: baseURL as string }]);
+      await gotoApp('/');
+      await expectLanguage(page, 'fr');
+      await expect(page.getByRole('group', { name: 'Langue' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible();
+      await expect(page.getByText('Ohé\u202f! Connecte-toi pour lever l’ancre.')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Français' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await expectNoA11yViolations(page);
+
+      await page.getByRole('button', { name: 'English' }).click();
+      await expectLanguage(page, 'en');
+      await expect(page.getByRole('button', { name: 'Français' })).toHaveCount(FR_OFFERED ? 1 : 0);
+      expect(pageErrors).toEqual([]);
+    });
   });
 });

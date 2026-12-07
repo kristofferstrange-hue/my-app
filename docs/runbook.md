@@ -327,6 +327,14 @@ What to do instead:
   credentials in the shell.
 - **Ad-hoc query:**
   `npx wrangler d1 execute DB --remote --env staging --config wrangler.jsonc --command "SELECT count(*) FROM users"`.
+- **`0003_language_fr` (ENH-0036) rebuilds `users` and `account_requests`** (to allow `fr`). It
+  is written so no row is lost (children backed up and dropped first, see the file header and
+  `src/worker/db/migration-0003.test.ts`), but it is the first migration that drops tables.
+  Before the production deploy that applies it: note the current UTC time as the Time Travel
+  restore point (`npx wrangler d1 time-travel info skillquest-db --env production --config wrangler.jsonc`),
+  and record the row counts of `users`, `sessions`, `app_progress`, `app_results`,
+  `account_requests`, `login_attempts` before and after (same counts expected). Do the same on
+  staging first. Older Workers still run on the new schema (a `fr` user just shows in English).
 
 ## D1 backups and restore
 
