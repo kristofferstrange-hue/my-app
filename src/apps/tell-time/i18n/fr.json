@@ -1,0 +1,89 @@
+{
+  "title": "Lire l’heure",
+  "description": "Lis l’horloge et choisis la bonne heure.",
+  "clock": {
+    "label": "Horloge à aiguilles",
+    "hourHand": "heures",
+    "minuteHand": "minutes"
+  },
+  "question": "Quelle heure est-il ?",
+  "progress": "Question {{n}} sur {{total}}",
+  "level": "Niveau {{level}}",
+  "options": "Choisis l’heure",
+  "feedback": {
+    "right": "C’est juste !",
+    "wrong": "Pas tout à fait.",
+    "answer": "La bonne réponse est : {{time}}",
+    "nudge": "Prends ton temps. Regarde d’abord la petite aiguille."
+  },
+  "retry": "On réessaie celle-ci",
+  "streak": "{{n}} d’affilée !",
+  "levelName": {
+    "1": "les heures pile",
+    "2": "les demi-heures",
+    "3": "les quarts d’heure",
+    "4": "les heures de cinq en cinq minutes",
+    "5": "toutes les minutes"
+  },
+  "why": {
+    "title": "Comment lire l’heure",
+    "hourHand": "La petite aiguille montre l’heure.",
+    "minuteHand": "La grande aiguille montre les minutes.",
+    "hour": {
+      "on": "Elle pointe sur le {{hour}}.",
+      "nearStart": "Elle est entre le {{hour}} et le {{next}}, plus près du {{hour}}.",
+      "middle": "Elle est à mi-chemin entre le {{hour}} et le {{next}}.",
+      "nearEnd": "Elle est entre le {{hour}} et le {{next}}, plus près du {{next}}."
+    },
+    "minute": {
+      "top": "Elle pointe tout en haut, sur le 12.",
+      "on": "Elle pointe sur le {{number}}.",
+      "between": "Elle est entre le {{from}} et le {{to}}."
+    },
+    "rule": {
+      "oclock": "Quand la grande aiguille est sur le 12, c’est l’heure pile. On dit {{time}}.",
+      "past_one": "La grande aiguille a avancé de {{count}} minute après le 12. On dit {{time}}.",
+      "past_other": "La grande aiguille a avancé de {{count}} minutes après le 12. On dit {{time}}.",
+      "quarterPast": "La grande aiguille sur le 3 veut dire qu’un quart d’heure est passé. On dit {{time}}.",
+      "toHalf_one": "La grande aiguille est à {{count}} minute avant le 6, la demie. On dit {{time}}.",
+      "toHalf_other": "La grande aiguille est à {{count}} minutes avant le 6, la demie. On dit {{time}}.",
+      "half": "La grande aiguille sur le 6 veut dire qu’une demi-heure est passée. On dit {{time}}.",
+      "pastHalf_one": "La grande aiguille est à {{count}} minute après le 6, la demie. On dit {{time}}.",
+      "pastHalf_other": "La grande aiguille est à {{count}} minutes après le 6, la demie. On dit {{time}}.",
+      "quarterTo": "La grande aiguille sur le 9 veut dire qu’il reste un quart d’heure avant l’heure suivante. On dit {{time}}.",
+      "to_one": "Il manque encore {{count}} minute à la grande aiguille pour arriver au 12. On dit {{time}}.",
+      "to_other": "Il manque encore {{count}} minutes à la grande aiguille pour arriver au 12. On dit {{time}}."
+    },
+    "gotIt": "J’ai compris"
+  },
+  "next": "Suivant",
+  "finish": "Voir mon résultat",
+  "result": {
+    "title": "Tu as {{correct}} sur {{total}}",
+    "xp": "+{{xp}} XP",
+    "xpBonus": "+{{xp}} XP, dont +{{bonus}} de bonus de série",
+    "stars": "{{n}} étoiles sur {{max}}",
+    "tryAgain": "Bel entraînement ! On recommence ?",
+    "totalXp": "{{xp}} XP",
+    "levelUp": "Niveau supérieur ! Tu es maintenant au niveau {{level}}.",
+    "oneMore": "Super manche ! Encore une comme ça et tu passes au niveau {{level}}.",
+    "top": "Super manche ! Tu es au plus haut niveau.",
+    "stay": "Tu restes au niveau {{level}}. Continue à t’entraîner !",
+    "down": "Entraînons-nous encore un peu sur {{what}}. Tu es au niveau {{level}} maintenant, et tu gardes tous tes XP.",
+    "floor": "Bel entraînement ! On continue.",
+    "practise": "Entraînons-nous encore sur celles-ci",
+    "wrongTime": "{{words}} ({{digits}})",
+    "learned_one": "Tu as appris {{count}} heure difficile !",
+    "learned_other": "Tu as appris {{count}} heures difficiles !",
+    "saving": "Enregistrement de ton résultat…",
+    "error": "Nous n’avons pas pu enregistrer ton résultat.",
+    "retry": "Réessayer",
+    "again": "Rejouer",
+    "home": "Retour à l’accueil"
+  },
+  "goal": {
+    "top": "Plus haut niveau !",
+    "oneMore": "Encore une manche avec {{good}} sur 10 pour atteindre le niveau {{level}}",
+    "rounds": "Obtiens {{good}} sur 10 deux manches d’affilée pour atteindre le niveau {{level}}"
+  }
+}
