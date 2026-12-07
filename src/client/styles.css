@@ -63,8 +63,30 @@ body {
   box-sizing: border-box;
 }
 
-main:has(> .language-switcher:first-child) {
+main:has(> .language-switcher:first-child),
+main:has(> .page-top:first-child) {
   padding-top: 0.75rem;
+}
+
+/*
+ * Signed-in kid pages (ENH-0030): the Music and Sounds switches and the language buttons share
+ * the top row (`PageTop`). Each group wraps on its own, and the switches go onto their own line
+ * above the language buttons when there is no room; the heading always starts below.
+ */
+.page-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-start;
+  align-self: stretch;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.page-top > .language-switcher {
+  align-self: auto;
 }
 
 /*
@@ -73,12 +95,14 @@ main:has(> .language-switcher:first-child) {
  * space, so `justify-content: center` is not needed there.
  */
 .login > .language-switcher:first-child,
-.hello > .language-switcher:first-child {
+.hello > .language-switcher:first-child,
+.hello > .page-top:first-child {
   margin-bottom: auto;
 }
 
 .login:has(> .language-switcher:first-child)::after,
-.hello:has(> .language-switcher:first-child)::after {
+.hello:has(> .language-switcher:first-child)::after,
+.hello:has(> .page-top:first-child)::after {
   content: '';
   margin-top: auto;
 }

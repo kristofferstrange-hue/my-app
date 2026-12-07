@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { APP_MANIFESTS } from '../../apps/client';
 import type { AnyAppManifest } from '../../apps/types';
 import type { MeUser } from '../../shared/auth';
-import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { PageTop } from '../components/sound';
 import { AdminLink } from '../components/admin/AdminLink';
 import { GameList } from '../components/home/GameList';
 import { SettingsLink } from '../components/language/SettingsLink';
@@ -37,7 +37,7 @@ export function HomePage({
 
   return (
     <main className="home">
-      <LanguageSwitcher />
+      <PageTop />
       <header className="home__hero">
         <div className="home__greeting">
           <h1 className="home__brand">{t('common:app.name')}</h1>
