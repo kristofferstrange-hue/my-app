@@ -1,6 +1,6 @@
 {
   "title": "Math",
-  "description": "Add, take away, times tables and dividing. Find the right number.",
+  "description": "Do sums and find the right number.",
   "question": {
     "result": "What is the answer?",
     "missing": "Which number is missing?"

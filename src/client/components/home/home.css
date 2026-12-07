@@ -220,6 +220,10 @@
 
 .app-card__description {
   font-size: 1.125rem;
+  /* Long words (nb "gangetabellen", fr "multiplication") at 320 px with 200% text must wrap,
+     never widen the page (ENH-0038). */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .app-card__progress {

@@ -1,6 +1,6 @@
 {
   "title": "Matte",
-  "description": "Pluss, minus, gangetabellen og deling. Finn det riktige tallet.",
+  "description": "Regn og finn det riktige tallet.",
   "question": {
     "result": "Hva blir svaret?",
     "missing": "Hvilket tall mangler?"

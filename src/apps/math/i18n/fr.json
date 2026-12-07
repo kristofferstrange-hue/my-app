@@ -1,6 +1,6 @@
 {
   "title": "Maths",
-  "description": "Additions, soustractions, tables de multiplication et divisions. Trouve le bon nombre.",
+  "description": "Calcule et trouve le bon nombre.",
   "question": {
     "result": "Quel est le résultat ?",
     "missing": "Quel nombre manque ?"
