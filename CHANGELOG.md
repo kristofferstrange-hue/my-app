@@ -9,6 +9,13 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Added
+
+- French (Français) as a third language for the whole app: sign-in, home, settings, admin, errors
+  and Otto. The admin can give a user French; it is not offered in the language buttons yet,
+  until the games speak French too (ENH-0041). The database now allows `fr` (migration 0003,
+  no data changes). (ENH-0036)
+
 ## [0.7.0] - 2026-12-04
 
 ### Added
