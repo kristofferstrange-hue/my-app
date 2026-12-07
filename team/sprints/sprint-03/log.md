@@ -102,3 +102,13 @@ Tests: lint + typecheck OK; vitest admin-progress + admin components 12/12; bran
 New backlog items: none. TASK-0035 note added (`/api/admin/progress` in authz matrix). ENH-0036 must add `fr` for the new admin progress keys. Remote branch not deleted (proxy blocks it).
 Blockers / needs from human: none
 Retro note: a rebased branch with green CI made review quick; sprint-log appends keep conflicting on merge.
+
+## Handoff — developer — ENH-0036
+Outcome: done (in-review), branch `feat/ENH-0036-french`
+Changed: migrations/0003_language_fr.sql (+ src/worker/db/migration-0003.test.ts, MIGRATION_TEST_DB binding in vitest.config.ts); src/shared/i18n/locales.ts (fr, OFFERED_LOCALES, pickerLocales, appCatalogLocales); src/client/i18n/fr/*.json; switcher + settings picker; app catalog type/check (src/apps/types.ts, check.ts: fr optional per app until offered); e2e/i18n.spec.ts, e2e/language.spec.ts; CHANGELOG; runbook note
+Tests: lint, typecheck, build green; npm test 905/905 + scripts 46/46; e2e i18n+language desktop 35/35. Migration test fails as expected on a naive rebuild (sessions/progress/results lost); wrangler local run on seeded data: same counts
+Hidden flag: French not in OFFERED_LOCALES; ENH-0041 adds it, and the catalog test then demands fr in every app (tell-time, math). Admin form already offers Français (lists all LOCALES) = QA path on staging
+French strings for TASK-0046: src/client/i18n/fr/*.json (114 strings, en/ alongside). Tell-time game text and result screen stay English in fr until ENH-0041
+New backlog items: none
+Blockers / needs from human: none. Before merge: devops/QA compare row counts on staging after 0003 (no Cloudflare access here); note a Time Travel restore point before production
+Retro note: the row-count test passed on a wrong drop order too (backups save it); sabotaging with the naive rebuild proved the test really detects the cascade
