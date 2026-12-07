@@ -26,6 +26,23 @@ new ──refine (tech-lead)──▶ ready ──developer──▶ in-progress
 - Agents put user-facing questions under "Blockers / needs from human" in plain words that the
   Scrum Master can forward as-is.
 
+## Ship first, docs later (stakeholder directive, 2026-12-07. Takes effect now, not via retro)
+The stakeholder wants working apps in front of the kids faster and fewer tokens spent on docs.
+This section overrides any other rule in this file that conflicts with it.
+- **Docs never block a merge, `in-test`, `done` or a release.** There is no separate writer pass per item.
+- **Per item the developer writes only:**
+  - one CHANGELOG line;
+  - inline code comments where the code needs them.
+  No "doc changes needed" lists in the handoff.
+- **Update the docs only when someone needs them:**
+  - the runbook, for ops-critical changes (rollback limits, secrets, deploy steps). Devops does this in the same change;
+  - an ADR, for a real architecture decision;
+  - the user guide, once per sprint at sprint review, in a short pass covering only what changed for kids or parents;
+  - `docs/architecture.md`, only when the tech-lead judges it misleading.
+- **No release notes files.** The CHANGELOG plus the Scrum Master's review message is enough.
+- **Handoffs and logs stay short:** outcome, branch or SHA, test counts, blockers. Aim for 15 lines or fewer.
+- **No tech-writer agent** unless the stakeholder asks for docs, or the tech-lead flags a doc as blocking someone.
+
 ## Definition of Ready
 - Clear title from the user's point of view
 - Acceptance criteria (Given/When/Then) in the item
@@ -36,7 +53,7 @@ new ──refine (tech-lead)──▶ ready ──developer──▶ in-progress
 - Acceptance criteria met and verified by QA on staging
 - Unit tests for new logic; e2e test for user-visible flows; CI green
 - Code reviewed and merged to `main` by tech-lead
-- Docs updated (user guide / dev docs / CHANGELOG) when behaviour or setup changed
+- CHANGELOG line added. Other docs follow the "Ship first, docs later" rules and never block Done.
 - No new S1/S2 bugs introduced
 - Item status `done`, handoff logged
 
@@ -54,9 +71,7 @@ new ──refine (tech-lead)──▶ ready ──developer──▶ in-progress
   their handoff for the Scrum Master or tech-lead to file.
 
 ## Docs and releases (retro sprint 01)
-- When an item changes user-visible behaviour or ops steps, the developer's handoff lists the
-  doc changes per file. The tech-lead moves the item to `in-test` only once those docs are on
-  `main`, either in the same branch or in a writer branch merged together with it.
+- ~~Docs in the same merge.~~ Superseded on 2026-12-07 by "Ship first, docs later".
 - Every parallel agent gets its own `E2E_PORT` and `CLOUDFLARE_DEV_REGISTRY_PATH` in the brief.
 - Before devops tags a release, the Scrum Master holds other pushes to `main` until CI and
   staging are green on the release commit.

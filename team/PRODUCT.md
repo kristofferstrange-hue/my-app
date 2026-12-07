@@ -61,6 +61,10 @@ while using gamification (points, streaks, levels, rewards) to keep them focused
 **Option B:** auto-release to production when the QA verdict is GO and there are no open S1/S2
 bugs. The **first** public production release still needs the human's explicit "go".
 
+## Delivery priority (stakeholder, 2026-12-07)
+Ship working apps to the kids first. Documentation is secondary: it is updated afterwards, and
+only where it is needed. See "Ship first, docs later" in `team/WORKING_AGREEMENT.md`.
+
 ## Public URL / domain
 A free Cloudflare subdomain (`*.pages.dev` / `*.workers.dev`) is fine. No custom domain for now.
 

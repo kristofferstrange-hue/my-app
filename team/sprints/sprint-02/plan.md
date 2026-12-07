@@ -54,3 +54,4 @@ Build order and parallel batches:
 - 2026-12-02: Kids have played Tell the time on production → ENH-0010 done.
 - 2026-12-02: Norwegian wording (TASK-0038): 3:16 'seksten over tre', 3:01 'ett minutt over tre', 3:07 'sju minutter over tre'.
 - 2026-12-02: nb wording final rule (TASK-0038): 'minutter' for all non-five minutes; count from the nearest whole/half hour (1-14 over, 16-29 på halv, 31-44 over halv, 46-59 på). 3:16 = 'fjorten minutter på halv fire'.
+- 2026-12-07: Stakeholder directive: ship first, docs later. Docs never block; no writer pass per item; no release-notes files (see WORKING_AGREEMENT).
