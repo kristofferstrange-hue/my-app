@@ -35,4 +35,15 @@ test.describe('accessibility', () => {
     await expect(page.getByRole('button', { name: LABELS.signOut })).toBeVisible();
     await expectNoA11yViolations(page);
   });
+
+  test('My rewards page has no serious or critical axe violations (ENH-0035)', async ({
+    gotoApp,
+    page,
+  }) => {
+    test.skip(isProductionTarget(), 'signs in (writes a session)');
+    await loginViaApi(page, requireCredentials('learner'));
+    await gotoApp('/rewards');
+    await expect(page.getByTestId('rewards-next')).toBeVisible();
+    await expectNoA11yViolations(page);
+  });
 });

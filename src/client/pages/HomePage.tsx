@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { APP_MANIFESTS } from '../../apps/client';
 import type { AnyAppManifest } from '../../apps/types';
 import type { MeUser } from '../../shared/auth';
@@ -7,6 +8,8 @@ import { AdminLink } from '../components/admin/AdminLink';
 import { GameList } from '../components/home/GameList';
 import { SettingsLink } from '../components/language/SettingsLink';
 import { MascotGreeting } from '../components/mascot';
+import '../components/rewards/rewards.css';
+import { REWARDS_PATH } from '../router';
 import { useSession } from '../session';
 
 /**
@@ -29,7 +32,7 @@ export function HomePage({
   user: MeUser;
   apps?: readonly AnyAppManifest[];
 }) {
-  const { t } = useTranslation(['common', 'auth', 'home', 'mascot']);
+  const { t } = useTranslation(['common', 'auth', 'home', 'mascot', 'rewards']);
   const { signOut } = useSession();
 
   return (
@@ -42,6 +45,10 @@ export function HomePage({
             {t('mascot:greeting.home', { name: user.username })}
           </MascotGreeting>
           <p className="home__subtitle">{t('home:subtitle')}</p>
+          {/* ENH-0035: the reward track. */}
+          <Link className="button button--primary home__rewards-link" to={REWARDS_PATH}>
+            {t('rewards:link')}
+          </Link>
         </div>
       </header>
       <GameList apps={apps} />

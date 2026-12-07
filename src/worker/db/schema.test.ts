@@ -51,6 +51,11 @@ const EXPECTED: Record<string, { columns: string[]; pk: string[] }> = {
     columns: ['code_hash', 'purpose', 'created_at', 'expires_at'],
     pk: ['code_hash'],
   },
+  // ENH-0035 (migration 0004)
+  user_rewards: {
+    columns: ['user_id', 'reward_xp', 'day', 'day_xp', 'updated_at'],
+    pk: ['user_id'],
+  },
 };
 
 beforeEach(resetDb);
@@ -66,7 +71,7 @@ describe('schema', () => {
     },
   );
 
-  it.each(['sessions', 'app_progress', 'app_results'])(
+  it.each(['sessions', 'app_progress', 'app_results', 'user_rewards'])(
     '%s.user_id references users(id) ON DELETE CASCADE',
     async (table) => {
       const fks = await foreignKeys(table);

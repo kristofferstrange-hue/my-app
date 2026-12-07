@@ -162,6 +162,8 @@ describe('tell-time is released (ENH-0010)', () => {
       // so rushed: 3 right answers needed). 8 right is 2 stars.
       expect(await res.json()).toEqual({
         xpAwarded: 92,
+        // ENH-0035: the same XP climbs the reward track.
+        reward: { xpAdded: 92, capped: false, unlocked: [] },
         progress: {
           xp: 92,
           level: 1,

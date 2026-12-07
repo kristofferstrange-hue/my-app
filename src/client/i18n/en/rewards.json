@@ -1,0 +1,33 @@
+{
+  "link": "My rewards",
+  "title": "My rewards",
+  "intro": "Play any game to earn reward XP. You can earn up to {{cap}} reward XP a day.",
+  "total": "Reward XP: {{xp}}",
+  "today": "Today: {{xp}} / {{cap}} reward XP",
+  "next": "{{xp}} / {{target}} XP to the next reward",
+  "complete": "You have unlocked every reward. Amazing!",
+  "unlocked": "Unlocked",
+  "unlocksAt": "Unlocks at {{xp}} XP",
+  "loading": "Loading your rewards…",
+  "error": "Oops! We couldn't load your rewards.",
+  "retry": "Try again",
+  "back": "Back to the start page",
+  "notice": {
+    "newReward": "New reward: {{name}}!",
+    "capped": "Today's reward XP is full. Come back tomorrow!",
+    "see": "See my rewards",
+    "close": "OK"
+  },
+  "items": {
+    "anchor": "Anchor sticker",
+    "shell": "Seashell sticker",
+    "lighthouse": "Lighthouse sticker",
+    "bronze-medal": "Bronze medal",
+    "compass": "Compass sticker",
+    "ships-wheel": "Ship's wheel sticker",
+    "silver-medal": "Silver medal",
+    "sailboat": "Sailboat sticker",
+    "treasure-chest": "Treasure chest sticker",
+    "gold-medal": "Gold medal"
+  }
+}

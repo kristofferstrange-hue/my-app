@@ -6,7 +6,9 @@ import type {
   ProgressResponse,
   SubmitResultResponse,
 } from '../../apps/types';
+import { rewardDay } from '../../shared/rewards';
 import { getProgress, listProgressForUser, saveResult } from '../db/progress';
+import { rewardStatements, roundRewardFrom } from '../db/rewards';
 import { apiError } from '../http/errors';
 import { requireUser } from '../middleware/session';
 import type { AppEnv } from '../types';
@@ -27,7 +29,8 @@ import {
  *                                     and when they last played it (ENH-0026)
  * - `GET  /api/apps/:appId/progress`  `{progress}`; `initialProgress()` until the first result
  * - `POST /api/apps/:appId/results`   validate with `resultSchema`, run `applyResult`, store the
- *                                     progress + the result in one batch: `{progress, xpAwarded}`
+ *                                     progress + the result + reward XP (ENH-0035) in one batch:
+ *                                     `{progress, xpAwarded, reward}`
  *
  * Signed-in users only (`401 AUTH_REQUIRED`). An app id that is not installed is
  * `404 APP_NOT_FOUND` on every `/api/apps/:appId/*` path. A body that fails `resultSchema` is
@@ -99,6 +102,14 @@ export function createAppsRoutes(
     const now = c.var.now();
     const prev = resolveProgress(app, await getProgress(c.env.DB, userId, app.id));
     const { next, xpAwarded } = applyAppResult(app, prev, parsed.data, now);
+    // ENH-0035: every game's XP also climbs the reward track (daily cap), in the same batch,
+    // from the server's xpAwarded only. Nothing in the body is read for this.
+    const rewardStmts = rewardStatements(c.env.DB, {
+      userId,
+      xpAwarded,
+      day: rewardDay(now),
+      ts: now.toISOString(),
+    });
     // Stores the parsed result (unknown keys stripped by the schema), not the raw body.
     const saved = await saveResult(
       c.env.DB,
@@ -111,9 +122,11 @@ export function createAppsRoutes(
         xpAwarded,
       },
       now,
+      rewardStmts,
     );
+    const { reward } = roundRewardFrom(saved.extra[0], saved.extra[1]);
     const { xp, level, data } = saved.progress;
-    return c.json<SubmitResultResponse>({ progress: { xp, level, data }, xpAwarded });
+    return c.json<SubmitResultResponse>({ progress: { xp, level, data }, xpAwarded, reward });
   });
 
   return routes;

@@ -43,3 +43,21 @@ Review: last-admin guard in the UPDATE/DELETE WHERE, session + lock deletes gate
 New backlog items: none
 Blockers / needs from human: none. ENH-0036 must add `fr` for CANNOT_DELETE_SELF / LAST_ADMIN and handle fr in the admin form.
 Retro note: conditional writes keyed on a fresh salted hash make "did the guarded UPDATE happen" checkable inside one batch.
+
+## Handoff — developer — ENH-0035
+Outcome: done
+Changed: branch `feat/ENH-0035-rewards`: `migrations/0004_user_rewards.sql`, `src/shared/rewards.ts`, `src/worker/db/rewards.ts`, hook in `src/worker/routes/apps.ts` (+ `extra` stmts in `saveResult`), `GET /api/me/rewards` in `me.ts`, `/rewards` page, home link, `RewardNotice` in `AppHost` (all games), en+nb `rewards.json`, `e2e/rewards.spec.ts`, CHANGELOG
+Tests: lint + typecheck + build green; `npm test` 933/933 vitest + 46/46 scripts; e2e/rewards.spec.ts 1/1 on desktop + mobile (other specs not run locally, per brief)
+**FK note for tech-lead:** `user_rewards.user_id REFERENCES users(id) ON DELETE CASCADE` (AC needs the cascade). If 0003's `users` rebuild runs after 0004 anywhere (e.g. 0003 merged second and renumbered), it must preserve `user_rewards` like sessions/app_progress/app_results, or rewards are wiped. 0004 does not depend on 0003's content.
+New backlog items: none
+Blockers / needs from human: none
+Notes: 3 existing exact-shape tests (apps.test, apps-preview.test) gained the new `reward` field; nothing removed. Backfill runs in the migration; rounds saved between migrate and deploy do not count.
+Retro note: putting the reward SQL in the existing results batch kept the cap atomic with no app code.
+
+## Handoff — tech-lead — ENH-0035 review
+Outcome: done. Review PASS, rebased on main (CHANGELOG + log kept both sides), squash-merged as `ENH-0035: Reward track ...`; ENH-0035 → in-test. Remote branch `feat/ENH-0035-rewards` left (proxy blocks deletion).
+Tests: lint + typecheck OK; vitest 980/980 + scripts 46/46; ad-hoc 6 concurrent saves → exactly 400 reward XP; e2e local (rewards, a11y, layout, apps, home; desktop/mobile/tablet) 86/86. Added /rewards to layout.spec (320 px, 200% text) and a11y.spec (axe).
+Review: reward upsert is in the round's D1 batch from server xpAwarded only; cap is SQL-atomic per Oslo day; backfill min(total,1000) runs once (migration tracking); no buy/trade path; en/nb parity.
+Migration order decision: 0004 (ENH-0035) ships first; ENH-0036 renumbers to 0005_language_fr.sql and backs up/restores user_rewards in the users rebuild, row-count test extended (note on ENH-0036).
+New backlog items: none. Blockers: none.
+Retro note: hooking rewards into the existing results batch made the cap atomic without app code.
