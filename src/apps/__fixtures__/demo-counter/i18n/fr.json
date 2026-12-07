@@ -1,0 +1,8 @@
+{
+  "title": "Compteur de démo",
+  "description": "Une appli seulement pour les tests.",
+  "progress": "XP {{xp}}, niveau {{level}}, manches {{rounds}}",
+  "play": "Jouer une manche",
+  "awarded": "Tu as gagné {{xp}} XP",
+  "exit": "Terminé"
+}

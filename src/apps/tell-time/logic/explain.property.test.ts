@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { fromMinuteOfHalfDay, handAngles, MINUTES_PER_HALF_DAY, normalizeHour } from './clock';
-import { explain, type ExplanationCategory } from './explain';
-import { timeInWords } from './wording';
+import { explain, explanationCategory, minuteCount, type ExplanationCategory } from './explain';
+import { FR_RULES, timeInWords, wordingFr, type FrRules } from './wording';
 
 /**
  * Property checks for `explain` (tech-lead review of ENH-0013). Exhaustive over all 720 times in
- * en and nb: the rule the explanation names must be the rule the spoken words use, the count it
+ * en, nb and fr (ENH-0041): the rule the explanation names must be the rule the spoken words use, the count it
  * gives must be the number in the words, and what it says about the hands must match where
  * `handAngles` actually draws them.
  */
 
-const LOCALES = ['en', 'nb'] as const;
+const LOCALES = ['en', 'nb', 'fr'] as const;
 const ALL_TIMES = Array.from({ length: MINUTES_PER_HALF_DAY }, (_, i) => fromMinuteOfHalfDay(i));
 
 const EN_COUNT_WORDS = [
@@ -59,8 +59,41 @@ function enCount(word: string): number {
   return EN_COUNT_WORDS.indexOf(word);
 }
 
+/** French counts 1..59 spelled out independently of `frNumber`, for reading words back. */
+const FR_SMALL =
+  'une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf'.split(
+    ' ',
+  );
+function frCount(word: string): number {
+  const small = FR_SMALL.indexOf(word);
+  if (small >= 0) return small + 1;
+  const tens = { vingt: 20, trente: 30, quarante: 40, cinquante: 50 } as const;
+  const m = /^(vingt|trente|quarante|cinquante)(?:( et une)|-(.+))?$/.exec(word);
+  if (!m) return NaN;
+  const base = tens[m[1] as keyof typeof tens];
+  if (m[2]) return base + 1;
+  if (!m[3]) return base;
+  const unit = FR_SMALL.indexOf(m[3]) + 1; // "-deux" .. "-neuf" only
+  return unit >= 2 && unit <= 9 ? base + unit : NaN;
+}
+
+const FR_HOUR = '(?:une heure|[a-z-]+ heures|midi)';
+
+function ruleFromFrWords(words: string): [ExplanationCategory, number] {
+  if (new RegExp(`^${FR_HOUR}$`).test(words)) return ['oclock', 0];
+  if (new RegExp(`^${FR_HOUR} et quart$`).test(words)) return ['quarterPast', 0];
+  if (new RegExp(`^${FR_HOUR} et demie?$`).test(words)) return ['half', 0];
+  if (new RegExp(`^${FR_HOUR} moins le quart$`).test(words)) return ['quarterTo', 0];
+  const to = new RegExp(`^${FR_HOUR} moins (.+?)(?: minutes?)?$`).exec(words);
+  if (to) return ['to', frCount(to[1]!)];
+  const past = new RegExp(`^${FR_HOUR} (.+?)(?: minutes?)?$`).exec(words);
+  if (past) return ['past', frCount(past[1]!)];
+  throw new Error(`unparsed fr: ${words}`);
+}
+
 /** The rule and the minute count, read back from the words alone. */
-function ruleFromWords(words: string, locale: 'en' | 'nb'): [ExplanationCategory, number] {
+function ruleFromWords(words: string, locale: 'en' | 'nb' | 'fr'): [ExplanationCategory, number] {
+  if (locale === 'fr') return ruleFromFrWords(words);
   if (locale === 'en') {
     if (words.endsWith("o'clock")) return ['oclock', 0];
     if (words.startsWith('quarter past ')) return ['quarterPast', 0];
@@ -99,11 +132,32 @@ describe('explain: properties over all 720 times', () => {
     });
   }
 
-  it('the hands are described where the clock draws them (same in both languages)', () => {
+  it('fr: every combination of the TASK-0046 choices keeps the rule and count matching', () => {
+    for (const twelve of ['douze heures', 'midi'] as const) {
+      for (const oddAfterHalf of ['moins', 'past'] as const) {
+        for (const minuteWord of [false, true]) {
+          const rules: FrRules = { twelve, oddAfterHalf, minuteWord };
+          for (const { h, m } of ALL_TIMES) {
+            const words = wordingFr(h, m, rules);
+            const category = explanationCategory(m, 'fr', rules);
+            expect(
+              [category, minuteCount(m, category)],
+              `${JSON.stringify(rules)} ${words}`,
+            ).toEqual(ruleFromFrWords(words));
+          }
+        }
+      }
+    }
+    expect(FR_RULES.oddAfterHalf).toBe('moins');
+  });
+
+  it('the hands are described where the clock draws them (same in every language)', () => {
     for (const time of ALL_TIMES) {
       const why = explain(time, 'en');
-      expect(explain(time, 'nb').hour).toEqual(why.hour);
-      expect(explain(time, 'nb').minute).toEqual(why.minute);
+      for (const other of ['nb', 'fr'] as const) {
+        expect(explain(time, other).hour).toEqual(why.hour);
+        expect(explain(time, other).minute).toEqual(why.minute);
+      }
       const angles = handAngles(time);
       const label = `${time.h}:${time.m}`;
 

@@ -1,5 +1,6 @@
 import { defineApp } from '../../types';
 import en from './i18n/en.json';
+import fr from './i18n/fr.json';
 import nb from './i18n/nb.json';
 import { demoCounterServer } from './server';
 
@@ -9,6 +10,6 @@ export const demoCounter = defineApp({
   version: 2,
   titleKey: 'title',
   descriptionKey: 'description',
-  i18n: { en, nb },
+  i18n: { en, nb, fr },
   server: demoCounterServer,
 });
