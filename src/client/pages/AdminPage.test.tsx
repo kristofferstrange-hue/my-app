@@ -518,9 +518,9 @@ describe('Admin console (/admin, ENH-0007)', () => {
 
     it('ENH-0036: the language choice is OFFERED languages only, plus a hidden one the user already has', async () => {
       const editLanguages = () =>
-        [...(dialog()?.querySelectorAll<HTMLInputElement>('input[name="edit-language"]') ?? [])].map(
-          (r) => r.value,
-        );
+        [
+          ...(dialog()?.querySelectorAll<HTMLInputElement>('input[name="edit-language"]') ?? []),
+        ].map((r) => r.value);
       await renderApp('fr');
       await click(button('Modifier kari'));
       expect(editLanguages()).toEqual([...OFFERED_LOCALES]);
@@ -531,10 +531,13 @@ describe('Admin console (/admin, ENH-0007)', () => {
       server.calls = [];
       await renderApp('en');
       await click(button('Edit kari'));
-      const expected = OFFERED_LOCALES.includes('fr') ? [...OFFERED_LOCALES] : [...OFFERED_LOCALES, 'fr'];
+      const expected = OFFERED_LOCALES.includes('fr')
+        ? [...OFFERED_LOCALES]
+        : [...OFFERED_LOCALES, 'fr'];
       expect(editLanguages()).toEqual(expected);
       expect(
-        dialog()?.querySelector<HTMLInputElement>('input[name="edit-language"][value="fr"]')?.checked,
+        dialog()?.querySelector<HTMLInputElement>('input[name="edit-language"][value="fr"]')
+          ?.checked,
       ).toBe(true);
       // Saving without touching the language keeps French (it is not sent at all).
       type(input('edit-user-pin'), '5678');
