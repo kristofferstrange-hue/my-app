@@ -123,3 +123,12 @@ French strings for TASK-0046: src/client/i18n/fr/*.json (114 strings, en/ alongs
 New backlog items: none
 Blockers / needs from human: none. Before merge: devops/QA compare row counts on staging after 0003 (no Cloudflare access here); note a Time Travel restore point before production
 Retro note: the row-count test passed on a wrong drop order too (backups save it); sabotaging with the naive rebuild proved the test really detects the cascade
+
+## Handoff — tech-lead — ENH-0036 review
+Outcome: done. Review PASS, APPROVED, not merged (awaiting staging pre-migration row counts); ENH-0036 stays in-review
+Changed: branch `feat/ENH-0036-french` rebased on main (after ENH-0015; CHANGELOG + log conflicts only); admin New user form lists OFFERED_LOCALES only (+ AdminPage test); ADR-0005 (table rebuild pattern); runbook counts include admin_setup_codes
+Migration 0003: correct (children backed up and dropped before users); naive-rebuild sabotage fails 4 tests, so the test catches it
+Tests: lint, typecheck, build OK; vitest 936/936, scripts 46/46; e2e desktop+mobile language/i18n/admin 83/83, post-rebase desktop incl. math 50/50
+New backlog items: none (ENH-0041 note: it turns fr on and must ship math fr.json too; devops staging/production steps noted on ENH-0036)
+Blockers / needs from human: none. Force-push of the rebased branch was refused by the permission system; the rebased branch exists locally only
+Retro note: sabotaging the migration with the naive rebuild was the fastest proof that the data-loss test is real
