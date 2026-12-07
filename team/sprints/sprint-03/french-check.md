@@ -128,7 +128,7 @@ in place of `{{time}}`, e.g. "On dit trois heures et quart."
 | Type the new PIN again | Retapez le nouveau code PIN | `edit.pinConfirm` |  |  |
 | Save | Enregistrer | `edit.save` |  |  |
 | Cancel | Annuler | `edit.cancel` |  |  |
-| Delete {{name}}? | Supprimer {{name}} ? | `delete.title` |  |  |
+| Delete {{name}}? | Supprimer {{name}} ? | `delete.title` |  |  |
 | {{name}} and all of their progress will be lost. This can't be undone. | {{name}} et toute sa progression seront perdus. C’est définitif. | `delete.body` |  |  |
 | Yes, delete | Oui, supprimer | `delete.confirm` |  |  |
 | Cancel | Annuler | `delete.cancel` |  |  |
@@ -228,18 +228,18 @@ in place of `{{time}}`, e.g. "On dit trois heures et quart."
 | My rewards | Mes récompenses | `link` |  |  |
 | My rewards | Mes récompenses | `title` |  |  |
 | Play any game to earn reward XP. You can earn up to {{cap}} reward XP a day. | Joue à n’importe quel jeu pour gagner des XP de récompense. Tu peux en gagner jusqu’à {{cap}} par jour. | `intro` |  |  |
-| Reward XP: {{xp}} | XP de récompense : {{xp}} | `total` |  |  |
-| Today: {{xp}} / {{cap}} reward XP | Aujourd’hui : {{xp}} / {{cap}} XP de récompense | `today` |  |  |
+| Reward XP: {{xp}} | XP de récompense : {{xp}} | `total` |  |  |
+| Today: {{xp}} / {{cap}} reward XP | Aujourd’hui : {{xp}} / {{cap}} XP de récompense | `today` |  |  |
 | {{xp}} / {{target}} XP to the next reward | {{xp}} / {{target}} XP jusqu’à la prochaine récompense | `next` |  |  |
-| You have unlocked every reward. Amazing! | Tu as débloqué toutes les récompenses. Bravo ! | `complete` |  |  |
-| Unlocked | Tu l’as ! | `unlocked` |  |  |
+| You have unlocked every reward. Amazing! | Tu as débloqué toutes les récompenses. Bravo ! | `complete` |  |  |
+| Unlocked | Tu l’as ! | `unlocked` |  |  |
 | Unlocks at {{xp}} XP | Se débloque à {{xp}} XP | `unlocksAt` |  |  |
 | Loading your rewards… | Chargement de tes récompenses… | `loading` |  |  |
-| Oops! We couldn't load your rewards. | Oups ! Nous n’avons pas pu charger tes récompenses. | `error` |  |  |
+| Oops! We couldn't load your rewards. | Oups ! Nous n’avons pas pu charger tes récompenses. | `error` |  |  |
 | Try again | Réessayer | `retry` |  |  |
 | Back to the start page | Retour à l’accueil | `back` |  |  |
-| New reward: {{name}}! | Nouvelle récompense : {{name}} ! | `notice.newReward` |  |  |
-| Today's reward XP is full. Come back tomorrow! | Les XP de récompense du jour sont au complet. Reviens demain ! | `notice.capped` |  |  |
+| New reward: {{name}}! | Nouvelle récompense : {{name}} ! | `notice.newReward` |  |  |
+| Today's reward XP is full. Come back tomorrow! | Les XP de récompense du jour sont au complet. Reviens demain ! | `notice.capped` |  |  |
 | See my rewards | Voir mes récompenses | `notice.see` |  |  |
 | OK | OK | `notice.close` |  |  |
 | Anchor sticker | Autocollant ancre | `items.anchor` |  |  |
