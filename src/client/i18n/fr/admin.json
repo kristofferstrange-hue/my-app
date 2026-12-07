@@ -9,7 +9,15 @@
     "empty": "Pas encore d’utilisateurs.",
     "role": "Rôle",
     "language": "Langue",
-    "created": "Créé le"
+    "created": "Créé le",
+    "locked": "Bloqué ({{minutes}} min)",
+    "actions": "Que faire avec {{name}}",
+    "edit": "Modifier",
+    "editLabel": "Modifier {{name}}",
+    "unlock": "Débloquer",
+    "unlockLabel": "Débloquer {{name}}",
+    "delete": "Supprimer",
+    "deleteLabel": "Supprimer {{name}}"
   },
   "roles": {
     "learner": "Enfant",
@@ -34,5 +42,26 @@
     "language": "Langue",
     "submit": "Créer",
     "created": "Utilisateur {{name}} créé."
+  },
+  "notice": {
+    "saved": "Modifications pour {{name}} enregistrées.",
+    "unlocked": "{{name}} peut de nouveau se connecter.",
+    "deleted": "{{name}} a été supprimé."
+  },
+  "edit": {
+    "title": "Modifier {{name}}",
+    "intro": "Changez ce qu’il faut, puis appuyez sur Enregistrer.",
+    "pin": "Nouveau code PIN",
+    "pinHint": "Laissez vide pour garder le code PIN. Un nouveau code PIN déconnecte {{name}} sur tous ses appareils.",
+    "pinHintPromote": "Un adulte a besoin d’un nouveau code PIN de 6 à 8 chiffres.",
+    "pinConfirm": "Retapez le nouveau code PIN",
+    "save": "Enregistrer",
+    "cancel": "Annuler"
+  },
+  "delete": {
+    "title": "Supprimer {{name}} ?",
+    "body": "{{name}} et toute sa progression seront perdus. C’est définitif.",
+    "confirm": "Oui, supprimer",
+    "cancel": "Annuler"
   }
 }

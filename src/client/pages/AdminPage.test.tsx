@@ -516,6 +516,33 @@ describe('Admin console (/admin, ENH-0007)', () => {
       expect(usernames()).toEqual(['ada', 'mamma']);
     });
 
+    it('ENH-0036: the language choice is OFFERED languages only, plus a hidden one the user already has', async () => {
+      const editLanguages = () =>
+        [...(dialog()?.querySelectorAll<HTMLInputElement>('input[name="edit-language"]') ?? [])].map(
+          (r) => r.value,
+        );
+      await renderApp('fr');
+      await click(button('Modifier kari'));
+      expect(editLanguages()).toEqual([...OFFERED_LOCALES]);
+
+      act(() => root.unmount());
+      root = createRoot(container);
+      server.users = [MAMMA, { ...KARI, language: 'fr' }];
+      server.calls = [];
+      await renderApp('en');
+      await click(button('Edit kari'));
+      const expected = OFFERED_LOCALES.includes('fr') ? [...OFFERED_LOCALES] : [...OFFERED_LOCALES, 'fr'];
+      expect(editLanguages()).toEqual(expected);
+      expect(
+        dialog()?.querySelector<HTMLInputElement>('input[name="edit-language"][value="fr"]')?.checked,
+      ).toBe(true);
+      // Saving without touching the language keeps French (it is not sent at all).
+      type(input('edit-user-pin'), '5678');
+      type(input('edit-user-pin-confirm'), '5678');
+      await submitEdit();
+      expect(sent('PATCH')[0]?.body).toEqual({ pin: '5678' });
+    });
+
     it('promoting a kid needs a 6 to 8 digit PIN before anything is sent', async () => {
       await renderApp('en');
       await click(button('Edit kari'));

@@ -3,7 +3,7 @@
 import type { Locale } from '../../shared/i18n/locales';
 
 export type Role = 'learner' | 'admin';
-/** `users.language` / `account_requests.language`; the CHECK in migration 0003 matches LOCALES. */
+/** `users.language` / `account_requests.language`; the CHECK in migration 0005 matches LOCALES. */
 export type Language = Locale;
 
 /** ISO-8601 UTC timestamp as stored in every `*_at` column. Fixed width, so it sorts as text. */

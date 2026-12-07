@@ -14,6 +14,7 @@ import frAuth from './fr/auth.json';
 import frCommon from './fr/common.json';
 import frHome from './fr/home.json';
 import frMascot from './fr/mascot.json';
+import frRewards from './fr/rewards.json';
 import frSettings from './fr/settings.json';
 import frSetup from './fr/setup.json';
 import nbAdmin from './nb/admin.json';
@@ -70,6 +71,7 @@ export const coreResources = {
     home: frHome as typeof enHome,
     settings: frSettings as typeof enSettings,
     mascot: frMascot as typeof enMascot,
+    rewards: frRewards as typeof enRewards,
   },
 } satisfies Record<Locale, Record<string, unknown>>;
 

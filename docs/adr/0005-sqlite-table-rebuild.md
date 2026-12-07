@@ -10,7 +10,9 @@ rebuilt. D1 enforces foreign keys and `PRAGMA foreign_keys` cannot be switched o
 migration (only `defer_foreign_keys`). `DROP TABLE parent` runs an implicit `DELETE`, which fires
 `ON DELETE CASCADE` on every child table, even with deferred foreign keys. The textbook
 "create new, copy, drop old, rename" rebuild of `users` would therefore empty `sessions`,
-`app_progress` and `app_results`. First hit by ENH-0036 (migration 0003, language `fr`).
+`app_progress`, `app_results` and `user_rewards`. First hit by ENH-0036 (migration 0005,
+language `fr`; first written as 0003, renumbered to run after ENH-0035's `0004_user_rewards`,
+which added a fourth child).
 
 ## Options considered
 | Option | Pros | Cons |
@@ -26,9 +28,12 @@ Use option 3 for any migration that rebuilds a table other tables reference:
 3. recreate the parent, then the children with identical FKs and indexes;
 4. copy back parents first, with explicit column lists, keeping primary keys;
 5. drop the backups.
-Every such migration ships a migration test (pattern: `src/worker/db/migration-0003.test.ts`) that
+Every such migration ships a migration test (pattern: `src/worker/db/migration-0005.test.ts`) that
 seeds rows in **every** table on a separate `MIGRATION_TEST_DB`, applies the migration and
 compares full contents, table/index lists, `foreign_key_list` and `foreign_key_check`. The
+test also asserts that its table list equals the database's tables and that its list of
+children equals every table whose `foreign_key_list` points at the parent, so a child table
+added later (as `user_rewards` was) makes the test fail until the rebuild handles it. The
 reviewer sabotages the migration with the naive rebuild once to see the test fail. Before
 production, devops compares row counts on staging and notes a D1 Time Travel restore point.
 

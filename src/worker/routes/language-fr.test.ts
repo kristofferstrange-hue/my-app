@@ -16,7 +16,7 @@ import {
 } from '../test/api';
 
 // ENH-0036: French is stored on the account and accepted by every API that takes a language
-// (it is hidden from the kids' pickers, not from the API). Needs migration 0003.
+// (it is hidden from the kids' pickers, not from the API). Needs migration 0005.
 
 let app: TestApp;
 
