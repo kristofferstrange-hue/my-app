@@ -58,6 +58,9 @@ export default defineConfig(async () => {
               wrangler: { configPath: './wrangler.jsonc' },
               miniflare: {
                 bindings: { TEST_MIGRATIONS: migrations },
+                // A second, empty D1 only for migration tests (ENH-0036): they apply the
+                // migrations step by step with data in between. Never migrated by the setup file.
+                d1Databases: { MIGRATION_TEST_DB: 'migration-test-db' },
               },
             }),
           ],
