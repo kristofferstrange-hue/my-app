@@ -121,3 +121,11 @@ Tests: lint, typecheck, build OK; vitest 936/936, scripts 46/46; e2e desktop+mob
 New backlog items: none (ENH-0041 note: it turns fr on and must ship math fr.json too; devops staging/production steps noted on ENH-0036)
 Blockers / needs from human: none. Force-push of the rebased branch was refused by the permission system; the rebased branch exists locally only
 Retro note: sabotaging the migration with the naive rebuild was the fastest proof that the data-loss test is real
+
+## Handoff — developer — ENH-0036 (r2: migration 0005, user_rewards)
+Outcome: done (in-review), branch `feat/ENH-0036-french-r2` (from 411843d, rebased on main through ENH-0018 3b13b86; code head 14e3fbf)
+Changed: `migrations/0005_language_fr.sql` (renamed from 0003; user_rewards backed up, dropped first, recreated with 0004 DDL, copied back); `src/worker/db/migration-0005.test.ts` (runs 0001+0002+0004, seeds all 8 tables incl. user_rewards, guard: every table referencing users must be a known child); fr texts for admin edit/delete/unlock, CANNOT_DELETE_SELF, LAST_ADMIN, rewards (new `fr/rewards.json`), admin progress; EditUserDialog lists offered languages + the user's current one (was all LOCALES = Français visible); runbook, ADR-0005, CHANGELOG say 0005
+Tests: lint, typecheck, build OK; vitest 1031/1031, scripts 46/46; e2e i18n+language+admin-users+admin-progress+rewards desktop+mobile 117/117. Sabotage: old 0003 body loses user_rewards (2 fail), naive rebuild loses 4 child tables (5 fail). Local wrangler rehearsal 0001/0002/0004/seed/0005: same counts, FK check empty
+New backlog items: none
+Blockers / needs from human: none. Devops: the 10:48 COUNTS command fails on D1 ("too many terms in compound SELECT"); use scalar subqueries (note on ENH-0036)
+Retro note: asserting "children list == every table with an FK to users" turns the next new child table into a failing test instead of silent data loss
