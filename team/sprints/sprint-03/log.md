@@ -293,3 +293,11 @@ Tests: lint OK; vitest 1129/1129; CI full e2e green on rebased branch review/ENH
 New backlog items: none
 Blockers / needs from human: a listening check on a phone and a laptop on staging (volume, loop gap, nothing harsh).
 Retro note: the same 5 layout failures on both main and my branch proved they were ENH-0038's, not the new top row.
+
+## Handoff — developer — ENH-0038, BUG-0018 (r2 after revert)
+Outcome: done (in-review)
+Changed: feat/ENH-0038-math-tables-r2 (rebased on 329b7fb): shorter math card description en/nb/fr, `.app-card__description` wraps, runbook rollback line re-added
+Tests: lint, typecheck, build OK; vitest 1129/1129; scripts 47/47; local (CI-like DejaVu fonts) language+layout+math+french x3 projects 113/114 (1 = existing flake on main); branch CI 47928940561 green (e2e 480 passed)
+New backlog items: none (proposed: flaky layout.spec:156 desktop, Settings h1 box null, also on main)
+Blockers / needs from human: none
+Retro note: FONTCONFIG mapping to DejaVu made the local layout checks use CI's fonts.

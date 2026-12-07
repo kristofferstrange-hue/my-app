@@ -424,7 +424,7 @@ In "56 : 8" the colon is the division sign, as in French schools.
 
 | English | French | Where (key) | OK? | Better wording |
 |---|---|---|---|---|
-| Add, take away, times tables and dividing. Find the right number. | Additions, soustractions, tables de multiplication et divisions. Trouve le bon nombre. | `description` (new wording) |  |  |
+| Do sums and find the right number. | Calcule et trouve le bon nombre. | `description` (new wording) |  |  |
 | times | fois | `say.times` |  |  |
 | divided by | divisé par | `say.dividedBy` |  |  |
 | the 2, 5 and 10 times tables | les tables de 2, 5 et 10 | `levelName.6` |  |  |

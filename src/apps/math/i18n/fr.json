@@ -1,6 +1,6 @@
 {
   "title": "Maths",
-  "description": "Additionne et soustrais. Trouve le bon nombre.",
+  "description": "Calcule et trouve le bon nombre.",
   "question": {
     "result": "Quel est le résultat ?",
     "missing": "Quel nombre manque ?"
@@ -9,7 +9,9 @@
     "plus": "plus",
     "minus": "moins",
     "equals": "égale",
-    "blank": "quel nombre"
+    "blank": "quel nombre",
+    "times": "fois",
+    "dividedBy": "divisé par"
   },
   "progress": "Question {{n}} sur {{total}}",
   "level": "Niveau {{level}}",
@@ -32,7 +34,10 @@
     "2": "les soustractions jusqu’à 10",
     "3": "les additions qui passent la dizaine",
     "4": "les soustractions qui passent la dizaine",
-    "5": "les calculs mélangés"
+    "5": "les calculs mélangés",
+    "6": "les tables de 2, 5 et 10",
+    "7": "les tables de multiplication de 1 à 10",
+    "8": "les divisions"
   },
   "why": {
     "title": "Comment réfléchir",
@@ -42,6 +47,9 @@
     "countBack": "Pars de {{from}} et recule de {{steps}} : {{seq}}.",
     "missingAdd": "Dans {{shown}}, retourne le calcul et additionne.",
     "missingSub": "Dans {{shown}}, retourne le calcul et soustrais.",
+    "timesAdd": "{{a}} × {{b}}, c’est {{b}} additionné {{a}} fois.",
+    "timesOne": "1 × {{b}}, c’est simplement {{b}} une fois.",
+    "divide": "Quel nombre multiplié par {{b}} donne {{a}} ? {{q}} × {{b}} = {{a}}, donc {{a}} : {{b}} = {{q}}.",
     "gotIt": "J’ai compris"
   },
   "next": "Suivant",
