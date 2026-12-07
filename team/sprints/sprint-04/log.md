@@ -10,3 +10,11 @@ Tests: none run (refinement only)
 New backlog items: none
 Blockers / needs from human: please tag v0.10.0 at 234e284 before the sprint-04 release, so the database updates go out one release at a time.
 Retro note: account-request DB layer and the rate-limit key built in sprint 01 make ENH-0006/0009 smaller than they look.
+
+## Handoff — developer — ENH-0039
+Outcome: done (in-review)
+Changed: branch feat/ENH-0039-math-100 — src/apps/math/** (levels 9-11, MAX_LEVEL 11, split explanation, en/nb/fr), e2e/math.spec.ts, CHANGELOG, runbook rollback line, sprint-03 french-check "Sprint 04"
+Tests: npm test 1144/1144 unit + scripts green; lint, typecheck, build green; e2e math + layout on all projects with DejaVu fonts 78/78
+New backlog items: none
+Blockers / needs from human: none
+Retro note: random draw + one classifier (bigLevelOf) kept client generator and server check in lockstep.
