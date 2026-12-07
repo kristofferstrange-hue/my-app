@@ -317,3 +317,6 @@ Tests: main CI 47931813253 green (unit 1129 + 47, e2e 479 + 1 flaky admin-progre
 New backlog items: BUG-0021 (S4, switch labels break mid-word at 320 px/200% nb/fr)
 Blockers / needs from human: tag push v0.10.0 on 234e284 (note UTC time first; 0004 + 0005 run on production if v0.9.0 is not released separately); listen to sounds/music on a phone + laptop; QA cannot judge audio quality.
 Retro note: recording each oscillator's frequency + waveform let QA tell cheer, gentle and level-up apart without hearing them.
+
+## SM note — 2026-12-08: release target is now v0.10.0 at 234e284
+QA GO (`team/test-reports/2026-12-08-sprint-03-sounds-tables-rc.md`). Supersedes v0.8.0 (fd6d85d) and v0.9.0 (3c370a4). Tag: `v0.10.0` on 234e2845b4711bccb93ab03b0a96115f3fa42220. Runs migrations 0004 + 0005 on production: note the UTC time first. Sprint 03 review and retro written.

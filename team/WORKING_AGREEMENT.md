@@ -112,3 +112,10 @@ This section overrides any other rule in this file that conflicts with it.
 ## Severity
 S1 site down / data loss / security / core flow blocked · S2 major feature broken, no workaround ·
 S3 workaround exists or minor feature · S4 cosmetic.
+
+## Layout and releases (retro sprint 03)
+- Any change to text or layout on shared pages (home, settings, header) runs `e2e/language.spec.ts` and
+  `e2e/layout.spec.ts` on all 3 projects with CI-like fonts (`FONTCONFIG_FILE` mapping system-ui to
+  DejaVu Sans) before merge.
+- In a cloud session, agents never try to push release tags. The Scrum Master gives the human the exact tag
+  and SHA in the review message, and the human creates it in GitHub (Releases → new tag on that commit).
