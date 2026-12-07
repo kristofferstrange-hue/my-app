@@ -213,3 +213,11 @@ Tests: lint, typecheck, build OK; vitest 1080/1080, scripts 46/46; e2e french+i1
 New backlog items: none (fr rewards.json uses plain spaces before !/: unlike other fr files: tiny follow-up)
 Blockers / needs from human: none. SM: record the "French live before TASK-0046" decision on ENH-0036/TASK-0046 (release_with still says otherwise)
 Retro note: the e2e FR_OFFERED branches made flipping French on a small, test-guided change
+
+## Handoff — tech-lead — ENH-0041 (review + merge)
+Outcome: done (merged; in-test)
+Changed: main squash efefe43 "ENH-0041: Tell the time and Math in French; French offered everywhere" (from feat/ENH-0041-french-games 1f66c7f, rebased as feat/ENH-0041-french-games-r3). Review fixes: fr NBSP convention in rewards/admin, .tt-practise wraps at 320 px/200%.
+Tests: lint, typecheck OK; vitest 1080/1080; scripts 46/46; branch CI 47866970818 green incl. e2e
+New backlog items: none
+Blockers / needs from human: none
+Retro note: CI fonts (DejaVu) are wider than local Inter; FONTCONFIG_FILE mapping system-ui to DejaVu Sans reproduces CI layout failures locally.
