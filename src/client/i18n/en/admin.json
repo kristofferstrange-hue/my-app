@@ -17,7 +17,22 @@
     "unlock": "Unlock",
     "unlockLabel": "Unlock {{name}}",
     "delete": "Delete",
-    "deleteLabel": "Delete {{name}}"
+    "deleteLabel": "Delete {{name}}",
+    "progress": "Progress",
+    "progressLabel": "Progress for {{name}}"
+  },
+  "progress": {
+    "title": "Games {{name}} has played",
+    "loading": "Loading progress...",
+    "none": "Has not played yet.",
+    "level": "Level",
+    "xp": "XP",
+    "lastPlayed": "Last played",
+    "when": "{{date}} ({{relative}})",
+    "today": "today",
+    "yesterday": "yesterday",
+    "daysAgo_one": "{{count}} day ago",
+    "daysAgo_other": "{{count}} days ago"
   },
   "roles": {
     "learner": "Kid",

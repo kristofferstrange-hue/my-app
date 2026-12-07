@@ -4,14 +4,7 @@ import type { AdminProgressResponse } from '../../shared/admin';
 import { createApp } from '../app';
 import { saveResult } from '../db/progress';
 import { resetDb } from '../db/test-helpers';
-import {
-  createTestUser,
-  get,
-  postJson,
-  sidCookie,
-  testClock,
-  type TestApp,
-} from '../test/api';
+import { createTestUser, get, postJson, sidCookie, testClock, type TestApp } from '../test/api';
 
 /** ENH-0018: `GET /api/admin/progress`, the per-user games overview for the admin console. */
 
