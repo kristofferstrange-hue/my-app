@@ -21,10 +21,11 @@ Notes: Math is released everywhere (not preview-only), so the home page now show
 Retro note: tell-time's clean split of scoring/levels made the shared extraction a thin re-export with zero test edits.
 
 ## Handoff — tech-lead — ENH-0015 review
-Outcome: done. Review PASS, squash-merged to `main`, ENH-0015 → in-test, branch `feat/ENH-0015-math` deleted.
+Outcome: done. Review PASS, squash-merged to `main`, ENH-0015 → in-test (merge a001870). Remote branch NOT deleted: push --delete refused by proxy (403).
 Tests: lint + typecheck OK; vitest 900/900 (tell-time tests unchanged); branch CI d408b5c green (unit + e2e).
 New backlog items: none (Chromium 1243/1255 mismatch is sandbox-only, CI e2e green)
 Blockers / needs from human: none
+Main CI + staging: a001870 deploy green (CI e2e superseded by ENH-0008 push); 81ec226 CI + staging green.
 Retro note: thin re-export of tell-time scoring/levels made the shared extraction easy to verify.
 
 ## Handoff — developer — ENH-0008
