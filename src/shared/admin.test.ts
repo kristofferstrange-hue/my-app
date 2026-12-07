@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isRole, isValidPinFor, pinMinLength, validateCreateUser } from './admin';
+import {
+  isRole,
+  isValidPinFor,
+  pinMinLength,
+  validateCreateUser,
+  validateUpdateUser,
+} from './admin';
 
 const good = { username: 'Ola', pin: '1234', role: 'learner', language: 'nb' };
 
@@ -70,5 +76,47 @@ describe('role helpers', () => {
     expect(isValidPinFor('admin', '12345678')).toBe(true);
     expect(isValidPinFor('learner', '12345678')).toBe(true);
     expect(isValidPinFor('admin', '123456789')).toBe(false);
+  });
+});
+
+describe('validateUpdateUser (ENH-0008)', () => {
+  it('accepts a partial edit, lowercases the username and drops unknown keys', () => {
+    expect(validateUpdateUser({ username: 'Ola', extra: 1 }, 'learner')).toEqual({
+      ok: true,
+      value: { username: 'ola' },
+    });
+    expect(validateUpdateUser({}, 'learner')).toEqual({ ok: true, value: {} });
+  });
+
+  it('checks a new PIN against the role after the save', () => {
+    expect(validateUpdateUser({ pin: '1234' }, 'learner').ok).toBe(true);
+    expect(validateUpdateUser({ pin: '1234' }, 'admin')).toEqual({ ok: false, fields: ['pin'] });
+    expect(validateUpdateUser({ pin: '1234', role: 'learner' }, 'admin').ok).toBe(true);
+  });
+
+  it('promotion to admin always needs a 6 to 8 digit PIN', () => {
+    expect(validateUpdateUser({ role: 'admin' }, 'learner')).toEqual({
+      ok: false,
+      fields: ['pin'],
+    });
+    expect(validateUpdateUser({ role: 'admin', pin: '12345' }, 'learner').ok).toBe(false);
+    expect(validateUpdateUser({ role: 'admin', pin: '123456' }, 'learner')).toEqual({
+      ok: true,
+      value: { role: 'admin', pin: '123456' },
+    });
+    // Already an admin: no PIN needed to keep the role.
+    expect(validateUpdateUser({ role: 'admin' }, 'admin').ok).toBe(true);
+  });
+
+  it('lists every bad field; a non-object body is an empty edit', () => {
+    expect(validateUpdateUser({ username: 'o!', language: 'de' }, 'learner')).toEqual({
+      ok: false,
+      fields: ['username', 'language'],
+    });
+    expect(validateUpdateUser({ role: 'root' }, 'learner')).toEqual({
+      ok: false,
+      fields: ['pin', 'role'],
+    });
+    expect(validateUpdateUser(null, 'learner')).toEqual({ ok: true, value: {} });
   });
 });

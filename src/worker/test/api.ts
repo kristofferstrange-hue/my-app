@@ -49,6 +49,32 @@ export function postJson(
   app: TestApp,
   path: string,
   body: unknown,
+  options: CallOptions = {},
+): Promise<Response> {
+  return sendJson(app, 'POST', path, body, options);
+}
+
+/** PATCH JSON like the SPA does. */
+export function patchJson(
+  app: TestApp,
+  path: string,
+  body: unknown,
+  options: CallOptions = {},
+): Promise<Response> {
+  return sendJson(app, 'PATCH', path, body, options);
+}
+
+/** DELETE like the SPA does (it always sends a JSON body, `{}`). */
+export function deleteJson(app: TestApp, path: string, options: CallOptions = {}) {
+  return sendJson(app, 'DELETE', path, {}, options);
+}
+
+/** A state-changing request with a JSON body, the SPA's content type and Origin. */
+export function sendJson(
+  app: TestApp,
+  method: 'POST' | 'PATCH' | 'DELETE',
+  path: string,
+  body: unknown,
   {
     cookie,
     origin = ORIGIN,
@@ -64,7 +90,7 @@ export function postJson(
   return Promise.resolve(
     app.request(
       `${ORIGIN}${path}`,
-      { method: 'POST', headers: h, body: typeof body === 'string' ? body : JSON.stringify(body) },
+      { method, headers: h, body: typeof body === 'string' ? body : JSON.stringify(body) },
       bindings,
     ),
   );
