@@ -1,0 +1,33 @@
+{
+  "link": "Mes récompenses",
+  "title": "Mes récompenses",
+  "intro": "Joue à n’importe quel jeu pour gagner des XP de récompense. Tu peux en gagner jusqu’à {{cap}} par jour.",
+  "total": "XP de récompense : {{xp}}",
+  "today": "Aujourd’hui : {{xp}} / {{cap}} XP de récompense",
+  "next": "{{xp}} / {{target}} XP jusqu’à la prochaine récompense",
+  "complete": "Tu as débloqué toutes les récompenses. Bravo !",
+  "unlocked": "Tu l’as !",
+  "unlocksAt": "Se débloque à {{xp}} XP",
+  "loading": "Chargement de tes récompenses…",
+  "error": "Oups ! Nous n’avons pas pu charger tes récompenses.",
+  "retry": "Réessayer",
+  "back": "Retour à l’accueil",
+  "notice": {
+    "newReward": "Nouvelle récompense : {{name}} !",
+    "capped": "Les XP de récompense du jour sont au complet. Reviens demain !",
+    "see": "Voir mes récompenses",
+    "close": "OK"
+  },
+  "items": {
+    "anchor": "Autocollant ancre",
+    "shell": "Autocollant coquillage",
+    "lighthouse": "Autocollant phare",
+    "bronze-medal": "Médaille de bronze",
+    "compass": "Autocollant boussole",
+    "ships-wheel": "Autocollant gouvernail",
+    "silver-medal": "Médaille d’argent",
+    "sailboat": "Autocollant voilier",
+    "treasure-chest": "Autocollant coffre au trésor",
+    "gold-medal": "Médaille d’or"
+  }
+}

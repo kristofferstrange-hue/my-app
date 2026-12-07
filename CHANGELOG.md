@@ -22,8 +22,8 @@ One line per done backlog item, ending with its ID.
   reached, and when each was last played ("today", "3 days ago"). (ENH-0018)
 - French (Français) as a third language for the whole app: sign-in, home, settings, admin, errors
   and Otto. It is not offered in the language buttons or the admin form yet, until the games
-  speak French too and the wording is checked (ENH-0041, TASK-0046). The database now allows `fr` (migration 0003,
-  no data changes). (ENH-0036)
+  speak French too and the wording is checked (ENH-0041, TASK-0046). The database now allows
+  `fr` (migration 0005, no data changes). (ENH-0036)
 
 ## [0.7.0] - 2026-12-04
 

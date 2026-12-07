@@ -9,7 +9,7 @@ import {
   type UpdateUserResponse,
 } from '../../../shared/admin';
 import { PIN_MAX_LENGTH, USERNAME_MAX_LENGTH } from '../../../shared/auth';
-import { LOCALES, LOCALE_NAMES, type Locale } from '../../../shared/i18n/locales';
+import { LOCALE_NAMES, pickerLocales, type Locale } from '../../../shared/i18n/locales';
 import { api } from '../../api';
 import type { UiErrorCode } from '../../i18n';
 import { ErrorMessage } from '../ErrorMessage';
@@ -35,7 +35,9 @@ export interface EditUserDialogProps {
  * "Edit kari" (ENH-0008): username, role, language and an optional new PIN (typed twice).
  * Only changed fields are sent (`PATCH /api/admin/users/:id`). Promoting a kid to grown-up
  * always needs a new 6 to 8 digit PIN (shared rule `validateUpdateUser`). The language choices
- * come from the shared `LOCALES` list, so new UI languages show up here by themselves.
+ * are the OFFERED languages plus the user's current one (`pickerLocales`, ENH-0036): a hidden
+ * language such as French is never handed to someone new, but a user who already has it keeps
+ * it when the dialog is saved.
  */
 export function EditUserDialog({ user, onSaved, onClose }: EditUserDialogProps) {
   const { t } = useTranslation('admin');
@@ -202,7 +204,7 @@ export function EditUserDialog({ user, onSaved, onClose }: EditUserDialogProps) 
 
         <fieldset className="choice">
           <legend>{t('form.language')}</legend>
-          {LOCALES.map((l) => (
+          {pickerLocales(user.language).map((l) => (
             <label key={l} className="choice__option">
               <input
                 type="radio"
