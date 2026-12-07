@@ -433,3 +433,18 @@ In "56 : 8" the colon is the division sign, as in French schools.
 | {{a}} × {{b}} means {{b}} added {{a}} times. | {{a}} × {{b}}, c’est {{b}} additionné {{a}} fois. | `why.timesAdd` |  |  |
 | 1 × {{b}} is just one {{b}}. | 1 × {{b}}, c’est simplement {{b}} une fois. | `why.timesOne` |  |  |
 | Which number times {{b}} makes {{a}}? {{q}} × {{b}} = {{a}}, so {{a}} : {{b}} = {{q}}. | Quel nombre multiplié par {{b}} donne {{a}} ? {{q}} × {{b}} = {{a}}, donc {{a}} : {{b}} = {{q}}. | `why.divide` |  |  |
+
+### Music and sound switches (ENH-0030)
+
+Two buttons at the top of the page. Each shows its name and whether it is on or off, for
+example "Musique · Non". Is "Oui"/"Non" natural here, or would "activée"/"désactivée" (or
+something else) be better? The same word is used for both buttons ("Musique" and "Sons").
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Sound (name of the group of two buttons, read by screen readers) | Son | `common:sound.label` |  |  |
+| Music | Musique | `common:sound.music` |  |  |
+| Sounds (sound effects) | Sons | `common:sound.sounds` |  |  |
+| On | Oui | `common:sound.on` |  |  |
+| Off | Non | `common:sound.off` |  |  |
+| Music and sounds (heading on the settings page) | Musique et sons | `settings:sound.title` |  |  |

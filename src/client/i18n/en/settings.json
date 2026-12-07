@@ -7,5 +7,8 @@
     "hint": "The whole app switches at once. We remember your choice, also on other devices.",
     "saved": "Saved. SkillQuest is now in English.",
     "notSaved": "We switched the language, but couldn't save it. Try again in a moment."
+  },
+  "sound": {
+    "title": "Music and sounds"
   }
 }

@@ -26,5 +26,12 @@
     "INTERNAL": "Noe gikk galt hos oss. Prøv igjen senere.",
     "NETWORK": "Får ikke kontakt med SkillQuest. Sjekk internettet og prøv igjen.",
     "UNKNOWN": "Noe gikk galt. Prøv igjen."
+  },
+  "sound": {
+    "label": "Lyd",
+    "music": "Musikk",
+    "sounds": "Lyder",
+    "on": "På",
+    "off": "Av"
   }
 }
