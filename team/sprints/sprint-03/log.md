@@ -255,3 +255,11 @@ Tests: lint OK; vitest 1099/1099; local e2e not run (relying on CI).
 New backlog items: none
 Blockers / needs from human: none
 Retro note: no data-version bump was right; the rollback cost (level drop to 5) is now one runbook line.
+
+## Handoff — developer — ENH-0030
+Outcome: done (in-review)
+Changed: feat/ENH-0030-sounds: src/client/audio/* (Web Audio synth + engine + per-kid settings + SoundProvider), src/client/components/sound/* (Music/Sounds toggles, PageTop), App.tsx, Home/AppHost/Rewards/Settings pages, GameMascot + LevelBadge sound hooks (no src/apps/** changes), styles.css (.page-top), i18n en/nb/fr common+settings, e2e/sounds.spec.ts, layout.spec.ts (sound switches), docs/audio-credits.md, CHANGELOG, french-check.md (6 fr strings)
+Tests: lint, typecheck, build OK; vitest 1110/1110, scripts 47/47; e2e sounds x3 projects 21/21, layout+a11y+csp x3 60/60 (3 skipped)
+New backlog items: none
+Blockers / needs from human: none. Manual listen on staging (phone + laptop) still to do.
+Retro note: hooking sounds into GameMascot/LevelBadge gave both games sound with zero app code.
