@@ -87,3 +87,13 @@ New backlog items: TASK-0047 (rewards.spec should use seedLearner). QA branch `c
 Blockers / needs from human: none
 Retro note: mkdir locks need a guarded, re-checked takeover; "stale by age" is unsafe when the holder can run longer than the limit.
 ENH-0035 main CI + staging: 9bf975e staging deploy green, migration 0004_user_rewards applied on staging (CI run cancelled by the next push); 8e9796c (includes 9bf975e) CI + staging green.
+
+## Handoff — qa-engineer — ENH-0035, BUG-0014
+Outcome: done. ENH-0035 PASS → `done`; BUG-0014 PASS → `done` (caveat below). ENH-0018 not merged (still `ready`), not tested. Verdict **GO** for production (policy B: 0 open S1/S2). Report: `team/test-reports/2026-12-07-sprint-03-rewards.md`. Branch `chore/sprint-03-qa-2`.
+Changed: test report, backlog (ENH-0035/BUG-0014 notes + done, BUG-0005 note, new BUG-0019, BUG-0020, ENH-0043), this log.
+Tests: local CI=1 0ee044c item e2e 141/141 (3 projects, 0 flaky); QA probe 3/3 (8 concurrent saves → exactly 400 reward XP, day rollover, both games, thresholds 1-10, client fields ignored, 401, cascade, nb 320 px 200% + axe + keyboard, reduced motion); backfill SQL on sample data (min(sum,1000), 0 XP no row, once); staging 0004 applied once (47849085762), smoke 11/11 (47849542668).
+Migration 0004: safe for production (additive, one INSERT…SELECT backfill, tracked once). ENH-0036 (0005) must keep user_rewards in its users rebuild.
+BUG-0014 AC4: main CI 47849542629 clean (405), 47851349232 cancelled after 397 with 0 retries, 47852912328 413 + 1 flaky from axe colour contrast (BUG-0020), 0 SQLITE_BUSY in all 3. Strictly 2 complete runs + 1 partial.
+New backlog items: BUG-0019 (S4 /rewards mid-word breaks 320 px 200%), BUG-0020 (S3 e2e ENH-0012 axe contrast flake in CI), ENH-0043 (v3 clearer "reward XP full" wording for kids)
+Blockers / needs from human: none
+Retro note: pushes to main keep cancelling main CI (concurrency), so "N consecutive main runs" ACs are slow to collect. Count partial runs or don't cancel the e2e job.
