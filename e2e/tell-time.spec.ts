@@ -360,7 +360,7 @@ function seedKid(
 const deleteKid = deleteLearner;
 
 /** Every one of the 720 times in words, longest first. */
-function longestWordings(locale: 'en' | 'nb', count: number): string[] {
+function longestWordings(locale: 'en' | 'nb' | 'fr', count: number): string[] {
   const all: string[] = [];
   for (let h = 1; h <= 12; h++)
     for (let m = 0; m < 60; m++) all.push(timeInWords({ h, m }, locale));
@@ -399,6 +399,8 @@ test.describe('tell the time: level 5 wordings on a 375 px phone (ENH-0031)', ()
       'fjorten minutter over halv elleve',
       ...longestWordings('en', 3),
       ...longestWordings('nb', 3),
+      // ENH-0041: the longest French wordings (e.g. "quatre heures moins vingt et une").
+      ...longestWordings('fr', 3),
     ];
     for (let i = 0; i < longest.length; i += 4) {
       const texts = longest.slice(i, i + 4);

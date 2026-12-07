@@ -5,10 +5,6 @@ import {
   LOCALES,
   LOCALE_NAMES,
   OFFERED_LOCALES,
-  PREVIEW_LOCALES,
-  PREVIEW_LOCALES_ON,
-  RELEASED_LOCALES,
-  offeredLocales,
   appCatalogLocales,
   isLocale,
   pickerLocales,
@@ -18,7 +14,6 @@ import {
   resolveLocale,
   toLocale,
 } from './locales';
-import { previewLocalesOn } from '../../../config/preview-locales';
 
 describe('locales', () => {
   it('supports en, nb and fr, with en as the default; each named in itself', () => {
@@ -132,25 +127,9 @@ describe('locales', () => {
     });
   });
 
-  describe('offered languages (ENH-0041: French is a preview language until TASK-0046)', () => {
-    it('en and nb are released everywhere; fr only where preview languages are on', () => {
-      expect(RELEASED_LOCALES).toEqual(['en', 'nb']);
-      expect(PREVIEW_LOCALES).toEqual(['fr']);
-      expect(offeredLocales(false)).toEqual(['en', 'nb']);
-      expect(offeredLocales(true)).toEqual(['en', 'nb', 'fr']);
-    });
-
-    it('OFFERED_LOCALES follows the build flag', () => {
-      expect(OFFERED_LOCALES).toEqual(offeredLocales(PREVIEW_LOCALES_ON));
-    });
-
-    it('the build flag is on for local, CI and staging, off for production and anything else', () => {
-      expect(previewLocalesOn({})).toBe(true);
-      expect(previewLocalesOn({ CLOUDFLARE_ENV: '' })).toBe(true);
-      expect(previewLocalesOn({ CLOUDFLARE_ENV: 'staging' })).toBe(true);
-      expect(previewLocalesOn({ CLOUDFLARE_ENV: 'production' })).toBe(false);
-      expect(previewLocalesOn({ CLOUDFLARE_ENV: 'prod' })).toBe(false);
-      expect(previewLocalesOn({ CLOUDFLARE_ENV: 'Staging ' })).toBe(false);
+  describe('offered languages (ENH-0041: French offered everywhere)', () => {
+    it('en, nb and fr are offered, English first', () => {
+      expect(OFFERED_LOCALES).toEqual(['en', 'nb', 'fr']);
     });
 
     it('pickers show the offered languages, plus the active one if it is hidden', () => {
