@@ -43,3 +43,12 @@ Review: last-admin guard in the UPDATE/DELETE WHERE, session + lock deletes gate
 New backlog items: none
 Blockers / needs from human: none. ENH-0036 must add `fr` for CANNOT_DELETE_SELF / LAST_ADMIN and handle fr in the admin form.
 Retro note: conditional writes keyed on a fresh salted hash make "did the guarded UPDATE happen" checkable inside one batch.
+
+## Handoff — qa-engineer — ENH-0015, ENH-0008
+Outcome: done. Both items PASS → `done`. Verdict **GO**. Report: `team/test-reports/2026-12-07-sprint-03-math-admin.md`. Branch `chore/sprint-03-qa-1`.
+Changed: test report, backlog (ENH-0015/ENH-0008 notes + done, BUG-0017 note, new BUG-0018, ENH-0042), this log.
+Tests: staging deploy + smoke 11/11 with `/api/health` = `a351bf1` (CI 47805375954); local CI=1 a351bf1: math/admin-users/home-new/apps e2e 98/98 on 3 projects; QA probe 6/6 (levels 1-5, forged results, fast taps, nb 375 px 200% keyboard + axe, last admin, cascade, PIN reset clears the lock, rename rules).
+Not verified on staging: signed-in flows. The sandbox proxy refuses the staging host (403) and has no `E2E_*` credentials (TASK-0028).
+New backlog items: BUG-0018 (S4 Otto "make ten" line on counting questions), ENH-0042 (v2 check questions vs. level)
+Blockers / needs from human: none
+Retro note: staging is unreachable from this sandbox. Signed-in staging checks need TASK-0028 plus an allowed host, or they stay CI/local-only.
