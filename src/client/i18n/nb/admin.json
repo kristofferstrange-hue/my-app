@@ -78,5 +78,25 @@
     "body": "{{name}} og all fremgangen blir borte. Dette kan ikke angres.",
     "confirm": "Ja, slett",
     "cancel": "Avbryt"
+  },
+  "requests": {
+    "title": "Forespørsler ({{count}})",
+    "intro": "Barn som har bedt om en konto. Godkjenn for å lage kontoen med PIN-koden de valgte.",
+    "loading": "Laster forespørsler...",
+    "empty": "Ingen forespørsler venter.",
+    "language": "Språk",
+    "asked": "Spurte",
+    "approve": "Godkjenn",
+    "approveLabel": "Godkjenn {{name}}",
+    "reject": "Avvis",
+    "rejectLabel": "Avvis {{name}}",
+    "approved": "{{name}} kan logge inn nå.",
+    "rejected": "Forespørselen fra {{name}} er fjernet.",
+    "gone": "Den forespørselen er allerede behandlet. Listen er oppdatert nå.",
+    "taken": "Noen har allerede navnet {{name}}. Avvis denne forespørselen; barnet kan be igjen med et annet kallenavn.",
+    "rejectTitle": "Avvise forespørselen fra {{name}}?",
+    "rejectBody": "{{name}} får ikke en konto. De kan be igjen.",
+    "rejectConfirm": "Ja, avvis",
+    "rejectCancel": "Avbryt"
   }
 }

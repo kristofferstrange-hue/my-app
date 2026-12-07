@@ -11,6 +11,7 @@ import type {
 import { api } from '../api';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { AccountRequests } from '../components/admin/AccountRequests';
 import { DeleteUserDialog } from '../components/admin/DeleteUserDialog';
 import { EditUserDialog } from '../components/admin/EditUserDialog';
 import { NewUserForm } from '../components/admin/NewUserForm';
@@ -43,6 +44,8 @@ const byUsername = (a: AdminUser, b: AdminUser) =>
  *
  * ENH-0008: each user card has Edit (dialog), Unlock (when locked) and Delete (confirmation
  * dialog). Results are announced in a polite live region under the list heading.
+ *
+ * ENH-0009: "Requests (N)" at the top: approve or reject kids' account requests.
  *
  * ENH-0018: each card's "Progress" button shows the games played, level, XP and last played.
  */
@@ -143,6 +146,9 @@ export function AdminPage() {
       <Link to={HOME_PATH} className="button button--secondary admin__back">
         {t('admin:back')}
       </Link>
+
+      {/* ENH-0009: kids' account requests, above the user list. */}
+      <AccountRequests onApproved={onCreated} />
 
       <div className="admin__columns">
         <section className="admin__section" aria-labelledby="admin-new-user">

@@ -229,7 +229,7 @@ describe('admin requests API (ENH-0009)', () => {
   it('approve creates a learner from the request; the kid signs in with their own PIN', async () => {
     expect((await ask(kid('kari', '4321', 'fr'))).status).toBe(201);
     const cookie = await adminCookie();
-    const [request] = (await listAccountRequests(env.DB)) as [{ id: number; pinHash: string }];
+    const request = (await listAccountRequests(env.DB))[0]!;
 
     const res = await postJson(app, `/api/admin/requests/${request.id}/approve`, {}, { cookie });
     expect(res.status).toBe(201);
@@ -246,7 +246,7 @@ describe('admin requests API (ENH-0009)', () => {
   it('reject deletes the request; signing in still fails', async () => {
     expect((await ask(kid('kari', '4321'))).status).toBe(201);
     const cookie = await adminCookie();
-    const [request] = (await listAccountRequests(env.DB)) as [{ id: number }];
+    const request = (await listAccountRequests(env.DB))[0]!;
     const res = await postJson(app, `/api/admin/requests/${request.id}/reject`, {}, { cookie });
     expect(res.status).toBe(204);
     expect(await requestCount()).toBe(0);

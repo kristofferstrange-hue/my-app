@@ -68,6 +68,8 @@ function installFakeApi(server: FakeServer) {
         server.me = null;
         return new Response(null, { status: 204 });
       }
+      // ENH-0009: no account requests waiting (AccountRequests.test.tsx covers that section).
+      if (path === '/api/admin/requests') return json(200, { requests: [] });
       if (path === '/api/admin/users') {
         if (server.answer) {
           const [status, answer] = server.answer;
