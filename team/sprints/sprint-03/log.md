@@ -309,3 +309,11 @@ Tests: branch CI 47928940561 green (unit 1129, e2e 480)
 New backlog items: TASK-0050 (flaky layout.spec.ts:156)
 Blockers / needs from human: none
 Retro note: reviewing only the delta after a revert kept re-land cheap.
+
+## Handoff — qa-engineer — ENH-0030, ENH-0038, BUG-0018, RC v0.10.0
+Outcome: done. All 3 PASS → `done`. RC verdict **GO** for production v0.10.0 at main **`234e284`** (234e2845b4711bccb93ab03b0a96115f3fa42220; policy B: 0 open S1/S2). Report: `team/test-reports/2026-12-08-sprint-03-sounds-tables-rc.md`. Branch `chore/sprint-03-qa-5`.
+Changed: test report, backlog (3 items done + notes, new BUG-0021), this log.
+Tests: main CI 47931813253 green (unit 1129 + 47, e2e 479 + 1 flaky admin-progress tablet); staging 47931813260 deploy + smoke 11/11. Local CI=1 RC full e2e 3 projects: 478 passed, 0 failed, 2 flaky (layout.spec:156 desktop = TASK-0050), 9 skipped. QA probe 18/18 desktop + 10/10 mobile/tablet: Web Audio spy (0 contexts before first tap; cheer/gentle in both games, level-up 5→6; Sounds off = 0 notes; per-kid; music stops on hidden/sign-out); L6/L7/L8 question kinds + explanations en/nb/fr; 13 forged rounds → 400; XP L7 = L1; slice-1 kid unchanged; BUG-0018 on 40 wrong screens; 320 px/200% en/nb/fr + axe.
+New backlog items: BUG-0021 (S4, switch labels break mid-word at 320 px/200% nb/fr)
+Blockers / needs from human: tag push v0.10.0 on 234e284 (note UTC time first; 0004 + 0005 run on production if v0.9.0 is not released separately); listen to sounds/music on a phone + laptop; QA cannot judge audio quality.
+Retro note: recording each oscillator's frequency + waveform let QA tell cheer, gentle and level-up apart without hearing them.
