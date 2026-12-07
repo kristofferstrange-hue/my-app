@@ -3,6 +3,7 @@ import type { Context } from 'hono';
 import {
   validateCreateUser,
   validateUpdateUser,
+  type AdminProgressResponse,
   type AdminUser,
   type AdminUsersResponse,
   type CreateUserResponse,
@@ -18,6 +19,7 @@ import {
   type UserPatch,
   type UserWithLock,
 } from '../db/adminUsers';
+import { listProgressForAdmin } from '../db/adminProgress';
 import { UsernameTakenError } from '../db/common';
 import { clearAttempts } from '../db/loginAttempts';
 import { createUser, findUserById, isUsernameTaken, toPublicUser, type User } from '../db/users';
@@ -44,6 +46,9 @@ import type { AppEnv } from '../types';
  * - `DELETE /users/:id` -> `204`. Cascades sessions, progress and results; clears the lock.
  *   `409 CANNOT_DELETE_SELF`, `409 LAST_ADMIN`, `404 NOT_FOUND`.
  * - `POST /users/:id/unlock` -> `200 {user}`: clears the `u:<username>` sign-in lock (ENH-0003).
+ *
+ * - `GET /progress` -> `200 {users: [{userId, apps}]}` (ENH-0018): games played, level, XP,
+ *   last played. Read-only.
  *
  * Users in the answers carry `lockedUntil` (ISO time or null).
  *
@@ -80,6 +85,15 @@ async function userAnswer(c: Context<AppEnv>, id: number) {
 admin.get('/users', async (c) => {
   const users = await listUsersWithLocks(c.env.DB, c.var.now());
   return c.json<AdminUsersResponse>({ users: users.map(toAdminUser) });
+});
+
+/**
+ * `GET /progress` (ENH-0018) -> `200 {users: [{userId, apps: [{appId, level, xp, lastPlayedAt}]}]}`.
+ * Read-only, one request for the whole page. Never the raw game `data`.
+ */
+admin.get('/progress', async (c) => {
+  const users = await listProgressForAdmin(c.env.DB);
+  return c.json<AdminProgressResponse>({ users });
 });
 
 admin.post('/users', async (c) => {
