@@ -110,14 +110,55 @@ test.describe('local D1 helpers: cross-worker lock (BUG-0014)', () => {
     a.release();
   });
 
-  test('takes over a lock older than the stale limit, not a fresh one', () => {
+  test('never takes over a live owner by age (a slow wrangler call keeps its lock)', () => {
+    const dir = join(root, 'd1.lock');
+    mkdirSync(dir);
+    // The parent process (the test runner) is alive and is not this process.
+    writeFileSync(
+      join(dir, 'owner.json'),
+      JSON.stringify({ pid: process.ppid, token: 'x', at: 0 }),
+    );
+    expect(new DirLock(dir, () => 10 * LOCK_STALE_MS).tryAcquire()).toBe(false);
+    expect(existsSync(join(dir, 'owner.json'))).toBe(true);
+  });
+
+  test('takes over a lock with our PID but a token we do not hold (PID reuse)', () => {
     const dir = join(root, 'd1.lock');
     mkdirSync(dir);
     writeFileSync(join(dir, 'owner.json'), JSON.stringify({ pid: process.pid, token: 'x', at: 0 }));
-    expect(new DirLock(dir, () => LOCK_STALE_MS - 1).tryAcquire()).toBe(false);
-    const late = new DirLock(dir, () => LOCK_STALE_MS + 1);
+    const a = new DirLock(dir);
+    expect(a.tryAcquire()).toBe(true);
+    a.release();
+  });
+
+  test('takes over a lock without owner file only after the stale limit', () => {
+    const dir = join(root, 'd1.lock');
+    mkdirSync(dir);
+    expect(new DirLock(dir, () => Date.now()).tryAcquire()).toBe(false);
+    const late = new DirLock(dir, () => Date.now() + LOCK_STALE_MS + 1_000);
     expect(late.tryAcquire()).toBe(true);
     late.release();
+  });
+
+  test('two waiters that both saw a stale lock: only one takes it over', () => {
+    const dir = join(root, 'd1.lock');
+    mkdirSync(dir);
+    writeFileSync(join(dir, 'owner.json'), JSON.stringify({ pid: 2 ** 30, token: 'x', at: 0 }));
+    const a = new DirLock(dir);
+    const b = new DirLock(dir);
+    expect(a.tryAcquire()).toBe(true);
+    // b now finds a's fresh lock (live owner): it must neither take it nor delete it.
+    expect(b.tryAcquire()).toBe(false);
+    expect(existsSync(join(dir, 'owner.json'))).toBe(true);
+    // A waiter inside the takeover guard blocks every other takeover.
+    a.release();
+    mkdirSync(dir);
+    writeFileSync(join(dir, 'owner.json'), JSON.stringify({ pid: 2 ** 30, token: 'y', at: 0 }));
+    mkdirSync(`${dir}.takeover`);
+    expect(b.tryAcquire()).toBe(false);
+    rmSync(`${dir}.takeover`, { recursive: true });
+    expect(b.tryAcquire()).toBe(true);
+    b.release();
   });
 });
 

@@ -90,8 +90,13 @@ export function runWithBusyRetry(
 
 /** Lock directory next to the local D1 state (`.wrangler/` is per worktree and gitignored). */
 export const DEFAULT_LOCK_DIR = join('.wrangler', 'e2e-local-d1.lock');
-/** A lock older than this, or whose owner process is gone, is taken over. */
+/**
+ * A lock whose owner process is gone is taken over. A lock without an owner file (holder died
+ * between mkdir and write) is taken over once older than this. A crashed run's lock is also
+ * cleared by the `local-d1` setup project (e2e/local-d1.setup.ts) before the device projects.
+ */
 export const LOCK_STALE_MS = 120_000;
+const GUARD_STALE_MS = 10_000;
 /** Longest wait for the lock before failing with a clear message. */
 export const LOCK_WAIT_MS = 100_000;
 const LOCK_POLL_MS = 200;
@@ -101,6 +106,9 @@ interface LockOwner {
   token: string;
   at: number;
 }
+
+/** Tokens of the locks this process holds right now (to tell PID reuse from a live holder). */
+const heldTokens = new Set<string>();
 
 function processAlive(pid: number): boolean {
   try {
@@ -139,24 +147,61 @@ export class DirLock {
       mkdirSync(this.dir);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-      if (!this.isStale()) return false;
+      return this.isStale() && this.takeOver();
+    }
+    this.writeOwner();
+    return true;
+  }
+
+  /**
+   * Replaces a stale lock. Only one waiter may do this at a time (guard directory), and the
+   * staleness is checked again under the guard: without it, two waiters that both saw the old
+   * lock as stale could each delete it, and the second would delete the first one's new lock.
+   * The new owner file is written before the guard is released.
+   */
+  private takeOver(): boolean {
+    const guard = `${this.dir}.takeover`;
+    try {
+      mkdirSync(guard);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      // Left behind only if a process died inside the guard (a few ms): clear it, retry next poll.
+      try {
+        if (this.now() - statSync(guard).mtimeMs > GUARD_STALE_MS) {
+          rmSync(guard, { recursive: true, force: true });
+        }
+      } catch {
+        // released meanwhile
+      }
+      return false;
+    }
+    try {
+      if (existsSync(this.dir) && !this.isStale()) return false;
       rmSync(this.dir, { recursive: true, force: true });
       try {
         mkdirSync(this.dir);
       } catch {
-        return false; // another worker took it over first
+        return false;
       }
+      this.writeOwner();
+      return true;
+    } finally {
+      rmSync(guard, { recursive: true, force: true });
     }
+  }
+
+  private writeOwner(): void {
     this.token = randomUUID();
+    heldTokens.add(this.token);
     const owner: LockOwner = { pid: process.pid, token: this.token, at: this.now() };
     writeFileSync(join(this.dir, 'owner.json'), JSON.stringify(owner));
     this.depth = 1;
-    return true;
   }
 
   release(): void {
     if (this.depth === 0) return;
     if (--this.depth > 0) return;
+    heldTokens.delete(this.token);
     if (this.readOwner()?.token === this.token) rmSync(this.dir, { recursive: true, force: true });
   }
 
@@ -170,7 +215,13 @@ export class DirLock {
 
   private isStale(): boolean {
     const owner = this.readOwner();
-    if (owner) return !processAlive(owner.pid) || this.now() - owner.at > LOCK_STALE_MS;
+    // A live owner is never taken over by age: one locked call may run up to 5 wrangler tries
+    // (3-50 s each), so age alone could hand the D1 to a second writer. Our own PID with a token
+    // we do not hold is a lock left by an earlier process that had this PID (PID reuse).
+    if (owner) {
+      if (owner.pid === process.pid) return !heldTokens.has(owner.token);
+      return !processAlive(owner.pid);
+    }
     // Owner file not written yet (the holder is between mkdir and write) or unreadable.
     try {
       return this.now() - statSync(this.dir).mtimeMs > LOCK_STALE_MS;
