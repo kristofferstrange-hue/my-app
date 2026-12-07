@@ -47,6 +47,7 @@ jobs:
     # explicit-trigger guard in deploy-production.yml, so nothing has to be pre-created in GitHub.
     outputs:
       url: ${{ steps.url.outputs.url }}
+      version: ${{ steps.build.outputs.version }}
     env:
       TARGET_ENV: ${{ inputs.environment }}
     steps:
@@ -83,11 +84,13 @@ jobs:
         run: node .github/scripts/cf-deploy.mjs d1 --env "$TARGET_ENV"
 
       - name: Build for ${{ inputs.environment }}
+        id: build
         env:
           CLOUDFLARE_ENV: ${{ inputs.environment }}
         run: |
           # The short commit SHA is the version (also for tag deploys); /api/health reports it.
           export APP_VERSION="$(git rev-parse --short=7 HEAD)"
+          echo "version=$APP_VERSION" >> "$GITHUB_OUTPUT"
           npm run build
 
       - name: Apply D1 migrations (remote)
@@ -164,19 +167,27 @@ jobs:
           done
           echo "::error::$URL did not respond with 2xx within 6 minutes"; exit 1
 
+  # TASK-0045: the smoke job runs in the official Playwright image, which already contains
+  # Chromium and its system libraries, so it never runs apt (a slow Ubuntu mirror cancelled the
+  # v0.7.0 production smoke). The tag MUST equal the installed @playwright/test version;
+  # scripts/playwright-image.test.mjs (part of `npm test`, so CI and the deploy gate) fails on
+  # drift, e.g. when dependabot bumps Playwright. Bump both together.
+  # Separate job from `deploy`: "Re-run failed jobs" on a failed smoke re-runs only this job and
+  # never redeploys (it reuses the deploy job's url/version outputs).
   smoke:
     name: Smoke test ${{ inputs.environment }}
     needs: deploy
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+      # No `playwright install`: browsers are in the image (PLAYWRIGHT_BROWSERS_PATH=/ms-playwright).
       - name: Check for smoke specs
         id: specs
         run: |
@@ -192,10 +203,10 @@ jobs:
           BASE_URL: ${{ needs.deploy.outputs.url }}
           # E2E_ENV=production makes write specs skip (e2e/helpers/env.ts).
           E2E_ENV: ${{ inputs.environment }}
-        run: |
-          # Same version string the build baked in; the smoke suite checks /api/health reports it.
-          export EXPECTED_VERSION="$(git rev-parse --short=7 HEAD)"
-          npm run test:smoke
+          # Same version string the build baked in (deploy job output, so no git needed in the
+          # container); the smoke suite checks /api/health reports it.
+          EXPECTED_VERSION: ${{ needs.deploy.outputs.version }}
+        run: npm run test:smoke
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

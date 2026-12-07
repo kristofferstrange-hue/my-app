@@ -189,3 +189,11 @@ Tests: lint, typecheck OK; vitest 1031/1031 (migration-0005 16/16); scripts 46/4
 New backlog items: none
 Blockers / needs from human: none
 Retro note: squash-merge onto main avoided replaying 3 conflicting log/backlog commits.
+
+## Handoff — devops-engineer — TASK-0045
+Outcome: done (in-review; staging proof pending merge)
+Changed: `.github/workflows/_deploy.yml` (smoke job in `mcr.microsoft.com/playwright:v1.65.1-noble`, timeout 15, no apt/browser install; deploy job outputs `version` for EXPECTED_VERSION), `scripts/playwright-image.test.mjs` (drift check, runs in `npm test`), `docs/runbook.md` (re-run smoke alone), TASK-0045. Branch `chore/TASK-0045-smoke-image`.
+Tests: `npm run test:scripts` 47/47; drift test verified to fail with a mismatched tag; prettier/eslint clean. Smoke job runs only after a deploy: proof is the merge's Deploy staging run; production smoke evidence comes with the next release.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: putting the image tag next to a unit test makes dependabot Playwright bumps fail loudly instead of drifting.

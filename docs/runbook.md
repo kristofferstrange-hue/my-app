@@ -131,6 +131,11 @@ staging URL, with `EXPECTED_VERSION` set to the deployed SHA. A manual run is on
 - **See the run:** GitHub → Actions → Deploy staging.
 - **Re-run a failed deploy:** open the run → Re-run failed jobs, or Actions → Deploy staging → Run
   workflow. Two staging deploys never run at once, and a running one is never cancelled (migrations).
+- **Re-run only the smoke tests** (staging or production): open the run → click the failed
+  "Smoke test …" job → Re-run this job (or Re-run failed jobs when only smoke failed). Smoke is a
+  separate job in the official Playwright image (no apt, no browser download); it reuses the
+  deploy job's URL and version and never redeploys. Its image tag must equal the
+  `@playwright/test` version (`scripts/playwright-image.test.mjs` fails on drift; bump both).
 
 ### Production
 
