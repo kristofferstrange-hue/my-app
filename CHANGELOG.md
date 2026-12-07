@@ -9,6 +9,8 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+- Rewards: when today's reward XP is full, the round that fills it says kindly that the kid can keep playing and levelling up; later rounds get one short line, and a 0 XP round says nothing. ENH-0043
+- Results: both games say how many right answers were too fast to count ("3 answers were too fast to count. Look carefully before you tap!"), so 10 of 10 with 0 stars makes sense. ENH-0037
 - Sounds: a Music switch (calm background music, off at first) and a Sounds switch (clicks, a cheer for right answers and level-ups, a gentle sound for wrong ones), remembered per kid on each device. ENH-0030
 - Math: after "mixed problems" come the 2, 5 and 10 times tables, then all tables 1-10, then division (never by 0, always a whole answer), with a "times is adding again and again" explanation; Otto only says "Let's make ten" when the question makes ten. ENH-0038, BUG-0018
 - French for the games: Tell the time says times the French way ("trois heures et quart", "quatre heures moins le quart") with French explanations, Math is in French too, and Français is in every language picker. ENH-0041

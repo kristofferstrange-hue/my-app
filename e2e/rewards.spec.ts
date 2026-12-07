@@ -77,4 +77,28 @@ test.describe('reward track (ENH-0035)', () => {
     expect(pageErrors).toEqual([]);
     expect(cspViolations).toEqual([]);
   });
+
+  test("today's reward XP fills: the kind message once, then a short line (ENH-0043)", async ({
+    page,
+    pageErrors,
+  }, testInfo) => {
+    // 350 of today's 400 reward XP used; 2000 in total, so no reward unlocks in these rounds.
+    kid = await seedLearner(page, 'cap', { language: 'en', rewardXp: 2000, rewardTodayXp: 350 });
+    await page.goto('/apps/math');
+    await playMathRound(page);
+    const capLine = page.getByTestId('reward-notice').locator('.reward-notice__capped');
+    await expect(capLine).toHaveText(
+      'You have collected all your reward XP for today! New rewards start again tomorrow. You can still play and level up.',
+    );
+    await expect(page.getByTestId('reward-notice')).not.toContainText('Come back tomorrow');
+    await page.screenshot({ path: testInfo.outputPath('enh-0043-cap-full.png'), fullPage: true });
+
+    await page.getByRole('button', { name: 'Play again' }).click();
+    await playMathRound(page);
+    await expect(capLine).toHaveText(
+      'Reward XP is full for today. Game XP and levels still count.',
+    );
+    await expectNoA11yViolations(page);
+    expect(pageErrors).toEqual([]);
+  });
 });

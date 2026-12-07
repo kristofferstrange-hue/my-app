@@ -509,6 +509,8 @@ test.describe('tell the time: level 4 to 5 (ENH-0031)', () => {
     await expect(page.getByTestId('tt-xp')).toHaveText(NB.xpBonus(116, 16));
     await expect(page.getByTestId('game-level-badge')).toHaveText(NB.badge(5, 416));
     await expect(page.getByTestId('tt-goal')).toHaveText(NB.goalTop);
+    // ENH-0037: every answer counted, so no "too fast" line.
+    await expect(page.getByTestId('game-too-fast')).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('s2-adaptive-level-up.png') });
     await page.getByRole('button', { name: NB.home }).click();
     await expect(page.getByRole('link', { name: NB.card })).toContainText('Nivå 5');
@@ -815,6 +817,50 @@ test.describe('tell the time: Otto cheers and helps on a 375 px phone (ENH-0027)
           .length,
     );
     expect(animations).toBe(0);
+    expect(pageErrors).toEqual([]);
+  });
+});
+
+test.describe('tell the time: "too fast to count" on the result (ENH-0037)', () => {
+  test.skip(!isLocalTarget(), 'seeds a learner in the local database');
+  // BUG-0014: seeding the local D1 takes 18-27 s in a loaded full run.
+  test.describe.configure({ retries: 2, timeout: SEEDED_TIMEOUT_MS });
+  test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+
+  let kid: { username: string } | undefined;
+  test.afterEach(() => deleteKid(kid));
+
+  test('10 right but all too fast: "10 of 10", the line, then 0 stars and +0 XP', async ({
+    page,
+    pageErrors,
+  }, testInfo) => {
+    kid = await seedKid(page, 'tt-fast', { version: 3, xp: 0, level: 1, data: {} });
+    // The ENH-0012 fast-tap round: Date.now stands still, so every answer takes 0 ms.
+    await page.clock.setFixedTime(new Date('2026-11-29T10:00:00.000Z'));
+    await page.goto('/');
+    await page.getByRole('link', { name: NB.card }).click();
+    const options = page.getByRole('group', { name: NB.options }).getByRole('button');
+    for (let i = 0; i < 10; i++) {
+      await expect(page.getByText(`Spørsmål ${i + 1} av 10`)).toBeVisible();
+      const right = timeInWords(await timeOnClock(page), 'nb');
+      await options.filter({ hasText: new RegExp(`^${right}$`) }).click();
+      await page.getByRole('button', { name: i < 9 ? NB.next : NB.finish }).click();
+    }
+    await expect(page.getByRole('heading', { level: 2, name: NB.result(10) })).toBeVisible();
+    const line = page.getByTestId('game-too-fast');
+    await expect(line).toHaveText('10 svar gikk for fort og telte ikke. Se nøye før du trykker!');
+    await expect(page.getByRole('img', { name: NB.stars(0) })).toBeVisible();
+    await expect(page.getByTestId('tt-xp')).toHaveText('+0 XP');
+    // Read in order: title, the line, then the stars.
+    const order = await page
+      .getByTestId('tell-time')
+      .locator('h2, [data-testid="game-too-fast"], [data-testid="game-stars"]')
+      .evaluateAll((els) =>
+        els.map((e) => (e as unknown as { dataset: { testid?: string } }).dataset.testid ?? 'h2'),
+      );
+    expect(order).toEqual(['h2', 'game-too-fast', 'game-stars']);
+    await expectNoA11yViolations(page);
+    await page.screenshot({ path: testInfo.outputPath('enh-0037-too-fast.png'), fullPage: true });
     expect(pageErrors).toEqual([]);
   });
 });
