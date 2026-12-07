@@ -1,7 +1,6 @@
 import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vitest/config';
 import { appVersion } from './config/app-version.ts';
-import { previewLocalesOn } from './config/preview-locales.ts';
 
 // Three test projects, picked by file location / extension:
 //
@@ -15,10 +14,7 @@ import { previewLocalesOn } from './config/preview-locales.ts';
 // Playwright specs live in e2e/ and are NOT run by Vitest.
 export default defineConfig(async () => {
   const migrations = await readD1Migrations('./migrations');
-  const define = {
-    __APP_VERSION__: JSON.stringify(appVersion()),
-    __PREVIEW_LOCALES_ON__: JSON.stringify(previewLocalesOn(process.env)),
-  };
+  const define = { __APP_VERSION__: JSON.stringify(appVersion()) };
 
   return {
     test: {

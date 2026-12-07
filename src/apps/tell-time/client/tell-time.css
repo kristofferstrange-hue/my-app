@@ -113,6 +113,8 @@
   background: #fefce8;
   color: #1f2937;
   text-align: left;
+  /* ENH-0041: long French words at 320 px / 200% text wrap instead of widening the page. */
+  overflow-wrap: anywhere;
 }
 
 .tt-why__mascot {
@@ -144,6 +146,10 @@
   align-items: flex-start;
   gap: 0.5rem;
   line-height: 1.35;
+}
+
+.tt-why__hand > span {
+  min-width: 0;
 }
 
 .tt-why__swatch {

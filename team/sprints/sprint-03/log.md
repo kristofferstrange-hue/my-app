@@ -189,3 +189,12 @@ Tests: lint, typecheck OK; vitest 1031/1031 (migration-0005 16/16); scripts 46/4
 New backlog items: none
 Blockers / needs from human: none
 Retro note: squash-merge onto main avoided replaying 3 conflicting log/backlog commits.
+
+
+## Handoff — developer — ENH-0041 (WIP, session ending)
+Outcome: partial (code complete; last e2e batch interrupted)
+Changed: feat/ENH-0041-french-games (from feat/ENH-0036-french-r3): wordingFr + FR_RULES table (wording.ts), fr explain categories, tell-time/math/demo fr.json, 'fr' in OFFERED_LOCALES unconditionally (stakeholder 2026-12-07: French live on production, TASK-0046 checked there; env gate built then removed), tell-time explanation CSS wrap fix (320 px/200% overflow in fr), team/sprints/sprint-03/french-check.md (4 questions, 27 clock times, all 300 fr strings), e2e/french.spec.ts, fr in layout.spec + 375 px fit list
+Tests: lint, typecheck, build OK; vitest 1080/1080, scripts 46/46; e2e french+i18n+language+layout+math+admin-users 135/137 then the 2 fixed (admin radio count 4->5); last re-run (admin-users, tell-time, home, mascot, session-ended, admin-progress) not finished
+New backlog items: none (fr rewards.json uses plain spaces before !/: unlike other fr files: tiny follow-up)
+Blockers / needs from human: none. SM: record the "French live before TASK-0046" decision on ENH-0036/TASK-0046 (release_with still says otherwise)
+Retro note: the e2e FR_OFFERED branches made flipping French on a small, test-guided change
