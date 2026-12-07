@@ -247,3 +247,11 @@ Tests: lint, typecheck, build OK; vitest 1099/1099 (math 47); scripts 47/47; e2e
 New backlog items: none
 Blockers / needs from human: none (French check has 9 new lines for the French reader)
 Retro note: no data-version bump needed (levels live in progress.level, old code clamps), so rollback stays safe.
+
+## Handoff — tech-lead — ENH-0038, BUG-0018 (review + merge)
+Outcome: done (merged b1e0525; both in-test)
+Changed: main squash b1e0525 "ENH-0038: ..." (BUG-0018 in body); docs/runbook.md Roll back: one line on math levels 6-8 -> 5.
+Tests: lint OK; vitest 1099/1099; local e2e not run (relying on CI).
+New backlog items: none
+Blockers / needs from human: none
+Retro note: no data-version bump was right; the rollback cost (level drop to 5) is now one runbook line.
