@@ -17,7 +17,22 @@
     "unlock": "Débloquer",
     "unlockLabel": "Débloquer {{name}}",
     "delete": "Supprimer",
-    "deleteLabel": "Supprimer {{name}}"
+    "deleteLabel": "Supprimer {{name}}",
+    "progress": "Progression",
+    "progressLabel": "Progression de {{name}}"
+  },
+  "progress": {
+    "title": "Jeux auxquels {{name}} a joué",
+    "loading": "Chargement de la progression…",
+    "none": "N’a pas encore joué.",
+    "level": "Niveau",
+    "xp": "XP",
+    "lastPlayed": "Dernière partie",
+    "when": "{{date}} ({{relative}})",
+    "today": "aujourd’hui",
+    "yesterday": "hier",
+    "daysAgo_one": "il y a {{count}} jour",
+    "daysAgo_other": "il y a {{count}} jours"
   },
   "roles": {
     "learner": "Enfant",
