@@ -9,6 +9,9 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+- New game "Math": add and take away within 20 on 5 levels that adapt, with the same XP, stars,
+  streaks and Otto as Tell the time, and a short "make ten" explanation after a wrong answer. (ENH-0015)
+
 ## [0.7.0] - 2026-12-04
 
 ### Added
