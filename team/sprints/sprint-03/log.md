@@ -102,3 +102,4 @@ Tests: lint + typecheck OK; vitest admin-progress + admin components 12/12; bran
 New backlog items: none. TASK-0035 note added (`/api/admin/progress` in authz matrix). ENH-0036 must add `fr` for the new admin progress keys. Remote branch not deleted (proxy blocks it).
 Blockers / needs from human: none
 Retro note: a rebased branch with green CI made review quick; sprint-log appends keep conflicting on merge.
+ENH-0018 main CI + staging: 8f04e95 staging deploy green (CI cancelled by next push); 3b13b86 (includes 8f04e95) CI 47852912328 + staging 47852912455 green.
