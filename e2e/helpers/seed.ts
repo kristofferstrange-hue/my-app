@@ -15,6 +15,8 @@ import { localD1, retryOnServerError, sqlText, withLocalD1LockAsync } from './lo
  *   kid = await seedLearner(page, 'math-l3', {
  *     progress: { appId: 'math', version: 1, xp: 200, level: 3, data: {} },
  *   });
+ *
+ * `rewardXp` seeds the reward track (ENH-0035, `user_rewards`) the same way (rewards.spec).
  */
 
 /** Test timeout for describes that seed the local D1 (same as the setup redeem spec). */
@@ -52,8 +54,8 @@ export async function signInAsAdmin(page: Page): Promise<void> {
 
 /**
  * Creates a fresh learner (so specs playing rounds on the shared seed learner can't race it),
- * writes its progress rows straight into the LOCAL D1 in one wrangler call, and signs the page
- * in as that learner. Delete it with `deleteLearner` in `afterEach`.
+ * writes its progress rows (and `rewardXp`) straight into the LOCAL D1 in one wrangler call,
+ * and signs the page in as that learner. Delete it with `deleteLearner` in `afterEach`.
  *
  * 'create kid' runs while holding the local D1 lock, so no other worker's wrangler holds the
  * database at that moment, and it is retried on 500/503 (SQLITE_BUSY) all the same.
@@ -64,10 +66,13 @@ export async function seedLearner(
   {
     language = 'nb',
     progress = [],
+    rewardXp,
     pin = '2468',
   }: {
     language?: 'nb' | 'en';
     progress?: SeededProgress | SeededProgress[];
+    /** Reward XP on the reward track (a `user_rewards` row with no XP earned today). */
+    rewardXp?: number;
     pin?: string;
   } = {},
 ): Promise<SeededLearner> {
@@ -80,20 +85,20 @@ export async function seedLearner(
   );
   expect(created.status(), 'create kid').toBe(201);
   await logout(page);
-  const rows = Array.isArray(progress) ? progress : [progress];
-  if (rows.length > 0) {
-    localD1(
-      rows
-        .map(
-          (p) =>
-            `INSERT INTO app_progress (user_id, app_id, schema_version, xp, level, data, updated_at) ` +
-            `SELECT id, ${sqlText(p.appId)}, ${p.version}, ${p.xp}, ${p.level}, ` +
-            `${sqlText(JSON.stringify(p.data))}, '2026-11-28T00:00:00.000Z' ` +
-            `FROM users WHERE username = ${sqlText(kid.username)};`,
-        )
-        .join(' '),
+  const user = `FROM users WHERE username = ${sqlText(kid.username)};`;
+  const statements = (Array.isArray(progress) ? progress : [progress]).map(
+    (p) =>
+      `INSERT INTO app_progress (user_id, app_id, schema_version, xp, level, data, updated_at) ` +
+      `SELECT id, ${sqlText(p.appId)}, ${p.version}, ${p.xp}, ${p.level}, ` +
+      `${sqlText(JSON.stringify(p.data))}, '2026-11-28T00:00:00.000Z' ${user}`,
+  );
+  if (rewardXp !== undefined) {
+    statements.push(
+      `INSERT INTO user_rewards (user_id, reward_xp, day, day_xp, updated_at) ` +
+        `SELECT id, ${rewardXp}, '', 0, '2026-12-01T00:00:00.000Z' ${user}`,
     );
   }
+  if (statements.length > 0) localD1(statements.join(' '));
   // Same as `loginViaApi`, but signing in writes a session row, so it may meet a busy D1 too.
   const login = await retryOnServerError(() => postJson(page.request, '/api/auth/login', kid));
   expect(login.status(), `login as ${kid.username} failed`).toBe(200);

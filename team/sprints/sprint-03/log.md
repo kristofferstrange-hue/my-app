@@ -221,3 +221,13 @@ Tests: lint, typecheck OK; vitest 1080/1080; scripts 46/46; branch CI 4786697081
 New backlog items: none
 Blockers / needs from human: none
 Retro note: CI fonts (DejaVu) are wider than local Inter; FONTCONFIG_FILE mapping system-ui to DejaVu Sans reproduces CI layout failures locally.
+
+## Handoff — developer — BUG-0020, TASK-0047
+Outcome: done (both in-review; test-only, no src/** changes)
+Changed: fix/BUG-0020-axe-fade e3f073a: e2e/helpers/a11y.ts (new waitForAnimationsToFinish), e2e/tell-time.spec.ts (ENH-0012 perfect round waits for the 600 ms level-up pop before axe; contrast rule untouched).
+  chore/TASK-0047-rewards-seed: e2e/rewards.spec.ts uses seedLearner/deleteLearner + SEEDED_TIMEOUT_MS; e2e/helpers/seed.ts gains optional `rewardXp` (user_rewards row in the same wrangler call).
+Tests: BUG-0020 red first (wait removed: desktop en colour-contrast (2) failed 3/3), then perfect-round en+nb x desktop/mobile/tablet x3 = 18/18, after rebase on 933780f 6/6 (retries 0).
+  TASK-0047: rewards.spec 9/9 (3 projects x3, retries 0); tell-time desktop 31/31 (excluding the perfect round, fixed on the BUG-0020 branch). lint + typecheck green on both.
+New backlog items: none
+Blockers / needs from human: none. Branches are independent; TASK-0047 alone still shows the BUG-0020 failure until that branch merges.
+Retro note: the QA note with the exact failing nodes made BUG-0020 a 1-line fix plus a helper; reproducing red before green proved the cause.
