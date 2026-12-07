@@ -1,5 +1,5 @@
 import { test, expect, type Page } from './fixtures';
-import { expectNoA11yViolations } from './helpers/a11y';
+import { expectNoA11yViolations, waitForAnimationsToFinish } from './helpers/a11y';
 import { loginAsLearner } from './helpers/auth';
 import { isLocalTarget, isProductionTarget } from './helpers/env';
 import { deleteLearner, SEEDED_TIMEOUT_MS, seedLearner, type SeededProgress } from './helpers/seed';
@@ -694,6 +694,8 @@ test.describe('tell the time: points, streak and stars on a 375 px phone (ENH-00
         return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
       });
       expect(scrollWidth, 'result page too wide').toBeLessThanOrEqual(clientWidth);
+      // BUG-0020: axe must see the level badge after its 600 ms level-up pop, not mid-fade.
+      await waitForAnimationsToFinish(page);
       await expectNoA11yViolations(page);
       await page.screenshot({
         path: testInfo.outputPath(`s2-points-result-${locale}.png`),
