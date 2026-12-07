@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AdminUser } from '../../../shared/admin';
 import type { PendingRequest } from '../../../shared/requests';
 import { createI18n } from '../../i18n';
 import { AccountRequests } from './AccountRequests';
@@ -24,7 +25,7 @@ let root: Root;
 let requests: PendingRequest[];
 let calls: string[];
 let next: Response | null;
-let onApproved: ReturnType<typeof vi.fn>;
+let onApproved: ReturnType<typeof vi.fn<(user: AdminUser) => void>>;
 
 beforeEach(() => {
   requests = [
@@ -33,7 +34,7 @@ beforeEach(() => {
   ];
   calls = [];
   next = null;
-  onApproved = vi.fn();
+  onApproved = vi.fn<(user: AdminUser) => void>();
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
