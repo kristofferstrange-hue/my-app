@@ -1,9 +1,7 @@
 import { test, expect, type Page } from './fixtures';
 import { expectNoA11yViolations } from './helpers/a11y';
-import { postJson } from './helpers/api';
-import { loginViaApi, logout, requireCredentials } from './helpers/auth';
-import { isLocalTarget, uniqueUsername } from './helpers/env';
-import { localD1, sqlText } from './helpers/local-d1';
+import { isLocalTarget } from './helpers/env';
+import { deleteLearner, SEEDED_TIMEOUT_MS, seedLearner, type SeededLearner } from './helpers/seed';
 
 /**
  * Reward track (ENH-0035): a kid seeded just below the first reward (240 of 250 reward XP)
@@ -37,46 +35,19 @@ async function playMathRound(page: Page) {
   await expect(page.getByRole('heading', { level: 2, name: 'You got 10 of 10' })).toBeVisible();
 }
 
-/** API login as the admin; waits while setup-redeem.spec.ts briefly has no admin. */
-async function signInAsAdmin(page: Page) {
-  const creds = requireCredentials('admin');
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const res = await postJson(page.request, '/api/auth/login', creds);
-    if (res.status() === 200) return;
-    if (![401, 429].includes(res.status())) break;
-    await page.waitForTimeout(1000);
-  }
-  await loginViaApi(page, creds);
-}
-
 test.describe('reward track (ENH-0035)', () => {
-  test.setTimeout(90_000);
+  // BUG-0014 / TASK-0047: seeding the local D1 takes 18-27 s in a loaded full run.
+  test.describe.configure({ timeout: SEEDED_TIMEOUT_MS });
 
-  let kid: { username: string; pin: string } | undefined;
-  test.afterEach(() => {
-    if (kid) localD1(`DELETE FROM users WHERE username = ${sqlText(kid.username)};`);
-  });
+  let kid: SeededLearner | undefined;
+  test.afterEach(() => deleteLearner(kid));
 
   test('a round past a threshold shows "New reward", and it stays unlocked on My rewards', async ({
     page,
     pageErrors,
     cspViolations,
   }) => {
-    kid = { username: uniqueUsername('rew'), pin: '2468' };
-    await signInAsAdmin(page);
-    const created = await postJson(page.request, '/api/admin/users', {
-      ...kid,
-      role: 'learner',
-      language: 'en',
-    });
-    expect(created.status(), 'create kid').toBe(201);
-    await logout(page);
-    localD1(
-      `INSERT INTO user_rewards (user_id, reward_xp, day, day_xp, updated_at) ` +
-        `SELECT id, 240, '', 0, '2026-12-01T00:00:00.000Z' FROM users ` +
-        `WHERE username = ${sqlText(kid.username)};`,
-    );
-    await loginViaApi(page, kid);
+    kid = await seedLearner(page, 'rew', { language: 'en', rewardXp: 240 });
 
     // Home: the "My rewards" link; the page shows the anchor still locked.
     await page.goto('/');
