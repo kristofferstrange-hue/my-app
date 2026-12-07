@@ -64,7 +64,7 @@ async function settle() {
 }
 
 function render(
-  locale: 'en' | 'nb',
+  locale: 'en' | 'nb' | 'fr',
   submitResult: (r: unknown) => Promise<SubmitResultResponse<TellTimeData>>,
   exit = vi.fn(),
   progress: AppProgress<TellTimeData> = START,
@@ -117,7 +117,7 @@ function currentTime(): { h: number; m: number } {
  * `ms`. Returns the times asked and whether each showed the try-again tag.
  */
 async function playRound(
-  locale: 'en' | 'nb',
+  locale: 'en' | 'nb' | 'fr',
   rightCount: number,
   ms: number,
   tick: (ms: number) => void,
@@ -219,6 +219,50 @@ describe('Explanation', () => {
     expect($('[data-testid="tt-why-rule"]')!.textContent).toBe(
       'The long hand has gone 25 minutes past the 12. We say twenty-five past three.',
     );
+  });
+});
+
+describe('Explanation in French (ENH-0041)', () => {
+  const frT = () =>
+    createI18n({ lng: 'fr', apps: [tellTime] }).getFixedT(
+      'fr',
+      'app.tell-time' as never,
+    ) as unknown as (k: string, o?: Record<string, unknown>) => string;
+
+  it.each([
+    [
+      { h: 3, m: 15 },
+      'La petite aiguille montre l’heure. Elle est entre le 3 et le 4, plus près du 3.',
+      'La grande aiguille montre les minutes. Elle pointe sur le 3.',
+      'La grande aiguille sur le 3 veut dire qu’un quart d’heure est passé. On dit trois heures et quart.',
+    ],
+    [
+      { h: 3, m: 45 },
+      'La petite aiguille montre l’heure. Elle est entre le 3 et le 4, plus près du 4.',
+      'La grande aiguille montre les minutes. Elle pointe sur le 9.',
+      'La grande aiguille sur le 9 veut dire qu’il reste un quart d’heure avant l’heure suivante. On dit quatre heures moins le quart.',
+    ],
+    [
+      { h: 3, m: 59 },
+      'La petite aiguille montre l’heure. Elle est entre le 3 et le 4, plus près du 4.',
+      'La grande aiguille montre les minutes. Elle est entre le 11 et le 12.',
+      'Il manque encore 1 minute à la grande aiguille pour arriver au 12. On dit quatre heures moins une.',
+    ],
+    [
+      { h: 12, m: 0 },
+      'La petite aiguille montre l’heure. Elle pointe sur le 12.',
+      'La grande aiguille montre les minutes. Elle pointe tout en haut, sur le 12.',
+      'Quand la grande aiguille est sur le 12, c’est l’heure pile. On dit douze heures.',
+    ],
+    [
+      { h: 3, m: 7 },
+      'La petite aiguille montre l’heure. Elle est entre le 3 et le 4, plus près du 3.',
+      'La grande aiguille montre les minutes. Elle est entre le 1 et le 2.',
+      'La grande aiguille a avancé de 7 minutes après le 12. On dit trois heures sept.',
+    ],
+  ])('%o names the hands and the French rule', (time, hour, minute, rule) => {
+    const text = explanationSentences(time, 'fr', frT() as never);
+    expect([text.hour, text.minute, text.rule]).toEqual([hour, minute, rule]);
   });
 });
 
@@ -362,6 +406,39 @@ describe('TellTimeApp', () => {
     expect($('[data-testid="tt-why"]')).toBeNull();
     expect(clock().getAttribute('data-highlight')).toBeNull();
     expect(document.activeElement).toBe($('.tt-question'));
+  });
+});
+
+describe('TellTimeApp in French (ENH-0041)', () => {
+  it('plays a round: French options, feedback, explanation, hand labels and result', async () => {
+    const round = makeRound(2, seededRng(SEED));
+    const submit = vi.fn(async () => ({ xpAwarded: 80, progress: { ...START, xp: 80 } }));
+    render('fr', submit);
+    expect(clock().getAttribute('aria-label')).toBe('Horloge à aiguilles');
+    expect($('[data-testid="tt-progress"]')!.textContent).toBe('Question 1 sur 10');
+    for (let i = 0; i < 10; i++) {
+      const q = round[i]!;
+      expect(options().map((b) => b.textContent)).toContain(timeInWords(q.time, 'fr'));
+      const target = i < 9 ? q.time : q.options.find((o) => !sameTime(o, q.time))!;
+      act(() => buttonByText(timeInWords(target, 'fr')).click());
+      const feedback = $('[data-testid="tt-feedback"]')!.textContent;
+      if (i < 9) {
+        expect(feedback).toBe('C’est juste\u202f!');
+        act(() => buttonByText('Suivant').click());
+      } else {
+        expect(feedback).toBe(
+          `Pas tout à fait. La bonne réponse est\u00a0: ${timeInWords(q.time, 'fr')}`,
+        );
+        expect($('[data-testid="tt-why"]')!.textContent).toContain('Comment lire l’heure');
+        expect(clock().querySelector('.tt-clock__label--hour')!.textContent).toBe('heures');
+        expect(clock().querySelector('.tt-clock__label--minute')!.textContent).toBe('minutes');
+        act(() => buttonByText('J’ai compris').click());
+      }
+    }
+    await settle();
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain('Tu as 9 sur 10');
+    expect(container.textContent).not.toMatch(/You got|Not quite|Next/);
   });
 });
 

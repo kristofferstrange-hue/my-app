@@ -8,26 +8,23 @@ export const LOCALES = ['en', 'nb', 'fr'] as const;
 export type Locale = (typeof LOCALES)[number];
 
 /**
- * Languages the pickers OFFER (switcher on public pages, settings, the browser language match).
- * ENH-0036: French exists in the code (catalogs, `users.language = 'fr'`, the API accepts it),
- * but kids only see it once its games speak French too: ENH-0041 (Tell the time in French) adds
- * `'fr'` here, and TASK-0046 (wording check) must pass before that reaches production
- * (`release_with` on ENH-0036). The catalog test requires every app to have a complete catalog
- * for every offered language, so French cannot be offered while a game would fall back to
- * English.
+ * Languages the pickers OFFER (switcher on public pages, settings, the admin forms, the browser
+ * language match). ENH-0036 made French exist in the code; ENH-0041 (both games in French)
+ * offers it on every environment, production included (stakeholder decision 2026-12-07: the
+ * French wording check, TASK-0046, happens on the live site). The catalog test requires every
+ * app to be complete in every offered language, so no game falls back to English.
  *
- * A language that exists but is not offered still works when it is set on purpose: the admin
- * can give a user that language, and a stored `users.language` or `lang` cookie is honoured.
+ * A language that exists but is not offered still works when it is set on purpose: a stored
+ * `users.language` or `lang` cookie is honoured, and the admin API accepts it.
  */
-export const OFFERED_LOCALES: readonly Locale[] = ['en', 'nb'];
+export const OFFERED_LOCALES: readonly Locale[] = ['en', 'nb', 'fr'];
 
 export const DEFAULT_LOCALE: Locale = 'en';
 
 /**
  * Languages every learning app must ship a catalog for (`src/apps/<id>/i18n/<locale>.json`).
- * An app MAY ship more (French arrives per game: ENH-0041 for Tell the time). Until a game has
- * a language, i18next shows that game's English text in it, which is why a language is only
- * offered once every game has it (see `appCatalogLocales`).
+ * An app MAY ship more. An OFFERED language is required too (see `appCatalogLocales`), so no
+ * game shows its English text in another offered language.
  */
 export const APP_BASE_LOCALES = ['en', 'nb'] as const satisfies readonly Locale[];
 export type AppBaseLocale = (typeof APP_BASE_LOCALES)[number];
@@ -37,7 +34,7 @@ export type AppCatalogs<C> = Record<AppBaseLocale, C> & Partial<Record<Locale, C
 
 /**
  * The languages an app's catalogs must be complete in: every OFFERED language plus any other
- * language the app ships. So offering French fails the catalog test while any game lacks it.
+ * language the app ships. So a game without French fails the catalog test.
  */
 export function appCatalogLocales(
   present: Partial<Record<Locale, unknown>>,

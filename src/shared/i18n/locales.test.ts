@@ -81,7 +81,8 @@ describe('locales', () => {
 
     it('falls back to en', () => {
       expect(resolveLocale({})).toBe('en');
-      expect(resolveLocale({ browser: ['de-DE', 'fr'] })).toBe('en');
+      expect(resolveLocale({ browser: ['de-DE', 'fr'] }, ['en', 'nb'])).toBe('en');
+      expect(resolveLocale({ browser: ['de-DE', 'it'] })).toBe('en');
     });
 
     it('a stored user setting or cookie of fr is honoured even while fr is not offered', () => {
@@ -126,9 +127,9 @@ describe('locales', () => {
     });
   });
 
-  describe('offered languages (ENH-0036: French hidden until ENH-0041 + TASK-0046)', () => {
-    it('French is not offered yet; en and nb are', () => {
-      expect(OFFERED_LOCALES).toEqual(['en', 'nb']);
+  describe('offered languages (ENH-0041: French offered everywhere)', () => {
+    it('en, nb and fr are offered, English first', () => {
+      expect(OFFERED_LOCALES).toEqual(['en', 'nb', 'fr']);
     });
 
     it('pickers show the offered languages, plus the active one if it is hidden', () => {

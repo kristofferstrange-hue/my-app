@@ -46,7 +46,7 @@ async function settle() {
   });
 }
 
-function render(locale: 'en' | 'nb', level = 3) {
+function render(locale: 'en' | 'nb' | 'fr', level = 3) {
   const start: AppProgress<MathData> = { ...mathServer.initialProgress(), level };
   const submit = vi.fn(async (body: unknown): Promise<SubmitResultResponse<MathData>> => {
     const { next, xpAwarded } = mathServer.applyResult(start, mathResult.parse(body), new Date());
@@ -117,6 +117,29 @@ describe('MathApp (ENH-0015)', () => {
     expect(why.textContent).toContain(`${q.a} + ${q.b} = ${q.a} + ${10 - q.a}`);
     expect($('[data-testid="game-mascot"]')!.getAttribute('data-mood')).toBe('help');
     expect($('.m-next')!.textContent).toBe('Skjønner!');
+  });
+
+  it('fr (ENH-0041): problem read aloud, wrong answer with "make ten", Otto, result screen', async () => {
+    const { questions } = render('fr', 3);
+    const q = questions[0]!;
+    expect($('.m-sr-only')!.textContent).toBe(`${q.a} plus ${q.b} égale quel nombre`);
+    const wrong = q.options.find((o) => o !== answerOf(q))!;
+    act(() =>
+      options()
+        .find((b) => b.textContent === String(wrong))!
+        .click(),
+    );
+    expect($('[data-testid="m-feedback"]')!.textContent).toBe(
+      `Pas tout à fait. La bonne réponse est ${answerOf(q)}.`,
+    );
+    const why = $('[data-testid="m-why"]')!;
+    expect(why.textContent).toContain('Comment réfléchir');
+    expect(why.textContent).toContain(`D’abord, fais dix\u00a0: ${q.a} + ${10 - q.a} = 10.`);
+    expect($('.m-next')!.textContent).toBe('J’ai compris');
+    act(() => button('J’ai compris').click());
+    await play(questions.slice(1), [], 'Suivant');
+    expect($('h2')!.textContent).toBe('Tu as 9 sur 10');
+    expect(container.textContent).not.toMatch(/You got|Next|Not quite/);
   });
 
   it('a right answer: Otto cheers, no explanation', () => {

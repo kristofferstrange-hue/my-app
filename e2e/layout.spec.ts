@@ -6,7 +6,8 @@ import { isProductionTarget } from './helpers/env';
 
 /**
  * Phone layout and large text (BUG-0010, BUG-0006, BUG-0007; WCAG 2.1 1.4.4 Resize text and
- * 1.4.10 Reflow). On every page, at 320 and 375 px wide, with 100% and 200% text, in en and nb:
+ * 1.4.10 Reflow). On every page, at 320 and 375 px wide, with 100% and 200% text, in en, nb
+ * and fr (ENH-0041: French is ~20% longer than English):
  * - the language buttons and the page heading (h1) do not overlap, and the heading is on screen;
  * - the page does not scroll sideways (`scrollWidth <= clientWidth`).
  * Desktop and tablet keep the 100% check for the heading overlap only.
@@ -14,9 +15,13 @@ import { isProductionTarget } from './helpers/env';
  * Set `LAYOUT_SCREENSHOT_DIR` to save a phone screenshot of every page at 375 px and 200% text.
  */
 
-type Lang = 'en' | 'nb';
-const LANGS: readonly Lang[] = ['en', 'nb'];
-const LANGUAGE_BUTTON: Record<Lang, string> = { en: 'English', nb: 'Norsk (bokmål)' };
+type Lang = 'en' | 'nb' | 'fr';
+const LANGS: readonly Lang[] = ['en', 'nb', 'fr'];
+const LANGUAGE_BUTTON: Record<Lang, string> = {
+  en: 'English',
+  nb: 'Norsk (bokmål)',
+  fr: 'Français',
+};
 const PHONE_WIDTHS = [320, 375] as const;
 const TEXT_SIZES = ['100%', '200%'] as const;
 const MOBILE_PROJECT = 'mobile-chromium';
@@ -58,7 +63,7 @@ async function expectReadableTop(page: Page, label: string, hasSwitcher: boolean
   expect(h1.x + h1.width, `${label}: heading ends on screen`).toBeLessThanOrEqual(viewport.width);
   if (!hasSwitcher) return;
   // The page's first "Language" group (the admin form has its own language choice further down).
-  const switcher = page.getByRole('group', { name: /^(language|språk)$/i }).first();
+  const switcher = page.getByRole('group', { name: /^(language|språk|langue)$/i }).first();
   await expect(switcher, `${label}: language buttons`).toBeVisible();
   const box = (await switcher.boundingBox())!;
   expect(intersects(box, h1), `${label}: language buttons cover the heading`).toBe(false);
@@ -147,7 +152,7 @@ test.describe('phone layout and large text', () => {
       await checkPage(page, testInfo, 'home', lang);
 
       // Links keep the language without saving it on the shared account.
-      await page.getByRole('link', { name: /^(settings|innstillinger)$/i }).click();
+      await page.getByRole('link', { name: /^(settings|innstillinger|réglages)$/i }).click();
       await expect(page).toHaveURL(/\/settings$/);
       await checkPage(page, testInfo, 'settings', lang, { hasSwitcher: false });
 
@@ -172,7 +177,7 @@ test.describe('phone layout and large text', () => {
       await page.goto('/admin');
       await expect(page).toHaveURL(/\/admin$/);
       await showInLanguage(page, lang);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^admin$/i);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^(admin|administration)$/i);
       await checkPage(page, testInfo, 'admin', lang);
       expect(pageErrors).toEqual([]);
     });

@@ -74,7 +74,7 @@
     "cancel": "Annuler"
   },
   "delete": {
-    "title": "Supprimer {{name}} ?",
+    "title": "Supprimer {{name}} ?",
     "body": "{{name}} et toute sa progression seront perdus. C’est définitif.",
     "confirm": "Oui, supprimer",
     "cancel": "Annuler"

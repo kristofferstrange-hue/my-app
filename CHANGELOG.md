@@ -9,6 +9,7 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+- French for the games: Tell the time says times the French way ("trois heures et quart", "quatre heures moins le quart") with French explanations, Math is in French too, and Français is in every language picker. ENH-0041
 - New game "Math": add and take away within 20 on 5 levels that adapt, with the same XP, stars,
   streaks and Otto as Tell the time, and a short "make ten" explanation after a wrong answer. (ENH-0015)
 - Admin console: edit a user (name, role, language), give them a new PIN (signs them out

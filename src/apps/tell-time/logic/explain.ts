@@ -1,5 +1,6 @@
 import type { Locale } from '../../types';
 import { nextHour, normalizeHour, type ClockTime } from './clock';
+import { FR_RULES, frUsesMoins, type FrRules } from './wording';
 
 /**
  * "Why is it that time?" (ENH-0013). Pure: for a time and a language it says which rule names
@@ -10,6 +11,9 @@ import { nextHour, normalizeHour, type ClockTime } from './clock';
  *   en: o'clock, N past (1-29), quarter past, half past, N to (31-59), quarter to.
  *   nb: klokka, N over (1-14), kvart over, N på halv (16-29), halv, N over halv (31-44),
  *       kvart på, N på (46-59).
+ *   fr: like en ("moins" starts after the half hour, not at the quarter like nb "på halv"):
+ *       heures, N (1-29), et quart, et demie, moins N (31-59), moins le quart. With
+ *       `FR_RULES.oddAfterHalf = 'past'` the odd minutes after the half are 'past' (3:37).
  */
 
 export const EXPLANATION_CATEGORIES = [
@@ -34,7 +38,11 @@ export const COUNTED_CATEGORIES: ReadonlySet<ExplanationCategory> = new Set([
 ]);
 
 /** Which rule names minute `m` (0..59) in `locale`. */
-export function explanationCategory(m: number, locale: Locale): ExplanationCategory {
+export function explanationCategory(
+  m: number,
+  locale: Locale,
+  frRules: FrRules = FR_RULES,
+): ExplanationCategory {
   if (m === 0) return 'oclock';
   if (m === 15) return 'quarterPast';
   if (m === 30) return 'half';
@@ -45,6 +53,7 @@ export function explanationCategory(m: number, locale: Locale): ExplanationCateg
     if (m < 45) return 'pastHalf';
     return 'to';
   }
+  if (locale === 'fr') return frUsesMoins(m, frRules) ? 'to' : 'past';
   return m < 30 ? 'past' : 'to';
 }
 

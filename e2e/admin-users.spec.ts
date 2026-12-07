@@ -536,7 +536,8 @@ test.describe('admin console on a phone (375 px)', () => {
       page.getByRole('link', { name: t.back }),
       ...(await radioLabels.all()),
     ];
-    expect(await radioLabels.count()).toBe(4);
+    // 2 roles + 3 languages (ENH-0041: Français is offered in the New user form).
+    expect(await radioLabels.count()).toBe(5);
     // ENH-0008: the per-user buttons too.
     const cardButtons = await usersRegion(page, 'en')
       .getByRole('listitem')
