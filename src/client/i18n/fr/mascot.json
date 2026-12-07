@@ -1,0 +1,27 @@
+{
+  "name": "Otto",
+  "label": {
+    "idle": "Otto la loutre",
+    "cheer": "Otto qui applaudit",
+    "help": "Otto qui réfléchit avec toi",
+    "wave": "Otto qui fait coucou"
+  },
+  "greeting": {
+    "login": "Ohé ! Connecte-toi pour lever l’ancre.",
+    "home": "Ohé, {{name}} !"
+  },
+  "game": {
+    "right": {
+      "1": "Bravo !",
+      "2": "Bien joué !",
+      "3": "Tu as trouvé !"
+    },
+    "wrong": {
+      "1": "Presque ! Regardons ensemble.",
+      "2": "Bel essai ! Regardons les aiguilles.",
+      "3": "Tu y es presque ! Cherchons ensemble."
+    },
+    "roundCheer": "Quelle manche ! Je suis fier de toi !",
+    "roundHelp": "Chaque manche te fait progresser. On continue à s’entraîner !"
+  }
+}

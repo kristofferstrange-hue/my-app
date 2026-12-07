@@ -1,0 +1,6 @@
+{
+  "loading": "Chargement du jeu…",
+  "notFound": "Nous n’avons pas trouvé ce jeu.",
+  "loadFailed": "Le jeu ne s’est pas chargé. Vérifie ta connexion Internet et réessaie.",
+  "back": "Retour à l’accueil"
+}

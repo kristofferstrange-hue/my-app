@@ -7,6 +7,14 @@ import enHome from './en/home.json';
 import enMascot from './en/mascot.json';
 import enSettings from './en/settings.json';
 import enSetup from './en/setup.json';
+import frAdmin from './fr/admin.json';
+import frApps from './fr/apps.json';
+import frAuth from './fr/auth.json';
+import frCommon from './fr/common.json';
+import frHome from './fr/home.json';
+import frMascot from './fr/mascot.json';
+import frSettings from './fr/settings.json';
+import frSetup from './fr/setup.json';
 import nbAdmin from './nb/admin.json';
 import nbApps from './nb/apps.json';
 import nbAuth from './nb/auth.json';
@@ -21,8 +29,8 @@ import nbSetup from './nb/setup.json';
  * `src/client/i18n/<locale>/<namespace>.json`.
  *
  * Adding a namespace (e.g. `setup` in TASK-0013, `admin` in ENH-0007):
- * 1. create `en/<ns>.json` and `nb/<ns>.json`,
- * 2. import both below and add them to `coreResources`,
+ * 1. create `en/<ns>.json`, `nb/<ns>.json` and `fr/<ns>.json`,
+ * 2. import them below and add them to `coreResources`,
  * 3. `npm test`: the parity test checks the files on disk against this list.
  *
  * Learning-app namespaces (`app.<id>`) are NOT listed here; they come from each app's
@@ -48,6 +56,16 @@ export const coreResources = {
     home: nbHome as typeof enHome,
     settings: nbSettings as typeof enSettings,
     mascot: nbMascot as typeof enMascot,
+  },
+  fr: {
+    common: frCommon as typeof enCommon,
+    auth: frAuth as typeof enAuth,
+    setup: frSetup as typeof enSetup,
+    admin: frAdmin as typeof enAdmin,
+    apps: frApps as typeof enApps,
+    home: frHome as typeof enHome,
+    settings: frSettings as typeof enSettings,
+    mascot: frMascot as typeof enMascot,
   },
 } satisfies Record<Locale, Record<string, unknown>>;
 
