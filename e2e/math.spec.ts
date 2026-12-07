@@ -1,0 +1,232 @@
+import { test, expect, type Page } from './fixtures';
+import { errorCode, postJson } from './helpers/api';
+import { loginAsLearner, loginViaApi, logout, requireCredentials } from './helpers/auth';
+import { isProductionTarget, uniqueUsername } from './helpers/env';
+
+/**
+ * "Math" slice 1 (ENH-0015): a new kid sees the Math card with "New!", plays a round of 10
+ * ("8 + 5 = ?", 4 number buttons) with one wrong answer that shows the "make ten" explanation,
+ * and gets the result screen (en). The same round in nb. On a 320 px phone with 200% text the
+ * problem, the buttons and Otto do not overlap. A forged result gets 400 VALIDATION.
+ * Plays rounds (writes progress), so it skips on production.
+ *
+ * The questions are random: the spec reads the problem from `data-problem` ("? + 5 = 12").
+ */
+
+test.skip(isProductionTarget(), 'plays rounds (writes progress)');
+
+const TEXT = {
+  en: {
+    card: /^Math/,
+    options: 'Choose the answer',
+    progress: (n: number) => `Question ${n} of 10`,
+    right: 'Right!',
+    wrong: (answer: number) => `Not quite. The right answer is ${answer}.`,
+    why: 'How to think',
+    gotIt: 'Got it',
+    next: 'Next',
+    finish: 'See my result',
+    result: (n: number) => `You got ${n} of 10`,
+    home: 'Back to the start page',
+  },
+  nb: {
+    card: /^Matte/,
+    options: 'Velg svaret',
+    progress: (n: number) => `Oppgave ${n} av 10`,
+    right: 'Riktig!',
+    wrong: (answer: number) => `Ikke helt. Riktig svar er ${answer}.`,
+    why: 'Slik kan du tenke',
+    gotIt: 'Skjønner!',
+    next: 'Neste',
+    finish: 'Se resultatet',
+    result: (n: number) => `Du fikk ${n} av 10`,
+    home: 'Tilbake til startsiden',
+  },
+} as const;
+type Lang = keyof typeof TEXT;
+
+type BrowserDoc = {
+  document: {
+    documentElement: { scrollWidth: number; clientWidth: number; style: { fontSize: string } };
+  };
+};
+
+/** The number that goes in the blank of "a op b = c". */
+function solve(problem: string): number {
+  const [a, op, b, , c] = problem.replace('−', '-').split(' ');
+  const n = (s: string | undefined) => Number(s);
+  if (c === '?') return op === '+' ? n(a) + n(b) : n(a) - n(b);
+  if (a === '?') return op === '+' ? n(c) - n(b) : n(c) + n(b);
+  return op === '+' ? n(c) - n(a) : n(a) - n(c);
+}
+
+async function currentAnswer(page: Page): Promise<number> {
+  const problem = await page.getByTestId('m-problem').getAttribute('data-problem');
+  return solve(problem!);
+}
+
+async function showInNorwegian(page: Page) {
+  await page.route('**/api/me', (route) =>
+    route.request().method() === 'PATCH' ? route.abort() : route.fallback(),
+  );
+  await page.getByRole('button', { name: 'Norsk (bokmål)' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'nb');
+}
+
+/** Plays a full round; question 1 is answered wrong. Ends on the result screen. */
+async function playRound(page: Page, lang: Lang) {
+  const t = TEXT[lang];
+  const options = page.getByRole('group', { name: t.options }).getByRole('button');
+  for (let i = 0; i < 10; i++) {
+    await expect(page.getByText(t.progress(i + 1))).toBeVisible();
+    await expect(options).toHaveCount(4);
+    const answer = await currentAnswer(page);
+    const texts = await options.allTextContents();
+    expect(new Set(texts).size).toBe(4);
+    expect(texts).toContain(String(answer));
+    for (const x of texts) expect(Number(x)).toBeGreaterThanOrEqual(0);
+    // A real think: answers under 300 ms earn no XP.
+    await page.waitForTimeout(350);
+    const status = page.getByRole('status');
+    if (i === 0) {
+      const wrong = texts.find((x) => x !== String(answer))!;
+      await options.filter({ hasText: new RegExp(`^${wrong}$`) }).click();
+      await expect(page.getByTestId('m-feedback')).toHaveText(t.wrong(answer));
+      const why = status.getByTestId('m-why');
+      await expect(why).toContainText(t.why);
+      await expect(why).toContainText(`= ${answer}`);
+      await expect(status.getByTestId('game-mascot')).toHaveAttribute('data-mood', 'help');
+      await page.getByRole('button', { name: t.gotIt }).click();
+    } else {
+      await options.filter({ hasText: new RegExp(`^${answer}$`) }).click();
+      await expect(page.getByTestId('m-feedback')).toContainText(t.right);
+      await expect(status.getByTestId('game-mascot')).toHaveAttribute('data-mood', 'cheer');
+      await expect(status.getByTestId('m-why')).toHaveCount(0);
+      await page.getByRole('button', { name: i < 9 ? t.next : t.finish }).click();
+    }
+  }
+  await expect(page.getByRole('heading', { level: 2, name: t.result(9) })).toBeVisible();
+  // 9 right in a row after a wrong start: 90 + 7 x 2, 2 stars (same rules as Tell the time).
+  await expect(page.getByTestId('m-xp')).toContainText('+104 XP');
+  await expect(page.getByTestId('game-stars')).toBeVisible();
+}
+
+/** API login as the admin; waits while setup.spec.ts briefly has no admin. */
+async function signInAsAdmin(page: Page) {
+  const creds = requireCredentials('admin');
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const res = await postJson(page.request, '/api/auth/login', creds);
+    if (res.status() === 200) return;
+    if (![401, 429].includes(res.status())) break;
+    await page.waitForTimeout(1000);
+  }
+  await loginViaApi(page, creds);
+}
+
+/** Forged rounds the server must refuse with 400 VALIDATION, storing nothing. */
+async function postForgedResults(page: Page) {
+  const answer = (i: number) => ({ a: 2, op: '+', b: i, blank: 'c', chosen: 2 + i, ms: 2000 });
+  const good = Array.from({ length: 10 }, (_, i) => answer(i));
+  const forged = [
+    good.slice(0, 9), // wrong length
+    [...good.slice(0, 9), good[0]], // a question twice
+    [...good.slice(0, 9), { ...good[9]!, a: 25 }], // a number out of range
+    [...good.slice(0, 9), { a: 3, op: '-', b: 8, blank: 'c', chosen: 0, ms: 2000 }], // negative
+    [...good.slice(0, 9), { a: 15, op: '+', b: 9, blank: 'c', chosen: 20, ms: 2000 }], // above 20
+  ];
+  for (const answers of forged) {
+    const res = await postJson(page.request, '/api/apps/math/results', { answers, xp: 1000 });
+    expect(res.status()).toBe(400);
+    expect(await errorCode(res)).toBe('VALIDATION');
+  }
+}
+
+test.describe('math (ENH-0015)', () => {
+  test.setTimeout(90_000);
+
+  test('a new kid: Math card with "New!", a round in en, result, card no longer new', async ({
+    page,
+    pageErrors,
+  }) => {
+    const kid = { username: uniqueUsername('math'), pin: '2468' };
+    await signInAsAdmin(page);
+    const created = await postJson(page.request, '/api/admin/users', {
+      ...kid,
+      role: 'learner',
+      language: 'en',
+    });
+    expect(created.status()).toBe(201);
+    await logout(page);
+    await loginViaApi(page, kid);
+
+    // Forged results are refused and store nothing: the kid is still new, with 0 XP.
+    await postForgedResults(page);
+    const progress = await (await page.request.get('/api/apps/math/progress')).json();
+    expect(progress).toMatchObject({ progress: { xp: 0, level: 1, data: { rounds: 0 } } });
+
+    await page.goto('/');
+    const card = page.getByRole('link', { name: TEXT.en.card });
+    await expect(card).toContainText('New!');
+    await card.click();
+    await expect(page).toHaveURL(/\/apps\/math$/);
+    await playRound(page, 'en');
+    await page.getByRole('button', { name: TEXT.en.home }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('link', { name: TEXT.en.card })).not.toContainText('New!');
+    await expect(page.getByRole('link', { name: TEXT.en.card })).toContainText('104 XP');
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('a round in nb', async ({ page, pageErrors }) => {
+    await loginAsLearner(page);
+    await page.goto('/');
+    await showInNorwegian(page);
+    await page.getByRole('link', { name: TEXT.nb.card }).click();
+    await expect(page).toHaveURL(/\/apps\/math$/);
+    await playRound(page, 'nb');
+    expect(pageErrors).toEqual([]);
+  });
+});
+
+test.describe('math on a 320 px phone with 200% text', () => {
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+
+  test('problem, buttons and Otto do not overlap; buttons are big; no sideways scroll', async ({
+    page,
+  }) => {
+    await loginAsLearner(page);
+    await page.goto('/apps/math');
+    const options = page.getByRole('group', { name: TEXT.en.options }).getByRole('button');
+    await expect(options).toHaveCount(4);
+    await page.evaluate(() => {
+      (globalThis as unknown as BrowserDoc).document.documentElement.style.fontSize = '200%';
+    });
+    const answer = await currentAnswer(page);
+    const texts = await options.allTextContents();
+    await options
+      .filter({ hasText: new RegExp(`^${texts.find((x) => x !== String(answer))}$`) })
+      .click();
+    await expect(page.getByTestId('m-why')).toBeVisible();
+
+    const box = async (l: ReturnType<Page['getByTestId']>) => (await l.boundingBox())!;
+    const overlaps = (
+      a: { x: number; y: number; width: number; height: number },
+      b: { x: number; y: number; width: number; height: number },
+    ) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    const problem = await box(page.getByTestId('m-problem'));
+    const otto = await box(page.getByTestId('game-mascot'));
+    expect(overlaps(problem, otto)).toBe(false);
+    for (let i = 0; i < 4; i++) {
+      const b = (await options.nth(i).boundingBox())!;
+      expect(b.height).toBeGreaterThanOrEqual(44);
+      expect(b.width).toBeGreaterThanOrEqual(44);
+      expect(overlaps(b, problem)).toBe(false);
+      expect(overlaps(b, otto)).toBe(false);
+    }
+    const { scrollWidth, clientWidth } = await page.evaluate(() => {
+      const el = (globalThis as unknown as BrowserDoc).document.documentElement;
+      return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+    });
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  });
+});
