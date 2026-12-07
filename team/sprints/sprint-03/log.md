@@ -231,3 +231,11 @@ Tests: BUG-0020 red first (wait removed: desktop en colour-contrast (2) failed 3
 New backlog items: none
 Blockers / needs from human: none. Branches are independent; TASK-0047 alone still shows the BUG-0020 failure until that branch merges.
 Retro note: the QA note with the exact failing nodes made BUG-0020 a 1-line fix plus a helper; reproducing red before green proved the cause.
+
+## Handoff — tech-lead — BUG-0020, TASK-0047 (review + merge)
+Outcome: done (both merged; in-test)
+Changed: main squash 02b0894 "BUG-0020: ..." (fix/BUG-0020-axe-fade rebased), a8dcd18 "TASK-0047: ..." (chore/TASK-0047-rewards-seed rebased on 02b0894; sprint-log append conflict with ENH-0041 resolved keeping both).
+Tests: lint, typecheck OK; vitest 1080/1080; scripts 47/47; local e2e (Chromium 1243 via symlinked PLAYWRIGHT_BROWSERS_PATH) perfect-round x3 projects x2 green, rewards+tell-time x3 projects 60/60.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: CI-mode local e2e needs a prior build (.wrangler/deploy/config.json); dev mode on a private E2E_PORT avoids clashing with parallel agents.
