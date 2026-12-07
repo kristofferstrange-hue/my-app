@@ -650,3 +650,14 @@ Tests: production smoke 11/11 (local); prettier clean on CHANGELOG.md and runboo
 New backlog items: TASK-0045 (effort S: make the staging and production smoke jobs in `_deploy.yml` robust against a slow apt mirror).
 Blockers / needs from human: none.
 Retro note: the deploy and the smoke check are separate jobs, so a broken smoke job cost the check but not the release; installing browsers from apt in each smoke run is the weak point (TASK-0045).
+
+## Handover — scrum-master — 2026-12-07 (sprint 02 closed; moving to a cloud session)
+- Sprint 02 is closed: see `review.md` and `retro.md`. Production runs v0.7.0 (1e2a391), with smoke 11/11.
+- Main is clean and nothing is running. No open branches need merging.
+- Stray remote branches can be deleted later: `feat/ENH-0012-points`, `docs/ENH-0012-points`, `feat/ENH-0027-otto-game`, `docs/ENH-0027-otto-game`, `chore/TASK-0038-nb-wording`.
+- **Next step: sprint 03 planning.** Capacity is 20.
+  - Run `python3 scripts/backlog.py plan --capacity 20 --write` and use the review's "Input for sprint 3 planning".
+  - The stakeholder priorities are ENH-0008 and ENH-0018 (admin), ENH-0035 (rewards), ENH-0036 (French), ENH-0030 (sounds), and a new game.
+  - The stakeholder wants working apps out fast. Docs are secondary (WORKING_AGREEMENT "Ship first, docs later").
+  - Present the proposal in the standard format and wait for approval.
+- The stakeholder is non-technical and writes in Norwegian. Answer in plain Norwegian, and keep messages short.

@@ -76,7 +76,20 @@ This section overrides any other rule in this file that conflicts with it.
 - Before devops tags a release, the Scrum Master holds other pushes to `main` until CI and
   staging are green on the release commit.
 
-## Local environment notes (Windows dev machine, retro sprint 00)
+## Parallel work (retro sprint 02)
+- No agent edits or commits in the shared main checkout. Each agent works in its own worktree
+  or clone and pushes from there, and that includes team/ bookkeeping.
+- After pushing a merge or deploying, record the state in the item or sprint log first, before
+  doing anything slow such as watching CI. A stalled agent can then be resumed from git.
+
+## Cloud sessions (2026-12-07)
+- The team may run in Claude Code on the web: a Linux cloud sandbox with no access to the
+  stakeholder's PC. Use `python3 scripts/backlog.py`. The Windows notes below do not apply there.
+- There is no `.env` in the cloud. Deploys run through GitHub Actions secrets as before. For
+  local e2e runs, `.dev.vars` comes from `node scripts/ensure-dev-vars.mjs`.
+- Run only one Scrum Master session at a time, either local or cloud, never both.
+
+## Local environment notes (Windows dev machine only, retro sprint 00)
 - Python: `py -3 scripts/backlog.py ...` (`python3` is not on PATH).
 - npm: `NODE_OPTIONS=--use-system-ca` (corporate TLS inspection). If `npm ci` fails with
   ENOTEMPTY, delete `node_modules` and retry.
