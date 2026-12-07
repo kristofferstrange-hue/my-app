@@ -35,7 +35,9 @@ test also asserts that its table list equals the database's tables and that its 
 children equals every table whose `foreign_key_list` points at the parent, so a child table
 added later (as `user_rewards` was) makes the test fail until the rebuild handles it. The
 reviewer sabotages the migration with the naive rebuild once to see the test fail. Before
-production, devops compares row counts on staging and notes a D1 Time Travel restore point.
+production, devops notes a D1 Time Travel restore point (automatic, 30 days). There is no
+staging row-count rehearsal via CI: no workflow reads staging/production D1 with secrets
+(stakeholder-delegated decision, 2026-12-07, ENH-0036); the migration tests are the proof.
 
 ## Consequences
 - Rebuild migrations are long but safe; a new child table must be added to the next rebuild.
