@@ -86,10 +86,11 @@ QA: AC 4 "3 main CI runs without SQLITE_BUSY flake" still to check. `seed.ts` is
 New backlog items: TASK-0047 (rewards.spec should use seedLearner). QA branch `chore/sprint-03-qa-1` merged to main (log kept both sides). Remote branches `fix/BUG-0014-e2e-seed(-r2)` and `chore/sprint-03-qa-1` NOT deleted (the proxy blocks it).
 Blockers / needs from human: none
 Retro note: mkdir locks need a guarded, re-checked takeover; "stale by age" is unsafe when the holder can run longer than the limit.
+
 ## Handoff — developer — ENH-0018
 Outcome: done (in-review)
 Changed: branch `feat/ENH-0018-admin-progress`: read-only `GET /api/admin/progress` -> `{users:[{userId, apps:[{appId, level, xp, lastPlayedAt}]}]}` (routes/admin.ts, new db/adminProgress.ts, one LEFT JOIN query, no `data`); "Progress" toggle (aria-expanded) in `.user-card__actions` + new UserProgress.tsx (translated game name, level, XP, date + today/yesterday/N days ago, "Has not played yet"); en/nb; CHANGELOG. No migration.
-Tests: lint, typecheck, build green; `npm test` 959 vitest + 46 script pass (new: admin-progress.test.ts 4 integration, UserProgress.test.tsx 8 component); e2e admin-progress.spec + admin-users.spec desktop/mobile (+zero-admin) 57/57 pass.
+Tests: lint, typecheck, build green; after rebase on 8e9796c: `npm test` 992 vitest + 46 script pass (new: admin-progress.test.ts 4 integration, UserProgress.test.tsx 8 component); e2e admin-progress.spec + admin-users.spec desktop/mobile (+setup projects) 67/67 pass.
 New backlog items: none
 Blockers / needs from human: none. Merge note: ENH-0036 must add `fr` for the new `admin.users.progress*` / `admin.progress.*` keys. Add `/api/admin/progress` to TASK-0035 authz matrix when it lands.
 Retro note: Intl.RelativeTimeFormat says "døgn" in nb, so relative days are our own plural keys.
