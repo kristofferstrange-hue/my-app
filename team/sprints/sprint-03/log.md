@@ -239,3 +239,11 @@ Tests: lint, typecheck OK; vitest 1080/1080; scripts 47/47; local e2e (Chromium 
 New backlog items: none
 Blockers / needs from human: none
 Retro note: CI-mode local e2e needs a prior build (.wrangler/deploy/config.json); dev mode on a private E2E_PORT avoids clashing with parallel agents.
+
+## Handoff — developer — ENH-0038, BUG-0018
+Outcome: done (in-review)
+Changed: feat/ENH-0038-math-tables — src/apps/math/** (levels 6-8: tables 2/5/10, all tables, division; repeated-addition explanation; server validation), e2e/math.spec.ts, CHANGELOG, french-check.md (9 new fr rows)
+Tests: lint, typecheck, build OK; vitest 1099/1099 (math 47); scripts 47/47; e2e math+french x3 projects 45/45
+New backlog items: none
+Blockers / needs from human: none (French check has 9 new lines for the French reader)
+Retro note: no data-version bump needed (levels live in progress.level, old code clamps), so rollback stays safe.

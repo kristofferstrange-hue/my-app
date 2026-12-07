@@ -1,3 +1,4 @@
+import { answerOf, makeRound, seededRng } from '../src/apps/math/logic/problems';
 import { test, expect, type Page } from './fixtures';
 import { errorCode, postJson } from './helpers/api';
 import { loginAsLearner, loginViaApi, logout, requireCredentials } from './helpers/auth';
@@ -11,6 +12,10 @@ import { isProductionTarget, uniqueUsername } from './helpers/env';
  * Plays rounds (writes progress), so it skips on production.
  *
  * The questions are random: the spec reads the problem from `data-problem` ("? + 5 = 12").
+ *
+ * Slice 2 (ENH-0038): a kid who levels up past level 5 (rounds posted through the API, scored
+ * by the server as usual) gets the 2, 5 and 10 tables on level 6 with a repeated-addition
+ * explanation, and division on level 8 (nb, and on a 320 px phone with 200% text).
  */
 
 test.skip(isProductionTarget(), 'plays rounds (writes progress)');
@@ -28,6 +33,8 @@ const TEXT = {
     finish: 'See my result',
     result: (n: number) => `You got ${n} of 10`,
     home: 'Back to the start page',
+    again: 'Play again',
+    levelUp: (level: number) => `Level up! You are now on level ${level}.`,
   },
   nb: {
     card: /^Matte/,
@@ -41,6 +48,8 @@ const TEXT = {
     finish: 'Se resultatet',
     result: (n: number) => `Du fikk ${n} av 10`,
     home: 'Tilbake til startsiden',
+    again: 'Spill igjen',
+    levelUp: (level: number) => `Nytt nivå! Du er nå på nivå ${level}.`,
   },
 } as const;
 type Lang = keyof typeof TEXT;
@@ -51,10 +60,12 @@ type BrowserDoc = {
   };
 };
 
-/** The number that goes in the blank of "a op b = c". */
+/** The number that goes in the blank of "a op b = c" (+, −, × and :). */
 function solve(problem: string): number {
   const [a, op, b, , c] = problem.replace('−', '-').split(' ');
   const n = (s: string | undefined) => Number(s);
+  if (op === '×') return n(a) * n(b);
+  if (op === ':') return n(a) / n(b);
   if (c === '?') return op === '+' ? n(a) + n(b) : n(a) - n(b);
   if (a === '?') return op === '+' ? n(c) - n(b) : n(c) + n(b);
   return op === '+' ? n(c) - n(a) : n(a) - n(c);
@@ -73,14 +84,38 @@ async function showInNorwegian(page: Page) {
   await expect(page.locator('html')).toHaveAttribute('lang', 'nb');
 }
 
-/** Plays a full round; question 1 is answered wrong. Ends on the result screen. */
-async function playRound(page: Page, lang: Lang) {
+/**
+ * What "How to think" must show for a times or division question (ENH-0038): 4 × 3 as
+ * "4 × 3 = 3 + 3 + 3 + 3 = 12"; 56 : 8 as "56 : 8 = 7" and then "7 × 8 = 8 + ... = 56".
+ */
+function tablesWhy(problem: string): string[] {
+  const [a, op, b] = problem.split(' ').map((x) => (x === '×' || x === ':' ? x : Number(x)));
+  const timesEq = (x: number, y: number) =>
+    x === 1
+      ? `1 × ${y} = ${y}`
+      : `${x} × ${y} = ${Array.from({ length: x }, () => y).join(' + ')} = ${x * y}`;
+  if (op === '×') return [timesEq(a as number, b as number)];
+  const q = (a as number) / (b as number);
+  return [`${a} : ${b} = ${q}`, timesEq(q, b as number)];
+}
+
+/**
+ * Plays a full round; question 1 is answered wrong. Ends on the result screen. With `op`, every
+ * question must be that kind (× or :) and the explanation must be the tables one.
+ */
+async function playRound(page: Page, lang: Lang, op?: '×' | ':') {
   const t = TEXT[lang];
   const options = page.getByRole('group', { name: t.options }).getByRole('button');
   for (let i = 0; i < 10; i++) {
     await expect(page.getByText(t.progress(i + 1))).toBeVisible();
     await expect(options).toHaveCount(4);
     const answer = await currentAnswer(page);
+    const problem = (await page.getByTestId('m-problem').getAttribute('data-problem'))!;
+    if (op) {
+      expect(problem.split(' ')[1]).toBe(op);
+      expect(Number.isInteger(answer)).toBe(true);
+      if (op === ':') expect(problem).not.toMatch(/: 0 /);
+    }
     const texts = await options.allTextContents();
     expect(new Set(texts).size).toBe(4);
     expect(texts).toContain(String(answer));
@@ -95,6 +130,7 @@ async function playRound(page: Page, lang: Lang) {
       const why = status.getByTestId('m-why');
       await expect(why).toContainText(t.why);
       await expect(why).toContainText(`= ${answer}`);
+      if (op) for (const line of tablesWhy(problem)) await expect(why).toContainText(line);
       await expect(status.getByTestId('game-mascot')).toHaveAttribute('data-mood', 'help');
       await page.getByRole('button', { name: t.gotIt }).click();
     } else {
@@ -133,12 +169,57 @@ async function postForgedResults(page: Page) {
     [...good.slice(0, 9), { ...good[9]!, a: 25 }], // a number out of range
     [...good.slice(0, 9), { a: 3, op: '-', b: 8, blank: 'c', chosen: 0, ms: 2000 }], // negative
     [...good.slice(0, 9), { a: 15, op: '+', b: 9, blank: 'c', chosen: 20, ms: 2000 }], // above 20
+    [...good.slice(0, 9), { a: 5, op: ':', b: 0, blank: 'c', chosen: 0, ms: 2000 }], // by 0
+    [...good.slice(0, 9), { a: 57, op: ':', b: 8, blank: 'c', chosen: 7, ms: 2000 }], // not whole
+    [...good.slice(0, 9), { a: 11, op: 'x', b: 9, blank: 'c', chosen: 99, ms: 2000 }], // table 11
   ];
   for (const answers of forged) {
     const res = await postJson(page.request, '/api/apps/math/results', { answers, xp: 1000 });
     expect(res.status()).toBe(400);
     expect(await errorCode(res)).toBe('VALIDATION');
   }
+}
+
+/** A fresh kid (admin API), signed in on `page`. */
+async function newKid(page: Page, prefix: string, language: Lang) {
+  const kid = { username: uniqueUsername(prefix), pin: '2468' };
+  await signInAsAdmin(page);
+  const created = await postJson(page.request, '/api/admin/users', {
+    ...kid,
+    role: 'learner',
+    language,
+  });
+  expect(created.status()).toBe(201);
+  await logout(page);
+  await loginViaApi(page, kid);
+}
+
+/**
+ * Plays perfect rounds through the API (the server scores them as usual: two good rounds in a
+ * row move up a level) until the kid is on `target`. Returns the level reached.
+ */
+async function levelUpTo(page: Page, target: number, goodRoundsAtTarget = 0) {
+  let level = 1;
+  let good = 0;
+  for (let i = 0; i < 40 && (level < target || good < goodRoundsAtTarget); i++) {
+    const answers = makeRound(level, seededRng(Date.now() + i)).map((q) => ({
+      a: q.a,
+      op: q.op,
+      b: q.b,
+      blank: q.blank,
+      chosen: answerOf(q),
+      ms: 2000,
+    }));
+    const res = await postJson(page.request, '/api/apps/math/results', { answers });
+    expect(res.status()).toBe(200);
+    const body = (await res.json()) as {
+      progress: { level: number; data: { goodRounds: number } };
+    };
+    level = body.progress.level;
+    good = body.progress.data.goodRounds;
+  }
+  expect(level).toBe(target);
+  return level;
 }
 
 test.describe('math (ENH-0015)', () => {
@@ -222,6 +303,71 @@ test.describe('math on a 320 px phone with 200% text', () => {
       expect(b.width).toBeGreaterThanOrEqual(44);
       expect(overlaps(b, problem)).toBe(false);
       expect(overlaps(b, otto)).toBe(false);
+    }
+    const { scrollWidth, clientWidth } = await page.evaluate(() => {
+      const el = (globalThis as unknown as BrowserDoc).document.documentElement;
+      return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+    });
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  });
+});
+
+test.describe('math tables and division (ENH-0038)', () => {
+  test.setTimeout(120_000);
+
+  test('after level 5 a kid levels up into the 2, 5 and 10 tables (en)', async ({
+    page,
+    pageErrors,
+  }) => {
+    await newKid(page, 'mathx', 'en');
+    // On level 5 with one good round: one more good round moves the kid up.
+    await levelUpTo(page, 5, 1);
+    await page.goto('/apps/math');
+    await playRound(page, 'en');
+    await expect(page.getByTestId('m-level-line')).toHaveText(TEXT.en.levelUp(6));
+    await page.getByRole('button', { name: TEXT.en.again }).click();
+    await playRound(page, 'en', '×');
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('on level 8 a kid divides within the 10 x 10 table (nb)', async ({ page, pageErrors }) => {
+    await newKid(page, 'mathdiv', 'nb');
+    await levelUpTo(page, 8);
+    await page.goto('/apps/math');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'nb');
+    await playRound(page, 'nb', ':');
+    expect(pageErrors).toEqual([]);
+  });
+});
+
+test.describe('math division on a 320 px phone with 200% text (ENH-0038)', () => {
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+  test.setTimeout(120_000);
+
+  test('the division explanation wraps: no overlap, no sideways scroll', async ({ page }) => {
+    await newKid(page, 'mathdiv320', 'en');
+    await levelUpTo(page, 8);
+    await page.goto('/apps/math');
+    const options = page.getByRole('group', { name: TEXT.en.options }).getByRole('button');
+    await expect(options).toHaveCount(4);
+    await page.evaluate(() => {
+      (globalThis as unknown as BrowserDoc).document.documentElement.style.fontSize = '200%';
+    });
+    const answer = await currentAnswer(page);
+    const texts = await options.allTextContents();
+    await options
+      .filter({ hasText: new RegExp(`^${texts.find((x) => x !== String(answer))}$`) })
+      .click();
+    await expect(page.getByTestId('m-why')).toContainText(`= ${answer}`);
+    const problem = (await page.getByTestId('m-problem').boundingBox())!;
+    const otto = (await page.getByTestId('game-mascot').boundingBox())!;
+    const why = (await page.getByTestId('m-why').boundingBox())!;
+    expect(problem.y + problem.height).toBeLessThanOrEqual(otto.y + 1);
+    expect(otto.y + otto.height).toBeLessThanOrEqual(why.y + 1);
+    for (let i = 0; i < 4; i++) {
+      const b = (await options.nth(i).boundingBox())!;
+      expect(b.height).toBeGreaterThanOrEqual(44);
+      expect(b.y).toBeGreaterThanOrEqual(why.y + why.height - 1);
     }
     const { scrollWidth, clientWidth } = await page.evaluate(() => {
       const el = (globalThis as unknown as BrowserDoc).document.documentElement;

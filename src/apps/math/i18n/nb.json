@@ -1,6 +1,6 @@
 {
   "title": "Matte",
-  "description": "Pluss og minus. Finn det riktige tallet.",
+  "description": "Pluss, minus, gangetabellen og deling. Finn det riktige tallet.",
   "question": {
     "result": "Hva blir svaret?",
     "missing": "Hvilket tall mangler?"
@@ -9,7 +9,9 @@
     "plus": "pluss",
     "minus": "minus",
     "equals": "er lik",
-    "blank": "hvilket tall"
+    "blank": "hvilket tall",
+    "times": "ganger",
+    "dividedBy": "delt på"
   },
   "progress": "Oppgave {{n}} av {{total}}",
   "level": "Nivå {{level}}",
@@ -32,7 +34,10 @@
     "2": "minus innenfor 10",
     "3": "pluss over 10",
     "4": "minus under 10",
-    "5": "blandede oppgaver"
+    "5": "blandede oppgaver",
+    "6": "2-, 5- og 10-gangen",
+    "7": "gangetabellen fra 1 til 10",
+    "8": "deling"
   },
   "why": {
     "title": "Slik kan du tenke",
@@ -42,6 +47,9 @@
     "countBack": "Start på {{from}} og tell {{steps}} bakover: {{seq}}.",
     "missingAdd": "I {{shown}} snur du oppgaven og legger sammen.",
     "missingSub": "I {{shown}} snur du oppgaven og trekker fra.",
+    "timesAdd": "{{a}} × {{b}} betyr {{b}} lagt sammen {{a}} ganger.",
+    "timesOne": "1 × {{b}} er bare {{b}} én gang.",
+    "divide": "Hvilket tall ganger {{b}} blir {{a}}? {{q}} × {{b}} = {{a}}, så {{a}} : {{b}} = {{q}}.",
     "gotIt": "Skjønner!"
   },
   "next": "Neste",
