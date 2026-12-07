@@ -417,3 +417,19 @@ in place of `{{time}}`, e.g. "On dit trois heures et quart."
 | Top level! | Plus haut niveau ! | `goal.top` |  |  |
 | One more round with {{good}} of 10 to reach level {{level}} | Encore une manche avec {{good}} sur 10 pour atteindre le niveau {{level}} | `goal.oneMore` |  |  |
 | Get {{good}} of 10 two rounds in a row to reach level {{level}} | Obtiens {{good}} sur 10 deux manches d’affilée pour atteindre le niveau {{level}} | `goal.rounds` |  |  |
+
+### Game: Math, times tables and division (ENH-0038, added later)
+
+In "56 : 8" the colon is the division sign, as in French schools.
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Add, take away, times tables and dividing. Find the right number. | Additions, soustractions, tables de multiplication et divisions. Trouve le bon nombre. | `description` (new wording) |  |  |
+| times | fois | `say.times` |  |  |
+| divided by | divisé par | `say.dividedBy` |  |  |
+| the 2, 5 and 10 times tables | les tables de 2, 5 et 10 | `levelName.6` |  |  |
+| the times tables from 1 to 10 | les tables de multiplication de 1 à 10 | `levelName.7` |  |  |
+| dividing | les divisions | `levelName.8` |  |  |
+| {{a}} × {{b}} means {{b}} added {{a}} times. | {{a}} × {{b}}, c’est {{b}} additionné {{a}} fois. | `why.timesAdd` |  |  |
+| 1 × {{b}} is just one {{b}}. | 1 × {{b}}, c’est simplement {{b}} une fois. | `why.timesOne` |  |  |
+| Which number times {{b}} makes {{a}}? {{q}} × {{b}} = {{a}}, so {{a}} : {{b}} = {{q}}. | Quel nombre multiplié par {{b}} donne {{a}} ? {{q}} × {{b}} = {{a}}, donc {{a}} : {{b}} = {{q}}. | `why.divide` |  |  |

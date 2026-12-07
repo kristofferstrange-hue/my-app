@@ -9,6 +9,7 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+- Math: after "mixed problems" come the 2, 5 and 10 times tables, then all tables 1-10, then division (never by 0, always a whole answer), with a "times is adding again and again" explanation; Otto only says "Let's make ten" when the question makes ten. ENH-0038, BUG-0018
 - French for the games: Tell the time says times the French way ("trois heures et quart", "quatre heures moins le quart") with French explanations, Math is in French too, and Français is in every language picker. ENH-0041
 - New game "Math": add and take away within 20 on 5 levels that adapt, with the same XP, stars,
   streaks and Otto as Tell the time, and a short "make ten" explanation after a wrong answer. (ENH-0015)
