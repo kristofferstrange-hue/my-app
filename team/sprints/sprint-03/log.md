@@ -61,3 +61,11 @@ Review: reward upsert is in the round's D1 batch from server xpAwarded only; cap
 Migration order decision: 0004 (ENH-0035) ships first; ENH-0036 renumbers to 0005_language_fr.sql and backs up/restores user_rewards in the users rebuild, row-count test extended (note on ENH-0036).
 New backlog items: none. Blockers: none.
 Retro note: hooking rewards into the existing results batch made the cap atomic without app code.
+
+## Handoff — developer — BUG-0014
+Outcome: done (in-review)
+Changed: branch `fix/BUG-0014-e2e-seed`: e2e/helpers/local-d1.ts (cross-worker mkdir lock around every wrangler write; `retryOnServerError` 500/503), new e2e/helpers/seed.ts (`seedLearner`/`deleteLearner`/`signInAsAdmin`/`SEEDED_TIMEOUT_MS`, takes `appId`, for math ENH-0015), e2e/tell-time.spec.ts (5 seeded describes: timeout 120 s, use the shared helper), e2e/helpers/local-d1.test.ts (+6 unit tests)
+Tests: lint + typecheck green. Local tell-time x 3 projects, 2 runs: every seeded test first-try green except ENH-0012 (axe color-contrast, sandbox-only: same failure on main's e2e code with the sandbox's older Chromium 1243). Branch CI full run 47801054705: 362 passed, 0 flaky, 0 failed; CI 47802609413: 362 passed, 0 flaky (2 full runs in a row).
+New backlog items: none (proposed: task "sandbox Chromium 1243 vs Playwright 1.65.1 (1255): axe color-contrast fails ENH-0012 locally")
+Blockers / needs from human: none. Main-CI "3 runs without SQLITE_BUSY" AC can only be checked after merge.
+Retro note: sandbox browsers do not match Playwright 1.65.1; PLAYWRIGHT_BROWSERS_PATH pointing at a symlinked 1255 -> 1243 copy in the scratchpad works without installing.

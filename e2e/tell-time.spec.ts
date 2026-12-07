@@ -1,9 +1,8 @@
 import { test, expect, type Page } from './fixtures';
 import { expectNoA11yViolations } from './helpers/a11y';
-import { postJson } from './helpers/api';
-import { loginAsLearner, loginViaApi, logout, requireCredentials } from './helpers/auth';
-import { isLocalTarget, isProductionTarget, uniqueUsername } from './helpers/env';
-import { localD1, sqlText } from './helpers/local-d1';
+import { loginAsLearner } from './helpers/auth';
+import { isLocalTarget, isProductionTarget } from './helpers/env';
+import { deleteLearner, SEEDED_TIMEOUT_MS, seedLearner, type SeededProgress } from './helpers/seed';
 import { timeInWords } from '../src/apps/tell-time/logic/wording';
 
 /**
@@ -348,58 +347,17 @@ for (const viewport of [
 }
 
 /** Signs in as the admin. Retries while e2e/setup.spec.ts briefly removes it (BUG-0004). */
-async function signInAsAdmin(page: Page): Promise<void> {
-  const creds = requireCredentials('admin');
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const res = await postJson(page.request, '/api/auth/login', creds);
-    if (res.status() === 200) return;
-    if (![401, 429].includes(res.status())) break;
-    await page.waitForTimeout(1000);
-  }
-  throw new Error('admin sign-in failed');
-}
-
-interface SeededProgress {
-  level: number;
-  xp: number;
-  /** Stored `app_progress.schema_version` (1 = before ENH-0032, migrated on read). */
-  version: number;
-  data: Record<string, unknown>;
-}
-
-/**
- * A fresh nb kid (so other specs playing rounds on the shared learner can't race it) with
- * tell-time progress written straight into the LOCAL D1, signed in through the API.
- * Delete it with `deleteKid`.
- */
-async function seedKid(
+/** Seeds a tell-time kid (see `seedLearner` in e2e/helpers/seed.ts). */
+function seedKid(
   page: Page,
   prefix: string,
-  progress: SeededProgress,
+  progress: Omit<SeededProgress, 'appId'>,
   language: 'nb' | 'en' = 'nb',
 ) {
-  const kid = { username: uniqueUsername(prefix), pin: '2468' };
-  await signInAsAdmin(page);
-  const created = await postJson(page.request, '/api/admin/users', {
-    ...kid,
-    role: 'learner',
-    language,
-  });
-  expect(created.status(), 'create kid').toBe(201);
-  await logout(page);
-  localD1(
-    `INSERT INTO app_progress (user_id, app_id, schema_version, xp, level, data, updated_at) ` +
-      `SELECT id, 'tell-time', ${progress.version}, ${progress.xp}, ${progress.level}, ` +
-      `${sqlText(JSON.stringify(progress.data))}, '2026-11-28T00:00:00.000Z' ` +
-      `FROM users WHERE username = ${sqlText(kid.username)};`,
-  );
-  await loginViaApi(page, kid);
-  return kid;
+  return seedLearner(page, prefix, { language, progress: { appId: 'tell-time', ...progress } });
 }
 
-function deleteKid(kid: { username: string } | undefined) {
-  if (kid) localD1(`DELETE FROM users WHERE username = ${sqlText(kid.username)};`);
-}
+const deleteKid = deleteLearner;
 
 /** Every one of the 720 times in words, longest first. */
 function longestWordings(locale: 'en' | 'nb', count: number): string[] {
@@ -411,7 +369,8 @@ function longestWordings(locale: 'en' | 'nb', count: number): string[] {
 
 test.describe('tell the time: level 5 wordings on a 375 px phone (ENH-0031)', () => {
   test.skip(!isLocalTarget(), 'sets the level in the local database');
-  test.describe.configure({ retries: 2 });
+  // BUG-0014: seeding the local D1 takes 18-27 s in a loaded full run.
+  test.describe.configure({ retries: 2, timeout: SEEDED_TIMEOUT_MS });
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
 
   let kid: { username: string } | undefined;
@@ -495,7 +454,8 @@ test.describe('tell the time: level 5 wordings on a 375 px phone (ENH-0031)', ()
 
 test.describe('tell the time: level 4 to 5 (ENH-0031)', () => {
   test.skip(!isLocalTarget(), 'sets the level in the local database');
-  test.describe.configure({ retries: 2 });
+  // BUG-0014: seeding the local D1 takes 18-27 s in a loaded full run.
+  test.describe.configure({ retries: 2, timeout: SEEDED_TIMEOUT_MS });
 
   let kid: { username: string } | undefined;
   test.afterEach(() => deleteKid(kid));
@@ -561,7 +521,8 @@ test.describe('tell the time: level 4 to 5 (ENH-0031)', () => {
 
 test.describe('tell the time adapts: drop back and tricky times (ENH-0032)', () => {
   test.skip(!isLocalTarget(), 'sets the level in the local database');
-  test.describe.configure({ retries: 2 });
+  // BUG-0014: seeding the local D1 takes 18-27 s in a loaded full run.
+  test.describe.configure({ retries: 2, timeout: SEEDED_TIMEOUT_MS });
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
 
   let kid: { username: string } | undefined;
@@ -667,7 +628,8 @@ test.describe('tell the time adapts: drop back and tricky times (ENH-0032)', () 
 
 test.describe('tell the time: points, streak and stars on a 375 px phone (ENH-0012)', () => {
   test.skip(!isLocalTarget(), 'sets the level in the local database');
-  test.describe.configure({ retries: 2 });
+  // BUG-0014: seeding the local D1 takes 18-27 s in a loaded full run.
+  test.describe.configure({ retries: 2, timeout: SEEDED_TIMEOUT_MS });
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
 
   let kid: { username: string } | undefined;
@@ -742,7 +704,8 @@ test.describe('tell the time: points, streak and stars on a 375 px phone (ENH-00
 
 test.describe('tell the time: Otto cheers and helps on a 375 px phone (ENH-0027)', () => {
   test.skip(!isLocalTarget(), 'creates a kid in the local database');
-  test.describe.configure({ retries: 2 });
+  // BUG-0014: seeding the local D1 takes 18-27 s in a loaded full run.
+  test.describe.configure({ retries: 2, timeout: SEEDED_TIMEOUT_MS });
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
 
   let kid: { username: string } | undefined;

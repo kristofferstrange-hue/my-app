@@ -16,6 +16,8 @@ One line per done backlog item, ending with its ID.
   last grown-up can never be deleted or made a kid. (ENH-0008)
 - Reward track: XP from any game also unlocks 10 stickers and medals on a new "My rewards" page
   (up to 400 reward XP a day; kids who already played start with up to 1000). (ENH-0035)
+- Tests: local e2e runs serialize their database seeding and retry a busy database, so the
+  seeded game tests no longer time out or fail at random. (BUG-0014)
 
 ## [0.7.0] - 2026-12-04
 
