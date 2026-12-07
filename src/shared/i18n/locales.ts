@@ -7,50 +7,24 @@
 export const LOCALES = ['en', 'nb', 'fr'] as const;
 export type Locale = (typeof LOCALES)[number];
 
-/** Languages offered on EVERY environment, production included. */
-export const RELEASED_LOCALES: readonly Locale[] = ['en', 'nb'];
-
-/**
- * Languages offered only where preview languages are on: local dev, CI and staging, never
- * production (`config/preview-locales.ts`; the same idea as `PREVIEW_APPS` for games).
- * ENH-0041: French and both games in French are complete, but TASK-0046 (a French speaker's
- * check) must pass before kids on production see it. To release French everywhere, move 'fr'
- * from here to `RELEASED_LOCALES` (one line) and deploy.
- */
-export const PREVIEW_LOCALES: readonly Locale[] = ['fr'];
-
-/** The offered languages with preview languages on or off, in `LOCALES` order. */
-export function offeredLocales(previewOn: boolean): Locale[] {
-  return LOCALES.filter(
-    (l) => RELEASED_LOCALES.includes(l) || (previewOn && PREVIEW_LOCALES.includes(l)),
-  );
-}
-
-// Replaced with `true`/`false` by vite.config.ts and vitest.config.ts. Where it is not replaced
-// (Playwright specs, the Worker test runner), `typeof` keeps this safe and the gate stays OFF.
-declare const __PREVIEW_LOCALES_ON__: boolean | undefined;
-
-/** True in this bundle when preview languages are offered (never in a production build). */
-export const PREVIEW_LOCALES_ON: boolean =
-  typeof __PREVIEW_LOCALES_ON__ !== 'undefined' && __PREVIEW_LOCALES_ON__ === true;
-
 /**
  * Languages the pickers OFFER (switcher on public pages, settings, the admin forms, the browser
- * language match). ENH-0036 made French exist in the code (catalogs, `users.language = 'fr'`,
- * the API accepts it); ENH-0041 offers it where preview languages are on.
+ * language match). ENH-0036 made French exist in the code; ENH-0041 (both games in French)
+ * offers it on every environment, production included (stakeholder decision 2026-12-07: the
+ * French wording check, TASK-0046, happens on the live site). The catalog test requires every
+ * app to be complete in every offered language, so no game falls back to English.
  *
  * A language that exists but is not offered still works when it is set on purpose: a stored
  * `users.language` or `lang` cookie is honoured, and the admin API accepts it.
  */
-export const OFFERED_LOCALES: readonly Locale[] = offeredLocales(PREVIEW_LOCALES_ON);
+export const OFFERED_LOCALES: readonly Locale[] = ['en', 'nb', 'fr'];
 
 export const DEFAULT_LOCALE: Locale = 'en';
 
 /**
  * Languages every learning app must ship a catalog for (`src/apps/<id>/i18n/<locale>.json`).
- * An app MAY ship more (French arrives per game: ENH-0041 for Tell the time). Until a game has
- * a language, i18next shows that game's English text in it, which is why a language is only
- * offered once every game has it (see `appCatalogLocales`).
+ * An app MAY ship more. An OFFERED language is required too (see `appCatalogLocales`), so no
+ * game shows its English text in another offered language.
  */
 export const APP_BASE_LOCALES = ['en', 'nb'] as const satisfies readonly Locale[];
 export type AppBaseLocale = (typeof APP_BASE_LOCALES)[number];
@@ -59,13 +33,12 @@ export type AppBaseLocale = (typeof APP_BASE_LOCALES)[number];
 export type AppCatalogs<C> = Record<AppBaseLocale, C> & Partial<Record<Locale, C>>;
 
 /**
- * The languages an app's catalogs must be complete in: every language offered on SOME
- * environment (released + preview, so the check is the same in every build) plus any other
+ * The languages an app's catalogs must be complete in: every OFFERED language plus any other
  * language the app ships. So a game without French fails the catalog test.
  */
 export function appCatalogLocales(
   present: Partial<Record<Locale, unknown>>,
-  offered: readonly Locale[] = offeredLocales(true),
+  offered: readonly Locale[] = OFFERED_LOCALES,
 ): Locale[] {
   return LOCALES.filter((l) => offered.includes(l) || present[l] !== undefined);
 }

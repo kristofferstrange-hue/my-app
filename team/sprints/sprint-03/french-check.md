@@ -1,0 +1,419 @@
+# French check (TASK-0046)
+
+Thank you for helping! SkillQuest is a learning website for children aged 10 to 14. Children
+can now use it in French, and practise reading the clock and doing sums in French. Nobody in
+our team speaks French as a first language, so we would like a French speaker to read the
+French below.
+
+**What to do:** for each line, put an **x** in "OK?" if the French is right and natural for a
+child, or write a better wording in the last column. The English column says what the line
+means. You can also look at the site itself. Short answers are perfect.
+
+Things that look odd but are on purpose:
+
+- `{{name}}`, `{{count}}` and similar are filled in by the site (a name, a number). Please keep them.
+- There is a small non-breaking space before `!`, `?` and `:`, as in French typography.
+
+## 1. Four questions about telling the time
+
+1. For a time like 3:37, do French children say "quatre heures moins vingt-trois" (what we use
+   now) or "trois heures trente-sept"?
+2. Our clock has no morning or evening. For 12 o'clock, should it say "douze heures" (now),
+   "midi", or "minuit"?
+3. For 3:01: "trois heures une" (now) or "trois heures une minute"?
+4. We write "vingt et une" (old spelling). Do schools teach "vingt-et-une" (1990 spelling) instead?
+
+## 2. Clock times as the game says them
+
+Every 5 minutes for one hour, plus some odd minutes. The game always uses the same rule, so
+correcting a few of these corrects all 720 times.
+
+| Clock | English | French | OK? | Better wording |
+|---|---|---|---|---|
+| 3:00 | three o'clock | trois heures |  |  |
+| 3:05 | five past three | trois heures cinq |  |  |
+| 3:10 | ten past three | trois heures dix |  |  |
+| 3:15 | quarter past three | trois heures et quart |  |  |
+| 3:20 | twenty past three | trois heures vingt |  |  |
+| 3:25 | twenty-five past three | trois heures vingt-cinq |  |  |
+| 3:30 | half past three | trois heures et demie |  |  |
+| 3:35 | twenty-five to four | quatre heures moins vingt-cinq |  |  |
+| 3:40 | twenty to four | quatre heures moins vingt |  |  |
+| 3:45 | quarter to four | quatre heures moins le quart |  |  |
+| 3:50 | ten to four | quatre heures moins dix |  |  |
+| 3:55 | five to four | quatre heures moins cinq |  |  |
+| 3:01 | one minute past three | trois heures une |  |  |
+| 3:07 | seven minutes past three | trois heures sept |  |  |
+| 3:21 | twenty-one minutes past three | trois heures vingt et une |  |  |
+| 3:29 | twenty-nine minutes past three | trois heures vingt-neuf |  |  |
+| 3:31 | twenty-nine minutes to four | quatre heures moins vingt-neuf |  |  |
+| 3:37 | twenty-three minutes to four | quatre heures moins vingt-trois |  |  |
+| 3:39 | twenty-one minutes to four | quatre heures moins vingt et une |  |  |
+| 3:59 | one minute to four | quatre heures moins une |  |  |
+| 12:00 | twelve o'clock | douze heures |  |  |
+| 12:30 | half past twelve | douze heures et demie |  |  |
+| 12:45 | quarter to one | une heure moins le quart |  |  |
+| 1:00 | one o'clock | une heure |  |  |
+| 1:15 | quarter past one | une heure et quart |  |  |
+| 11:40 | twenty to twelve | douze heures moins vingt |  |  |
+| 12:05 | five past twelve | douze heures cinq |  |  |
+
+## 3. Every French text on the site (300 lines)
+
+The texts after a wrong answer in Tell the time ("why.*") are shown with a time from section 2
+in place of `{{time}}`, e.g. "On dit trois heures et quart."
+
+### Admin pages (adults only)
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Admin | Admin | `link` |  |  |
+| Admin | Administration | `title` |  |  |
+| Here you can see everyone who uses SkillQuest, add a new user, and change, unlock or delete a user. | Ici, vous voyez toutes les personnes qui utilisent SkillQuest et vous pouvez ajouter un utilisateur. | `intro` |  |  |
+| Back to the home page | Retour à l’accueil | `back` |  |  |
+| Users | Utilisateurs | `users.title` |  |  |
+| Loading users... | Chargement des utilisateurs… | `users.loading` |  |  |
+| No users yet. | Pas encore d’utilisateurs. | `users.empty` |  |  |
+| Role | Rôle | `users.role` |  |  |
+| Language | Langue | `users.language` |  |  |
+| Created | Créé le | `users.created` |  |  |
+| Locked ({{minutes}} min) | Bloqué ({{minutes}} min) | `users.locked` |  |  |
+| What to do with {{name}} | Que faire avec {{name}} | `users.actions` |  |  |
+| Edit | Modifier | `users.edit` |  |  |
+| Edit {{name}} | Modifier {{name}} | `users.editLabel` |  |  |
+| Unlock | Débloquer | `users.unlock` |  |  |
+| Unlock {{name}} | Débloquer {{name}} | `users.unlockLabel` |  |  |
+| Delete | Supprimer | `users.delete` |  |  |
+| Delete {{name}} | Supprimer {{name}} | `users.deleteLabel` |  |  |
+| Progress | Progression | `users.progress` |  |  |
+| Progress for {{name}} | Progression de {{name}} | `users.progressLabel` |  |  |
+| Games {{name}} has played | Jeux auxquels {{name}} a joué | `progress.title` |  |  |
+| Loading progress... | Chargement de la progression… | `progress.loading` |  |  |
+| Has not played yet. | N’a pas encore joué. | `progress.none` |  |  |
+| Level | Niveau | `progress.level` |  |  |
+| Last played | Dernière partie | `progress.lastPlayed` |  |  |
+| {{date}} ({{relative}}) | {{date}} ({{relative}}) | `progress.when` |  |  |
+| today | aujourd’hui | `progress.today` |  |  |
+| yesterday | hier | `progress.yesterday` |  |  |
+| {{count}} day ago | il y a {{count}} jour | `progress.daysAgo_one` |  |  |
+| {{count}} days ago | il y a {{count}} jours | `progress.daysAgo_other` |  |  |
+| Kid | Enfant | `roles.learner` |  |  |
+| Grown-up | Adulte | `roles.admin` |  |  |
+| New user | Nouvel utilisateur | `form.title` |  |  |
+| Choose a nickname, not a real name. Give the PIN to the new user. | Choisissez un pseudo, pas un vrai nom. Donnez le code PIN au nouvel utilisateur. | `form.intro` |  |  |
+| Username | Nom d’utilisateur | `form.username` |  |  |
+| 3 to 20 letters (a-z), numbers, - or _. For example ola_99. | 3 à 20 lettres (a-z), chiffres, - ou _. Par exemple ola_99. | `form.usernameHint` |  |  |
+| Use 3 to 20 letters (a-z), numbers, - or _. | Utilisez 3 à 20 lettres (a-z), chiffres, - ou _. | `form.usernameInvalid` |  |  |
+| That username is taken. Pick another one. | Ce nom d’utilisateur est déjà pris. Choisissez-en un autre. | `form.usernameTaken` |  |  |
+| PIN | Code PIN | `form.pin` |  |  |
+| A kid's PIN is 4 to 8 numbers. | Le code PIN d’un enfant a 4 à 8 chiffres. | `form.pinHintLearner` |  |  |
+| A grown-up's PIN is 6 to 8 numbers. | Le code PIN d’un adulte a 6 à 8 chiffres. | `form.pinHintAdmin` |  |  |
+| The PIN must be 4 to 8 numbers. | Le code PIN doit avoir 4 à 8 chiffres. | `form.pinInvalidLearner` |  |  |
+| A grown-up's PIN must be 6 to 8 numbers. | Le code PIN d’un adulte doit avoir 6 à 8 chiffres. | `form.pinInvalidAdmin` |  |  |
+| Type the PIN again | Retapez le code PIN | `form.pinConfirm` |  |  |
+| So we know it is typed right. | Pour vérifier qu’il est bien tapé. | `form.pinConfirmHint` |  |  |
+| The two PINs are not the same. Type them again. | Les deux codes PIN ne sont pas identiques. Retapez-les. | `form.pinMismatch` |  |  |
+| Who is it for? | Pour qui ? | `form.role` |  |  |
+| Language | Langue | `form.language` |  |  |
+| Create | Créer | `form.submit` |  |  |
+| User {{name}} created. | Utilisateur {{name}} créé. | `form.created` |  |  |
+| Changes for {{name}} saved. | Modifications pour {{name}} enregistrées. | `notice.saved` |  |  |
+| {{name}} can sign in again. | {{name}} peut de nouveau se connecter. | `notice.unlocked` |  |  |
+| {{name}} was deleted. | {{name}} a été supprimé. | `notice.deleted` |  |  |
+| Edit {{name}} | Modifier {{name}} | `edit.title` |  |  |
+| Change what you need and press Save. | Changez ce qu’il faut, puis appuyez sur Enregistrer. | `edit.intro` |  |  |
+| New PIN | Nouveau code PIN | `edit.pin` |  |  |
+| Leave empty to keep the PIN. A new PIN signs {{name}} out on every device. | Laissez vide pour garder le code PIN. Un nouveau code PIN déconnecte {{name}} sur tous ses appareils. | `edit.pinHint` |  |  |
+| A grown-up needs a new PIN of 6 to 8 numbers. | Un adulte a besoin d’un nouveau code PIN de 6 à 8 chiffres. | `edit.pinHintPromote` |  |  |
+| Type the new PIN again | Retapez le nouveau code PIN | `edit.pinConfirm` |  |  |
+| Save | Enregistrer | `edit.save` |  |  |
+| Cancel | Annuler | `edit.cancel` |  |  |
+| Delete {{name}}? | Supprimer {{name}} ? | `delete.title` |  |  |
+| {{name}} and all of their progress will be lost. This can't be undone. | {{name}} et toute sa progression seront perdus. C’est définitif. | `delete.body` |  |  |
+| Yes, delete | Oui, supprimer | `delete.confirm` |  |  |
+| Cancel | Annuler | `delete.cancel` |  |  |
+
+### Loading a game
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Loading the game… | Chargement du jeu… | `loading` |  |  |
+| We couldn't find that game. | Nous n’avons pas trouvé ce jeu. | `notFound` |  |  |
+| The game didn't load. Check your internet connection and try again. | Le jeu ne s’est pas chargé. Vérifie ta connexion Internet et réessaie. | `loadFailed` |  |  |
+| Back to the start page | Retour à l’accueil | `back` |  |  |
+
+### Sign-in page
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Welcome! Sign in to start your learning adventure. | Bienvenue ! Connecte-toi pour commencer ton aventure d’apprentissage. | `login.intro` |  |  |
+| Username | Nom d’utilisateur | `login.username` |  |  |
+| Your nickname, for example ola_99. | Ton pseudo, par exemple ola_99. | `login.usernameHint` |  |  |
+| Use 3 to 20 letters (a-z), numbers, - or _. | Utilise 3 à 20 lettres (a-z), chiffres, - ou _. | `login.usernameInvalid` |  |  |
+| PIN | Code PIN | `login.pin` |  |  |
+| Your secret code: 4 to 8 numbers. | Ton code secret : 4 à 8 chiffres. | `login.pinHint` |  |  |
+| Your PIN is 4 to 8 numbers. | Ton code PIN a 4 à 8 chiffres. | `login.pinInvalid` |  |  |
+| Sign in | Se connecter | `login.submit` |  |  |
+| Too many tries. Wait {{count}} minute and try again. | Trop d’essais. Attends {{count}} minute et réessaie. | `login.tooManyTries_one` |  |  |
+| Too many tries. Wait {{count}} minutes and try again. | Trop d’essais. Attends {{count}} minutes et réessaie. | `login.tooManyTries_other` |  |  |
+| Sign out | Se déconnecter | `signOut` |  |  |
+| Loading... | Chargement… | `loading` |  |  |
+
+### Everywhere (errors, greeting)
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| SkillQuest | SkillQuest | `app.name` |  |  |
+| Hello, {{name}}! | Bonjour, {{name}} ! | `hello.title` |  |  |
+| Welcome to SkillQuest. Your learning adventure starts here. | Bienvenue sur SkillQuest. Ton aventure d’apprentissage commence ici. | `hello.body` |  |  |
+| Language | Langue | `language.label` |  |  |
+| We couldn't find what you were looking for. | Nous n’avons pas trouvé ce que tu cherchais. | `errors.NOT_FOUND` |  |  |
+| We couldn't find that game. | Nous n’avons pas trouvé ce jeu. | `errors.APP_NOT_FOUND` |  |  |
+| Something you typed doesn't look right. Check it and try again. | Quelque chose que tu as tapé ne semble pas correct. Vérifie et réessaie. | `errors.VALIDATION` |  |  |
+| Please sign in first. | Connecte-toi d’abord. | `errors.AUTH_REQUIRED` |  |  |
+| Wrong username or PIN. Try again. | Nom d’utilisateur ou code PIN incorrect. Réessaie. | `errors.AUTH_INVALID` |  |  |
+| You're not allowed to do that. | Tu n’as pas le droit de faire ça. | `errors.FORBIDDEN` |  |  |
+| Too many tries. Wait a little while and try again. | Trop d’essais. Attends un peu et réessaie. | `errors.RATE_LIMITED` |  |  |
+| That one is already taken. Try something else. | C’est déjà pris. Essaie autre chose. | `errors.CONFLICT` |  |  |
+| That username is already taken. Pick another one. | Ce nom d’utilisateur est déjà pris. Choisis-en un autre. | `errors.USERNAME_TAKEN` |  |  |
+| That code doesn't work. Ask for a new one. | Ce code ne marche pas. Demandes-en un nouveau. | `errors.SETUP_INVALID` |  |  |
+| This page must be opened with a secure (https) address. Check the address and try again. | Cette page doit être ouverte avec une adresse sécurisée (https). Vérifie l’adresse et réessaie. | `errors.HTTPS_REQUIRED` |  |  |
+| You can't delete your own account. | Tu ne peux pas supprimer ton propre compte. | `errors.CANNOT_DELETE_SELF` |  |  |
+| There must always be at least one grown-up. Make someone else a grown-up first. | Il doit toujours y avoir au moins un adulte. Fais d’abord de quelqu’un d’autre un adulte. | `errors.LAST_ADMIN` |  |  |
+| Something went wrong on our side. Try again later. | Un problème est survenu de notre côté. Réessaie plus tard. | `errors.INTERNAL` |  |  |
+| Can't reach SkillQuest. Check your internet connection and try again. | Impossible de joindre SkillQuest. Vérifie ta connexion Internet et réessaie. | `errors.NETWORK` |  |  |
+| Something went wrong. Try again. | Un problème est survenu. Réessaie. | `errors.UNKNOWN` |  |  |
+
+### Start page (game cards)
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Pick a game and let's play! | Choisis un jeu et c’est parti ! | `subtitle` |  |  |
+| Your games | Tes jeux | `games.title` |  |  |
+| Loading your games… | Chargement de tes jeux… | `games.loading` |  |  |
+| Level {{level}} | Niveau {{level}} | `card.level` |  |  |
+| {{xp}} XP | {{xp}} XP | `card.xp` |  |  |
+| New! | Nouveau ! | `card.new` |  |  |
+| Play | Jouer | `card.play` |  |  |
+| No games yet | Pas encore de jeux | `empty.title` |  |  |
+| Your first game is on its way. Check back soon! | Ton premier jeu arrive bientôt. Reviens vite ! | `empty.body` |  |  |
+| Oops! We couldn't load your games. | Oups ! Nous n’avons pas pu charger tes jeux. | `error.body` |  |  |
+| We can't reach SkillQuest. Check your internet connection. | Impossible de joindre SkillQuest. Vérifie ta connexion Internet. | `error.network` |  |  |
+| Try again | Réessayer | `error.retry` |  |  |
+
+### Otto the otter
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Otto | Otto | `name` |  |  |
+| Otto the otter | Otto la loutre | `label.idle` |  |  |
+| Otto cheering | Otto qui applaudit | `label.cheer` |  |  |
+| Otto thinking it over with you | Otto qui réfléchit avec toi | `label.help` |  |  |
+| Otto waving | Otto qui fait coucou | `label.wave` |  |  |
+| Ahoy! Sign in to set sail. | Ohé ! Connecte-toi pour lever l’ancre. | `greeting.login` |  |  |
+| Ahoy, {{name}}! | Ohé, {{name}} ! | `greeting.home` |  |  |
+| Great job! | Bravo ! | `game.right.1` |  |  |
+| Well done! | Bien joué ! | `game.right.2` |  |  |
+| You've got it! | Tu as trouvé ! | `game.right.3` |  |  |
+| Almost! Let's look together. | Presque ! Regardons ensemble. | `game.wrong.1` |  |  |
+| Good try! Let's look at the hands. | Bel essai ! Regardons les aiguilles. | `game.wrong.2` |  |  |
+| Nearly there! Let's work it out together. | Tu y es presque ! Cherchons ensemble. | `game.wrong.3` |  |  |
+| What a round! I'm proud of you! | Quelle manche ! Je suis fier de toi ! | `game.roundCheer` |  |  |
+| Every round makes you better. Let's keep practising! | Chaque manche te fait progresser. On continue à s’entraîner ! | `game.roundHelp` |  |  |
+
+### My rewards page
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| My rewards | Mes récompenses | `link` |  |  |
+| My rewards | Mes récompenses | `title` |  |  |
+| Play any game to earn reward XP. You can earn up to {{cap}} reward XP a day. | Joue à n’importe quel jeu pour gagner des XP de récompense. Tu peux en gagner jusqu’à {{cap}} par jour. | `intro` |  |  |
+| Reward XP: {{xp}} | XP de récompense : {{xp}} | `total` |  |  |
+| Today: {{xp}} / {{cap}} reward XP | Aujourd’hui : {{xp}} / {{cap}} XP de récompense | `today` |  |  |
+| {{xp}} / {{target}} XP to the next reward | {{xp}} / {{target}} XP jusqu’à la prochaine récompense | `next` |  |  |
+| You have unlocked every reward. Amazing! | Tu as débloqué toutes les récompenses. Bravo ! | `complete` |  |  |
+| Unlocked | Tu l’as ! | `unlocked` |  |  |
+| Unlocks at {{xp}} XP | Se débloque à {{xp}} XP | `unlocksAt` |  |  |
+| Loading your rewards… | Chargement de tes récompenses… | `loading` |  |  |
+| Oops! We couldn't load your rewards. | Oups ! Nous n’avons pas pu charger tes récompenses. | `error` |  |  |
+| Try again | Réessayer | `retry` |  |  |
+| Back to the start page | Retour à l’accueil | `back` |  |  |
+| New reward: {{name}}! | Nouvelle récompense : {{name}} ! | `notice.newReward` |  |  |
+| Today's reward XP is full. Come back tomorrow! | Les XP de récompense du jour sont au complet. Reviens demain ! | `notice.capped` |  |  |
+| See my rewards | Voir mes récompenses | `notice.see` |  |  |
+| OK | OK | `notice.close` |  |  |
+| Anchor sticker | Autocollant ancre | `items.anchor` |  |  |
+| Seashell sticker | Autocollant coquillage | `items.shell` |  |  |
+| Lighthouse sticker | Autocollant phare | `items.lighthouse` |  |  |
+| Bronze medal | Médaille de bronze | `items.bronze-medal` |  |  |
+| Compass sticker | Autocollant boussole | `items.compass` |  |  |
+| Ship's wheel sticker | Autocollant gouvernail | `items.ships-wheel` |  |  |
+| Silver medal | Médaille d’argent | `items.silver-medal` |  |  |
+| Sailboat sticker | Autocollant voilier | `items.sailboat` |  |  |
+| Treasure chest sticker | Autocollant coffre au trésor | `items.treasure-chest` |  |  |
+| Gold medal | Médaille d’or | `items.gold-medal` |  |  |
+
+### Settings page
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Settings | Réglages | `title` |  |  |
+| Settings | Réglages | `link` |  |  |
+| Back to the start page | Retour à l’accueil | `back` |  |  |
+| Language | Langue | `language.label` |  |  |
+| The whole app switches at once. We remember your choice, also on other devices. | Toute l’appli change de langue d’un coup. Nous retenons ton choix, aussi sur tes autres appareils. | `language.hint` |  |  |
+| Saved. SkillQuest is now in English. | C’est enregistré. SkillQuest est maintenant en français. | `language.saved` |  |  |
+| We switched the language, but couldn't save it. Try again in a moment. | Nous avons changé la langue, mais pas pu l’enregistrer. Réessaie dans un instant. | `language.notSaved` |  |  |
+
+### First-time setup page (adults)
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Create the grown-up account | Créer le compte adulte | `title` |  |  |
+| Type the setup code you were sent. Then choose a username and a PIN for yourself. You use them to sign in as the grown-up. | Tapez le code de configuration que vous avez reçu. Choisissez ensuite un nom d’utilisateur et un code PIN pour vous. Vous les utiliserez pour vous connecter en tant qu’adulte. | `intro` |  |  |
+| Forgot your PIN? Type the new code you were sent and your username, then choose a new PIN. You are then signed out on every other device. | Code PIN oublié ? Tapez le nouveau code que vous avez reçu et votre nom d’utilisateur, puis choisissez un nouveau code PIN. Vous serez alors déconnecté sur tous vos autres appareils. | `recover` |  |  |
+| Setup code | Code de configuration | `code` |  |  |
+| 12 letters and numbers, for example ABCD-EFGH-JKMN. | 12 lettres et chiffres, par exemple ABCD-EFGH-JKMN. | `codeHint` |  |  |
+| The code has 12 letters and numbers, for example ABCD-EFGH-JKMN. | Le code a 12 lettres et chiffres, par exemple ABCD-EFGH-JKMN. | `codeInvalid` |  |  |
+| Username | Nom d’utilisateur | `username` |  |  |
+| A nickname, not your real name: 3 to 20 letters (a-z), numbers, - or _. | Un pseudo, pas votre vrai nom : 3 à 20 lettres (a-z), chiffres, - ou _. | `usernameHint` |  |  |
+| Use 3 to 20 letters (a-z), numbers, - or _. | Utilisez 3 à 20 lettres (a-z), chiffres, - ou _. | `usernameInvalid` |  |  |
+| PIN | Code PIN | `pin` |  |  |
+| 6 to 8 numbers. Use a different PIN than the children. | 6 à 8 chiffres. Utilisez un autre code PIN que celui des enfants. | `pinHint` |  |  |
+| Your PIN must be 6 to 8 numbers. | Votre code PIN doit avoir 6 à 8 chiffres. | `pinInvalid` |  |  |
+| Type the PIN again | Retapez le code PIN | `pinConfirm` |  |  |
+| So we know you typed it right. | Pour vérifier que vous l’avez bien tapé. | `pinConfirmHint` |  |  |
+| The two PINs are not the same. Type them again. | Les deux codes PIN ne sont pas identiques. Retapez-les. | `pinMismatch` |  |  |
+| Save and sign in | Enregistrer et se connecter | `submit` |  |  |
+
+### Game: Tell the time
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Tell the time | Lire l’heure | `title` |  |  |
+| Read the clock and pick the right time. | Lis l’horloge et choisis la bonne heure. | `description` |  |  |
+| Analog clock | Horloge à aiguilles | `clock.label` |  |  |
+| hour | heures | `clock.hourHand` |  |  |
+| minutes | minutes | `clock.minuteHand` |  |  |
+| What time is it? | Quelle heure est-il ? | `question` |  |  |
+| Question {{n}} of {{total}} | Question {{n}} sur {{total}} | `progress` |  |  |
+| Level {{level}} | Niveau {{level}} | `level` |  |  |
+| Choose the time | Choisis l’heure | `options` |  |  |
+| Right! | C’est juste ! | `feedback.right` |  |  |
+| Not quite. | Pas tout à fait. | `feedback.wrong` |  |  |
+| The right answer is: {{time}} | La bonne réponse est : {{time}} | `feedback.answer` |  |  |
+| Take your time. Look at the short hand first. | Prends ton temps. Regarde d’abord la petite aiguille. | `feedback.nudge` |  |  |
+| Let's try this one again | On réessaie celle-ci | `retry` |  |  |
+| {{n}} in a row! | {{n}} d’affilée ! | `streak` |  |  |
+| whole hours | les heures pile | `levelName.1` |  |  |
+| half hours | les demi-heures | `levelName.2` |  |  |
+| quarter hours | les quarts d’heure | `levelName.3` |  |  |
+| five-minute times | les heures de cinq en cinq minutes | `levelName.4` |  |  |
+| every minute | toutes les minutes | `levelName.5` |  |  |
+| How to read it | Comment lire l’heure | `why.title` |  |  |
+| The short hand shows the hour. | La petite aiguille montre l’heure. | `why.hourHand` |  |  |
+| The long hand shows the minutes. | La grande aiguille montre les minutes. | `why.minuteHand` |  |  |
+| It points at {{hour}}. | Elle pointe sur le {{hour}}. | `why.hour.on` |  |  |
+| It is between {{hour}} and {{next}}, closer to {{hour}}. | Elle est entre le {{hour}} et le {{next}}, plus près du {{hour}}. | `why.hour.nearStart` |  |  |
+| It is halfway between {{hour}} and {{next}}. | Elle est à mi-chemin entre le {{hour}} et le {{next}}. | `why.hour.middle` |  |  |
+| It is between {{hour}} and {{next}}, closer to {{next}}. | Elle est entre le {{hour}} et le {{next}}, plus près du {{next}}. | `why.hour.nearEnd` |  |  |
+| It points straight up at 12. | Elle pointe tout en haut, sur le 12. | `why.minute.top` |  |  |
+| It points at {{number}}. | Elle pointe sur le {{number}}. | `why.minute.on` |  |  |
+| It is between {{from}} and {{to}}. | Elle est entre le {{from}} et le {{to}}. | `why.minute.between` |  |  |
+| When the long hand is on 12, it is a whole hour. We say {{time}}. | Quand la grande aiguille est sur le 12, c’est l’heure pile. On dit {{time}}. | `why.rule.oclock` |  |  |
+| The long hand has gone {{count}} minute past the 12. We say {{time}}. | La grande aiguille a avancé de {{count}} minute après le 12. On dit {{time}}. | `why.rule.past_one` |  |  |
+| The long hand has gone {{count}} minutes past the 12. We say {{time}}. | La grande aiguille a avancé de {{count}} minutes après le 12. On dit {{time}}. | `why.rule.past_other` |  |  |
+| The long hand on 3 means a quarter of an hour has gone. We say {{time}}. | La grande aiguille sur le 3 veut dire qu’un quart d’heure est passé. On dit {{time}}. | `why.rule.quarterPast` |  |  |
+| The long hand is {{count}} minute before the 6, which is half past. We say {{time}}. | La grande aiguille est à {{count}} minute avant le 6, la demie. On dit {{time}}. | `why.rule.toHalf_one` |  |  |
+| The long hand is {{count}} minutes before the 6, which is half past. We say {{time}}. | La grande aiguille est à {{count}} minutes avant le 6, la demie. On dit {{time}}. | `why.rule.toHalf_other` |  |  |
+| The long hand on 6 means half an hour has gone. We say {{time}}. | La grande aiguille sur le 6 veut dire qu’une demi-heure est passée. On dit {{time}}. | `why.rule.half` |  |  |
+| The long hand is {{count}} minute after the 6, which is half past. We say {{time}}. | La grande aiguille est à {{count}} minute après le 6, la demie. On dit {{time}}. | `why.rule.pastHalf_one` |  |  |
+| The long hand is {{count}} minutes after the 6, which is half past. We say {{time}}. | La grande aiguille est à {{count}} minutes après le 6, la demie. On dit {{time}}. | `why.rule.pastHalf_other` |  |  |
+| The long hand on 9 means a quarter of an hour is left until the next hour. We say {{time}}. | La grande aiguille sur le 9 veut dire qu’il reste un quart d’heure avant l’heure suivante. On dit {{time}}. | `why.rule.quarterTo` |  |  |
+| The long hand needs {{count}} more minute to reach the 12. We say {{time}}. | Il manque encore {{count}} minute à la grande aiguille pour arriver au 12. On dit {{time}}. | `why.rule.to_one` |  |  |
+| The long hand needs {{count}} more minutes to reach the 12. We say {{time}}. | Il manque encore {{count}} minutes à la grande aiguille pour arriver au 12. On dit {{time}}. | `why.rule.to_other` |  |  |
+| Got it | J’ai compris | `why.gotIt` |  |  |
+| Next | Suivant | `next` |  |  |
+| See my result | Voir mon résultat | `finish` |  |  |
+| You got {{correct}} of {{total}} | Tu as {{correct}} sur {{total}} | `result.title` |  |  |
+| +{{xp}} XP | +{{xp}} XP | `result.xp` |  |  |
+| +{{xp}} XP, including +{{bonus}} streak bonus | +{{xp}} XP, dont +{{bonus}} de bonus de série | `result.xpBonus` |  |  |
+| {{n}} of {{max}} stars | {{n}} étoiles sur {{max}} | `result.stars` |  |  |
+| Good practice! Try again? | Bel entraînement ! On recommence ? | `result.tryAgain` |  |  |
+| {{xp}} XP | {{xp}} XP | `result.totalXp` |  |  |
+| Level up! You are now on level {{level}}. | Niveau supérieur ! Tu es maintenant au niveau {{level}}. | `result.levelUp` |  |  |
+| Great round! One more like that and you reach level {{level}}. | Super manche ! Encore une comme ça et tu passes au niveau {{level}}. | `result.oneMore` |  |  |
+| Great round! You are on the top level. | Super manche ! Tu es au plus haut niveau. | `result.top` |  |  |
+| You stay on level {{level}}. Keep practising! | Tu restes au niveau {{level}}. Continue à t’entraîner ! | `result.stay` |  |  |
+| Let's practise {{what}} a bit more. You're on level {{level}} now, and you keep all your XP. | Entraînons-nous encore un peu sur {{what}}. Tu es au niveau {{level}} maintenant, et tu gardes tous tes XP. | `result.down` |  |  |
+| Good practice! Let's keep going. | Bel entraînement ! On continue. | `result.floor` |  |  |
+| Let's practise these again | Entraînons-nous encore sur celles-ci | `result.practise` |  |  |
+| {{words}} ({{digits}}) | {{words}} ({{digits}}) | `result.wrongTime` |  |  |
+| You learned {{count}} tricky time! | Tu as appris {{count}} heure difficile ! | `result.learned_one` |  |  |
+| You learned {{count}} tricky times! | Tu as appris {{count}} heures difficiles ! | `result.learned_other` |  |  |
+| Saving your result… | Enregistrement de ton résultat… | `result.saving` |  |  |
+| We couldn't save your result. | Nous n’avons pas pu enregistrer ton résultat. | `result.error` |  |  |
+| Try again | Réessayer | `result.retry` |  |  |
+| Play again | Rejouer | `result.again` |  |  |
+| Back to the start page | Retour à l’accueil | `result.home` |  |  |
+| Top level! | Plus haut niveau ! | `goal.top` |  |  |
+| One more round with {{good}} of 10 to reach level {{level}} | Encore une manche avec {{good}} sur 10 pour atteindre le niveau {{level}} | `goal.oneMore` |  |  |
+| Get {{good}} of 10 two rounds in a row to reach level {{level}} | Obtiens {{good}} sur 10 deux manches d’affilée pour atteindre le niveau {{level}} | `goal.rounds` |  |  |
+
+### Game: Math
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Math | Maths | `title` |  |  |
+| Add and take away. Find the right number. | Additionne et soustrais. Trouve le bon nombre. | `description` |  |  |
+| What is the answer? | Quel est le résultat ? | `question.result` |  |  |
+| Which number is missing? | Quel nombre manque ? | `question.missing` |  |  |
+| plus | plus | `say.plus` |  |  |
+| minus | moins | `say.minus` |  |  |
+| equals | égale | `say.equals` |  |  |
+| what number | quel nombre | `say.blank` |  |  |
+| Question {{n}} of {{total}} | Question {{n}} sur {{total}} | `progress` |  |  |
+| Level {{level}} | Niveau {{level}} | `level` |  |  |
+| Choose the answer | Choisis la réponse | `options` |  |  |
+| Right! | C’est juste ! | `feedback.right` |  |  |
+| Not quite. | Pas tout à fait. | `feedback.wrong` |  |  |
+| The right answer is {{answer}}. | La bonne réponse est {{answer}}. | `feedback.answer` |  |  |
+| Almost! Let's work it out together. | Presque ! Cherchons ensemble. | `otto.wrong.1` |  |  |
+| Good try! Let's make ten. | Bel essai ! Faisons dix. | `otto.wrong.2` |  |  |
+| Nearly there! Let's look at it step by step. | Tu y es presque ! Regardons étape par étape. | `otto.wrong.3` |  |  |
+| {{n}} in a row! | {{n}} d’affilée ! | `streak` |  |  |
+| adding up to 10 | les additions jusqu’à 10 | `levelName.1` |  |  |
+| taking away within 10 | les soustractions jusqu’à 10 | `levelName.2` |  |  |
+| adding past 10 | les additions qui passent la dizaine | `levelName.3` |  |  |
+| taking away past 10 | les soustractions qui passent la dizaine | `levelName.4` |  |  |
+| mixed problems | les calculs mélangés | `levelName.5` |  |  |
+| How to think | Comment réfléchir | `why.title` |  |  |
+| First make ten: {{a}} + {{need}} = 10. Then add the rest: 10 + {{rest}} = {{c}}. | D’abord, fais dix : {{a}} + {{need}} = 10. Puis ajoute le reste : 10 + {{rest}} = {{c}}. | `why.makeTenAdd` |  |  |
+| First go down to ten: {{a}} − {{down}} = 10. Then take away the rest: 10 − {{rest}} = {{c}}. | D’abord, descends à dix : {{a}} − {{down}} = 10. Puis enlève le reste : 10 − {{rest}} = {{c}}. | `why.makeTenSub` |  |  |
+| Start at {{from}} and count on {{steps}}: {{seq}}. | Pars de {{from}} et avance de {{steps}} : {{seq}}. | `why.countOn` |  |  |
+| Start at {{from}} and count back {{steps}}: {{seq}}. | Pars de {{from}} et recule de {{steps}} : {{seq}}. | `why.countBack` |  |  |
+| In {{shown}}, turn it round and add. | Dans {{shown}}, retourne le calcul et additionne. | `why.missingAdd` |  |  |
+| In {{shown}}, turn it round and take away. | Dans {{shown}}, retourne le calcul et soustrais. | `why.missingSub` |  |  |
+| Got it | J’ai compris | `why.gotIt` |  |  |
+| Next | Suivant | `next` |  |  |
+| See my result | Voir mon résultat | `finish` |  |  |
+| You got {{correct}} of {{total}} | Tu as {{correct}} sur {{total}} | `result.title` |  |  |
+| +{{xp}} XP | +{{xp}} XP | `result.xp` |  |  |
+| +{{xp}} XP, including +{{bonus}} streak bonus | +{{xp}} XP, dont +{{bonus}} de bonus de série | `result.xpBonus` |  |  |
+| {{n}} of {{max}} stars | {{n}} étoiles sur {{max}} | `result.stars` |  |  |
+| Good practice! Try again? | Bel entraînement ! On recommence ? | `result.tryAgain` |  |  |
+| {{xp}} XP | {{xp}} XP | `result.totalXp` |  |  |
+| Level up! You are now on level {{level}}. | Niveau supérieur ! Tu es maintenant au niveau {{level}}. | `result.levelUp` |  |  |
+| Great round! One more like that and you reach level {{level}}. | Super manche ! Encore une comme ça et tu passes au niveau {{level}}. | `result.oneMore` |  |  |
+| Great round! You are on the top level. | Super manche ! Tu es au plus haut niveau. | `result.top` |  |  |
+| You stay on level {{level}}. Keep practising! | Tu restes au niveau {{level}}. Continue à t’entraîner ! | `result.stay` |  |  |
+| Let's practise {{what}} a bit more. You're on level {{level}} now, and you keep all your XP. | Entraînons-nous encore un peu sur {{what}}. Tu es au niveau {{level}} maintenant, et tu gardes tous tes XP. | `result.down` |  |  |
+| Good practice! Let's keep going. | Bel entraînement ! On continue. | `result.floor` |  |  |
+| Saving your result… | Enregistrement de ton résultat… | `result.saving` |  |  |
+| We couldn't save your result. | Nous n’avons pas pu enregistrer ton résultat. | `result.error` |  |  |
+| Try again | Réessayer | `result.retry` |  |  |
+| Play again | Rejouer | `result.again` |  |  |
+| Back to the start page | Retour à l’accueil | `result.home` |  |  |
+| Top level! | Plus haut niveau ! | `goal.top` |  |  |
+| One more round with {{good}} of 10 to reach level {{level}} | Encore une manche avec {{good}} sur 10 pour atteindre le niveau {{level}} | `goal.oneMore` |  |  |
+| Get {{good}} of 10 two rounds in a row to reach level {{level}} | Obtiens {{good}} sur 10 deux manches d’affilée pour atteindre le niveau {{level}} | `goal.rounds` |  |  |

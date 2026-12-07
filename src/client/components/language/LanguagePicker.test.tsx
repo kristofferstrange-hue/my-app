@@ -194,6 +194,7 @@ describe('language setting (ENH-0005)', () => {
       expect(labels.map((l) => [l.textContent, l.getAttribute('lang')])).toEqual([
         ['English', 'en'],
         ['Norsk (bokmål)', 'nb'],
+        ['Français', 'fr'], // ENH-0041: French is offered
       ]);
       expect(radio('en').checked).toBe(true);
       expect(radio('nb').checked).toBe(false);
@@ -204,7 +205,7 @@ describe('language setting (ENH-0005)', () => {
       expect(status()).toBe('');
     });
 
-    it('ENH-0036: French is not offered yet, but a user stored as fr gets French and a checked Français', async () => {
+    it('ENH-0036: a user stored as fr gets French and a checked Français', async () => {
       server.account = { ...OLA, language: 'fr' };
       await start('/settings');
       expect($('h1')?.textContent).toBe('Réglages');
@@ -222,14 +223,14 @@ describe('language setting (ENH-0005)', () => {
       expect(patches().map((c) => c.body)).toEqual([{ language: 'en' }]);
     });
 
-    it('ENH-0036: signed out, a French browser gets English and no Français button', async () => {
+    it('ENH-0041: signed out, a French browser gets French and a Français button', async () => {
       server.signedIn = false;
       await start('/login', 'fr');
-      expect(document.documentElement.lang).toBe('en');
+      expect(document.documentElement.lang).toBe('fr');
       const names = [...container.querySelectorAll('.language-switcher button')].map(
         (b) => b.textContent,
       );
-      expect(names).toEqual(['English', 'Norsk (bokmål)']);
+      expect(names).toEqual(['English', 'Norsk (bokmål)', 'Français']);
     });
 
     it('ENH-0036: signed out with lang=fr (left by a French account), the sign-in page is French', async () => {
