@@ -43,6 +43,9 @@ describe('checkApps', () => {
       'Bad_Id: version must be a whole number >= 1',
       'Bad_Id: "description" is missing in en',
       'Bad_Id: "title" is missing in nb',
+      // ENH-0041: French is offered (preview), so every app needs it.
+      'Bad_Id: "title" is missing in fr',
+      'Bad_Id: "description" is missing in fr',
       'Bad_Id: no src/apps/Bad_Id/client/App.tsx',
       'Bad_Id: no src/apps/Bad_Id/icon.svg',
       'demo-counter: registered twice',

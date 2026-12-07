@@ -1,0 +1,73 @@
+{
+  "title": "Maths",
+  "description": "Additionne et soustrais. Trouve le bon nombre.",
+  "question": {
+    "result": "Quel est le résultat ?",
+    "missing": "Quel nombre manque ?"
+  },
+  "say": {
+    "plus": "plus",
+    "minus": "moins",
+    "equals": "égale",
+    "blank": "quel nombre"
+  },
+  "progress": "Question {{n}} sur {{total}}",
+  "level": "Niveau {{level}}",
+  "options": "Choisis la réponse",
+  "feedback": {
+    "right": "C’est juste !",
+    "wrong": "Pas tout à fait.",
+    "answer": "La bonne réponse est {{answer}}."
+  },
+  "otto": {
+    "wrong": {
+      "1": "Presque ! Cherchons ensemble.",
+      "2": "Bel essai ! Faisons dix.",
+      "3": "Tu y es presque ! Regardons étape par étape."
+    }
+  },
+  "streak": "{{n}} d’affilée !",
+  "levelName": {
+    "1": "les additions jusqu’à 10",
+    "2": "les soustractions jusqu’à 10",
+    "3": "les additions qui passent la dizaine",
+    "4": "les soustractions qui passent la dizaine",
+    "5": "les calculs mélangés"
+  },
+  "why": {
+    "title": "Comment réfléchir",
+    "makeTenAdd": "D’abord, fais dix : {{a}} + {{need}} = 10. Puis ajoute le reste : 10 + {{rest}} = {{c}}.",
+    "makeTenSub": "D’abord, descends à dix : {{a}} − {{down}} = 10. Puis enlève le reste : 10 − {{rest}} = {{c}}.",
+    "countOn": "Pars de {{from}} et avance de {{steps}} : {{seq}}.",
+    "countBack": "Pars de {{from}} et recule de {{steps}} : {{seq}}.",
+    "missingAdd": "Dans {{shown}}, retourne le calcul et additionne.",
+    "missingSub": "Dans {{shown}}, retourne le calcul et soustrais.",
+    "gotIt": "J’ai compris"
+  },
+  "next": "Suivant",
+  "finish": "Voir mon résultat",
+  "result": {
+    "title": "Tu as {{correct}} sur {{total}}",
+    "xp": "+{{xp}} XP",
+    "xpBonus": "+{{xp}} XP, dont +{{bonus}} de bonus de série",
+    "stars": "{{n}} étoiles sur {{max}}",
+    "tryAgain": "Bel entraînement ! On recommence ?",
+    "totalXp": "{{xp}} XP",
+    "levelUp": "Niveau supérieur ! Tu es maintenant au niveau {{level}}.",
+    "oneMore": "Super manche ! Encore une comme ça et tu passes au niveau {{level}}.",
+    "top": "Super manche ! Tu es au plus haut niveau.",
+    "stay": "Tu restes au niveau {{level}}. Continue à t’entraîner !",
+    "down": "Entraînons-nous encore un peu sur {{what}}. Tu es au niveau {{level}} maintenant, et tu gardes tous tes XP.",
+    "floor": "Bel entraînement ! On continue.",
+    "saving": "Enregistrement de ton résultat…",
+    "error": "Nous n’avons pas pu enregistrer ton résultat.",
+    "retry": "Réessayer",
+    "again": "Rejouer",
+    "home": "Retour à l’accueil"
+  },
+  "goal": {
+    "top": "Plus haut niveau !",
+    "oneMore": "Encore une manche avec {{good}} sur 10 pour atteindre le niveau {{level}}",
+    "rounds": "Obtiens {{good}} sur 10 deux manches d’affilée pour atteindre le niveau {{level}}"
+  }
+}

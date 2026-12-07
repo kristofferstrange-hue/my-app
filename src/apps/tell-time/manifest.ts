@@ -1,5 +1,6 @@
 import { defineApp } from '../types';
 import en from './i18n/en.json';
+import fr from './i18n/fr.json';
 import nb from './i18n/nb.json';
 import { TELL_TIME_DATA_VERSION, tellTimeServer } from './server';
 
@@ -15,6 +16,6 @@ export const tellTime = defineApp({
   version: TELL_TIME_DATA_VERSION,
   titleKey: 'title',
   descriptionKey: 'description',
-  i18n: { en, nb },
+  i18n: { en, nb, fr },
   server: tellTimeServer,
 });

@@ -1,5 +1,6 @@
 import { defineApp } from '../types';
 import en from './i18n/en.json';
+import fr from './i18n/fr.json';
 import nb from './i18n/nb.json';
 import { MATH_DATA_VERSION, mathServer } from './server';
 
@@ -13,6 +14,6 @@ export const math = defineApp({
   version: MATH_DATA_VERSION,
   titleKey: 'title',
   descriptionKey: 'description',
-  i18n: { en, nb },
+  i18n: { en, nb, fr },
   server: mathServer,
 });
