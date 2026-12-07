@@ -113,3 +113,11 @@ BUG-0014 AC4: main CI 47849542629 clean (405), 47851349232 cancelled after 397 w
 New backlog items: BUG-0019 (S4 /rewards mid-word breaks 320 px 200%), BUG-0020 (S3 e2e ENH-0012 axe contrast flake in CI), ENH-0043 (v3 clearer "reward XP full" wording for kids)
 Blockers / needs from human: none
 Retro note: pushes to main keep cancelling main CI (concurrency), so "N consecutive main runs" ACs are slow to collect. Count partial runs or don't cancel the e2e job.
+
+## Handoff — qa-engineer — ENH-0018, RC v0.8.0
+Outcome: done. ENH-0018 PASS → `done` (all 5 AC). RC verdict **GO** for production v0.8.0 at main **`fd6d85d`** (policy B: 0 open S1/S2). Report: `team/test-reports/2026-12-07-sprint-03-rc.md`. Branch `chore/sprint-03-qa-3`.
+Changed: test report, backlog notes (ENH-0018 done, BUG-0020 root cause, TASK-0048 sandbox flakes), this log.
+Tests: main CI 47854884008 (`fd6d85d`) green, e2e 414/0 flaky; staging deploy + smoke 47854884528 11/11. Local CI=1 RC full e2e (3 projects): 406 passed, 5 failed + 1 flaky = BUG-0020 (tell-time axe contrast during level-up animation, not a product defect), 2 sandbox-only flakes (layout.spec:139, session-ended.spec:16) passed on retry. ENH-0018 QA probe 6/6 (401/403, strict keys, no-store, nb 320 px 200%, keyboard, axe).
+New backlog items: none
+Blockers / needs from human: production deploy needs the human's "go" (first production release rule).
+Retro note: printing axe node targets turned the BUG-0020 "flake" into a known cause in one run. Add it to e2e/helpers/a11y.ts permanently.
