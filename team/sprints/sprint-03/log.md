@@ -26,3 +26,13 @@ Tests: lint + typecheck OK; vitest 900/900 (tell-time tests unchanged); branch C
 New backlog items: none (Chromium 1243/1255 mismatch is sandbox-only, CI e2e green)
 Blockers / needs from human: none
 Retro note: thin re-export of tell-time scoring/levels made the shared extraction easy to verify.
+
+## Handoff — developer — ENH-0035
+Outcome: done
+Changed: branch `feat/ENH-0035-rewards`: `migrations/0004_user_rewards.sql`, `src/shared/rewards.ts`, `src/worker/db/rewards.ts`, hook in `src/worker/routes/apps.ts` (+ `extra` stmts in `saveResult`), `GET /api/me/rewards` in `me.ts`, `/rewards` page, home link, `RewardNotice` in `AppHost` (all games), en+nb `rewards.json`, `e2e/rewards.spec.ts`, CHANGELOG
+Tests: lint + typecheck + build green; `npm test` 933/933 vitest + 46/46 scripts; e2e/rewards.spec.ts 1/1 on desktop + mobile (other specs not run locally, per brief)
+**FK note for tech-lead:** `user_rewards.user_id REFERENCES users(id) ON DELETE CASCADE` (AC needs the cascade). If 0003's `users` rebuild runs after 0004 anywhere (e.g. 0003 merged second and renumbered), it must preserve `user_rewards` like sessions/app_progress/app_results, or rewards are wiped. 0004 does not depend on 0003's content.
+New backlog items: none
+Blockers / needs from human: none
+Notes: 3 existing exact-shape tests (apps.test, apps-preview.test) gained the new `reward` field; nothing removed. Backfill runs in the migration; rounds saved between migrate and deploy do not count.
+Retro note: putting the reward SQL in the existing results batch kept the cap atomic with no app code.

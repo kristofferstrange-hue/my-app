@@ -11,6 +11,8 @@ One line per done backlog item, ending with its ID.
 
 - New game "Math": add and take away within 20 on 5 levels that adapt, with the same XP, stars,
   streaks and Otto as Tell the time, and a short "make ten" explanation after a wrong answer. (ENH-0015)
+- Reward track: XP from any game also unlocks 10 stickers and medals on a new "My rewards" page
+  (up to 400 reward XP a day; kids who already played start with up to 1000). (ENH-0035)
 
 ## [0.7.0] - 2026-12-04
 
