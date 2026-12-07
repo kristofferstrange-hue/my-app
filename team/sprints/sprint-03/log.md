@@ -113,3 +113,13 @@ BUG-0014 AC4: main CI 47849542629 clean (405), 47851349232 cancelled after 397 w
 New backlog items: BUG-0019 (S4 /rewards mid-word breaks 320 px 200%), BUG-0020 (S3 e2e ENH-0012 axe contrast flake in CI), ENH-0043 (v3 clearer "reward XP full" wording for kids)
 Blockers / needs from human: none
 Retro note: pushes to main keep cancelling main CI (concurrency), so "N consecutive main runs" ACs are slow to collect. Count partial runs or don't cancel the e2e job.
+
+## Handoff — developer — ENH-0036
+Outcome: done (in-review), branch `feat/ENH-0036-french`
+Changed: migrations/0003_language_fr.sql (+ src/worker/db/migration-0003.test.ts, MIGRATION_TEST_DB binding in vitest.config.ts); src/shared/i18n/locales.ts (fr, OFFERED_LOCALES, pickerLocales, appCatalogLocales); src/client/i18n/fr/*.json; switcher + settings picker; app catalog type/check (src/apps/types.ts, check.ts: fr optional per app until offered); e2e/i18n.spec.ts, e2e/language.spec.ts; CHANGELOG; runbook note
+Tests: lint, typecheck, build green; npm test 905/905 + scripts 46/46; e2e i18n+language desktop 35/35. Migration test fails as expected on a naive rebuild (sessions/progress/results lost); wrangler local run on seeded data: same counts
+Hidden flag: French not in OFFERED_LOCALES; ENH-0041 adds it, and the catalog test then demands fr in every app (tell-time, math). Admin form already offers Français (lists all LOCALES) = QA path on staging
+French strings for TASK-0046: src/client/i18n/fr/*.json (114 strings, en/ alongside). Tell-time game text and result screen stay English in fr until ENH-0041
+New backlog items: none
+Blockers / needs from human: none. Before merge: devops/QA compare row counts on staging after 0003 (no Cloudflare access here); note a Time Travel restore point before production
+Retro note: the row-count test passed on a wrong drop order too (backups save it); sabotaging with the naive rebuild proved the test really detects the cascade
