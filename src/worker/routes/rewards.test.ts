@@ -37,7 +37,7 @@ const play = async (correct: number, body: Record<string, unknown> = {}) => {
   return (await res.json()) as {
     xpAwarded: number;
     progress: { xp: number };
-    reward: { xpAdded: number; capped: boolean; unlocked: string[] };
+    reward: { xpAdded: number; capped: boolean; capReachedNow: boolean; unlocked: string[] };
   };
 };
 
@@ -55,7 +55,12 @@ describe('POST /api/apps/:appId/results adds reward XP', () => {
   it('adds the round XP and reports it', async () => {
     const body = await play(10);
     expect(body.xpAwarded).toBe(100);
-    expect(body.reward).toEqual({ xpAdded: 100, capped: false, unlocked: [] });
+    expect(body.reward).toEqual({
+      xpAdded: 100,
+      capped: false,
+      capReachedNow: false,
+      unlocked: [],
+    });
     expect(await getRewardState(env.DB, userId)).toEqual({
       rewardXp: 100,
       day: '2026-12-07',
@@ -70,16 +75,24 @@ describe('POST /api/apps/:appId/results adds reward XP', () => {
   });
 
   it('caps at 400 a day, never touches game XP, and starts again the next Oslo day', async () => {
-    for (let i = 0; i < 4; i++) await play(10);
+    for (let i = 0; i < 3; i++) await play(10);
+    // ENH-0043: the 4th round fills the cap (capReachedNow once), the 5th is already full.
+    const fourth = await play(10);
+    expect(fourth.reward).toEqual({
+      xpAdded: 100,
+      capped: true,
+      capReachedNow: true,
+      unlocked: [],
+    });
     const fifth = await play(10);
-    expect(fifth.reward).toEqual({ xpAdded: 0, capped: true, unlocked: [] });
+    expect(fifth.reward).toEqual({ xpAdded: 0, capped: true, capReachedNow: false, unlocked: [] });
     expect(fifth.progress.xp).toBe(500); // game XP is not capped
     expect((await getRewardState(env.DB, userId)).rewardXp).toBe(400);
 
     // 23:00 UTC on 7 Dec is already 8 Dec in Oslo.
     clock.set(new Date('2026-12-07T23:00:00.000Z'));
     const next = await play(5);
-    expect(next.reward).toEqual({ xpAdded: 50, capped: false, unlocked: [] });
+    expect(next.reward).toEqual({ xpAdded: 50, capped: false, capReachedNow: false, unlocked: [] });
     expect(await getRewardState(env.DB, userId)).toEqual({
       rewardXp: 450,
       day: '2026-12-08',
@@ -90,7 +103,14 @@ describe('POST /api/apps/:appId/results adds reward XP', () => {
   it('adds only the rest of the cap and says it is full', async () => {
     await setRewards(1000, '2026-12-07', 350);
     const body = await play(10);
-    expect(body.reward).toEqual({ xpAdded: 50, capped: true, unlocked: [] });
+    expect(body.reward).toEqual({ xpAdded: 50, capped: true, capReachedNow: true, unlocked: [] });
+  });
+
+  it('ENH-0043: a 0 XP round on a full day is capped but did not reach the cap now', async () => {
+    await setRewards(1000, '2026-12-07', 400);
+    const body = await play(0);
+    expect(body.xpAwarded).toBe(0);
+    expect(body.reward).toEqual({ xpAdded: 0, capped: true, capReachedNow: false, unlocked: [] });
   });
 
   it('reports a reward unlocked by this round once', async () => {
@@ -117,6 +137,7 @@ describe('POST /api/apps/:appId/results adds reward XP', () => {
     expect(((await res.json()) as { reward: unknown }).reward).toEqual({
       xpAdded: 7,
       capped: false,
+      capReachedNow: false,
       unlocked: [],
     });
   });

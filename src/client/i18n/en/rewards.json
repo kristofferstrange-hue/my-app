@@ -14,7 +14,8 @@
   "back": "Back to the start page",
   "notice": {
     "newReward": "New reward: {{name}}!",
-    "capped": "Today's reward XP is full. Come back tomorrow!",
+    "capFull": "You have collected all your reward XP for today! New rewards start again tomorrow. You can still play and level up.",
+    "capShort": "Reward XP is full for today. Game XP and levels still count.",
     "see": "See my rewards",
     "close": "OK"
   },

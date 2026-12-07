@@ -215,7 +215,7 @@ describe('AppHost (/apps/:appId)', () => {
 
   describe('reward notice (ENH-0035)', () => {
     it('shows nothing when the round unlocked nothing and the cap is not reached', async () => {
-      fake.reward = { xpAdded: 30, capped: false, unlocked: [] };
+      fake.reward = { xpAdded: 30, capped: false, capReachedNow: false, unlocked: [] };
       await render('/apps/demo-counter');
       await act(async () => button('Play a round').click());
       await settle();
@@ -223,7 +223,7 @@ describe('AppHost (/apps/:appId)', () => {
     });
 
     it('shows "New reward" with the picture and Otto cheering, until closed', async () => {
-      fake.reward = { xpAdded: 30, capped: false, unlocked: ['anchor'] };
+      fake.reward = { xpAdded: 30, capped: false, capReachedNow: false, unlocked: ['anchor'] };
       await render('/apps/demo-counter');
       await act(async () => button('Play a round').click());
       await settle();
@@ -237,12 +237,31 @@ describe('AppHost (/apps/:appId)', () => {
       expect(container.querySelector('[data-testid="reward-notice"]')).toBeNull();
     });
 
-    it("says when today's reward XP is full (translated)", async () => {
-      fake.reward = { xpAdded: 0, capped: true, unlocked: [] };
+    it("says once, kindly, that today's reward XP is full (translated)", async () => {
+      fake.reward = { xpAdded: 30, capped: true, capReachedNow: true, unlocked: [] };
       await render('/apps/demo-counter', 'nb');
       await act(async () => button('Spill en runde').click());
       await settle();
-      expect(text()).toContain('Dagens premie-XP er full. Kom tilbake i morgen!');
+      expect(text()).toContain(
+        'Du har samlet all premie-XP for i dag! I morgen kan du samle mer. Du kan fortsatt spille og gå opp i nivå.',
+      );
+      expect(text()).not.toContain('Kom tilbake i morgen');
+    });
+
+    it('ENH-0043: later rounds get the short line; no cap text for a 0 XP round', async () => {
+      fake.reward = { xpAdded: 0, capped: true, capReachedNow: false, unlocked: [] };
+      await render('/apps/demo-counter');
+      await act(async () => button('Play a round').click());
+      await settle();
+      expect(container.querySelector('.reward-notice__capped')?.textContent).toBe(
+        'Reward XP is full for today. Game XP and levels still count.',
+      );
+      // demo-counter gives 10 XP per right answer: 0 right is a 0 XP round.
+      await act(async () => {
+        await seen?.submitResult({ total: 4, correct: 0 });
+      });
+      await settle();
+      expect(container.querySelector('[data-testid="reward-notice"]')).toBeNull();
     });
   });
 

@@ -163,7 +163,7 @@ describe('tell-time is released (ENH-0010)', () => {
       expect(await res.json()).toEqual({
         xpAwarded: 92,
         // ENH-0035: the same XP climbs the reward track.
-        reward: { xpAdded: 92, capped: false, unlocked: [] },
+        reward: { xpAdded: 92, capped: false, capReachedNow: false, unlocked: [] },
         progress: {
           xp: 92,
           level: 1,

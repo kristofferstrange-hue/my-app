@@ -4,6 +4,7 @@ import {
   EMPTY_REWARD_STATE,
   REWARDS,
   addRewardXp,
+  capReachedNow,
   newlyUnlocked,
   nextReward,
   rewardDay,
@@ -49,6 +50,7 @@ describe('addRewardXp (daily cap)', () => {
       next: { rewardXp: 116, day: D1, dayXp: 116 },
       xpAdded: 116,
       capped: false,
+      capReachedNow: false,
     });
   });
 
@@ -57,11 +59,13 @@ describe('addRewardXp (daily cap)', () => {
     const partial = addRewardXp(state, 116, D1);
     expect(partial.xpAdded).toBe(52);
     expect(partial.capped).toBe(true);
+    expect(partial.capReachedNow).toBe(true);
     expect(partial.next).toEqual({ rewardXp: 952, day: D1, dayXp: 400 });
     state = partial.next;
     const none = addRewardXp(state, 116, D1);
     expect(none.xpAdded).toBe(0);
     expect(none.capped).toBe(true);
+    expect(none.capReachedNow).toBe(false);
     expect(none.next.rewardXp).toBe(952);
   });
 
@@ -72,7 +76,17 @@ describe('addRewardXp (daily cap)', () => {
       next: { rewardXp: 916, day: D2, dayXp: 116 },
       xpAdded: 116,
       capped: false,
+      capReachedNow: false,
     });
+  });
+
+  it('ENH-0043 capReachedNow: below, reaching, already full, 0 XP', () => {
+    expect(capReachedNow(100, 300)).toBe(false); // below the cap
+    expect(capReachedNow(52, DAILY_REWARD_XP_CAP)).toBe(true); // this round filled it
+    expect(capReachedNow(0, DAILY_REWARD_XP_CAP)).toBe(false); // already full before
+    expect(capReachedNow(0, 0)).toBe(false); // 0 XP round
+    expect(addRewardXp({ rewardXp: 0, day: D1, dayXp: 400 }, 0, D1).capReachedNow).toBe(false);
+    expect(addRewardXp({ rewardXp: 0, day: D1, dayXp: 300 }, 100, D1).capReachedNow).toBe(true);
   });
 
   it('never adds more than the cap from one huge round', () => {

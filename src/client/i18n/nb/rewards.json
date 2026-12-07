@@ -14,7 +14,8 @@
   "back": "Tilbake til startsiden",
   "notice": {
     "newReward": "Ny premie: {{name}}!",
-    "capped": "Dagens premie-XP er full. Kom tilbake i morgen!",
+    "capFull": "Du har samlet all premie-XP for i dag! I morgen kan du samle mer. Du kan fortsatt spille og gå opp i nivå.",
+    "capShort": "Premie-XP er full for i dag. Spill-XP og nivåer teller fortsatt.",
     "see": "Se premiene mine",
     "close": "OK"
   },
