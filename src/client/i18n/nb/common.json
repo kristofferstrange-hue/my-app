@@ -23,6 +23,7 @@
     "HTTPS_REQUIRED": "Denne siden må åpnes med en sikker adresse (https). Sjekk adressen og prøv igjen.",
     "CANNOT_DELETE_SELF": "Du kan ikke slette din egen konto.",
     "LAST_ADMIN": "Det må alltid være minst én voksen. Gjør noen andre til voksen først.",
+    "REQUESTS_FULL": "For mange forespørsler venter. Spør en voksen.",
     "INTERNAL": "Noe gikk galt hos oss. Prøv igjen senere.",
     "NETWORK": "Får ikke kontakt med SkillQuest. Sjekk internettet og prøv igjen.",
     "UNKNOWN": "Noe gikk galt. Prøv igjen."

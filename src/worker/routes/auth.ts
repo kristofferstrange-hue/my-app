@@ -3,6 +3,7 @@ import { validateLogin, type MeResponse } from '../../shared/auth';
 import { dummyVerify, hashPin, pinIterations, verifyPin } from '../auth/pin';
 import {
   CLIENT_POLICY,
+  REQUEST_POLICY,
   USERNAME_POLICY,
   clearAttempts,
   clientIp,
@@ -19,8 +20,19 @@ import {
   sessionExpiry,
   setSessionCookie,
 } from '../auth/session';
+import {
+  MAX_PENDING_REQUESTS,
+  REQUEST_MAX_AGE_MS,
+  validateAccountRequest,
+} from '../../shared/requests';
+import {
+  countAccountRequests,
+  createAccountRequest,
+  purgeAccountRequestsBefore,
+} from '../db/accountRequests';
+import { UsernameTakenError } from '../db/common';
 import { createSession, deleteSession } from '../db/sessions';
-import { findUserByUsername, rehashUserPin, toPublicUser } from '../db/users';
+import { findUserByUsername, isUsernameTaken, rehashUserPin, toPublicUser } from '../db/users';
 import { apiError } from '../http/errors';
 import type { AppEnv } from '../types';
 
@@ -102,6 +114,59 @@ auth.post('/login', async (c) => {
   );
   setSessionCookie(c, token);
   return c.json<MeResponse>({ user: toPublicUser(user) });
+});
+
+/**
+ * `POST /api/auth/requests` (ENH-0006): a kid without an account asks for one. Public, no
+ * session; the CSRF guard (JSON + same Origin) runs before it. Body `{username, pin, language}`.
+ *
+ * Order matters: validate; `r:<client>` lock check BEFORE any hashing; purge requests older
+ * than 30 days; `409 REQUESTS_FULL` at 20 pending; cheap `409 USERNAME_TAKEN` check; hash; the
+ * conditional insert (authoritative for "taken"); then one hit on `r:<client>` (3 per hour).
+ * Answers `201 {}` without any data. A request can never sign in: login only reads `users`.
+ * Logs only "account request received": never the name, PIN, hash or IP.
+ */
+auth.post('/requests', async (c) => {
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return apiError(c, 400, 'VALIDATION', { fields: ['username', 'pin', 'language'] });
+  }
+  const input = validateAccountRequest(body);
+  if (!input.ok) return apiError(c, 400, 'VALIDATION', { fields: input.fields });
+
+  const pepper = c.env.PIN_PEPPER;
+  if (!pepper) {
+    console.error('requests: PIN_PEPPER is not set; refusing to store PINs');
+    return apiError(c, 500, 'INTERNAL');
+  }
+
+  const db = c.env.DB;
+  const now = c.var.now();
+  const rKey = await clientKey('r', pepper, clientIp(c), now);
+  const locked = await lockedUntilAny(db, [rKey], now);
+  if (locked) return rateLimited(c, locked, now);
+
+  await purgeAccountRequestsBefore(db, new Date(now.getTime() - REQUEST_MAX_AGE_MS));
+  if ((await countAccountRequests(db)) >= MAX_PENDING_REQUESTS) {
+    return apiError(c, 409, 'REQUESTS_FULL');
+  }
+
+  const { username, pin, language } = input.value;
+  // Cheap check before PBKDF2. The conditional insert below is the authoritative one.
+  if (await isUsernameTaken(db, username)) return apiError(c, 409, 'USERNAME_TAKEN');
+
+  const pinHash = await hashPin(pin, pepper, pinIterations(c.env));
+  try {
+    await createAccountRequest(db, { username, pinHash, language }, now);
+  } catch (err) {
+    if (err instanceof UsernameTakenError) return apiError(c, 409, 'USERNAME_TAKEN');
+    throw err;
+  }
+  await recordFailures(db, [[rKey, REQUEST_POLICY]], now);
+  console.log('account request received');
+  return c.json({}, 201);
 });
 
 /** Always succeeds (204) and clears the cookie; deletes the session row when there is one. */

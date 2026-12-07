@@ -43,6 +43,16 @@ export const SETUP_POLICY: AttemptPolicy = {
   lockMs: 15 * MINUTE,
 };
 
+/**
+ * Account requests (ENH-0006): every ACCEPTED request counts one hit on `r:<client>`. The 3rd
+ * within an hour locks the key for an hour, so the 4th gets `429 RATE_LIMITED`.
+ */
+export const REQUEST_POLICY: AttemptPolicy = {
+  limit: 3,
+  windowMs: 60 * MINUTE,
+  lockMs: 60 * MINUTE,
+};
+
 export function usernameKey(username: string): string {
   return `u:${username.toLowerCase()}`;
 }

@@ -24,6 +24,8 @@ export const API_ERROR_CODES = [
   'CANNOT_DELETE_SELF',
   /** The change would leave no admin: deleting or demoting the last one (ENH-0008). */
   'LAST_ADMIN',
+  /** 20 account requests are already waiting for a grown-up (ENH-0006). */
+  'REQUESTS_FULL',
   'INTERNAL',
 ] as const;
 
