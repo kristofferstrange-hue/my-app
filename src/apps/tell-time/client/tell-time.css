@@ -381,6 +381,9 @@
   background: #fefce8;
   color: #1f2937;
   text-align: left;
+  /* ENH-0041: "Entraînons-nous encore sur celles-ci" at 320 px / 200% text wraps inside the
+     box instead of widening the page. */
+  overflow-wrap: anywhere;
 }
 
 .tt-practise__title {
