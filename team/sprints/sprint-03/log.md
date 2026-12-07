@@ -78,3 +78,11 @@ Not verified on staging: signed-in flows. The sandbox proxy refuses the staging 
 New backlog items: BUG-0018 (S4 Otto "make ten" line on counting questions), ENH-0042 (v2 check questions vs. level)
 Blockers / needs from human: none
 Retro note: staging is unreachable from this sandbox. Signed-in staging checks need TASK-0028 plus an allowed host, or they stay CI/local-only.
+
+## Handoff — tech-lead — BUG-0014 review
+Outcome: done. Review PASS after a tech-lead review fix (997ce2c on `fix/BUG-0014-e2e-seed-r2`): the stale takeover could let two workers write (a live owner was taken over after 120 s, but one locked call can run 5 wrangler tries; two waiters that both saw a stale lock could both replace it). Now: a live owner is never taken over, takeover happens under a guard dir with a re-check, PID reuse is caught through held tokens, and the `local-d1` setup project clears a crashed run's lock. Squash-merged to `main` as 441a737; BUG-0014 → in-test. CHANGELOG line added.
+Tests: lint + typecheck OK; vitest 980/980; lock/retry helper tests 14/14; branch CI 47804867595 (r2): 399 passed, 0 flaky, 0 failed.
+QA: AC 4 "3 main CI runs without SQLITE_BUSY flake" still to check. `seed.ts` is generic (`appId`) and reusable by math.
+New backlog items: TASK-0047 (rewards.spec should use seedLearner). QA branch `chore/sprint-03-qa-1` merged to main (log kept both sides). Remote branches `fix/BUG-0014-e2e-seed(-r2)` and `chore/sprint-03-qa-1` NOT deleted (the proxy blocks it).
+Blockers / needs from human: none
+Retro note: mkdir locks need a guarded, re-checked takeover; "stale by age" is unsafe when the holder can run longer than the limit.
