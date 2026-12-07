@@ -1,0 +1,33 @@
+{
+  "link": "Premiene mine",
+  "title": "Premiene mine",
+  "intro": "Spill et hvilket som helst spill for å tjene premie-XP. Du kan tjene opptil {{cap}} premie-XP om dagen.",
+  "total": "Premie-XP: {{xp}}",
+  "today": "I dag: {{xp}} / {{cap}} premie-XP",
+  "next": "{{xp}} / {{target}} XP til neste premie",
+  "complete": "Du har låst opp alle premiene. Fantastisk!",
+  "unlocked": "Låst opp",
+  "unlocksAt": "Låses opp ved {{xp}} XP",
+  "loading": "Laster premiene dine …",
+  "error": "Oi! Vi klarte ikke å laste premiene dine.",
+  "retry": "Prøv igjen",
+  "back": "Tilbake til startsiden",
+  "notice": {
+    "newReward": "Ny premie: {{name}}!",
+    "capped": "Dagens premie-XP er full. Kom tilbake i morgen!",
+    "see": "Se premiene mine",
+    "close": "OK"
+  },
+  "items": {
+    "anchor": "Anker-klistremerke",
+    "shell": "Skjell-klistremerke",
+    "lighthouse": "Fyrtårn-klistremerke",
+    "bronze-medal": "Bronsemedalje",
+    "compass": "Kompass-klistremerke",
+    "ships-wheel": "Ratt-klistremerke",
+    "silver-medal": "Sølvmedalje",
+    "sailboat": "Seilbåt-klistremerke",
+    "treasure-chest": "Skattekiste-klistremerke",
+    "gold-medal": "Gullmedalje"
+  }
+}

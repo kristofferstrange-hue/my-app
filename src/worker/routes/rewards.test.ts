@@ -106,9 +106,14 @@ describe('POST /api/apps/:appId/results adds reward XP', () => {
       server: { ...demoCounter.server, applyResult: (prev) => ({ next: prev, xpAwarded: 7 }) },
     });
     const two = createApp({ now: clock.now, apps: [demoCounter, other] });
-    const res = await postJson(two, '/api/apps/other-game/results', { total: 1, correct: 1 }, {
-      cookie,
-    });
+    const res = await postJson(
+      two,
+      '/api/apps/other-game/results',
+      { total: 1, correct: 1 },
+      {
+        cookie,
+      },
+    );
     expect(((await res.json()) as { reward: unknown }).reward).toEqual({
       xpAdded: 7,
       capped: false,

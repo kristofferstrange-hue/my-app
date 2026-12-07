@@ -5,6 +5,7 @@ import enAuth from './en/auth.json';
 import enCommon from './en/common.json';
 import enHome from './en/home.json';
 import enMascot from './en/mascot.json';
+import enRewards from './en/rewards.json';
 import enSettings from './en/settings.json';
 import enSetup from './en/setup.json';
 import nbAdmin from './nb/admin.json';
@@ -13,6 +14,7 @@ import nbAuth from './nb/auth.json';
 import nbCommon from './nb/common.json';
 import nbHome from './nb/home.json';
 import nbMascot from './nb/mascot.json';
+import nbRewards from './nb/rewards.json';
 import nbSettings from './nb/settings.json';
 import nbSetup from './nb/setup.json';
 
@@ -38,6 +40,7 @@ export const coreResources = {
     home: enHome,
     settings: enSettings,
     mascot: enMascot,
+    rewards: enRewards,
   },
   nb: {
     common: nbCommon as typeof enCommon,
@@ -48,6 +51,7 @@ export const coreResources = {
     home: nbHome as typeof enHome,
     settings: nbSettings as typeof enSettings,
     mascot: nbMascot as typeof enMascot,
+    rewards: nbRewards as typeof enRewards,
   },
 } satisfies Record<Locale, Record<string, unknown>>;
 

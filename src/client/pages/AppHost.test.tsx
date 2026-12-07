@@ -38,6 +38,8 @@ interface Fake {
   calls: { path: string; method: string; body: unknown }[];
   progressStatus: number;
   resultStatus: number;
+  /** ENH-0035: the reward part of the results answer. */
+  reward?: unknown;
 }
 
 function installFakeApi(fake: Fake) {
@@ -62,6 +64,7 @@ function installFakeApi(fake: Fake) {
         return json(200, {
           progress: { xp, level: 1, data: { ...START.data, rounds: 5 } },
           xpAwarded: correct * 10,
+          ...(fake.reward ? { reward: fake.reward } : {}),
         });
       }
       return json(404, { error: { code: 'NOT_FOUND' } });
@@ -208,6 +211,39 @@ describe('AppHost (/apps/:appId)', () => {
     expect(text()).toContain('You got 30 XP');
     expect(seen?.progress.xp).toBe(70);
     expect(text()).toContain('XP 70, level 1, rounds 5');
+  });
+
+  describe('reward notice (ENH-0035)', () => {
+    it('shows nothing when the round unlocked nothing and the cap is not reached', async () => {
+      fake.reward = { xpAdded: 30, capped: false, unlocked: [] };
+      await render('/apps/demo-counter');
+      await act(async () => button('Play a round').click());
+      await settle();
+      expect(container.querySelector('[data-testid="reward-notice"]')).toBeNull();
+    });
+
+    it('shows "New reward" with the picture and Otto cheering, until closed', async () => {
+      fake.reward = { xpAdded: 30, capped: false, unlocked: ['anchor'] };
+      await render('/apps/demo-counter');
+      await act(async () => button('Play a round').click());
+      await settle();
+      const notice = container.querySelector('[data-testid="reward-notice"]');
+      expect(notice?.getAttribute('role')).toBe('status');
+      expect(notice?.textContent).toContain('New reward: Anchor sticker!');
+      expect(notice?.querySelector('svg[aria-label="Anchor sticker"]')).not.toBeNull();
+      expect(notice?.querySelector('.mascot[data-mood="cheer"]')).not.toBeNull();
+      expect(notice?.querySelector('a')?.getAttribute('href')).toBe('/rewards');
+      await act(async () => button('OK').click());
+      expect(container.querySelector('[data-testid="reward-notice"]')).toBeNull();
+    });
+
+    it("says when today's reward XP is full (translated)", async () => {
+      fake.reward = { xpAdded: 0, capped: true, unlocked: [] };
+      await render('/apps/demo-counter', 'nb');
+      await act(async () => button('Spill en runde').click());
+      await settle();
+      expect(text()).toContain('Dagens premie-XP er full. Kom tilbake i morgen!');
+    });
   });
 
   it('submitResult rejects with AppResultError carrying the API code', async () => {
