@@ -70,8 +70,67 @@ export function validateCreateUser(body: unknown): CreateUserValidation {
   return { ok: false, fields: CREATE_USER_FIELDS.filter((field) => bad.has(field)) };
 }
 
-/** A user as the admin API returns it. Same shape as `MeUser`: never a PIN or hash. */
-export type AdminUser = MeUser;
+export type UpdateUserField = CreateUserField;
+
+/** `PATCH /api/admin/users/:id` (ENH-0008). Every key is optional; only the given ones change. */
+export interface UpdateUserInput {
+  /** Lowercased. */
+  username?: string;
+  /** A new PIN. Changing it ends all of the user's sessions and clears their login lock. */
+  pin?: string;
+  role?: Role;
+  language?: Locale;
+}
+
+export type UpdateUserValidation = Validation<UpdateUserInput, UpdateUserField>;
+
+/** Field-by-field shape of an edit. The role-aware PIN rules are applied in `validateUpdateUser`. */
+export const updateUserSchema = z.object({
+  username: usernameSchema.optional(),
+  pin: pinSchema.optional(),
+  role: roleSchema.optional(),
+  language: z.enum(LOCALES).optional(),
+});
+
+/**
+ * Validates an edit body `{ username?, pin?, role?, language? }` for a user whose role is now
+ * `currentRole`. Unknown keys are dropped; an empty edit is valid (nothing changes).
+ *
+ * - A new PIN must fit the role the user will have after the save (with an invalid role: the
+ *   admin rule, as in `validateCreateUser`).
+ * - Promoting a learner to admin always needs a new 6 to 8 digit PIN in the same save, because a
+ *   kid's PIN may be only 4 digits (ENH-0008, "simplest rule"). Without it, `pin` is listed.
+ */
+export function validateUpdateUser(body: unknown, currentRole: Role): UpdateUserValidation {
+  const result = validateBody(updateUserSchema, CREATE_USER_FIELDS, body);
+  const record =
+    body && typeof body === 'object' && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : {};
+  const nextRole: Role =
+    record.role === undefined ? currentRole : isRole(record.role) ? record.role : 'admin';
+  const promotion = nextRole === 'admin' && currentRole !== 'admin';
+  const pinOk = record.pin === undefined ? !promotion : isValidPinFor(nextRole, record.pin);
+  if (result.ok && pinOk) {
+    // Zod keeps optional keys that were sent as `undefined`; drop them so the value is clean.
+    const value = Object.fromEntries(
+      Object.entries(result.value).filter(([, v]) => v !== undefined),
+    ) as UpdateUserInput;
+    return { ok: true, value };
+  }
+  const bad = new Set<UpdateUserField>(result.ok ? [] : result.fields);
+  if (!pinOk) bad.add('pin');
+  return { ok: false, fields: CREATE_USER_FIELDS.filter((field) => bad.has(field)) };
+}
+
+/**
+ * A user as the admin API returns it. Same shape as `MeUser` (never a PIN or hash), plus
+ * `lockedUntil`: the end of the sign-in lock after too many wrong PINs (ISO 8601 UTC), or
+ * `null` when the user is not locked (ENH-0008). Optional so older answers and test fakes fit.
+ */
+export interface AdminUser extends MeUser {
+  lockedUntil?: string | null;
+}
 
 /** `GET /api/admin/users`: every user, sorted by username. */
 export interface AdminUsersResponse {
@@ -80,5 +139,10 @@ export interface AdminUsersResponse {
 
 /** `POST /api/admin/users` (201). */
 export interface CreateUserResponse {
+  user: AdminUser;
+}
+
+/** `PATCH /api/admin/users/:id` and `POST /api/admin/users/:id/unlock` (200). */
+export interface UpdateUserResponse {
   user: AdminUser;
 }

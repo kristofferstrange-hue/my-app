@@ -122,7 +122,7 @@ describe('as an admin', () => {
       expect(body.users.map((u) => u.username)).toEqual(['bob_2', 'mamma', 'zara']);
       for (const user of body.users) {
         expect(Object.keys(user).sort()).toEqual(
-          ['createdAt', 'id', 'language', 'role', 'username'].sort(),
+          ['createdAt', 'id', 'language', 'lockedUntil', 'role', 'username'].sort(),
         );
       }
       expect(body.users[0]).toMatchObject({ username: 'bob_2', role: 'learner', language: 'nb' });

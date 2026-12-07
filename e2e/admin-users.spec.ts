@@ -1,8 +1,13 @@
 import { test, expect, type Page } from './fixtures';
 import { expectNoA11yViolations } from './helpers/a11y';
-import { errorCode, postJson } from './helpers/api';
+import { deleteJson, errorCode, patchJson, postJson } from './helpers/api';
 import { LABELS, loginViaApi, requireCredentials } from './helpers/auth';
-import { isProductionTarget, uniqueUsername, type TestCredentials } from './helpers/env';
+import {
+  isLocalTarget,
+  isProductionTarget,
+  uniqueUsername,
+  type TestCredentials,
+} from './helpers/env';
 
 /**
  * Admin console: see all users and create a new user (ENH-0007).
@@ -37,6 +42,22 @@ const TEXT = {
     mismatch: 'The two PINs are not the same. Type them again.',
     usernameInvalid: 'Use 3 to 20 letters (a-z), numbers, - or _.',
     greeting: (name: string) => `Ahoy, ${name}!`,
+    edit: (name: string) => `Edit ${name}`,
+    del: (name: string) => `Delete ${name}`,
+    unlock: (name: string) => `Unlock ${name}`,
+    newPin: /^new pin$/i,
+    newPinConfirm: /^type the new pin again$/i,
+    save: /^save$/i,
+    saved: (name: string) => `Changes for ${name} saved.`,
+    locked: 'Locked (15 min)',
+    unlocked: (name: string) => `${name} can sign in again.`,
+    deleteTitle: (name: string) => `Delete ${name}?`,
+    deleteBody: (name: string) =>
+      `${name} and all of their progress will be lost. This can't be undone.`,
+    yesDelete: /^yes, delete$/i,
+    cancel: /^cancel$/i,
+    deleted: (name: string) => `${name} was deleted.`,
+    cannotDeleteSelf: "You can't delete your own account.",
   },
   nb: {
     link: 'Admin',
@@ -57,8 +78,36 @@ const TEXT = {
     mismatch: 'De to PIN-kodene er ikke like. Skriv dem igjen.',
     usernameInvalid: 'Bruk 3 til 20 bokstaver (a-z), tall, - eller _.',
     greeting: (name: string) => `Ohoi, ${name}!`,
+    edit: (name: string) => `Endre ${name}`,
+    del: (name: string) => `Slett ${name}`,
+    unlock: (name: string) => `Lås opp ${name}`,
+    newPin: /^ny pin-kode$/i,
+    newPinConfirm: /^skriv den nye pin-koden igjen$/i,
+    save: /^lagre$/i,
+    saved: (name: string) => `Endringene for ${name} er lagret.`,
+    locked: 'Låst (15 min)',
+    unlocked: (name: string) => `${name} kan logge inn igjen.`,
+    deleteTitle: (name: string) => `Slette ${name}?`,
+    deleteBody: (name: string) => `${name} og all fremgangen blir borte. Dette kan ikke angres.`,
+    yesDelete: /^ja, slett$/i,
+    cancel: /^avbryt$/i,
+    deleted: (name: string) => `${name} er slettet.`,
+    cannotDeleteSelf: 'Du kan ikke slette din egen konto.',
   },
 };
+
+/** Creates a kid through the API (as the signed-in admin) and returns the username. */
+async function createKidViaApi(page: Page, pin = '4321'): Promise<string> {
+  const username = uniqueUsername('kid');
+  const res = await postJson(page.request, '/api/admin/users', {
+    username,
+    pin,
+    role: 'learner',
+    language: 'en',
+  });
+  expect(res.status()).toBe(201);
+  return username;
+}
 
 type Lang = keyof typeof TEXT;
 
@@ -232,11 +281,161 @@ for (const [lang, locale] of [
       await expect(page.getByText(t.taken)).toBeVisible();
       await expect(usersRegion(page, lang).getByRole('listitem')).toHaveCount(before);
     });
+
+    // ENH-0008
+    test("admin resets a kid's PIN: the kid's session ends and the new PIN works", async ({
+      page,
+      browser,
+      baseURL,
+      pageErrors,
+    }) => {
+      const t = TEXT[lang];
+      await signInAsAdmin(page);
+      const kid = await createKidViaApi(page, '4321');
+
+      // The kid is signed in on another device.
+      const kidDevice = await browser.newContext({ baseURL });
+      const kidLogin = await postJson(kidDevice.request, '/api/auth/login', {
+        username: kid,
+        pin: '4321',
+      });
+      expect(kidLogin.status()).toBe(200);
+      expect((await kidDevice.request.get('/api/me')).status()).toBe(200);
+
+      await openAdmin(page, lang);
+      await page.getByRole('button', { name: t.edit(kid) }).click();
+      const dialog = page.getByRole('dialog', { name: t.edit(kid) });
+      await expect(dialog).toBeVisible();
+      await dialog.getByLabel(t.newPin).fill('8642');
+      await dialog.getByLabel(t.newPinConfirm).fill('8642');
+      const saved = page.waitForResponse(
+        (r) => r.url().includes('/api/admin/users/') && r.request().method() === 'PATCH',
+      );
+      await dialog.getByRole('button', { name: t.save }).click();
+      const res = await saved;
+      expect(res.status()).toBe(200);
+      expect(await res.text()).not.toMatch(/pbkdf2|pin_?hash|8642/i);
+      await expect(dialog).toHaveCount(0);
+      await expect(usersRegion(page, lang)).toContainText(t.saved(kid));
+
+      // All the kid's sessions are gone, the old PIN fails.
+      expect((await kidDevice.request.get('/api/me')).status()).toBe(401);
+      await kidDevice.close();
+      const oldPin = await postJson(page.request, '/api/auth/login', {
+        username: kid,
+        pin: '4321',
+      });
+      expect(oldPin.status()).toBe(401);
+
+      // Sign out and sign in as the kid with the new PIN through the form.
+      await page.getByRole('link', { name: t.back }).click();
+      await page.getByRole('button', { name: LABELS.signOut }).click();
+      await expect(page).toHaveURL(/\/login$/);
+      await page.getByLabel(LABELS.username).fill(kid);
+      await page.getByLabel(LABELS.pin).fill('8642');
+      await page.getByRole('button', { name: LABELS.signIn }).click();
+      await expect(page.getByRole('main')).toContainText(TEXT.en.greeting(kid));
+      expect(pageErrors).toEqual([]);
+    });
+
+    test('Delete asks first; Escape keeps the user, "Yes, delete" removes them', async ({
+      page,
+    }) => {
+      const t = TEXT[lang];
+      const creds = await signInAsAdmin(page);
+      const kid = await createKidViaApi(page);
+      await openAdmin(page, lang);
+      const card = usersRegion(page, lang).getByRole('listitem').filter({ hasText: kid });
+      await expect(card).toHaveCount(1);
+
+      await page.getByRole('button', { name: t.del(kid) }).click();
+      const dialog = page.getByRole('dialog', { name: t.deleteTitle(kid) });
+      await expect(dialog).toContainText(t.deleteBody(kid));
+      // The safe choice has the focus; Escape closes without deleting.
+      await expect(dialog.getByRole('button', { name: t.cancel })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByRole('button', { name: t.del(kid) })).toBeFocused();
+      await expect(card).toHaveCount(1);
+
+      await page.getByRole('button', { name: t.del(kid) }).click();
+      const deleted = page.waitForResponse(
+        (r) => r.url().includes('/api/admin/users/') && r.request().method() === 'DELETE',
+      );
+      await dialog.getByRole('button', { name: t.yesDelete }).click();
+      expect((await deleted).status()).toBe(204);
+      await expect(card).toHaveCount(0);
+      await expect(usersRegion(page, lang)).toContainText(t.deleted(kid));
+      expect(await (await page.request.get('/api/admin/users')).text()).not.toContain(
+        `"username":"${kid}"`,
+      );
+
+      // Deleting yourself is refused with a friendly message, and nothing changes.
+      await page.getByRole('button', { name: t.del(creds.username) }).click();
+      const self = page.getByRole('dialog', { name: t.deleteTitle(creds.username) });
+      await self.getByRole('button', { name: t.yesDelete }).click();
+      await expect(self.getByRole('alert')).toHaveText(t.cannotDeleteSelf);
+      await self.getByRole('button', { name: t.cancel }).click();
+      await expect(
+        usersRegion(page, lang).getByRole('listitem').filter({ hasText: creds.username }),
+      ).not.toHaveCount(0);
+    });
   });
 }
 
+test.describe('admin unlocks a locked kid (ENH-0008)', () => {
+  // Five wrong PINs on purpose: local targets only, like e2e/lockout.spec.ts.
+  test.skip(!isLocalTarget(), 'lockout tests run against local targets only');
+  test.setTimeout(90_000);
+
+  test('"Locked (15 min)" shows in the list and Unlock lets the kid sign in', async ({ page }) => {
+    const t = TEXT.en;
+    await signInAsAdmin(page);
+    const kid = await createKidViaApi(page, '4321');
+    for (let i = 0; i < 5; i++) {
+      const res = await postJson(page.request, '/api/auth/login', { username: kid, pin: '0000' });
+      expect(res.status()).toBe(401);
+    }
+    // The wrong tries went through this browser's cookie jar; sign in again so the test does
+    // not depend on how the login route treats an existing session on failure.
+    await signInAsAdmin(page);
+    await openAdmin(page, 'en');
+    const card = usersRegion(page, 'en').getByRole('listitem').filter({ hasText: kid });
+    await expect(card).toContainText(t.locked);
+
+    await page.getByRole('button', { name: t.unlock(kid) }).click();
+    await expect(usersRegion(page, 'en')).toContainText(t.unlocked(kid));
+    await expect(card).not.toContainText(t.locked);
+    await expect(page.getByRole('button', { name: t.unlock(kid) })).toHaveCount(0);
+    const login = await postJson(page.request, '/api/auth/login', { username: kid, pin: '4321' });
+    expect(login.status()).toBe(200);
+  });
+});
+
 test.describe('admin API', () => {
   test.setTimeout(90_000);
+
+  test('edit and delete: 404 for an unknown id, 400 for a promotion without a PIN', async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    for (const res of [
+      await patchJson(page.request, '/api/admin/users/999999999', { language: 'nb' }),
+      await deleteJson(page.request, '/api/admin/users/999999999'),
+    ]) {
+      expect(res.status()).toBe(404);
+      expect(await errorCode(res)).toBe('NOT_FOUND');
+    }
+    const list = await page.request.get('/api/admin/users');
+    const { users } = (await list.json()) as { users: { id: number; role: string }[] };
+    const learner = users.find((u) => u.role === 'learner');
+    expect(learner).toBeDefined();
+    const promote = await patchJson(page.request, `/api/admin/users/${learner?.id}`, {
+      role: 'admin',
+    });
+    expect(promote.status()).toBe(400);
+    expect(await errorCode(promote)).toBe('VALIDATION');
+  });
 
   test('validates on the server: 400 VALIDATION and 409 USERNAME_TAKEN', async ({ page }) => {
     const creds = await signInAsAdmin(page);
@@ -282,6 +481,16 @@ test.describe('not an admin', () => {
     });
     expect(create.status()).toBe(403);
     expect(await errorCode(create)).toBe('FORBIDDEN');
+
+    // ENH-0008: a learner cannot edit or delete anyone (not even an unknown id: 403 first).
+    for (const res of [
+      await patchJson(page.request, '/api/admin/users/1', { pin: '0000' }),
+      await deleteJson(page.request, '/api/admin/users/1'),
+      await postJson(page.request, '/api/admin/users/1/unlock', {}),
+    ]) {
+      expect(res.status()).toBe(403);
+      expect(await errorCode(res)).toBe('FORBIDDEN');
+    }
   });
 
   test('signed out: /admin goes to the login page and the API answers 401', async ({ page }) => {
@@ -328,7 +537,14 @@ test.describe('admin console on a phone (375 px)', () => {
       ...(await radioLabels.all()),
     ];
     expect(await radioLabels.count()).toBe(4);
-    for (const target of targets) {
+    // ENH-0008: the per-user buttons too.
+    const cardButtons = await usersRegion(page, 'en')
+      .getByRole('listitem')
+      .first()
+      .getByRole('button')
+      .all();
+    expect(cardButtons.length).toBeGreaterThanOrEqual(2);
+    for (const target of [...targets, ...cardButtons]) {
       const box = await target.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
       expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
@@ -389,6 +605,41 @@ test.describe('admin console with the keyboard only', () => {
       usersRegion(page, 'en').getByRole('listitem').filter({ hasText: name }),
     ).toContainText(t.grownUp);
   });
+
+  test('the edit dialog keeps the focus inside, closes with Escape and returns the focus', async ({
+    page,
+  }) => {
+    const t = TEXT.en;
+    await signInAsAdmin(page);
+    const kid = await createKidViaApi(page);
+    await openAdmin(page, 'en');
+    const edit = page.getByRole('button', { name: t.edit(kid) });
+    await edit.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: t.edit(kid) });
+    await expect(dialog).toBeVisible();
+
+    // Tab through more stops than the dialog has: the focus never lands on the page behind it.
+    // (When Tab passes the last control, Chrome may hand the focus to the browser itself for a
+    // moment; then `activeElement` is <body>, which is fine.)
+    for (let i = 0; i < 15; i++) {
+      await page.keyboard.press('Tab');
+      const inside = await dialog.evaluate((el) => {
+        const doc = (
+          globalThis as unknown as { document: { activeElement: unknown; body: unknown } }
+        ).document;
+        const active = doc.activeElement;
+        return (
+          active === doc.body ||
+          (el as unknown as { contains(n: unknown): boolean }).contains(active)
+        );
+      });
+      expect(inside, `focus after ${i + 1} tabs`).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(edit).toBeFocused();
+  });
 });
 
 test.describe('admin console accessibility', () => {
@@ -401,6 +652,19 @@ test.describe('admin console accessibility', () => {
 
     await page.getByRole('button', { name: TEXT.en.create }).click();
     await expect(page.getByLabel(TEXT.en.username)).toHaveAttribute('aria-invalid', 'true');
+    await expectNoA11yViolations(page);
+  });
+
+  test('the edit and delete dialogs have no serious accessibility problems', async ({ page }) => {
+    const t = TEXT.en;
+    const creds = await signInAsAdmin(page);
+    await openAdmin(page, 'en');
+    await page.getByRole('button', { name: t.edit(creds.username) }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expectNoA11yViolations(page);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: t.del(creds.username) }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
     await expectNoA11yViolations(page);
   });
 });

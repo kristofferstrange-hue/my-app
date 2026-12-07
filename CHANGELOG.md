@@ -11,6 +11,9 @@ One line per done backlog item, ending with its ID.
 
 - New game "Math": add and take away within 20 on 5 levels that adapt, with the same XP, stars,
   streaks and Otto as Tell the time, and a short "make ten" explanation after a wrong answer. (ENH-0015)
+- Admin console: edit a user (name, role, language), give them a new PIN (signs them out
+  everywhere), unlock them after too many wrong PINs, or delete them after a confirmation. The
+  last grown-up can never be deleted or made a kid. (ENH-0008)
 
 ## [0.7.0] - 2026-12-04
 

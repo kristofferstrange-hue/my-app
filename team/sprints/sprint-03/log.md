@@ -26,3 +26,19 @@ Tests: lint + typecheck OK; vitest 900/900 (tell-time tests unchanged); branch C
 New backlog items: none (Chromium 1243/1255 mismatch is sandbox-only, CI e2e green)
 Blockers / needs from human: none
 Retro note: thin re-export of tell-time scoring/levels made the shared extraction easy to verify.
+
+## Handoff — developer — ENH-0008
+Outcome: done (in-review)
+Changed: branch `feat/ENH-0008-admin-edit`: PATCH/DELETE `/api/admin/users/:id`, POST `.../unlock` (routes/admin.ts, new db/adminUsers.ts, guards in one D1 batch); `lockedUntil` in the admin list; codes CANNOT_DELETE_SELF, LAST_ADMIN; Edit/Unlock/Delete + native `<dialog>`s; en/nb; CHANGELOG. No migration, runbook unchanged.
+Tests: lint, typecheck, build green; `npm test` 917 vitest + 46 script tests pass; e2e admin-users.spec (+layout.spec) on desktop/mobile/tablet: 71 + 23 pass.
+New backlog items: none
+Blockers / needs from human: none. Merge notes: ENH-0036 must add `fr` texts for the 2 new `common.errors` codes; existing admin.test key-list now includes `lockedUntil` (contract change).
+Retro note: local Playwright 1.65 wants chromium-1255 but the sandbox has 1243; ran with PLAYWRIGHT_BROWSERS_PATH pointing at a scratch dir of symlinks (no install).
+
+## Handoff — tech-lead — ENH-0008 review
+Outcome: done. Review PASS, rebased on ENH-0015 (CHANGELOG + log kept both sides), squash-merged to `main` as `ENH-0008: Admin: edit or delete a user`; ENH-0008 → in-test; branch `feat/ENH-0008-admin-edit` deleted.
+Tests: lint + typecheck OK; vitest 947/947 + scripts 46/46; e2e admin-users.spec desktop/mobile/tablet 71/71 (local, Chromium 1243 via symlinked PLAYWRIGHT_BROWSERS_PATH).
+Review: last-admin guard in the UPDATE/DELETE WHERE, session + lock deletes gated on the new salted hash, all in one D1 batch; learner 403 / signed-out 401 / CSRF on all 3 new routes; native `<dialog>` showModal (focus trap, Escape, Cancel autofocus).
+New backlog items: none
+Blockers / needs from human: none. ENH-0036 must add `fr` for CANNOT_DELETE_SELF / LAST_ADMIN and handle fr in the admin form.
+Retro note: conditional writes keyed on a fresh salted hash make "did the guarded UPDATE happen" checkable inside one batch.
