@@ -14,6 +14,7 @@ export function fakeTokenHash(seed: number): string {
 }
 
 const TABLES = [
+  'user_rewards',
   'app_results',
   'app_progress',
   'sessions',

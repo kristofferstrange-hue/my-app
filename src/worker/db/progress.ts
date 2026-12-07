@@ -105,14 +105,18 @@ export interface SaveResultInput<Data, Result> {
 /**
  * Upserts the progress row and appends the result in one D1 batch (one transaction), so a
  * round is either fully stored or not at all. About 2 row writes per round.
+ *
+ * `extra` statements (ENH-0035: the reward track) run after those two in the same batch; their
+ * results come back in `extra`, in order.
  */
 export async function saveResult<Data, Result>(
   db: D1Database,
   input: SaveResultInput<Data, Result>,
   now = new Date(),
-): Promise<{ progress: StoredProgress<Data>; result: StoredResult<Result> }> {
+  extra: readonly D1PreparedStatement[] = [],
+): Promise<{ progress: StoredProgress<Data>; result: StoredResult<Result>; extra: D1Result[] }> {
   const ts = toIso(now);
-  const [progressRes, resultRes] = await db.batch([
+  const [progressRes, resultRes, ...extraRes] = await db.batch([
     db
       .prepare(
         `INSERT INTO app_progress (user_id, app_id, schema_version, xp, level, data, updated_at)
@@ -141,11 +145,16 @@ export async function saveResult<Data, Result>(
          RETURNING id, user_id, app_id, result, xp_awarded, created_at`,
       )
       .bind(input.userId, input.appId, JSON.stringify(input.result), input.xpAwarded, ts),
+    ...extra,
   ]);
   const progressRow = progressRes?.results[0] as ProgressRow | undefined;
   const resultRow = resultRes?.results[0] as ResultRow | undefined;
   if (!progressRow || !resultRow) throw new Error('saveResult returned no rows');
-  return { progress: progressFromRow<Data>(progressRow), result: resultFromRow<Result>(resultRow) };
+  return {
+    progress: progressFromRow<Data>(progressRow),
+    result: resultFromRow<Result>(resultRow),
+    extra: extraRes,
+  };
 }
 
 /** Most recent results first. */
