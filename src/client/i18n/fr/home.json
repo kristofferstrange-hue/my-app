@@ -1,0 +1,22 @@
+{
+  "subtitle": "Choisis un jeu et c’est parti !",
+  "games": {
+    "title": "Tes jeux",
+    "loading": "Chargement de tes jeux…"
+  },
+  "card": {
+    "level": "Niveau {{level}}",
+    "xp": "{{xp}} XP",
+    "new": "Nouveau !",
+    "play": "Jouer"
+  },
+  "empty": {
+    "title": "Pas encore de jeux",
+    "body": "Ton premier jeu arrive bientôt. Reviens vite !"
+  },
+  "error": {
+    "body": "Oups ! Nous n’avons pas pu charger tes jeux.",
+    "network": "Impossible de joindre SkillQuest. Vérifie ta connexion Internet.",
+    "retry": "Réessayer"
+  }
+}

@@ -114,6 +114,41 @@ New backlog items: BUG-0019 (S4 /rewards mid-word breaks 320 px 200%), BUG-0020 
 Blockers / needs from human: none
 Retro note: pushes to main keep cancelling main CI (concurrency), so "N consecutive main runs" ACs are slow to collect. Count partial runs or don't cancel the e2e job.
 
+## Handoff — developer — ENH-0036
+Outcome: done (in-review), branch `feat/ENH-0036-french`
+Changed: migrations/0003_language_fr.sql (+ src/worker/db/migration-0003.test.ts, MIGRATION_TEST_DB binding in vitest.config.ts); src/shared/i18n/locales.ts (fr, OFFERED_LOCALES, pickerLocales, appCatalogLocales); src/client/i18n/fr/*.json; switcher + settings picker; app catalog type/check (src/apps/types.ts, check.ts: fr optional per app until offered); e2e/i18n.spec.ts, e2e/language.spec.ts; CHANGELOG; runbook note
+Tests: lint, typecheck, build green; npm test 905/905 + scripts 46/46; e2e i18n+language desktop 35/35. Migration test fails as expected on a naive rebuild (sessions/progress/results lost); wrangler local run on seeded data: same counts
+Hidden flag: French not in OFFERED_LOCALES; ENH-0041 adds it, and the catalog test then demands fr in every app (tell-time, math). Admin form already offers Français (lists all LOCALES) = QA path on staging
+French strings for TASK-0046: src/client/i18n/fr/*.json (114 strings, en/ alongside). Tell-time game text and result screen stay English in fr until ENH-0041
+New backlog items: none
+Blockers / needs from human: none. Before merge: devops/QA compare row counts on staging after 0003 (no Cloudflare access here); note a Time Travel restore point before production
+Retro note: the row-count test passed on a wrong drop order too (backups save it); sabotaging with the naive rebuild proved the test really detects the cascade
+
+## Handoff — tech-lead — ENH-0036 review
+Outcome: done. Review PASS, APPROVED, not merged (awaiting staging pre-migration row counts); ENH-0036 stays in-review
+Changed: branch `feat/ENH-0036-french` rebased on main (after ENH-0015; CHANGELOG + log conflicts only); admin New user form lists OFFERED_LOCALES only (+ AdminPage test); ADR-0005 (table rebuild pattern); runbook counts include admin_setup_codes
+Migration 0003: correct (children backed up and dropped before users); naive-rebuild sabotage fails 4 tests, so the test catches it
+Tests: lint, typecheck, build OK; vitest 936/936, scripts 46/46; e2e desktop+mobile language/i18n/admin 83/83, post-rebase desktop incl. math 50/50
+New backlog items: none (ENH-0041 note: it turns fr on and must ship math fr.json too; devops staging/production steps noted on ENH-0036)
+Blockers / needs from human: none. Force-push of the rebased branch was refused by the permission system; the rebased branch exists locally only
+Retro note: sabotaging the migration with the naive rebuild was the fastest proof that the data-loss test is real
+
+## Handoff — developer — ENH-0036 (r2: migration 0005, user_rewards)
+Outcome: done (in-review), branch `feat/ENH-0036-french-r2` (from 411843d, rebased on main through ENH-0018 3b13b86; code head 14e3fbf)
+Changed: `migrations/0005_language_fr.sql` (renamed from 0003; user_rewards backed up, dropped first, recreated with 0004 DDL, copied back); `src/worker/db/migration-0005.test.ts` (runs 0001+0002+0004, seeds all 8 tables incl. user_rewards, guard: every table referencing users must be a known child); fr texts for admin edit/delete/unlock, CANNOT_DELETE_SELF, LAST_ADMIN, rewards (new `fr/rewards.json`), admin progress; EditUserDialog lists offered languages + the user's current one (was all LOCALES = Français visible); runbook, ADR-0005, CHANGELOG say 0005
+Tests: lint, typecheck, build OK; vitest 1031/1031, scripts 46/46; e2e i18n+language+admin-users+admin-progress+rewards desktop+mobile 117/117. Sabotage: old 0003 body loses user_rewards (2 fail), naive rebuild loses 4 child tables (5 fail). Local wrangler rehearsal 0001/0002/0004/seed/0005: same counts, FK check empty
+New backlog items: none
+Blockers / needs from human: none. Devops: the 10:48 COUNTS command fails on D1 ("too many terms in compound SELECT"); use scalar subqueries (note on ENH-0036)
+Retro note: asserting "children list == every table with an FK to users" turns the next new child table into a failing test instead of silent data loss
+
+## Handoff — tech-lead — ENH-0036 r2 review
+Outcome: done. Review PASS, APPROVED, NOT merged (hold until the sprint-03 production tag); ENH-0036 stays in-review
+Changed: branch `feat/ENH-0036-french-r2` (+ ADR-0005: no staging row-count rehearsal, Time Travel + migration tests are the safety, per SM decision)
+Review: 0005 DDL identical to 0002/0004 incl. user_rewards; children dropped before users; migration-0005.test covers all 8 tables + "every users child is known" guard; edit dialog lists OFFERED + user's current language; fr parity green
+Tests: lint, typecheck OK; vitest 1031/1031 + scripts; sabotage (0005 without user_rewards handling) fails 2 tests; e2e desktop language/admin-users/i18n/rewards/admin-progress 69/69
+New backlog items: none
+Blockers / needs from human: none. SM to signal merge after the production tag
+Retro note: the "children == every table with FK to users" guard makes the next new child table a red test, not silent data loss
 ## Handoff — qa-engineer — ENH-0018, RC v0.8.0
 Outcome: done. ENH-0018 PASS → `done` (all 5 AC). RC verdict **GO** for production v0.8.0 at main **`fd6d85d`** (policy B: 0 open S1/S2). Report: `team/test-reports/2026-12-07-sprint-03-rc.md`. Branch `chore/sprint-03-qa-3`.
 Changed: test report, backlog notes (ENH-0018 done, BUG-0020 root cause, TASK-0048 sandbox flakes), this log.

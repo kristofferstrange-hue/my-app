@@ -1,0 +1,18 @@
+{
+  "title": "Créer le compte adulte",
+  "intro": "Tapez le code de configuration que vous avez reçu. Choisissez ensuite un nom d’utilisateur et un code PIN pour vous. Vous les utiliserez pour vous connecter en tant qu’adulte.",
+  "recover": "Code PIN oublié ? Tapez le nouveau code que vous avez reçu et votre nom d’utilisateur, puis choisissez un nouveau code PIN. Vous serez alors déconnecté sur tous vos autres appareils.",
+  "code": "Code de configuration",
+  "codeHint": "12 lettres et chiffres, par exemple ABCD-EFGH-JKMN.",
+  "codeInvalid": "Le code a 12 lettres et chiffres, par exemple ABCD-EFGH-JKMN.",
+  "username": "Nom d’utilisateur",
+  "usernameHint": "Un pseudo, pas votre vrai nom : 3 à 20 lettres (a-z), chiffres, - ou _.",
+  "usernameInvalid": "Utilisez 3 à 20 lettres (a-z), chiffres, - ou _.",
+  "pin": "Code PIN",
+  "pinHint": "6 à 8 chiffres. Utilisez un autre code PIN que celui des enfants.",
+  "pinInvalid": "Votre code PIN doit avoir 6 à 8 chiffres.",
+  "pinConfirm": "Retapez le code PIN",
+  "pinConfirmHint": "Pour vérifier que vous l’avez bien tapé.",
+  "pinMismatch": "Les deux codes PIN ne sont pas identiques. Retapez-les.",
+  "submit": "Enregistrer et se connecter"
+}

@@ -1,4 +1,5 @@
 import type { APIRequestContext, Browser } from '@playwright/test';
+import { OFFERED_LOCALES } from '../src/shared/i18n/locales';
 import { test, expect, type Page } from './fixtures';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { errorCode, patchJson, postJson } from './helpers/api';
@@ -39,6 +40,14 @@ const TEXT = {
     saved: 'Lagret. SkillQuest er nå på norsk (bokmål).',
     greeting: (name: string) => `Ohoi, ${name}!`,
     back: 'Tilbake til startsiden',
+  },
+  // ENH-0036. U+202F (narrow no-break space) before "!", as French typography wants.
+  fr: {
+    settings: 'Réglages',
+    language: 'Langue',
+    saved: 'C’est enregistré. SkillQuest est maintenant en français.',
+    greeting: (name: string) => `Ohé, ${name}\u202f!`,
+    back: 'Retour à l’accueil',
   },
 };
 
@@ -263,5 +272,143 @@ test.describe('PATCH /api/me', () => {
     const res = await patchJson(request, '/api/me', { language: 'nb' });
     expect(res.status()).toBe(401);
     expect(await errorCode(res)).toBe('AUTH_REQUIRED');
+  });
+});
+
+/**
+ * French (ENH-0036). It exists in the code and on accounts, but is only OFFERED in the pickers
+ * once ENH-0041 (Tell the time in French) and TASK-0046 (wording check) are done. Until then the
+ * admin API (POST /api/admin/users with language fr) gives a kid French; the admin FORM only lists
+ * offered languages. That API call is also how QA reaches French on staging.
+ */
+const FR_OFFERED = OFFERED_LOCALES.includes('fr');
+
+test.describe('French (ENH-0036)', () => {
+  test.use({ locale: 'en-US' });
+
+  test('an admin-made French kid gets French, also after a reload, on another device and after sign-out', async ({
+    page,
+    browser,
+    baseURL,
+    request,
+    pageErrors,
+  }) => {
+    const kid = await createKid(request, 'fr');
+    await page.goto('/login');
+    await expectLanguage(page, 'en');
+
+    await signIn(page, kid, 'fr');
+    await expectLanguage(page, 'fr');
+    await expect(page.getByRole('link', { name: TEXT.fr.settings, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
+
+    // A reload without the lang cookie still comes back in French: it is stored on the account.
+    await page.context().clearCookies({ name: 'lang' });
+    await page.reload();
+    await expect(page.getByRole('main')).toContainText(TEXT.fr.greeting(kid.username));
+    await expectLanguage(page, 'fr');
+    expect(await storedLanguage(page)).toBe('fr');
+
+    // Settings: French is checked, even while it is not offered to everyone.
+    await page.goto('/settings');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(TEXT.fr.settings);
+    const picker = page.getByRole('group', { name: TEXT.fr.language });
+    await expect(picker.getByRole('radio', { name: 'Français' })).toBeChecked();
+    await expectNoA11yViolations(page);
+
+    // Another device with an English browser and lang=en cookie.
+    const context = await englishBrowser(browser, baseURL as string);
+    try {
+      const other = await context.newPage();
+      await signIn(other, kid, 'fr');
+      await expectLanguage(other, 'fr');
+    } finally {
+      await context.close();
+    }
+
+    // Signed out, the lang cookie keeps the sign-in page French.
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Se déconnecter' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await expectLanguage(page, 'fr');
+    await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('switching a French kid to English in Settings stores en', async ({ page, request }) => {
+    const kid = await createKid(request, 'fr');
+    await loginViaApi(page, kid);
+    await page.goto('/settings');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(TEXT.fr.settings);
+
+    await page.getByRole('radio', { name: 'English' }).check();
+    await expect(page.getByRole('status')).toHaveText(TEXT.en.saved);
+    expect(await storedLanguage(page)).toBe('en');
+    // Français is gone again from the picker once the kid has left it (until it is offered).
+    await expect(page.getByRole('radio', { name: 'Français' })).toHaveCount(FR_OFFERED ? 1 : 0);
+  });
+
+  test(`a kid who has not got French ${FR_OFFERED ? 'is offered' : 'is NOT offered'} Français`, async ({
+    page,
+    request,
+  }) => {
+    const kid = await createKid(request, 'en');
+    await signIn(page, kid, 'en');
+    await expect(page.getByRole('button', { name: 'Français' })).toHaveCount(FR_OFFERED ? 1 : 0);
+    await page.goto('/settings');
+    await expect(page.getByRole('radio', { name: 'English' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Français' })).toHaveCount(FR_OFFERED ? 1 : 0);
+  });
+
+  test('PATCH /api/me accepts fr', async ({ page, request }) => {
+    const kid = await createKid(request, 'en');
+    await loginViaApi(page, kid);
+    const res = await patchJson(page.request, '/api/me', { language: 'fr' });
+    expect(res.status()).toBe(200);
+    expect(await storedLanguage(page)).toBe('fr');
+  });
+
+  test('French at 320 px with 200% text: home and settings fit, nothing covers the heading', async ({
+    page,
+    request,
+  }) => {
+    const kid = await createKid(request, 'fr');
+    await page.setViewportSize({ width: 320, height: 800 });
+    await loginViaApi(page, kid);
+    for (const path of ['/', '/settings']) {
+      await page.goto(path);
+      await expectLanguage(page, 'fr');
+      await page.evaluate(() => {
+        (
+          globalThis as unknown as {
+            document: { documentElement: { style: { fontSize: string } } };
+          }
+        ).document.documentElement.style.fontSize = '200%';
+      });
+      const heading = page.getByRole('heading', { level: 1 });
+      await expect(heading).toBeVisible();
+      const h1 = (await heading.boundingBox())!;
+      expect(h1.x, `${path}: heading starts on screen`).toBeGreaterThanOrEqual(0);
+      expect(h1.x + h1.width, `${path}: heading ends on screen`).toBeLessThanOrEqual(320);
+      for (const button of await page.locator('.language-switcher button').all()) {
+        const b = (await button.boundingBox())!;
+        const overlap =
+          b.x < h1.x + h1.width &&
+          h1.x < b.x + b.width &&
+          b.y < h1.y + h1.height &&
+          h1.y < b.y + b.height;
+        expect(overlap, `${path}: a language button covers the heading`).toBe(false);
+        expect(b.x + b.width, `${path}: language button on screen`).toBeLessThanOrEqual(320);
+      }
+      const { scrollWidth, clientWidth } = await page.evaluate(() => {
+        const el = (
+          globalThis as unknown as {
+            document: { documentElement: { scrollWidth: number; clientWidth: number } };
+          }
+        ).document.documentElement;
+        return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+      });
+      expect(scrollWidth, `${path}: page scrolls sideways`).toBeLessThanOrEqual(clientWidth);
+    }
   });
 });

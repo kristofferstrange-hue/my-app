@@ -1,0 +1,11 @@
+{
+  "title": "Réglages",
+  "link": "Réglages",
+  "back": "Retour à l’accueil",
+  "language": {
+    "label": "Langue",
+    "hint": "Toute l’appli change de langue d’un coup. Nous retenons ton choix, aussi sur tes autres appareils.",
+    "saved": "C’est enregistré. SkillQuest est maintenant en français.",
+    "notSaved": "Nous avons changé la langue, mais pas pu l’enregistrer. Réessaie dans un instant."
+  }
+}

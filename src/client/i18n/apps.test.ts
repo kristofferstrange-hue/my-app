@@ -41,12 +41,19 @@ describe('learning-app namespaces', () => {
     expect(appT(i18n, 'app.demo-clock')('score', { count: 2 })).toBe('2 stjerner');
   });
 
+  it('a locale the app does not ship falls back to the English game text', async () => {
+    const i18n = createI18n({ lng: 'fr', apps: [demoApp] });
+    expect(appT(i18n, 'app.demo-clock')('title')).toBe('Tell the time');
+    await i18n.changeLanguage('nb');
+    expect(appT(i18n, 'app.demo-clock')('title')).toBe('Klokka');
+  });
+
   it('app catalogs are covered by the parity check', () => {
     const broken = {
       id: 'broken',
       i18n: { en: { title: 'Broken', hint: 'Hint' }, nb: { title: 'Ødelagt' } },
     };
-    expect(checkParity(appCatalogsForParity([demoApp, broken]))).toEqual([
+    expect(checkParity(appCatalogsForParity([demoApp, broken]), ['en', 'nb'])).toEqual([
       'app.broken: "hint" is missing in nb',
     ]);
   });

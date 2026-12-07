@@ -1,0 +1,30 @@
+{
+  "app": {
+    "name": "SkillQuest"
+  },
+  "hello": {
+    "title": "Bonjour, {{name}} !",
+    "body": "Bienvenue sur SkillQuest. Ton aventure d’apprentissage commence ici."
+  },
+  "language": {
+    "label": "Langue"
+  },
+  "errors": {
+    "NOT_FOUND": "Nous n’avons pas trouvé ce que tu cherchais.",
+    "APP_NOT_FOUND": "Nous n’avons pas trouvé ce jeu.",
+    "VALIDATION": "Quelque chose que tu as tapé ne semble pas correct. Vérifie et réessaie.",
+    "AUTH_REQUIRED": "Connecte-toi d’abord.",
+    "AUTH_INVALID": "Nom d’utilisateur ou code PIN incorrect. Réessaie.",
+    "FORBIDDEN": "Tu n’as pas le droit de faire ça.",
+    "RATE_LIMITED": "Trop d’essais. Attends un peu et réessaie.",
+    "CONFLICT": "C’est déjà pris. Essaie autre chose.",
+    "USERNAME_TAKEN": "Ce nom d’utilisateur est déjà pris. Choisis-en un autre.",
+    "SETUP_INVALID": "Ce code ne marche pas. Demandes-en un nouveau.",
+    "HTTPS_REQUIRED": "Cette page doit être ouverte avec une adresse sécurisée (https). Vérifie l’adresse et réessaie.",
+    "CANNOT_DELETE_SELF": "Tu ne peux pas supprimer ton propre compte.",
+    "LAST_ADMIN": "Il doit toujours y avoir au moins un adulte. Fais d’abord de quelqu’un d’autre un adulte.",
+    "INTERNAL": "Un problème est survenu de notre côté. Réessaie plus tard.",
+    "NETWORK": "Impossible de joindre SkillQuest. Vérifie ta connexion Internet et réessaie.",
+    "UNKNOWN": "Un problème est survenu. Réessaie."
+  }
+}

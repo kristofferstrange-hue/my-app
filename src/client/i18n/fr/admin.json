@@ -1,0 +1,82 @@
+{
+  "link": "Admin",
+  "title": "Administration",
+  "intro": "Ici, vous voyez toutes les personnes qui utilisent SkillQuest et vous pouvez ajouter un utilisateur.",
+  "back": "Retour à l’accueil",
+  "users": {
+    "title": "Utilisateurs",
+    "loading": "Chargement des utilisateurs…",
+    "empty": "Pas encore d’utilisateurs.",
+    "role": "Rôle",
+    "language": "Langue",
+    "created": "Créé le",
+    "locked": "Bloqué ({{minutes}} min)",
+    "actions": "Que faire avec {{name}}",
+    "edit": "Modifier",
+    "editLabel": "Modifier {{name}}",
+    "unlock": "Débloquer",
+    "unlockLabel": "Débloquer {{name}}",
+    "delete": "Supprimer",
+    "deleteLabel": "Supprimer {{name}}",
+    "progress": "Progression",
+    "progressLabel": "Progression de {{name}}"
+  },
+  "progress": {
+    "title": "Jeux auxquels {{name}} a joué",
+    "loading": "Chargement de la progression…",
+    "none": "N’a pas encore joué.",
+    "level": "Niveau",
+    "xp": "XP",
+    "lastPlayed": "Dernière partie",
+    "when": "{{date}} ({{relative}})",
+    "today": "aujourd’hui",
+    "yesterday": "hier",
+    "daysAgo_one": "il y a {{count}} jour",
+    "daysAgo_other": "il y a {{count}} jours"
+  },
+  "roles": {
+    "learner": "Enfant",
+    "admin": "Adulte"
+  },
+  "form": {
+    "title": "Nouvel utilisateur",
+    "intro": "Choisissez un pseudo, pas un vrai nom. Donnez le code PIN au nouvel utilisateur.",
+    "username": "Nom d’utilisateur",
+    "usernameHint": "3 à 20 lettres (a-z), chiffres, - ou _. Par exemple ola_99.",
+    "usernameInvalid": "Utilisez 3 à 20 lettres (a-z), chiffres, - ou _.",
+    "usernameTaken": "Ce nom d’utilisateur est déjà pris. Choisissez-en un autre.",
+    "pin": "Code PIN",
+    "pinHintLearner": "Le code PIN d’un enfant a 4 à 8 chiffres.",
+    "pinHintAdmin": "Le code PIN d’un adulte a 6 à 8 chiffres.",
+    "pinInvalidLearner": "Le code PIN doit avoir 4 à 8 chiffres.",
+    "pinInvalidAdmin": "Le code PIN d’un adulte doit avoir 6 à 8 chiffres.",
+    "pinConfirm": "Retapez le code PIN",
+    "pinConfirmHint": "Pour vérifier qu’il est bien tapé.",
+    "pinMismatch": "Les deux codes PIN ne sont pas identiques. Retapez-les.",
+    "role": "Pour qui ?",
+    "language": "Langue",
+    "submit": "Créer",
+    "created": "Utilisateur {{name}} créé."
+  },
+  "notice": {
+    "saved": "Modifications pour {{name}} enregistrées.",
+    "unlocked": "{{name}} peut de nouveau se connecter.",
+    "deleted": "{{name}} a été supprimé."
+  },
+  "edit": {
+    "title": "Modifier {{name}}",
+    "intro": "Changez ce qu’il faut, puis appuyez sur Enregistrer.",
+    "pin": "Nouveau code PIN",
+    "pinHint": "Laissez vide pour garder le code PIN. Un nouveau code PIN déconnecte {{name}} sur tous ses appareils.",
+    "pinHintPromote": "Un adulte a besoin d’un nouveau code PIN de 6 à 8 chiffres.",
+    "pinConfirm": "Retapez le nouveau code PIN",
+    "save": "Enregistrer",
+    "cancel": "Annuler"
+  },
+  "delete": {
+    "title": "Supprimer {{name}} ?",
+    "body": "{{name}} et toute sa progression seront perdus. C’est définitif.",
+    "confirm": "Oui, supprimer",
+    "cancel": "Annuler"
+  }
+}

@@ -18,7 +18,7 @@ import type { AppEnv } from '../types';
  * The signed-in user's own account, mounted at `/api/me`. Signed out: `401 AUTH_REQUIRED`.
  *
  * - `GET /` (ENH-0002) -> `200 {user}`.
- * - `PATCH /` (ENH-0005) `{language: 'en' | 'nb'}` -> `200 {user}` with the stored language.
+ * - `PATCH /` (ENH-0005) `{language: 'en' | 'nb' | 'fr'}` -> `200 {user}` with the stored language.
  *   `400 VALIDATION {fields: ['language']}` for a missing or unsupported language or a body
  *   that is not JSON. Other keys are ignored: a user can never change their own role,
  *   username or PIN here. The CSRF guard (JSON + same Origin) runs before this router.

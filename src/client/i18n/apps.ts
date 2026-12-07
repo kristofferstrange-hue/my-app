@@ -1,5 +1,5 @@
 import type { i18n as I18n } from 'i18next';
-import { LOCALES, type Locale } from '../../shared/i18n/locales';
+import { LOCALES, type AppCatalogs, type Locale } from '../../shared/i18n/locales';
 import type { Catalog } from './parity';
 
 /**
@@ -9,7 +9,7 @@ import type { Catalog } from './parity';
  */
 export interface AppCatalogSource {
   id: string;
-  i18n: Record<Locale, Catalog>;
+  i18n: AppCatalogs<Catalog>;
 }
 
 /** Namespace of a learning app: `app.<id>`, e.g. `app.tell-time`. */
@@ -19,7 +19,8 @@ export function appNamespace(id: string): `app.${string}` {
 
 /**
  * Registers each app's catalogs as namespace `app.<id>` in every locale. Safe to call again
- * (catalogs are merged, so re-registering after a hot reload keeps working).
+ * (catalogs are merged, so re-registering after a hot reload keeps working). A locale the app
+ * does not ship gets an empty bundle, so i18next falls back to English for that game.
  */
 export function registerAppNamespaces(i18n: I18n, apps: readonly AppCatalogSource[]): void {
   for (const app of apps) {

@@ -4,7 +4,7 @@ import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminUser } from '../../shared/admin';
 import type { MeUser } from '../../shared/auth';
-import type { Locale } from '../../shared/i18n/locales';
+import { OFFERED_LOCALES, type Locale } from '../../shared/i18n/locales';
 import { App } from '../App';
 import { formatCreated } from '../components/admin/UserList';
 import { bindDocumentLanguage, createI18n } from '../i18n';
@@ -320,6 +320,14 @@ describe('Admin console (/admin, ENH-0007)', () => {
       expect(radio('English').checked).toBe(true);
     });
 
+    it('ENH-0036: offers only OFFERED languages (no Français until ENH-0041), even to a French admin', async () => {
+      await renderApp('fr');
+      const options = [...container.querySelectorAll<HTMLInputElement>('input[name="language"]')];
+      expect(options.map((r) => r.value)).toEqual([...OFFERED_LOCALES]);
+      // A French admin's own language is not offered yet, so the form starts on English.
+      if (!OFFERED_LOCALES.includes('fr')) expect(radio('English').checked).toBe(true);
+    });
+
     it('creates a kid: sends the right body, the user appears at once, "User ola created."', async () => {
       await renderApp('en');
       await fillAndSubmit({ username: ' Ola ', pin: '4321', language: 'Norsk (bokmål)' });
@@ -506,6 +514,36 @@ describe('Admin console (/admin, ENH-0007)', () => {
       await submitEdit();
       expect(sent('PATCH')[0]?.body).toEqual({ username: 'ada', language: 'en' });
       expect(usernames()).toEqual(['ada', 'mamma']);
+    });
+
+    it('ENH-0036: the language choice is OFFERED languages only, plus a hidden one the user already has', async () => {
+      const editLanguages = () =>
+        [
+          ...(dialog()?.querySelectorAll<HTMLInputElement>('input[name="edit-language"]') ?? []),
+        ].map((r) => r.value);
+      await renderApp('fr');
+      await click(button('Modifier kari'));
+      expect(editLanguages()).toEqual([...OFFERED_LOCALES]);
+
+      act(() => root.unmount());
+      root = createRoot(container);
+      server.users = [MAMMA, { ...KARI, language: 'fr' }];
+      server.calls = [];
+      await renderApp('en');
+      await click(button('Edit kari'));
+      const expected = OFFERED_LOCALES.includes('fr')
+        ? [...OFFERED_LOCALES]
+        : [...OFFERED_LOCALES, 'fr'];
+      expect(editLanguages()).toEqual(expected);
+      expect(
+        dialog()?.querySelector<HTMLInputElement>('input[name="edit-language"][value="fr"]')
+          ?.checked,
+      ).toBe(true);
+      // Saving without touching the language keeps French (it is not sent at all).
+      type(input('edit-user-pin'), '5678');
+      type(input('edit-user-pin-confirm'), '5678');
+      await submitEdit();
+      expect(sent('PATCH')[0]?.body).toEqual({ pin: '5678' });
     });
 
     it('promoting a kid needs a 6 to 8 digit PIN before anything is sent', async () => {
