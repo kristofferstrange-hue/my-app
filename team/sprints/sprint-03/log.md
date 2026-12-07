@@ -86,3 +86,4 @@ QA: AC 4 "3 main CI runs without SQLITE_BUSY flake" still to check. `seed.ts` is
 New backlog items: TASK-0047 (rewards.spec should use seedLearner). QA branch `chore/sprint-03-qa-1` merged to main (log kept both sides). Remote branches `fix/BUG-0014-e2e-seed(-r2)` and `chore/sprint-03-qa-1` NOT deleted (the proxy blocks it).
 Blockers / needs from human: none
 Retro note: mkdir locks need a guarded, re-checked takeover; "stale by age" is unsafe when the holder can run longer than the limit.
+ENH-0035 main CI + staging: 9bf975e staging deploy green, migration 0004_user_rewards applied on staging (CI run cancelled by the next push); 8e9796c (includes 9bf975e) CI + staging green.
