@@ -181,3 +181,11 @@ Retro note: the agent sandbox cannot create tags; agree before the release who p
 
 ## SM note — 2026-12-07 (cloud session continues)
 Stakeholder: "keep building; I'll do the release later." v0.8.0 tag stays on **fd6d85d** even though main moves on (French will merge now). Pulled into the sprint (unplanned, test/CI only): BUG-0020, TASK-0047, plus stretch TASK-0045.
+
+## Handoff — tech-lead — ENH-0036 (merge)
+Outcome: done (merged; in-test)
+Changed: main squash 32c44fa "ENH-0036: French platform language (migration 0005_language_fr.sql)" from feat/ENH-0036-french-r3 a6bbf8f
+Tests: lint, typecheck OK; vitest 1031/1031 (migration-0005 16/16); scripts 46/46
+New backlog items: none
+Blockers / needs from human: none
+Retro note: squash-merge onto main avoided replaying 3 conflicting log/backlog commits.
