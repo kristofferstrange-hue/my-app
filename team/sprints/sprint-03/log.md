@@ -197,3 +197,11 @@ Tests: `npm run test:scripts` 47/47; drift test verified to fail with a mismatch
 New backlog items: none
 Blockers / needs from human: none
 Retro note: putting the image tag next to a unit test makes dependabot Playwright bumps fail loudly instead of drifting.
+
+## Handoff — tech-lead — TASK-0045 (merge)
+Outcome: done (merged; in-test; staging smoke run pending at time of writing)
+Changed: main squash 152ae91 "TASK-0045: Run smoke job in pinned Playwright image (no apt), drift test in npm test" from chore/TASK-0045-smoke-image 3576580
+Tests: lint OK; vitest 1031/1031; scripts 47/47 (incl. playwright-image drift test)
+New backlog items: none
+Blockers / needs from human: none
+Retro note: deploy-job `version` output removes the need for git in the smoke container.
