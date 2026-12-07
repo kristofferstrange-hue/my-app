@@ -50,39 +50,13 @@ describe('mathResult (forged results get 400 VALIDATION)', () => {
       a[3] = { ...a[3]!, ...patch };
       return fields({ answers: a });
     };
-    // Above 100 (10 x 10) is refused by the schema; 21 in an add/subtract by the problem check.
-    expect(at({ a: 101 })).toContain('answers.3.a');
-    expect(at({ a: 21, op: '+', b: 0 })).toEqual(['answers.3']);
+    expect(at({ a: 21 })).toContain('answers.3.a');
     expect(at({ chosen: -1 })).toContain('answers.3.chosen');
     expect(at({ a: 3, op: '-', b: 8 })).toEqual(['answers.3']);
     expect(at({ a: 15, op: '+', b: 9 })).toEqual(['answers.3']);
     expect(at({ a: 2.5 })).toContain('answers.3.a');
     expect(at({ op: '*' as never })).toContain('answers.3.op');
-    expect(at({ op: '/' as never })).toContain('answers.3.op');
     expect(at({ blank: 'x' as never })).toContain('answers.3.blank');
-  });
-
-  it('accepts real tables and division rounds (ENH-0038)', () => {
-    expect(fields({ answers: round('RWRWRWRWRW', 6) })).toBeNull();
-    expect(fields({ answers: round('RRRRRRRRRR', 7) })).toBeNull();
-    expect(fields({ answers: round('RRRRRRRRRR', 8) })).toBeNull();
-  });
-
-  it('refuses forged tables and division questions (ENH-0038)', () => {
-    const at = (patch: Partial<MathAnswer>) => {
-      const a = round('RRRRRRRRRR', 8);
-      a[3] = { ...a[3]!, ...patch };
-      return fields({ answers: a });
-    };
-    expect(at({ a: 5, op: ':', b: 0, chosen: 0 })).toEqual(['answers.3']); // by 0
-    expect(at({ a: 0, op: ':', b: 0, chosen: 0 })).toEqual(['answers.3']);
-    expect(at({ a: 57, op: ':', b: 8, chosen: 7 })).toEqual(['answers.3']); // not whole
-    expect(at({ a: 100, op: ':', b: 5, chosen: 20 })).toEqual(['answers.3']); // beyond the table
-    expect(at({ a: 11, op: 'x', b: 9, chosen: 99 })).toEqual(['answers.3']); // not a table 1-10
-    expect(at({ a: 0, op: 'x', b: 9, chosen: 0 })).toEqual(['answers.3']);
-    expect(at({ a: 7, op: 'x', b: 8, blank: 'a', chosen: 7 })).toEqual(['answers.3']);
-    expect(at({ chosen: 101 })).toContain('answers.3.chosen');
-    expect(at({ chosen: -1 })).toContain('answers.3.chosen');
   });
 
   it('drops a claimed score', () => {
@@ -149,41 +123,12 @@ describe('mathServer.applyResult', () => {
     expect(p.xp).toBe(xp + 50);
   });
 
-  it('after level 5 come tables 2, 5, 10 (6), all tables (7), division (8) (ENH-0038)', () => {
+  it('stays on level 5 at the top', () => {
     let p = { ...start, level: 5 };
-    const levels: number[] = [];
-    for (let i = 0; i < 8; i++) {
-      p = mathServer.applyResult(p, { answers: round('RRRRRRRRRR', p.level) }, NOW).next;
-      levels.push(p.level);
-    }
-    expect(levels).toEqual([5, 6, 6, 7, 7, 8, 8, 8]);
+    for (let i = 0; i < 3; i++)
+      p = mathServer.applyResult(p, { answers: round('RRRRRRRRRR', 5) }, NOW).next;
+    expect(p.level).toBe(5);
     expect(p.data.lastNote).toBe('top');
-  });
-
-  it('scores a tables round exactly like slice 1, deciding what is right itself', () => {
-    const answers = round('RRWRRRWRRR', 7);
-    expect(answers.every((a) => a.op === 'x')).toBe(true);
-    const { xpAwarded } = mathServer.applyResult(start, { answers }, NOW);
-    expect(xpAwarded).toBe(84);
-    // A division answer is right only when chosen x divisor = dividend.
-    const div = round('RRRRRRRRRR', 8);
-    expect(div.every((a) => a.op === ':' && a.chosen * a.b === a.a)).toBe(true);
-    expect(mathServer.applyResult(start, { answers: div }, NOW).xpAwarded).toBe(116);
-    const forgedRight = div.map((a) => ({ ...a, chosen: a.chosen === 1 ? 2 : 1 }));
-    expect(mathServer.applyResult(start, { answers: forgedRight }, NOW).xpAwarded).toBe(0);
-  });
-
-  it('a kid on level 6-8 keeps working with the same data shape (no new data version)', () => {
-    expect(mathServer.migrate!(1, { rounds: 4, goodRounds: 1 })).toMatchObject({
-      rounds: 4,
-      goodRounds: 1,
-    });
-    const p = mathServer.applyResult(
-      { xp: 500, level: 8, data: initialData() },
-      { answers: round('RRRRRRRRRW', 8) },
-      NOW,
-    ).next;
-    expect(p).toMatchObject({ level: 8, xp: 500 + 104 }); // 9 right in a row: 90 + 7 x 2
   });
 
   it('normalizes junk stored data and migrates', () => {

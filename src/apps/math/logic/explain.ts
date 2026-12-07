@@ -9,22 +9,12 @@ import {
 
 /**
  * "How to think" after a wrong answer (ENH-0015): a short "make ten" explanation such as
- * "8 + 5 = 8 + 2 + 3 = 13"; for times tables repeated addition ("4 × 3 = 3 + 3 + 3 + 3 = 12")
- * and for division the table it undoes (ENH-0038). Pure: returns i18n keys (namespace
- * `app.math`, under `why.`) and their values; the client translates them. Equations are
- * written with numbers and the signs + − × : only, so they read the same in every language.
+ * "8 + 5 = 8 + 2 + 3 = 13". Pure: returns i18n keys (namespace `app.math`, under `why.`) and
+ * their values; the client translates them. Equations are written with numbers and the signs
+ * + and − only, so they read the same in every language.
  */
 export interface ExplainStep {
-  key:
-    | 'makeTenAdd'
-    | 'makeTenSub'
-    | 'countOn'
-    | 'countBack'
-    | 'missingAdd'
-    | 'missingSub'
-    | 'timesAdd'
-    | 'timesOne'
-    | 'divide';
+  key: 'makeTenAdd' | 'makeTenSub' | 'countOn' | 'countBack' | 'missingAdd' | 'missingSub';
   /** An equation line shown under the sentence, e.g. "8 + 5 = 8 + 2 + 3 = 13". */
   eq: string;
   params: Record<string, number | string>;
@@ -32,10 +22,7 @@ export interface ExplainStep {
 
 /** The minus sign (U+2212) reads better than a hyphen for kids. */
 export const MINUS = '−';
-/** The multiplication sign (U+00D7). */
-export const TIMES = '×';
-const SIGNS: Record<Op, string> = { '+': '+', '-': MINUS, x: TIMES, ':': ':' };
-export const sign = (op: Op) => SIGNS[op];
+export const sign = (op: Op) => (op === '+' ? '+' : MINUS);
 
 /** "8 + 5 = ?", "? + 5 = 12": the problem as shown, with `blankText` in the blank. */
 export function formatProblem(p: Problem, blankText = '?'): string {
@@ -50,22 +37,9 @@ function counting(from: number, steps: number, dir: 1 | -1): string {
   return Array.from({ length: steps }, (_, i) => from + dir * (i + 1)).join(', ');
 }
 
-/** `a × b` as repeated addition: `b` added `a` times ("4 × 3 = 3 + 3 + 3 + 3 = 12"). */
-function times(a: number, b: number): ExplainStep {
-  const c = a * b;
-  if (a === 1) return { key: 'timesOne', eq: `1 ${TIMES} ${b} = ${b}`, params: { b } };
-  const sum = Array.from({ length: a }, () => String(b)).join(' + ');
-  return { key: 'timesAdd', eq: `${a} ${TIMES} ${b} = ${sum} = ${c}`, params: { a, b, c } };
-}
-
 /** The steps for a plain `a op b = ?`. */
 function solve(a: number, op: Op, b: number): ExplainStep[] {
   const c = resultOf({ a, op, b });
-  if (op === 'x') return [times(a, b)];
-  if (op === ':') {
-    // 56 : 8 = 7 because 7 × 8 = 8 + 8 + ... = 56.
-    return [{ key: 'divide', eq: `${a} : ${b} = ${c}`, params: { a, b, q: c } }, times(c, b)];
-  }
   if (op === '+' && crossesTenAdd(a, b)) {
     const need = 10 - a;
     const rest = b - need;
@@ -123,14 +97,4 @@ export function explain(p: Problem): ExplainStep[] {
     params: { shown: formatProblem(p), answer },
   };
   return [turned, ...solve(...inverse)];
-}
-
-/**
- * Which of Otto's gentle lines (`otto.wrong.1..3`) goes with a wrong answer on `p`. Line 2
- * ("Let's make ten") only when the explanation below really makes ten (BUG-0018); otherwise
- * the two general lines take turns by question number.
- */
-export function ottoWrongLine(p: Problem, questionIndex: number): '1' | '2' | '3' {
-  if (explain(p).some((s) => s.key === 'makeTenAdd' || s.key === 'makeTenSub')) return '2';
-  return questionIndex % 2 === 0 ? '1' : '3';
 }

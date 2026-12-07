@@ -1,6 +1,6 @@
 {
   "title": "Math",
-  "description": "Add, take away, times tables and dividing. Find the right number.",
+  "description": "Add and take away. Find the right number.",
   "question": {
     "result": "What is the answer?",
     "missing": "Which number is missing?"
@@ -9,9 +9,7 @@
     "plus": "plus",
     "minus": "minus",
     "equals": "equals",
-    "blank": "what number",
-    "times": "times",
-    "dividedBy": "divided by"
+    "blank": "what number"
   },
   "progress": "Question {{n}} of {{total}}",
   "level": "Level {{level}}",
@@ -34,10 +32,7 @@
     "2": "taking away within 10",
     "3": "adding past 10",
     "4": "taking away past 10",
-    "5": "mixed problems",
-    "6": "the 2, 5 and 10 times tables",
-    "7": "the times tables from 1 to 10",
-    "8": "dividing"
+    "5": "mixed problems"
   },
   "why": {
     "title": "How to think",
@@ -47,9 +42,6 @@
     "countBack": "Start at {{from}} and count back {{steps}}: {{seq}}.",
     "missingAdd": "In {{shown}}, turn it round and add.",
     "missingSub": "In {{shown}}, turn it round and take away.",
-    "timesAdd": "{{a}} × {{b}} means {{b}} added {{a}} times.",
-    "timesOne": "1 × {{b}} is just one {{b}}.",
-    "divide": "Which number times {{b}} makes {{a}}? {{q}} × {{b}} = {{a}}, so {{a}} : {{b}} = {{q}}.",
     "gotIt": "Got it"
   },
   "next": "Next",

@@ -284,8 +284,6 @@ Kids who have not played since the newer release are not affected. **No progress
 rows stay as they are, and everything works again as soon as a build that knows their version is
 live.
 
-Math: rolling back below ENH-0038 lowers math levels 6-8 to 5 on the next round (no `500`, XP kept; the kid has to level up again after the roll-forward).
-
 What to do instead:
 
 1. **Roll forward** (first choice): fix on a `fix/<ID>-slug` branch, merge, and tag a new patch

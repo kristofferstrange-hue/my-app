@@ -269,3 +269,11 @@ Retro note: dumping every table to sorted JSON before/after and reusing saved se
 - This supersedes the v0.8.0 plan (fd6d85d is never released on its own). The stakeholder's go covers v0.8.0 content and French.
 - Tag on the PC: `git tag -a v0.9.0 -m v0.9.0 3c370a4 && git push origin v0.9.0`. Note the UTC time first (D1 Time Travel). Then devops checks deploy, smoke (link it on TASK-0045), `/api/health` version 3c370a4, CHANGELOG `[0.9.0]` and runbook row.
 - Main after 3c370a4 (ENH-0038, ENH-0030) is NOT in this release; it goes in the next one after QA.
+
+## Handoff — tech-lead — ENH-0038, BUG-0018 (revert)
+Outcome: blocked (merged b1e0525, then reverted; both back to in-progress)
+Changed: main revert of b1e0525 code (team records kept); code is identical to green 3c370a4.
+Tests: main CI 47920119105 red: language.spec:371 (fr, 3 projects) and layout.spec:144 (nb, fr; mobile) - home page 327/334 px wide at 320px/200% text from the longer math card description. Staging deployed da9220f (contains ENH-0038) before the revert.
+New backlog items: none (fix noted on ENH-0038)
+Blockers / needs from human: none
+Retro note: a reviewer should run the home-page 320px/200% e2e when i18n descriptions change, not only the app's own spec.

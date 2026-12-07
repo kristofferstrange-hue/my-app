@@ -4,13 +4,14 @@ import { LevelBadge, StarRating, StreakCounter } from '../../../client/component
 import {
   GameMascot,
   Mascot,
+  reactionLineNo,
   useMascotReaction,
   type MascotMood,
 } from '../../../client/components/mascot';
 import { nextGoal, type LevelNote, type NextGoal } from '../../../shared/game/levels';
 import { currentRun, MAX_STARS, STREAK_FROM } from '../../../shared/game/scoring';
 import type { AppComponentProps, AppProgress } from '../../types';
-import { explain, formatProblem, ottoWrongLine, sign } from '../logic/explain';
+import { explain, formatProblem, sign } from '../logic/explain';
 import {
   answerOf,
   clampMathLevel,
@@ -49,15 +50,13 @@ const elapsedSince = (start: number) =>
 const newRound = (progress: AppProgress<MathData>, seed = Date.now()): Question[] =>
   makeRound(clampMathLevel(progress.level), seededRng(seed));
 
-const SAY_OP = { '+': 'plus', '-': 'minus', x: 'times', ':': 'dividedBy' } as const;
-
 /** "8 plus 5 equals what number": what a screen reader says for the problem. */
 function spoken(tt: T, p: Problem): string {
   const blank = tt('say.blank');
   const part = (which: 'a' | 'b' | 'c', n: number) => (p.blank === which ? blank : String(n));
   return [
     part('a', p.a),
-    tt(`say.${SAY_OP[p.op]}`),
+    tt(p.op === '+' ? 'say.plus' : 'say.minus'),
     part('b', p.b),
     tt('say.equals'),
     part('c', resultOf(p)),
@@ -296,7 +295,7 @@ export default function MathApp({
   const showStreak = wasRight && run >= STREAK_FROM;
   const showWhy = picked !== null && !wasRight;
   // Otto's gentle lines for maths (the shared "help" lines talk about clock hands).
-  const ottoLine = wasRight ? otto.line : tt(`otto.wrong.${ottoWrongLine(question, index)}`);
+  const ottoLine = wasRight ? otto.line : tt(`otto.wrong.${reactionLineNo(index)}`);
   let nextLabel = tt(isLast ? 'finish' : 'next');
   if (showWhy) nextLabel = tt('why.gotIt');
   const part = (which: 'a' | 'b' | 'c', n: number) =>

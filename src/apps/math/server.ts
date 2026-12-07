@@ -30,7 +30,7 @@ const num = z.number().int().min(0).max(MAX_NUMBER);
 
 export const mathAnswer = z.object({
   a: num,
-  op: z.enum(['+', '-', 'x', ':']),
+  op: z.enum(['+', '-']),
   b: num,
   blank: z.enum(['a', 'b', 'c']),
   chosen: num,
@@ -39,10 +39,8 @@ export const mathAnswer = z.object({
 });
 
 /**
- * Exactly 10 answers, each a question the game can ask (`isValidProblem`: + and - within 0..20,
- * never negative; times tables 1..10; division with a divisor 1..10 and a whole answer 1..10,
- * never by 0), no question twice. Anything else is not a round the game could have asked:
- * `400 VALIDATION`, nothing stored.
+ * Exactly 10 answers, every result 0..20 (never negative, never above 20), no question twice.
+ * Anything else is not a round the game could have asked: `400 VALIDATION`, nothing stored.
  */
 export const mathResult = z
   .object({ answers: z.array(mathAnswer).length(ROUND_LENGTH) })
@@ -60,13 +58,7 @@ export const mathResult = z
 export type MathResult = z.infer<typeof mathResult>;
 export type MathAnswer = MathResult['answers'][number];
 
-/**
- * Shape version of `MathData` (the manifest `version`). 1 (ENH-0015): the fields below.
- * ENH-0038 (levels 6-8, tables and division) did NOT change the shape, so it stays 1: the new
- * levels only live in `progress.level`, and a release from before ENH-0038 clamps a stored
- * level 6-8 to 5, so rolling back keeps every kid's math progress working (no 500). Bump this
- * (and keep `normalizeData` reading the old shape) only when `MathData` itself changes.
- */
+/** Shape version of `MathData` (the manifest `version`). */
 export const MATH_DATA_VERSION = 1;
 
 export interface MathData {
