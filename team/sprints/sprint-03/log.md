@@ -140,3 +140,12 @@ Tests: lint, typecheck, build OK; vitest 1031/1031, scripts 46/46; e2e i18n+lang
 New backlog items: none
 Blockers / needs from human: none. Devops: the 10:48 COUNTS command fails on D1 ("too many terms in compound SELECT"); use scalar subqueries (note on ENH-0036)
 Retro note: asserting "children list == every table with an FK to users" turns the next new child table into a failing test instead of silent data loss
+
+## Handoff — tech-lead — ENH-0036 r2 review
+Outcome: done. Review PASS, APPROVED, NOT merged (hold until the sprint-03 production tag); ENH-0036 stays in-review
+Changed: branch `feat/ENH-0036-french-r2` (+ ADR-0005: no staging row-count rehearsal, Time Travel + migration tests are the safety, per SM decision)
+Review: 0005 DDL identical to 0002/0004 incl. user_rewards; children dropped before users; migration-0005.test covers all 8 tables + "every users child is known" guard; edit dialog lists OFFERED + user's current language; fr parity green
+Tests: lint, typecheck OK; vitest 1031/1031 + scripts; sabotage (0005 without user_rewards handling) fails 2 tests; e2e desktop language/admin-users/i18n/rewards/admin-progress 69/69
+New backlog items: none
+Blockers / needs from human: none. SM to signal merge after the production tag
+Retro note: the "children == every table with FK to users" guard makes the next new child table a red test, not silent data loss
