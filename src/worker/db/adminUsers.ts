@@ -68,8 +68,7 @@ export interface UserPatch {
 }
 
 export type AdminChangeResult =
-  | { ok: true }
-  | { ok: false; reason: 'NOT_FOUND' | 'USERNAME_TAKEN' | 'LAST_ADMIN' | 'CONFLICT' };
+  { ok: true } | { ok: false; reason: 'NOT_FOUND' | 'USERNAME_TAKEN' | 'LAST_ADMIN' | 'CONFLICT' };
 
 /**
  * Applies an admin edit in one batch:

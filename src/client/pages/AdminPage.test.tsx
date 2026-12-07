@@ -86,6 +86,31 @@ function installFakeApi(server: FakeServer) {
         server.users.push(user);
         return json(201, { user });
       }
+      // ENH-0008: PATCH/DELETE /api/admin/users/:id and POST .../unlock
+      const match = /^\/api\/admin\/users\/(\d+)(\/unlock)?$/.exec(path);
+      if (match) {
+        if (server.answer) {
+          const [status, answer] = server.answer;
+          server.answer = undefined;
+          return json(status, answer);
+        }
+        const id = Number(match[1]);
+        const index = server.users.findIndex((u) => u.id === id);
+        if (index === -1) return json(404, { error: { code: 'NOT_FOUND' } });
+        if (method === 'DELETE') {
+          server.users.splice(index, 1);
+          return new Response(null, { status: 204 });
+        }
+        const changes = (match[2] ? { lockedUntil: null } : body) as Partial<AdminUser> & {
+          pin?: string;
+        };
+        const rest = { ...changes };
+        delete rest.pin; // never echoed back
+        const user: AdminUser = { ...server.users[index]!, ...rest };
+        if (rest.username) user.username = rest.username.toLowerCase();
+        server.users[index] = user;
+        return json(200, { user });
+      }
       return json(404, { error: { code: 'NOT_FOUND' } });
     }),
   );
@@ -399,6 +424,172 @@ describe('Admin console (/admin, ENH-0007)', () => {
       await click(byText<HTMLAnchorElement>('a', 'Back to the home page'));
       expect(window.location.pathname).toBe('/');
       expect(container.textContent).toContain('Ahoy, mamma!');
+    });
+  });
+
+  describe('edit, reset PIN, unlock, delete (ENH-0008)', () => {
+    const button = (label: string) => {
+      const found = container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+      if (!found) throw new Error(`no button "${label}"`);
+      return found;
+    };
+    const dialog = () => container.querySelector('dialog');
+    const sent = (method: string) =>
+      server.calls.filter((c) => c.path.startsWith('/api/admin/users/') && c.method === method);
+
+    async function submitEdit() {
+      await act(async () => {
+        dialog()
+          ?.querySelector('form')
+          ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      });
+      await settle();
+    }
+
+    it('each card has Edit and Delete buttons named after the user (en + nb)', async () => {
+      await renderApp('en');
+      expect(button('Edit kari').textContent).toBe('Edit');
+      expect(button('Delete kari').textContent).toBe('Delete');
+      expect(container.querySelector('button[aria-label="Unlock kari"]')).toBeNull();
+      act(() => root.unmount());
+      root = createRoot(container);
+      await renderApp('nb');
+      expect(button('Endre kari').textContent).toBe('Endre');
+      expect(button('Slett kari').textContent).toBe('Slett');
+    });
+
+    it('a locked user shows "Locked (N min)" and Unlock clears it', async () => {
+      const until = new Date(Date.now() + 14 * 60_000 + 30_000).toISOString();
+      server.users = [MAMMA, { ...KARI, lockedUntil: until }];
+      await renderApp('en');
+      expect(container.querySelector('.user-card__locked')?.textContent).toBe('Locked (15 min)');
+
+      await click(button('Unlock kari'));
+      expect(sent('POST').map((c) => c.path)).toEqual(['/api/admin/users/2/unlock']);
+      expect(container.querySelector('.user-card__locked')).toBeNull();
+      expect($('.admin__notice')?.textContent).toBe('kari can sign in again.');
+    });
+
+    it('reset a PIN: typed twice, only the PIN is sent, the dialog closes', async () => {
+      await renderApp('en');
+      await click(button('Edit kari'));
+      expect(dialog()?.hasAttribute('open')).toBe(true);
+      expect(dialog()?.querySelector('h2')?.textContent).toBe('Edit kari');
+      expect(input('edit-user-username').value).toBe('kari');
+      expect(input('edit-user-pin').getAttribute('inputmode')).toBe('numeric');
+
+      type(input('edit-user-pin'), '5678');
+      type(input('edit-user-pin-confirm'), '5679');
+      await submitEdit();
+      expect($('#edit-user-pin-confirm-error')?.textContent).toBe(
+        'The two PINs are not the same. Type them again.',
+      );
+      expect(sent('PATCH')).toHaveLength(0);
+
+      type(input('edit-user-pin-confirm'), '5678');
+      await submitEdit();
+      expect(sent('PATCH')).toEqual([
+        { path: '/api/admin/users/2', method: 'PATCH', body: { pin: '5678' } },
+      ]);
+      expect(dialog()).toBeNull();
+      expect($('.admin__notice')?.textContent).toBe('Changes for kari saved.');
+    });
+
+    it('rename and language change are sent and shown in the list', async () => {
+      await renderApp('en');
+      await click(button('Edit kari'));
+      type(input('edit-user-username'), 'Ada');
+      const english = [...(dialog()?.querySelectorAll('label.choice__option') ?? [])].find(
+        (l) => l.textContent === 'English',
+      );
+      await click(english?.querySelector('input') as HTMLInputElement);
+      await submitEdit();
+      expect(sent('PATCH')[0]?.body).toEqual({ username: 'ada', language: 'en' });
+      expect(usernames()).toEqual(['ada', 'mamma']);
+    });
+
+    it('promoting a kid needs a 6 to 8 digit PIN before anything is sent', async () => {
+      await renderApp('en');
+      await click(button('Edit kari'));
+      const grownUp = [...(dialog()?.querySelectorAll('label.choice__option') ?? [])].find(
+        (l) => l.textContent === 'Grown-up',
+      );
+      await click(grownUp?.querySelector('input') as HTMLInputElement);
+      expect($('#edit-user-pin-hint')?.textContent).toBe(
+        'A grown-up needs a new PIN of 6 to 8 numbers.',
+      );
+      await submitEdit();
+      expect($('#edit-user-pin-error')?.textContent).toBe(
+        "A grown-up's PIN must be 6 to 8 numbers.",
+      );
+      expect(document.activeElement).toBe(input('edit-user-pin'));
+      expect(sent('PATCH')).toHaveLength(0);
+    });
+
+    it('LAST_ADMIN and USERNAME_TAKEN are shown in the dialog, translated (nb)', async () => {
+      await renderApp('nb');
+      await click(button('Endre mamma'));
+      type(input('edit-user-username'), 'kari');
+      server.answer = [409, { error: { code: 'USERNAME_TAKEN' } }];
+      await submitEdit();
+      expect($('#edit-user-username-error')?.textContent).toBe(
+        'Det brukernavnet er tatt. Velg et annet.',
+      );
+      type(input('edit-user-username'), 'mamma');
+      server.answer = [409, { error: { code: 'LAST_ADMIN' } }];
+      const kid = [...(dialog()?.querySelectorAll('label.choice__option') ?? [])].find(
+        (l) => l.textContent === 'Barn',
+      );
+      await click(kid?.querySelector('input') as HTMLInputElement);
+      await submitEdit();
+      expect(dialog()?.querySelector('[role="alert"]')?.textContent).toBe(
+        'Det må alltid være minst én voksen. Gjør noen andre til voksen først.',
+      );
+      expect(dialog()).not.toBeNull();
+    });
+
+    it('Cancel and Escape close the edit dialog without sending anything', async () => {
+      await renderApp('en');
+      await click(button('Edit kari'));
+      await click(byText<HTMLButtonElement>('dialog button', 'Cancel'));
+      expect(dialog()).toBeNull();
+      await click(button('Edit kari'));
+      await act(async () => {
+        dialog()?.dispatchEvent(new Event('cancel', { cancelable: true }));
+      });
+      expect(dialog()).toBeNull();
+      expect(sent('PATCH')).toHaveLength(0);
+    });
+
+    it('Delete asks first, naming the user and the lost progress; Cancel keeps them', async () => {
+      await renderApp('en');
+      await click(button('Delete kari'));
+      expect(dialog()?.querySelector('h2')?.textContent).toBe('Delete kari?');
+      expect(dialog()?.textContent).toContain(
+        "kari and all of their progress will be lost. This can't be undone.",
+      );
+      expect(document.activeElement?.textContent).toBe('Cancel');
+      await click(byText<HTMLButtonElement>('dialog button', 'Cancel'));
+      expect(dialog()).toBeNull();
+      expect(sent('DELETE')).toHaveLength(0);
+      expect(usernames()).toEqual(['kari', 'mamma']);
+
+      await click(button('Delete kari'));
+      await click(byText<HTMLButtonElement>('dialog button', 'Yes, delete'));
+      expect(sent('DELETE').map((c) => c.path)).toEqual(['/api/admin/users/2']);
+      expect(usernames()).toEqual(['mamma']);
+      expect($('.admin__notice')?.textContent).toBe('kari was deleted.');
+    });
+
+    it('deleting yourself shows the translated CANNOT_DELETE_SELF text', async () => {
+      await renderApp('en');
+      await click(button('Delete mamma'));
+      server.answer = [409, { error: { code: 'CANNOT_DELETE_SELF' } }];
+      await click(byText<HTMLButtonElement>('dialog button', 'Yes, delete'));
+      expect(dialog()?.querySelector('[role="alert"]')?.textContent).toBe(
+        "You can't delete your own account.",
+      );
+      expect(usernames()).toEqual(['kari', 'mamma']);
     });
   });
 });

@@ -46,7 +46,13 @@ async function errorOf(res: Response) {
 }
 
 async function count(sql: string, ...binds: unknown[]): Promise<number> {
-  return (await env.DB.prepare(sql).bind(...binds).first<{ n: number }>())?.n ?? 0;
+  return (
+    (
+      await env.DB.prepare(sql)
+        .bind(...binds)
+        .first<{ n: number }>()
+    )?.n ?? 0
+  );
 }
 
 const sessionsOf = (id: number) =>
@@ -124,10 +130,15 @@ describe('access to PATCH/DELETE /api/admin/users/:id and unlock', () => {
     await createTestUser('mamma', ADMIN_PIN, { role: 'admin' });
     const cookie = await signIn('mamma', ADMIN_PIN);
     const origin = 'https://evil.example';
-    const patch = await patchJson(app, `/api/admin/users/${kid.id}`, { pin: '9999' }, {
-      cookie,
-      origin,
-    });
+    const patch = await patchJson(
+      app,
+      `/api/admin/users/${kid.id}`,
+      { pin: '9999' },
+      {
+        cookie,
+        origin,
+      },
+    );
     expect(patch.status).toBe(403);
     const del = await deleteJson(app, `/api/admin/users/${kid.id}`, { cookie, origin });
     expect(del.status).toBe(403);

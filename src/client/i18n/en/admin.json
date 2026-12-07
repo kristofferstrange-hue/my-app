@@ -1,7 +1,7 @@
 {
   "link": "Admin",
   "title": "Admin",
-  "intro": "Here you can see everyone who uses SkillQuest and add a new user.",
+  "intro": "Here you can see everyone who uses SkillQuest, add a new user, and change, unlock or delete a user.",
   "back": "Back to the home page",
   "users": {
     "title": "Users",
@@ -9,7 +9,15 @@
     "empty": "No users yet.",
     "role": "Role",
     "language": "Language",
-    "created": "Created"
+    "created": "Created",
+    "locked": "Locked ({{minutes}} min)",
+    "actions": "What to do with {{name}}",
+    "edit": "Edit",
+    "editLabel": "Edit {{name}}",
+    "unlock": "Unlock",
+    "unlockLabel": "Unlock {{name}}",
+    "delete": "Delete",
+    "deleteLabel": "Delete {{name}}"
   },
   "roles": {
     "learner": "Kid",
@@ -34,5 +42,26 @@
     "language": "Language",
     "submit": "Create",
     "created": "User {{name}} created."
+  },
+  "notice": {
+    "saved": "Changes for {{name}} saved.",
+    "unlocked": "{{name}} can sign in again.",
+    "deleted": "{{name}} was deleted."
+  },
+  "edit": {
+    "title": "Edit {{name}}",
+    "intro": "Change what you need and press Save.",
+    "pin": "New PIN",
+    "pinHint": "Leave empty to keep the PIN. A new PIN signs {{name}} out on every device.",
+    "pinHintPromote": "A grown-up needs a new PIN of 6 to 8 numbers.",
+    "pinConfirm": "Type the new PIN again",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "delete": {
+    "title": "Delete {{name}}?",
+    "body": "{{name}} and all of their progress will be lost. This can't be undone.",
+    "confirm": "Yes, delete",
+    "cancel": "Cancel"
   }
 }

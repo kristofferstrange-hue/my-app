@@ -110,8 +110,7 @@ export function validateUpdateUser(body: unknown, currentRole: Role): UpdateUser
   const nextRole: Role =
     record.role === undefined ? currentRole : isRole(record.role) ? record.role : 'admin';
   const promotion = nextRole === 'admin' && currentRole !== 'admin';
-  const pinOk =
-    record.pin === undefined ? !promotion : isValidPinFor(nextRole, record.pin);
+  const pinOk = record.pin === undefined ? !promotion : isValidPinFor(nextRole, record.pin);
   if (result.ok && pinOk) {
     // Zod keeps optional keys that were sent as `undefined`; drop them so the value is clean.
     const value = Object.fromEntries(

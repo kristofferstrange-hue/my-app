@@ -1,20 +1,28 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
-import type { AdminUser, AdminUsersResponse } from '../../shared/admin';
+import type { AdminUser, AdminUsersResponse, UpdateUserResponse } from '../../shared/admin';
 import { api } from '../api';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { DeleteUserDialog } from '../components/admin/DeleteUserDialog';
+import { EditUserDialog } from '../components/admin/EditUserDialog';
 import { NewUserForm } from '../components/admin/NewUserForm';
-import { UserList } from '../components/admin/UserList';
+import { UserList, type UserActions } from '../components/admin/UserList';
 import '../components/admin/admin.css';
 import type { UiErrorCode } from '../i18n';
 import { HOME_PATH } from '../router';
 
 type ListState =
   | { status: 'loading' }
-  | { status: 'ready'; users: AdminUser[] }
+  | { status: 'ready'; users: AdminUser[]; loadedAt: Date }
   | { status: 'error'; code: UiErrorCode };
+
+/** The open dialog, if any (ENH-0008). */
+type Dialog = { kind: 'edit'; user: AdminUser } | { kind: 'delete'; user: AdminUser } | null;
+
+/** A short polite message under the list heading ("Changes for kari saved."). */
+type Notice = { kind: 'saved' | 'unlocked' | 'deleted'; name: string } | { error: UiErrorCode };
 
 const byUsername = (a: AdminUser, b: AdminUser) =>
   a.username < b.username ? -1 : a.username > b.username ? 1 : 0;
@@ -25,17 +33,28 @@ const byUsername = (a: AdminUser, b: AdminUser) =>
  * (`401` signed out, `403` learners). A `401` means the session ended; the API client handles
  * that for every page (BUG-0009) and the app shows the login page. A `403` sends the browser to
  * the home page.
+ *
+ * ENH-0008: each user card has Edit (dialog), Unlock (when locked) and Delete (confirmation
+ * dialog). Results are announced in a polite live region under the list heading.
  */
 export function AdminPage() {
   const { t } = useTranslation(['admin', 'common']);
   const navigate = useNavigate();
   const [list, setList] = useState<ListState>({ status: 'loading' });
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     void api<AdminUsersResponse>('/api/admin/users').then((res) => {
       if (cancelled) return;
-      if (res.ok) return setList({ status: 'ready', users: [...res.data.users].sort(byUsername) });
+      if (res.ok) {
+        return setList({
+          status: 'ready',
+          users: [...res.data.users].sort(byUsername),
+          loadedAt: new Date(),
+        });
+      }
       if (res.code === 'FORBIDDEN') return navigate(HOME_PATH, { replace: true });
       setList({ status: 'error', code: res.code });
     });
@@ -44,13 +63,50 @@ export function AdminPage() {
     };
   }, [navigate]);
 
-  const onCreated = useCallback((user: AdminUser) => {
+  const updateUsers = useCallback((change: (users: AdminUser[]) => AdminUser[]) => {
     setList((prev) =>
       prev.status === 'ready'
-        ? { status: 'ready', users: [...prev.users, user].sort(byUsername) }
+        ? { ...prev, users: change(prev.users).sort(byUsername), loadedAt: new Date() }
         : prev,
     );
   }, []);
+
+  const replaceUser = useCallback(
+    (user: AdminUser) => updateUsers((users) => users.map((u) => (u.id === user.id ? user : u))),
+    [updateUsers],
+  );
+
+  const onCreated = useCallback(
+    (user: AdminUser) => updateUsers((users) => [...users, user]),
+    [updateUsers],
+  );
+
+  const closeDialog = useCallback(() => setDialog(null), []);
+
+  const actions = useMemo<UserActions>(() => {
+    async function unlock(user: AdminUser) {
+      const res = await api<UpdateUserResponse>(`/api/admin/users/${user.id}/unlock`, {
+        method: 'POST',
+      });
+      if (!res.ok) return setNotice({ error: res.code });
+      replaceUser(res.data.user);
+      setNotice({ kind: 'unlocked', name: res.data.user.username });
+    }
+    return {
+      onEdit: (user) => {
+        setNotice(null);
+        setDialog({ kind: 'edit', user });
+      },
+      onDelete: (user) => {
+        setNotice(null);
+        setDialog({ kind: 'delete', user });
+      },
+      onUnlock: (user) => {
+        setNotice(null);
+        void unlock(user);
+      },
+    };
+  }, [replaceUser]);
 
   return (
     <main className="admin">
@@ -73,15 +129,45 @@ export function AdminPage() {
           aria-busy={list.status === 'loading'}
         >
           <h2 id="admin-users">{t('admin:users.title')}</h2>
+          {notice && 'error' in notice ? <ErrorMessage code={notice.error} /> : null}
+          {/* Not role="status": the New user form owns the page's one status region. */}
+          <p className="admin__notice" aria-live="polite">
+            {notice && 'kind' in notice
+              ? t(`admin:notice.${notice.kind}`, { name: notice.name })
+              : ''}
+          </p>
           {list.status === 'loading' ? (
             <p>{t('admin:users.loading')}</p>
           ) : list.status === 'error' ? (
             <ErrorMessage code={list.code} />
           ) : (
-            <UserList users={list.users} />
+            <UserList users={list.users} actions={actions} now={list.loadedAt} />
           )}
         </section>
       </div>
+
+      {dialog?.kind === 'edit' ? (
+        <EditUserDialog
+          user={dialog.user}
+          onClose={closeDialog}
+          onSaved={(user) => {
+            replaceUser(user);
+            setDialog(null);
+            setNotice({ kind: 'saved', name: user.username });
+          }}
+        />
+      ) : null}
+      {dialog?.kind === 'delete' ? (
+        <DeleteUserDialog
+          user={dialog.user}
+          onClose={closeDialog}
+          onDeleted={(user) => {
+            updateUsers((users) => users.filter((u) => u.id !== user.id));
+            setDialog(null);
+            setNotice({ kind: 'deleted', name: user.username });
+          }}
+        />
+      ) : null}
     </main>
   );
 }
