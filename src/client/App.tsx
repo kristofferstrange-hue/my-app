@@ -17,6 +17,7 @@ import {
   SETTINGS_PATH,
   SETUP_PATH,
 } from './router';
+import { SoundProvider } from './audio';
 import { SessionProvider, useSession } from './session';
 
 /** The SPA shell: router, then the session, then the routes for the session state. */
@@ -24,9 +25,24 @@ export function App() {
   return (
     <BrowserRouter>
       <SessionProvider>
-        <AppRoutes />
+        <SessionSounds>
+          <AppRoutes />
+        </SessionSounds>
       </SessionProvider>
     </BrowserRouter>
+  );
+}
+
+/**
+ * Sounds and music (ENH-0030) for whoever is signed in: their own switches (per kid on this
+ * device); signed out, everything is silent, so music stops at once on sign-out.
+ */
+function SessionSounds({ children }: { children: ReactNode }) {
+  const { state } = useSession();
+  return (
+    <SoundProvider userId={state.status === 'signed-in' ? state.user.id : null}>
+      {children}
+    </SoundProvider>
   );
 }
 

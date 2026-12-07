@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { REWARDS, nextReward, type MyRewardsResponse } from '../../shared/rewards';
 import { api } from '../api';
-import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { PageTop } from '../components/sound';
 import { RewardPicture } from '../components/rewards/RewardPicture';
 import '../components/rewards/rewards.css';
 import { HOME_PATH } from '../router';
@@ -46,7 +46,7 @@ export function RewardsPage() {
 
   return (
     <main className="rewards">
-      <LanguageSwitcher />
+      <PageTop />
       <h1>{t('title')}</h1>
       {state.status === 'loading' && <p aria-busy="true">{t('loading')}</p>}
       {state.status === 'error' && (
