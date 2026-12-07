@@ -95,3 +95,10 @@ Tests: lint, typecheck, build green; after rebase on 8e9796c: `npm test` 992 vit
 New backlog items: none
 Blockers / needs from human: none. Merge note: ENH-0036 must add `fr` for the new `admin.users.progress*` / `admin.progress.*` keys. Add `/api/admin/progress` to TASK-0035 authz matrix when it lands.
 Retro note: Intl.RelativeTimeFormat says "døgn" in nb, so relative days are our own plural keys.
+
+## Handoff — tech-lead — ENH-0018 review
+Outcome: done. Review PASS: `GET /api/admin/progress` behind `admin.use('*', requireAdmin())` (401/403 integration-tested), response is ids/appId/level/xp/updated_at only (no `data`, PIN or hash; tested), one LEFT JOIN on PK (user_id, app_id), fine for family-size lists; UI toggle has aria-expanded/aria-controls, 320 px wrapping CSS, en/nb parity. Squash-merged to `main` as 8f04e95 (sprint log conflict: kept both sides); ENH-0018 → in-test.
+Tests: lint + typecheck OK; vitest admin-progress + admin components 12/12; branch CI 47850642755 green (unit + E2E).
+New backlog items: none. TASK-0035 note added (`/api/admin/progress` in authz matrix). ENH-0036 must add `fr` for the new admin progress keys. Remote branch not deleted (proxy blocks it).
+Blockers / needs from human: none
+Retro note: a rebased branch with green CI made review quick; sprint-log appends keep conflicting on merge.
