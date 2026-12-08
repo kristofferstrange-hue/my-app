@@ -2,13 +2,15 @@
 
 .world-trip {
   width: 100%;
+  min-width: 0;
   max-width: 34rem;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
-  padding: 1rem;
+  /* Long names need the width: at 320 px with 200% text the padding stays small. */
+  padding: min(1rem, 3vw);
   border-radius: 1.5rem;
   background: #ffffff;
   box-shadow: 0 6px 0 #dcfce7;
@@ -90,7 +92,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
+  padding: min(0.5rem, 2vw) min(0.75rem, 2.5vw);
   border-radius: 0.75rem;
   font-weight: 700;
   overflow-wrap: break-word;
@@ -112,13 +114,17 @@
 
 /* What to remember after a wrong answer, with the "Country → Capital" card. */
 .wt-why {
-  padding: 0.75rem 1rem;
+  /* Paddings shrink on a phone so long names keep room at 200% text. */
+  padding: min(0.75rem, 2.5vw) min(1rem, 3vw);
   border: 3px solid #fde047;
   border-radius: 1rem;
   background: #fefce8;
   color: #1f2937;
   text-align: left;
-  overflow-wrap: break-word;
+  /* `anywhere`, not `break-word`: it also lowers the min-content width, so one long name
+     ("Herzegovina" at 200% text) cannot widen the page. The box has a fixed width, so words
+     that fit still wrap between words. */
+  overflow-wrap: anywhere;
 }
 
 .wt-why__title {
@@ -129,7 +135,7 @@
 
 .wt-why__lines {
   margin: 0;
-  padding-left: 1.25rem;
+  padding-left: min(1.25rem, 5vw);
   display: grid;
   gap: 0.375rem;
   line-height: 1.4;
@@ -137,7 +143,7 @@
 
 .wt-card {
   margin-top: 0.75rem;
-  padding: 0.5rem 0.75rem;
+  padding: min(0.5rem, 2vw) min(0.75rem, 2.5vw);
   border: 2px solid #0369a1;
   border-radius: 0.75rem;
   background: #ffffff;
@@ -158,16 +164,17 @@
 }
 
 .wt-card__row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  /* Text flow, not flex: the icon sits inline, so the names get the whole line. */
   font-size: 1.125rem;
   font-weight: 700;
   line-height: 1.3;
 }
 
-.wt-card__row > span {
-  min-width: 0;
+.wt-card__row > .wt-icon {
+  width: 1em;
+  height: 1em;
+  margin-right: 0.3em;
+  vertical-align: -0.15em;
 }
 
 .wt-card__row--right {
@@ -204,12 +211,26 @@
   font-weight: 800;
   line-height: 1.2;
   text-align: center;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   cursor: pointer;
+}
+
+.wt-option {
+  position: relative;
+  padding: 0.5rem min(0.75rem, 3vw);
 }
 
 .wt-option > span {
   min-width: 0;
+}
+
+/* On an answer button the check or cross sits on the corner, so the name keeps the full width. */
+.wt-option > .wt-icon {
+  position: absolute;
+  top: -0.5rem;
+  left: -0.5rem;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .wt-option:hover:not(:disabled) {

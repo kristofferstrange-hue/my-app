@@ -499,3 +499,86 @@ A kid without an account taps "Pas de compte ? Demande-en un" on the sign-in pag
 | {{name}} will not get an account. They can ask again. | {{name}} n’aura pas de compte. Il ou elle peut redemander. | `admin:requests.rejectBody` |  |  |
 | Yes, reject | Oui, refuser | `admin:requests.rejectConfirm` |  |  |
 | Cancel | Annuler | `admin:requests.rejectCancel` |  |  |
+
+### Game: World trip, Europe capitals (ENH-0045)
+
+Questions avoid "de la / du / des" before a country. Checker questions: (1) Do "{{country}} : quelle est sa capitale ?" and "c’est la capitale de ce pays : {{country}}" read naturally, or should we store "de la France / du Portugal / des Pays-Bas" per country? (2) Kyiv or Kiev? (3) Biélorussie or Bélarus? (4) Tchéquie or République tchèque? (5) Chișinău with the accents, or Chisinau? (6) "Vatican" for the country (ICU says "État de la Cité du Vatican")? The shared game lines (Next, result screen, levels) are the same as in Math.
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| World trip | Le tour du monde | `app.world-trip:title` |  |  |
+| Travel through Europe: countries and capitals. | Voyage à travers l’Europe : pays et capitales. | `app.world-trip:description` |  |  |
+| What is the capital of {{country}}? | {{country}} : quelle est sa capitale ? | `app.world-trip:question.capitalOf` |  |  |
+| {{capital}} is the capital of ...? | {{capital}} est la capitale de quel pays ? | `app.world-trip:question.countryOf` |  |  |
+| Choose the answer | Choisis la réponse | `app.world-trip:options` |  |  |
+| Right! | C’est juste ! | `app.world-trip:feedback.right` |  |  |
+| Not quite. | Pas tout à fait. | `app.world-trip:feedback.wrong` |  |  |
+| The right answer is {{answer}}. | La bonne réponse est {{answer}}. | `app.world-trip:feedback.answer` |  |  |
+| New place, new name. Let's remember it! | Nouveau pays, nouveau nom. Retenons-le ! | `app.world-trip:otto.wrong.1` |  |  |
+| Good try! Now you learn two places at once. | Bel essai ! Tu apprends deux endroits d’un coup. | `app.world-trip:otto.wrong.2` |  |  |
+| Almost! Let's look at the card together. | Presque ! Regardons la fiche ensemble. | `app.world-trip:otto.wrong.3` |  |  |
+| the north and the big countries | le Nord et les grands pays | `app.world-trip:levelName.1` |  |  |
+| central and southern Europe | le centre et le sud | `app.world-trip:levelName.2` |  |  |
+| the east and the Balkans | l’Est et les Balkans | `app.world-trip:levelName.3` |  |  |
+| all of Europe | toute l’Europe | `app.world-trip:levelName.4` |  |  |
+| Northern Europe | Europe du Nord | `app.world-trip:region.N` |  |  |
+| Western Europe | Europe de l’Ouest | `app.world-trip:region.W` |  |  |
+| Southern Europe | Europe du Sud | `app.world-trip:region.S` |  |  |
+| Eastern Europe | Europe de l’Est | `app.world-trip:region.E` |  |  |
+| Remember | À retenir | `app.world-trip:why.title` |  |  |
+| {{capital}} is the capital of {{country}}, in {{region}}. | {{capital}} est la capitale de ce pays : {{country}} ({{region}}). | `app.world-trip:why.fact` |  |  |
+| You picked {{capital}}: that is the capital of {{country}}. | Tu as choisi {{capital}} : c’est la capitale de ce pays : {{country}}. | `app.world-trip:why.pickedCapital` |  |  |
+| You picked {{country}}: its capital is {{capital}}. | Tu as choisi {{country}} : sa capitale est {{capital}}. | `app.world-trip:why.pickedCountry` |  |  |
+| {{a}} and {{b}} are easy to mix up. | On confond facilement {{a}} et {{b}}. | `app.world-trip:why.mixUp` |  |  |
+| Country → Capital | Pays → Capitale | `app.world-trip:why.card` |  |  |
+| Got it | J’ai compris | `app.world-trip:why.gotIt` |  |  |
+
+#### Countries and capitals (45; LU, MC, SM, VA get no capital question)
+
+| Code | English | French | OK? | Better wording |
+|---|---|---|---|---|
+| AL | Albania – Tirana | Albanie – Tirana |  |  |
+| AD | Andorra – Andorra la Vella | Andorre – Andorre-la-Vieille |  |  |
+| AT | Austria – Vienna | Autriche – Vienne |  |  |
+| BY | Belarus – Minsk | Biélorussie – Minsk |  |  |
+| BE | Belgium – Brussels | Belgique – Bruxelles |  |  |
+| BA | Bosnia and Herzegovina – Sarajevo | Bosnie-Herzégovine – Sarajevo |  |  |
+| BG | Bulgaria – Sofia | Bulgarie – Sofia |  |  |
+| HR | Croatia – Zagreb | Croatie – Zagreb |  |  |
+| CY | Cyprus – Nicosia | Chypre – Nicosie |  |  |
+| CZ | Czechia – Prague | Tchéquie – Prague |  |  |
+| DK | Denmark – Copenhagen | Danemark – Copenhague |  |  |
+| EE | Estonia – Tallinn | Estonie – Tallinn |  |  |
+| FI | Finland – Helsinki | Finlande – Helsinki |  |  |
+| FR | France – Paris | France – Paris |  |  |
+| DE | Germany – Berlin | Allemagne – Berlin |  |  |
+| GR | Greece – Athens | Grèce – Athènes |  |  |
+| HU | Hungary – Budapest | Hongrie – Budapest |  |  |
+| IS | Iceland – Reykjavik | Islande – Reykjavik |  |  |
+| IE | Ireland – Dublin | Irlande – Dublin |  |  |
+| IT | Italy – Rome | Italie – Rome |  |  |
+| LV | Latvia – Riga | Lettonie – Riga |  |  |
+| LI | Liechtenstein – Vaduz | Liechtenstein – Vaduz |  |  |
+| LT | Lithuania – Vilnius | Lituanie – Vilnius |  |  |
+| LU | Luxembourg – Luxembourg | Luxembourg – Luxembourg |  |  |
+| MT | Malta – Valletta | Malte – La Valette |  |  |
+| MD | Moldova – Chișinău | Moldavie – Chișinău |  |  |
+| MC | Monaco – Monaco | Monaco – Monaco |  |  |
+| ME | Montenegro – Podgorica | Monténégro – Podgorica |  |  |
+| NL | Netherlands – Amsterdam | Pays-Bas – Amsterdam |  |  |
+| MK | North Macedonia – Skopje | Macédoine du Nord – Skopje |  |  |
+| NO | Norway – Oslo | Norvège – Oslo |  |  |
+| PL | Poland – Warsaw | Pologne – Varsovie |  |  |
+| PT | Portugal – Lisbon | Portugal – Lisbonne |  |  |
+| RO | Romania – Bucharest | Roumanie – Bucarest |  |  |
+| RU | Russia – Moscow | Russie – Moscou |  |  |
+| SM | San Marino – San Marino | Saint-Marin – Saint-Marin |  |  |
+| RS | Serbia – Belgrade | Serbie – Belgrade |  |  |
+| SK | Slovakia – Bratislava | Slovaquie – Bratislava |  |  |
+| SI | Slovenia – Ljubljana | Slovénie – Ljubljana |  |  |
+| ES | Spain – Madrid | Espagne – Madrid |  |  |
+| SE | Sweden – Stockholm | Suède – Stockholm |  |  |
+| CH | Switzerland – Bern | Suisse – Berne |  |  |
+| UA | Ukraine – Kyiv | Ukraine – Kyiv |  |  |
+| GB | United Kingdom – London | Royaume-Uni – Londres |  |  |
+| VA | Vatican City – Vatican City | Vatican – Cité du Vatican |  |  |
