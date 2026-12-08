@@ -71,3 +71,12 @@ Tests: lint, npm test 1182 + 47 pass; full e2e x3 projects CI fonts 492 pass / 1
 New backlog items: none
 Blockers / needs from human: none
 Retro note: an "unexplained" e2e failure on a level-up screen is almost always the pop animation; the helper exists, use it.
+
+## Handoff — developer — ENH-0046 (Pattern hunt)
+Outcome: done (in-review). Branch feat/ENH-0046-pattern-hunt, rebased on 6942522 (has ENH-0037 TooFastNote/lastCounted)
+Changed: src/apps/pattern-hunt/** (new game, 5 levels, shapes as inline SVG), icon, 1 registry line, e2e/pattern-hunt.spec.ts, e2e/home.spec.ts (Tab bound = 10 + game cards), CHANGELOG, french-check "Sprint 04"
+Tests: lint, typecheck, build OK; npm test 1277 + 47 pass (95 new); CI fonts x3 projects pattern-hunt+home+home-new+language+layout+apps+a11y 156/156
+Deviation: no x10 on level 3 (6 terms of x10 cannot stay <= 1000); x2 and x3 only. 5 new fr strings marked * for TASK-0046
+New backlog items: none
+Blockers / needs from human: none. Note: this log has leftover merge markers (lines 30-58) from the refinement merge; left as is
+Retro note: copying Math's shell kept the server/levels/result screen trivial; the home Tab-count test needs care with every new card.
