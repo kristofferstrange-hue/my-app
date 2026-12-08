@@ -119,3 +119,11 @@ Tests: full local e2e eed399b 505/0 (0 flaky); layout.spec x20 180/180; world-tr
 New backlog items: BUG-0023 (S3), BUG-0024 (S4), BUG-0025 (S4), BUG-0026 (S4). No S1/S2
 Blockers / needs from human: none
 Retro note: the expectWholeWords "too long for its box" exception passes layouts that a kid still reads as broken words. Check named words in nb/fr explicitly.
+
+## Handoff — devops-engineer — v0.10.1 production release, TASK-0045
+Outcome: done. Deploy production run 48071154380 (tag v0.10.1 at 234e284): Release guard success; Deploy success (Worker deployed 13:34:59 UTC, version d2798c58-c81d-4021-ab71-eaf60d6aaa6a); D1 migrations 0004_user_rewards + 0005_language_fr applied once without error at 13:34:48 UTC (Time Travel restore point 13:34:45Z); Smoke 11/11 in the Playwright container, health version 234e284.
+Changed: chore/release-v0.10.1: CHANGELOG [0.10.1] - 2026-12-08 (only items in 234e284; sprint-04 items stay under [Unreleased]), runbook release-history row, TASK-0045 note (production smoke proof), this log.
+Tests: production smoke 11/11 (job 147496141311); deploy gate lint + unit green in the run.
+New backlog items: none
+Blockers / needs from human: none. Row counts before/after 0005 were not taken (no production D1 access from the sandbox). Stray tags v0.8.0/v0.10.0 on 973cbc9 left as they are.
+Retro note: the containerised smoke job took 1.3 min on production with no apt; Actions billing was the only thing that stopped earlier releases.
