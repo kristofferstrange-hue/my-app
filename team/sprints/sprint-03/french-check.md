@@ -515,3 +515,43 @@ once, on the round that fills today's reward XP; later rounds that day show the 
 |---|---|---|---|---|
 | 1 answer was too fast to count. Look carefully before you tap! | 1 réponse était trop rapide et n’a pas compté. Regarde bien avant de toucher ! | `apps:result.tooFast_one` |  |  |
 | 3 answers were too fast to count. Look carefully before you tap! | 3 réponses étaient trop rapides et n’ont pas compté. Regarde bien avant de toucher ! | `apps:result.tooFast_other` |  |  |
+
+### Pattern hunt (ENH-0046)
+
+A new game: the kid sees 5 numbers (or shapes) and picks what comes next. After a wrong answer
+"Comment réfléchir" shows the jumps (`+3 +3 +3`), one rule sentence and a sum. Buttons, result
+screen and levels reuse the Maths wording (already checked). Rows marked * are new wording that
+was not in the item's table: please check them first.
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Pattern hunt | Chasse aux suites | `app.pattern-hunt:title` |  |  |
+| Find what comes next in the pattern. | Trouve ce qui vient ensuite dans la suite. | `app.pattern-hunt:description` |  |  |
+| What comes next? | Qu’est-ce qui vient ensuite ? | `app.pattern-hunt:question` |  |  |
+| * The pattern | La suite | `app.pattern-hunt:say.sequence` |  |  |
+| what comes next | ce qui vient ensuite | `app.pattern-hunt:say.next` |  |  |
+| circle | cercle | `app.pattern-hunt:shape.circle` |  |  |
+| square | carré | `app.pattern-hunt:shape.square` |  |  |
+| triangle | triangle | `app.pattern-hunt:shape.triangle` |  |  |
+| star | étoile | `app.pattern-hunt:shape.star` |  |  |
+| Look at the jumps between the numbers! | Regarde les sauts entre les nombres ! | `app.pattern-hunt:otto.jumps` |  |  |
+| * Look for the part that repeats! | Cherche la partie qui se répète ! | `app.pattern-hunt:otto.repeat` |  |  |
+| counting up | les suites qui montent | `app.pattern-hunt:levelName.1` |  |  |
+| up and down | les suites qui montent et qui descendent | `app.pattern-hunt:levelName.2` |  |  |
+| times and squares | les multiplications et les carrés | `app.pattern-hunt:levelName.3` |  |  |
+| changing jumps | les sauts qui changent | `app.pattern-hunt:levelName.4` |  |  |
+| mixed and tricky | les suites mélangées et difficiles | `app.pattern-hunt:levelName.5` |  |  |
+| * The pattern with the jumps between the numbers | La suite avec les sauts entre les nombres | `app.pattern-hunt:why.jumps` |  |  |
+| * The pattern cut into the part that repeats | La suite coupée en morceaux qui se répètent | `app.pattern-hunt:why.blocks` |  |  |
+| Each number is {{d}} more than the one before. | Chaque nombre vaut {{d}} de plus que le précédent. | `app.pattern-hunt:rule.more` |  |  |
+| Each number is {{d}} less than the one before. | Chaque nombre vaut {{d}} de moins que le précédent. | `app.pattern-hunt:rule.less` |  |  |
+| Each number is {{r}} times the one before. | Chaque nombre vaut {{r}} fois le précédent. | `app.pattern-hunt:rule.times` |  |  |
+| Each number is half of the one before. | Chaque nombre vaut la moitié du précédent. | `app.pattern-hunt:rule.half` |  |  |
+| These are square numbers: a number times itself. | Ce sont des nombres carrés : un nombre multiplié par lui-même. | `app.pattern-hunt:rule.square` |  |  |
+| The jumps take turns: +{{a}}, then −{{b}}. | Les sauts alternent : +{{a}}, puis −{{b}}. | `app.pattern-hunt:rule.alt` |  |  |
+| The jump grows by 1 each time. | Le saut augmente de 1 à chaque fois. | `app.pattern-hunt:rule.grow` |  |  |
+| Each number is the two before it added together. | Chaque nombre est la somme des deux précédents. | `app.pattern-hunt:rule.fib` |  |  |
+| Each number is doubled, then 1 is added. | Chaque nombre est doublé, puis on ajoute 1. | `app.pattern-hunt:rule.dbl1` |  |  |
+| The pattern repeats every {{n}} shapes. | Le motif se répète toutes les {{n}} formes. | `app.pattern-hunt:rule.repeats` |  |  |
+| You added {{d}}. Here each number is multiplied. | Tu as ajouté {{d}}. Ici, chaque nombre est multiplié. | `app.pattern-hunt:mistake.added` |  |  |
+| * You did the last jump again. Here the jumps change. | Tu as refait le dernier saut. Ici, les sauts changent. | `app.pattern-hunt:mistake.repeated` |  |  |

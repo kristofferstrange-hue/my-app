@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LevelBadge, StarRating, StreakCounter } from '../../../client/components/game';
+import {
+  LevelBadge,
+  StarRating,
+  StreakCounter,
+  TooFastNote,
+} from '../../../client/components/game';
 import {
   GameMascot,
   Mascot,
@@ -342,6 +347,7 @@ export default function PatternHuntApp({
             </p>
           </div>
         </div>
+        <TooFastNote correct={data.last ?? 0} counted={data.lastCounted ?? data.last ?? 0} />
         <StarRating
           stars={stars}
           max={MAX_STARS}

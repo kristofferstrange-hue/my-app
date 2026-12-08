@@ -141,6 +141,14 @@ describe('patternServer.applyResult', () => {
     expect(next.data).toMatchObject({ last: 10, lastStars: 0, goodRounds: 0 });
   });
 
+  it('stores how many right answers counted (lastCounted, as in Math ENH-0037)', () => {
+    const { next } = patternServer.applyResult(start, { answers: round('RRFRRFRRRW') }, NOW);
+    expect(next.data).toMatchObject({ last: 9, lastCounted: 7 });
+    expect(normalizeData({ last: 6 }).lastCounted).toBe(6);
+    expect(normalizeData({ last: 6, lastCounted: 2 }).lastCounted).toBe(2);
+    expect(normalizeData({ last: 6, lastCounted: 7 }).lastCounted).toBe(6);
+  });
+
   it('two good rounds level up, two hard rounds level down (XP kept), top is 5', () => {
     let p = { ...start, level: 2 };
     p = patternServer.applyResult(p, { answers: round('RRRRRRRRRW', 2) }, NOW).next;

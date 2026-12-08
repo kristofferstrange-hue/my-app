@@ -153,7 +153,7 @@ describe('PatternHuntApp (ENH-0046)', () => {
     expect(text('ph-feedback')).toBe(`Pas tout à fait. La bonne réponse est ${names[nextOf(q)]}.`);
     expect(container.querySelectorAll('[data-testid="ph-block"]')).toHaveLength(Math.ceil(6 / q.a)); // ▲●● | ▲●●, or ●▲ | ●▲ | ●▲
     expect(text('ph-rule')).toBe(`Le motif se répète toutes les ${q.a} formes.`);
-    expect(text('game-mascot')).toContain('Cherche la partie qui se répète !');
+    expect(text('game-mascot')).toContain('Cherche la partie qui se répète\u202f!');
   });
 
   it('a right answer: Otto cheers, no explanation, buttons locked', () => {
@@ -165,5 +165,34 @@ describe('PatternHuntApp (ENH-0046)', () => {
     expect(
       [...container.querySelectorAll<HTMLButtonElement>('.ph-option')].every((b) => b.disabled),
     ).toBe(true);
+  });
+});
+
+describe('PatternHuntApp: "too fast to count" line (ENH-0037)', () => {
+  /** Answers every question right; the first `fast` in 100 ms, the rest in 2 s. */
+  async function playFast(questions: Question[], fast: number) {
+    for (const [i, q] of questions.entries()) {
+      now += i < fast ? 100 : 2000;
+      pick(nextOf(q));
+      act(() => ($('.ph-next') as HTMLButtonElement).click());
+    }
+    await settle();
+  }
+
+  it('shows "3 answers were too fast to count" after the title, before the stars', async () => {
+    const { questions } = render('en');
+    await playFast(questions, 3);
+    expect($('h2')!.textContent).toBe('You got 10 of 10');
+    const line = $('[data-testid="game-too-fast"]')!;
+    expect(line.textContent).toBe(
+      '3 answers were too fast to count. Look carefully before you tap!',
+    );
+    expect(line.nextElementSibling?.getAttribute('data-testid')).toBe('game-stars');
+  });
+
+  it('is not shown when every right answer counted', async () => {
+    const { questions } = render('fr');
+    await playFast(questions, 0);
+    expect($('[data-testid="game-too-fast"]')).toBeNull();
   });
 });
