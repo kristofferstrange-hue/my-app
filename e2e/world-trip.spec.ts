@@ -7,6 +7,7 @@ import { errorCode, postJson } from './helpers/api';
 import { loginAsLearner, loginViaApi, logout } from './helpers/auth';
 import { isProductionTarget, uniqueUsername } from './helpers/env';
 import { signInAsAdmin } from './helpers/seed';
+import { expectWholeWords } from './helpers/words';
 
 /**
  * "World trip" slice 1 (ENH-0045): a new kid sees the World trip card with "New!", plays a round
@@ -309,6 +310,12 @@ test.describe('world trip on a 320 px phone with 200% text', () => {
         return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
       });
       expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+      // BUG-0019: names wrap between words; only a word wider than its box may break.
+      await expectWholeWords(
+        page,
+        `world trip 320 px 200% (${lang})`,
+        '.wt-option, [data-testid="wt-prompt"], .wt-why',
+      );
     });
   }
 });
