@@ -155,3 +155,11 @@ Updated expectations: track 10 -> 15 items (rewards unit/page/e2e), schema.test 
 New backlog items: none
 Blockers / needs from human: GitHub Actions will not start any job (billing / spending limit), on main too: branch CI could not run
 Retro note: putting the outfit in a React context inside Mascot meant no game folder had to change.
+
+## Handoff — tech-lead — ENH-0046, ENH-0040 (merge to main)
+Outcome: done. ENH-0046 merged as 94a22f1 (squash of 3713b54, folded with chore/sprint-04-review-2 c03c6a2): main CI 48074774728 success, Deploy staging 48074774755 success. ENH-0040 merged as 84a831f (squash of feat/ENH-0040-otto-outfits-rebased fe3c486 onto 94a22f1), pushed together with this bookkeeping commit; its main CI / Deploy staging run ids and results are in the tech-lead handback to the Scrum Master. Both items in-test.
+Changed: main 94a22f1, 84a831f; CHANGELOG, team/sprints/sprint-03/french-check.md and sprint-04 log conflicts resolved keeping both sides (no conflict markers, git diff --check clean); team/backlog/ENH-0046.md, ENH-0040.md
+Tests: ENH-0040 on the combined tree, local: lint, typecheck, build OK; npm test 1393 unit + scripts pass; CI fonts x3 projects outfits, pattern-hunt, mascot, rewards, home, home-new, layout, language, apps, a11y 195 passed (the rebase had no code conflicts, so no full e2e)
+New backlog items: none
+Blockers / needs from human: none
+Retro note: one push per merge and waiting for CI in between kept main green at low CI cost. Every push to any branch starts CI, so bookkeeping goes in the same push as the merge.
