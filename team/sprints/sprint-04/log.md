@@ -27,6 +27,7 @@ Security: lock check before PBKDF2 on CF-Connecting-IP key; 20 cap; 30-day purge
 New backlog items: TASK-0052 (/request in layout.spec); TASK-0035 note (new admin routes)
 Blockers / needs from human: none
 Retro note: route tests that pin every security rule made this review fast.
+
 ## Handoff — developer — BUG-0019, BUG-0021, TASK-0050
 Outcome: done
 Changed: branch fix/BUG-0019-word-breaks; rewards.css, sound.css, home.css, language.css, e2e/layout.spec.ts, CHANGELOG.md
@@ -136,6 +137,7 @@ Notes: x10 dropped from Pattern hunt level 3 accepted (cannot fit 0..1000). Merg
 New backlog items: none
 Blockers / needs from human: GitHub billing (Settings -> Billing and plans) so CI can run before merge
 Retro note: running the full suite locally per branch worked well as a CI stand-in (~9 min each).
+
 ## Handoff — developer — ENH-0046 (Pattern hunt)
 Outcome: done (in-review). Branch feat/ENH-0046-pattern-hunt, up to date with main 612767d (ENH-0037, ENH-0039, ENH-0045 World trip + CI fix)
 Changed: src/apps/pattern-hunt/** (new game, 5 levels, shapes as inline SVG), icon, 1 registry line, e2e/pattern-hunt.spec.ts, e2e/home.spec.ts now identical to main (World trip's Tab-per-card change), CHANGELOG, french-check "Sprint 04"
@@ -144,3 +146,12 @@ Deviation: no x10 on level 3 (6 terms of x10 cannot stay <= 1000); x2 and x3 onl
 New backlog items: none
 Blockers / needs from human: GitHub Actions jobs no longer start ("recent account payments have failed or your spending limit needs to be increased", main run 48066819150), so the final branch CI cannot run; the human must fix billing in GitHub Settings -> Billing and plans
 Retro note: copying Math's shell kept the server/levels/result screen trivial; the home Tab-count test needs care with every new card.
+
+## Handoff — developer — ENH-0040
+Outcome: done (in-review). Branch feat/ENH-0040-otto-outfits, 5 outfits (no 3-item fallback needed)
+Changed: migration 0006 (user_rewards.equipped), shared/rewards (outfits, canEquip, validateEquip), NOT_UNLOCKED code, db/rewards, routes/me (PATCH /api/me/rewards), login answer has equipped, Otto.tsx layers + outfit context, session, RewardPicture, RewardsPage picker, en/nb/fr
+Tests: npm test 1253 + 47 pass (new: migration-0006, outfits route, shared outfits, Otto layers, picker); full e2e x3 projects CI fonts 511 pass / 0 fail / 11 skipped (incl. language + layout specs, new outfits.spec)
+Updated expectations: track 10 -> 15 items (rewards unit/page/e2e), schema.test column, auth.test login shape (+equipped: null); migration-0005 test unchanged
+New backlog items: none
+Blockers / needs from human: GitHub Actions will not start any job (billing / spending limit), on main too: branch CI could not run
+Retro note: putting the outfit in a React context inside Mascot meant no game folder had to change.

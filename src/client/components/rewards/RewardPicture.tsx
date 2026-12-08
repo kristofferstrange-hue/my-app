@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { OUTFITS, OttoDrawing } from '../mascot/Otto';
 
 /**
  * Pictures for the reward track (ENH-0035): our own inline SVG, so no requests and no CSP
@@ -121,20 +122,30 @@ export function RewardPicture({
   locked?: boolean;
   size?: number;
 }) {
+  const outfit = id in OUTFITS;
   return (
     <svg
       className={`reward-picture${locked ? ' reward-picture--locked' : ''}`}
-      viewBox="0 0 64 64"
+      viewBox={outfit ? '0 0 120 120' : '0 0 64 64'}
       width={size}
       height={size}
       role="img"
       aria-label={label}
       focusable="false"
+      data-outfit={outfit ? id : undefined}
     >
-      {DRAWINGS[id] ?? <circle cx="32" cy="32" r="28" fill="#e5e7eb" />}
+      {outfit ? (
+        // ENH-0040: an outfit is shown as Otto wearing it (same art as the mascot, no new files).
+        <>
+          <circle cx="60" cy="60" r="58" fill="#e0f2fe" stroke={NAVY} strokeWidth="3" />
+          <OttoDrawing mood="idle" outfit={id} />
+        </>
+      ) : (
+        (DRAWINGS[id] ?? <circle cx="32" cy="32" r="28" fill="#e5e7eb" />)
+      )}
     </svg>
   );
 }
 
-/** Ids with a drawing (the catalogue test checks every reward has one). */
-export const REWARD_PICTURE_IDS = Object.keys(DRAWINGS);
+/** Ids with a picture (the catalogue test checks every reward has one). */
+export const REWARD_PICTURE_IDS = [...Object.keys(DRAWINGS), ...Object.keys(OUTFITS)];

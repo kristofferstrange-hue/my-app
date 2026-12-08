@@ -5,8 +5,10 @@ import type { ReactNode } from 'react';
  * `team/assets/mascot/otto-*.svg`). Plain SVG elements on a 120 x 120 grid: no external images,
  * fonts or inline `style` attributes, so it passes the CSP (`style-src 'self'`).
  *
- * Layering, back to front: tail, ears, body, feet, arms (behind the neckerchief), neckerchief,
- * head, face, cap, then mood extras (sparkles, thought bubble, wave lines) on top.
+ * Layering, back to front: outfit `back`, tail, ears, body, feet, arms (behind the
+ * neckerchief), neckerchief, head, outfit `neck`, cap (or an outfit `hat`), outfit `side`, face
+ * (eyes, mouth), the help paw, then mood extras (sparkles, thought bubble, wave lines) on top.
+ * The cap never overlaps the face, so drawing it before the face changes nothing visible.
  */
 
 export type MascotMood = 'idle' | 'cheer' | 'help' | 'wave';
@@ -256,18 +258,163 @@ const CAP = (
   </>
 );
 
-/** The full drawing for one mood (the children of the `<svg>`). */
-export function OttoDrawing({ mood }: { mood: MascotMood }) {
+// ---- Outfits (ENH-0040) ----
+
+const TEAL = '#1F8A7A';
+const RED = '#D63C3C';
+const BRASS = '#C9962B';
+const BRASS_DARK = '#8A6418';
+const PIRATE = '#262626';
+
+/**
+ * Where an outfit sits, each slot with one fixed anchor in the drawing order:
+ * - `back`: behind Otto's body (the life ring leans on his left side);
+ * - `neck`: over the neckerchief, under the chin;
+ * - `hat`: replaces the cap on top of the head;
+ * - `side`: standing next to Otto on his right.
+ *
+ * Every slot is drawn BEFORE the eyes, mouth, the help-mood paw and the mood extras, and every
+ * outfit stays outside the face (`FACE_BOX`), so Otto's face and mood always read. Outfits have
+ * no CSS classes that animate: with reduced motion they add no movement at all.
+ */
+export type OutfitSlot = 'back' | 'neck' | 'hat' | 'side';
+
+export interface OutfitLayer {
+  slot: OutfitSlot;
+  /** Bounding box [x1, y1, x2, y2] on the 120 x 120 grid; the unit test checks it vs FACE_BOX. */
+  box: readonly [number, number, number, number];
+  art: ReactNode;
+}
+
+/** Eyes, brows (help mood) and mouth (open cheer mouth) on the 120 x 120 grid. */
+export const FACE_BOX = [43, 35, 77, 70] as const;
+
+/** Striped knitted scarf wrapped round the neck, one end hanging down. */
+const SCARF = (
+  <>
+    <path d="M35 73 Q60 85 85 73 L86 81 Q60 93 34 81Z" fill={TEAL} />
+    <path
+      d="M44 77.5V83.5M52 79V85.5M60 79.5V86M68 79V85.5M76 77.5V83.5"
+      stroke="#fff"
+      strokeWidth={2.5}
+    />
+    <path d="M67 83 L76 82 L79 103 L69 104Z" fill={TEAL} />
+    <path d="M68 90 L77 89 M69 97 L78 96" stroke="#fff" strokeWidth={2.5} />
+    <path
+      d="M70.5 104V108M73.5 104V108M76.5 103.5V107.5"
+      stroke={TEAL}
+      strokeWidth={1.6}
+      strokeLinecap="round"
+    />
+  </>
+);
+
+/** Red and white life ring leaning on Otto's left side, behind him. */
+const LIFE_RING = (
+  <>
+    <circle cx={17} cy={97} r={10} fill="none" stroke="#fff" strokeWidth={7} />
+    {/* 4 red quarters: dash and gap are each 1/8 of the circumference (2 pi 10). */}
+    <circle
+      cx={17}
+      cy={97}
+      r={10}
+      fill="none"
+      stroke={RED}
+      strokeWidth={7}
+      strokeDasharray="7.854 7.854"
+    />
+    <circle cx={17} cy={97} r={13.5} fill="none" stroke="#9CA3AF" strokeWidth={1} />
+    <circle cx={17} cy={97} r={6.5} fill="none" stroke="#9CA3AF" strokeWidth={1} />
+  </>
+);
+
+/** Brass telescope standing on Otto's right, leaning out a little. */
+const TELESCOPE = (
+  <g transform="rotate(15 103 115)">
+    <rect x={100.5} y={103} width={5} height={12} rx={1.5} fill={BRASS_DARK} />
+    <rect x={99.5} y={91} width={7} height={13} rx={1.5} fill={BRASS} />
+    <rect x={98.5} y={77} width={9} height={15} rx={2} fill={NAVY} />
+    <rect x={97.5} y={77} width={11} height={3} rx={1} fill={BRASS} />
+    <rect x={98.5} y={90} width={9} height={2.5} rx={1} fill={BRASS_DARK} />
+  </g>
+);
+
+/** Admiral-style captain's hat: navy half-moon with gold trim and a cockade. */
+const CAPTAIN_HAT = (
+  <>
+    <path
+      d="M26 30 Q60 -6 94 30 Q60 22 26 30Z"
+      fill={NAVY}
+      stroke={GOLD}
+      strokeWidth={2}
+      strokeLinejoin="round"
+    />
+    <circle cx={60} cy={16} r={5} fill="#fff" stroke={GOLD} strokeWidth={1.5} />
+    <circle cx={60} cy={16} r={2.2} fill={RED} />
+  </>
+);
+
+/** Black three-cornered pirate hat with gold trim and a small white anchor (no skull). */
+const PIRATE_HAT = (
+  <>
+    <path
+      d="M30 31 Q34 9 60 12 Q86 9 90 31 Q75 24 60 28 Q45 24 30 31Z"
+      fill={PIRATE}
+      stroke={GOLD}
+      strokeWidth={1.8}
+      strokeLinejoin="round"
+    />
+    <path
+      d="M60 14.5V24.5M56.5 17.5H63.5M55.5 21.5Q60 27 64.5 21.5"
+      fill="none"
+      stroke="#fff"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+    />
+  </>
+);
+
+/** Outfit id (from `src/shared/rewards.ts`, kind 'outfit') to its layer. */
+export const OUTFITS: Record<string, OutfitLayer> = {
+  scarf: { slot: 'neck', box: [34, 73, 86, 108], art: SCARF },
+  'life-ring': { slot: 'back', box: [3, 83, 31, 111], art: LIFE_RING },
+  telescope: { slot: 'side', box: [96, 75, 120, 117], art: TELESCOPE },
+  'captain-hat': { slot: 'hat', box: [25, 11, 95, 31], art: CAPTAIN_HAT },
+  'pirate-hat': { slot: 'hat', box: [29, 9, 91, 32], art: PIRATE_HAT },
+};
+
+/** The layer for `id` in `slot`, or null (no outfit, unknown id, other slot). */
+function layer(id: string | null | undefined, slot: OutfitSlot): ReactNode {
+  const outfit = id ? OUTFITS[id] : undefined;
+  if (!outfit || outfit.slot !== slot) return null;
+  return (
+    <g className="mascot__outfit" data-outfit-layer={id}>
+      {outfit.art}
+    </g>
+  );
+}
+
+/**
+ * The full drawing for one mood (the children of the `<svg>`), optionally with an outfit.
+ * Without an outfit (or with an id this build does not know) Otto looks as before ENH-0040.
+ */
+export function OttoDrawing({ mood, outfit }: { mood: MascotMood; outfit?: string | null }) {
   const pose = POSES[mood];
+  const hat = layer(outfit, 'hat');
   return (
     <>
+      {layer(outfit, 'back')}
       {BACK}
       {pose.arms}
       {HEAD}
-      {pose.eyes}
-      {pose.mouth}
+      {layer(outfit, 'neck')}
+      {hat ?? CAP}
+      {layer(outfit, 'side')}
+      <g className="mascot__face">
+        {pose.eyes}
+        {pose.mouth}
+      </g>
       {pose.front}
-      {CAP}
       {pose.extras}
     </>
   );
