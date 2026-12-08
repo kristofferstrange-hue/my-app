@@ -79,3 +79,4 @@ Tests: lint, typecheck, build green; npm test 1227 + 47 pass; e2e world-trip + l
 New backlog items: none
 Blockers / needs from human: none. nb names to confirm in the next Norwegian check: Helsingfors/Helsinki, Bucuresti/Bukarest (+ Luxembourg/Luxemburg, an Intl allowlist entry).
 Retro note: at 200% text, rem paddings in nested boxes eat a 320 px screen; use min(rem, vw) and overflow-wrap:anywhere inside fixed-width boxes.
+Update: branch CI green on 4e00543 (lint/unit/build + full e2e). Also touched e2e/home.spec.ts (outside my list): the Tab-to-Sign-out loop now allows one Tab per game card; a 3rd card broke its fixed limit of 10 (Pattern hunt would too).
