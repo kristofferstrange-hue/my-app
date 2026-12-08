@@ -188,3 +188,11 @@ Tests: red first: layout.spec kid page 3 mobile fails reproduced. Lint, typechec
 New backlog items: none
 Blockers / needs from human: none
 Retro note: the locked outfit stays a disabled button (ENH-0040 AC says so); giving it room via the grid was enough, no markup change.
+
+## Handoff — tech-lead — BUG-0019, BUG-0021, BUG-0025, TASK-0051 (review r3, merge)
+Outcome: done. Review r3 PASS; merged to main as fb2d57b (squash of fix/BUG-0019-word-breaks-r2 d41a92d on main 3c7a8d1, main had not moved), pushed together with this bookkeeping commit; main CI / Deploy staging run ids in the tech-lead handback to the Scrum Master. All four items in-test.
+Changed: main fb2d57b (styles.css, home/language/rewards/mascot/admin css, e2e helpers/words.ts, layout + account-requests specs); team/backlog/BUG-0019.md, BUG-0021.md, BUG-0025.md, TASK-0051.md
+Tests: merged tree local: lint, typecheck OK; npm test 1393 unit + 47 scripts pass; CI fonts x3 projects layout, language, home, home-new, rewards, outfits, pattern-hunt, account-requests 148 passed, 2 skipped. No conflict markers, git diff --check clean.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: vw-capped sizes with a 1rem floor fixed new cards (Pattern hunt, outfits) with two lines of CSS; new pages with long words should run layout.spec on mobile before review.
