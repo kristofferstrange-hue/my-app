@@ -121,8 +121,10 @@
   background: #fefce8;
   color: #1f2937;
   text-align: left;
-  /* Wrap between words; only a word wider than the line by itself may break (BUG-0019). */
-  overflow-wrap: break-word;
+  /* `anywhere`, not `break-word`: it also lowers the min-content width, so one long name
+     ("Herzegovina" at 200% text) cannot widen the page. The box has a fixed width, so words
+     that fit still wrap between words. */
+  overflow-wrap: anywhere;
 }
 
 .wt-why__title {
@@ -209,7 +211,7 @@
   font-weight: 800;
   line-height: 1.2;
   text-align: center;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -295,7 +297,7 @@
   font: inherit;
   font-size: 1.125rem;
   font-weight: 700;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -336,7 +338,7 @@
 
 .wt-result__otto {
   max-width: 100%;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   margin: 0;
   font-weight: 700;
   color: #3730a3;

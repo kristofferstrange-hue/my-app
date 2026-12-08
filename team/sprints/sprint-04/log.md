@@ -106,3 +106,8 @@ Tests: lint, typecheck, npm test 1242 + scripts pass; language+layout+home+world
 New backlog items: none
 Blockers / needs from human: none
 Retro note: a check that lives inside one spec file gets skipped by new pages; shared helpers get reused.
+
+## Handoff — tech-lead — ENH-0045 (main CI fix forward)
+Outcome: done. Main CI on 973cbc9 red: world-trip 320 px test (page 4-5 px too wide after my break-word change) x3 projects, and session-ended.spec check() race (radio gone after 401 -> /login). Fix: world-trip CSS/spec back to the developer's CI-green version; session-ended uses click().
+Tests: lint; local x3 projects: world-trip + session-ended 41 pass, session-ended --repeat-each=5 66/66
+Retro note: I merged before the branch CI on my review commit finished; wait for branch CI after review edits.

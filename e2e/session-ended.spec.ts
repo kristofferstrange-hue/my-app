@@ -28,7 +28,9 @@ test.describe('session ended', () => {
     const patch = page.waitForResponse(
       (r) => r.url().endsWith('/api/me') && r.request().method() === 'PATCH',
     );
-    await page.getByRole('radio', { name: other === 'nb' ? 'Norsk (bokmål)' : 'English' }).check();
+    // click, not check(): check() waits for the radio to be checked, but the 401 sends the app to
+    // /login first, so the radio is gone (timeout).
+    await page.getByRole('radio', { name: other === 'nb' ? 'Norsk (bokmål)' : 'English' }).click();
     expect((await patch).status()).toBe(401);
 
     await expect(page).toHaveURL(/\/login$/);
