@@ -9,6 +9,7 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+- New game "World trip": the countries and capitals of Europe on 4 levels in en/nb/fr; a wrong answer shows the right capital with its region, what the kid's pick really is, and look-alikes such as Slovakia/Slovenia side by side. ENH-0045
 - New game "Pattern hunt": find what comes next in number sequences (+3, −5, ×2, halves, squares, changing jumps, "add the two before") and repeating shapes on 5 levels; a wrong answer shows the jumps between the numbers, the rule and one sum (or the repeating block boxed). ENH-0046
 - Sign-in page: "No account? Ask for one" lets a kid pick a nickname, PIN and language; the request waits for a grown-up (at most 3 per hour from one device, 20 waiting, gone after 30 days) and cannot sign in before it is approved. ENH-0006
 - Admin console: "Requests (N)" lists kids who asked for an account; Approve creates the kid with the PIN they chose, Reject removes the request after a confirmation. ENH-0009
