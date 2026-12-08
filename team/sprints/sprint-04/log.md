@@ -127,3 +127,20 @@ Tests: production smoke 11/11 (job 147496141311); deploy gate lint + unit green 
 New backlog items: none
 Blockers / needs from human: none. Row counts before/after 0005 were not taken (no production D1 access from the sandbox). Stray tags v0.8.0/v0.10.0 on 973cbc9 left as they are.
 Retro note: the containerised smoke job took 1.3 min on production with no apt; the release guard stopped the red-CI tags as designed.
+
+## Handoff — tech-lead — ENH-0046, ENH-0040 (review only, no merge: GitHub Actions billing block)
+Outcome: done (both approved, merge when CI runs again; status stays in-review)
+Ready heads: ENH-0046 origin/feat/ENH-0046-pattern-hunt 3713b54 (only team/ differs from main); ENH-0040 origin/feat/ENH-0040-otto-outfits-rebased fe3c486 (rebased on main 9b58378; original branch untouched)
+Tests (local, CI fonts, 3 projects): ENH-0046 lint/typecheck/build OK, npm test 1337 + 47, e2e 526 passed 11 skipped; ENH-0040 lint/typecheck/build OK, npm test 1298 + 47, e2e 523 passed 11 skipped
+Notes: x10 dropped from Pattern hunt level 3 accepted (cannot fit 0..1000). Merging the second of the two needs trivial CHANGELOG/sprint-log/french-check conflict resolution.
+New backlog items: none
+Blockers / needs from human: GitHub billing (Settings -> Billing and plans) so CI can run before merge
+Retro note: running the full suite locally per branch worked well as a CI stand-in (~9 min each).
+## Handoff — developer — ENH-0046 (Pattern hunt)
+Outcome: done (in-review). Branch feat/ENH-0046-pattern-hunt, up to date with main 612767d (ENH-0037, ENH-0039, ENH-0045 World trip + CI fix)
+Changed: src/apps/pattern-hunt/** (new game, 5 levels, shapes as inline SVG), icon, 1 registry line, e2e/pattern-hunt.spec.ts, e2e/home.spec.ts now identical to main (World trip's Tab-per-card change), CHANGELOG, french-check "Sprint 04"
+Tests: lint, typecheck, build OK; npm test 1337 + 47 pass (95 new); CI fonts x3 projects pattern-hunt+world-trip+home+home-new+language+layout+session-ended 150/150; branch CI 48016397866 green (before merging World trip)
+Deviation: no x10 on level 3 (6 terms of x10 cannot stay <= 1000); x2 and x3 only. 5 new fr strings marked * for TASK-0046
+New backlog items: none
+Blockers / needs from human: GitHub Actions jobs no longer start ("recent account payments have failed or your spending limit needs to be increased", main run 48066819150), so the final branch CI cannot run; the human must fix billing in GitHub Settings -> Billing and plans
+Retro note: copying Math's shell kept the server/levels/result screen trivial; the home Tab-count test needs care with every new card.

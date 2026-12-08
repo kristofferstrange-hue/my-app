@@ -1,0 +1,221 @@
+import { describe, expect, it } from 'vitest';
+import {
+  clampPatternLevel,
+  isValidChoice,
+  isValidQuestion,
+  jumpsOf,
+  makeOptions,
+  makeRound,
+  MAX_LEVEL,
+  MAX_TERM,
+  nextOf,
+  OPTION_COUNT,
+  patternKey,
+  ROUND_LENGTH,
+  seededRng,
+  SHAPE_BLOCKS,
+  SHAPES,
+  SHOWN,
+  termsOf,
+  wrongRuleValue,
+  type Kind,
+  type Pattern,
+} from './patterns';
+
+describe('termsOf / nextOf per kind', () => {
+  const table: [Pattern, number[], number][] = [
+    [{ kind: 'add', a: 4, b: 3 }, [4, 7, 10, 13, 16], 19],
+    [{ kind: 'sub', a: 50, b: 5 }, [50, 45, 40, 35, 30], 25],
+    [{ kind: 'mul', a: 3, b: 2 }, [3, 6, 12, 24, 48], 96],
+    [{ kind: 'mul', a: 4, b: 3 }, [4, 12, 36, 108, 324], 972],
+    [{ kind: 'half', a: 96, b: 0 }, [96, 48, 24, 12, 6], 3],
+    [{ kind: 'square', a: 1, b: 0 }, [1, 4, 9, 16, 25], 36],
+    [{ kind: 'square', a: 6, b: 0 }, [36, 49, 64, 81, 100], 121],
+    [{ kind: 'alt', a: 10, b: 5, c: 2 }, [10, 15, 13, 18, 16], 21],
+    [{ kind: 'grow', a: 3, b: 1 }, [3, 4, 6, 9, 13], 18],
+    [{ kind: 'grow', a: 1, b: 3 }, [1, 4, 8, 13, 19], 26],
+    [{ kind: 'fib', a: 2, b: 3 }, [2, 3, 5, 8, 13], 21],
+    [{ kind: 'dbl1', a: 1, b: 0 }, [1, 3, 7, 15, 31], 63],
+  ];
+  it.each(table)('%o', (q, terms, next) => {
+    expect(termsOf(q)).toEqual(terms);
+    expect(nextOf(q)).toBe(next);
+    expect(isValidQuestion(q)).toBe(true);
+  });
+
+  it('shapes repeat their block from the fixed table', () => {
+    const b = SHAPE_BLOCKS[3]!.findIndex((x) => x.join() === '2,0,0');
+    expect(b).toBeGreaterThanOrEqual(0);
+    const q: Pattern = { kind: 'shape', a: 3, b };
+    expect(termsOf(q)).toEqual([2, 0, 0, 2, 0]); // ▲●●▲● -> ●
+    expect(nextOf(q)).toBe(0);
+  });
+
+  it('the jumps between the terms, the last being the missing one', () => {
+    expect(jumpsOf({ kind: 'alt', a: 10, b: 5, c: 2 })).toEqual([5, -2, 5, -2, 5]);
+    expect(jumpsOf({ kind: 'grow', a: 3, b: 1 })).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
+describe('SHAPE_BLOCKS', () => {
+  it('has blocks for periods 2-4 that use 2+ shapes and fit no shorter period', () => {
+    for (const period of [2, 3, 4]) {
+      const blocks = SHAPE_BLOCKS[period]!;
+      expect(blocks.length).toBeGreaterThan(5);
+      for (const block of blocks) {
+        expect(block).toHaveLength(period);
+        expect(new Set(block).size).toBeGreaterThanOrEqual(2);
+        const q: Pattern = { kind: 'shape', a: period, b: blocks.indexOf(block) };
+        const shown = termsOf(q);
+        for (let p = 1; p < period; p++) {
+          expect(shown.every((s, i) => i < p || s === shown[i - p])).toBe(false);
+        }
+      }
+    }
+  });
+});
+
+describe('isValidQuestion (the server bounds every number)', () => {
+  const bad: [string, Pattern][] = [
+    ['negative start', { kind: 'add', a: -1, b: 2 }],
+    ['a term above 1000', { kind: 'add', a: 990, b: 3 }],
+    ['add jump 0', { kind: 'add', a: 4, b: 0 }],
+    ['add jump 26', { kind: 'add', a: 4, b: 26 }],
+    ['sub below 0', { kind: 'sub', a: 20, b: 5 }],
+    ['mul ×10 (cannot stay within 1000)', { kind: 'mul', a: 1, b: 10 }],
+    ['mul ×4', { kind: 'mul', a: 1, b: 4 }],
+    ['mul from 0', { kind: 'mul', a: 0, b: 2 }],
+    ['mul past 1000', { kind: 'mul', a: 32, b: 2 }],
+    ['half not whole', { kind: 'half', a: 48, b: 0 }],
+    ['half above 1000', { kind: 'half', a: 1024, b: 0 }],
+    ['square from 7', { kind: 'square', a: 7, b: 0 }],
+    ['square from 0', { kind: 'square', a: 0, b: 0 }],
+    ['alt down = up', { kind: 'alt', a: 5, b: 4, c: 4 }],
+    ['alt without down', { kind: 'alt', a: 5, b: 4 }],
+    ['alt up 11', { kind: 'alt', a: 5, b: 11, c: 1 }],
+    ['grow from 21', { kind: 'grow', a: 21, b: 1 }],
+    ['grow jump 6', { kind: 'grow', a: 1, b: 6 }],
+    ['fib start 6', { kind: 'fib', a: 6, b: 1 }],
+    ['fib start 0', { kind: 'fib', a: 0, b: 1 }],
+    ['dbl1 from 31', { kind: 'dbl1', a: 31, b: 0 }],
+    ['period 5', { kind: 'shape', a: 5, b: 0 }],
+    ['period 1', { kind: 'shape', a: 1, b: 0 }],
+    ['unknown block', { kind: 'shape', a: 2, b: SHAPE_BLOCKS[2]!.length }],
+    ['unknown kind', { kind: 'cube' as Kind, a: 1, b: 0 }],
+    ['an unused b that is not 0', { kind: 'square', a: 2, b: 7 }],
+    ['c on a kind that has none', { kind: 'add', a: 1, b: 2, c: 0 }],
+    ['not whole', { kind: 'add', a: 1.5, b: 2 }],
+  ];
+  it.each(bad)('refuses %s', (_, q) => {
+    expect(isValidQuestion(q)).toBe(false);
+  });
+
+  it('checks the answer range: shapes 0..3, numbers 0..1000', () => {
+    const shape: Pattern = { kind: 'shape', a: 2, b: 0 };
+    expect(isValidChoice(shape, 3)).toBe(true);
+    expect(isValidChoice(shape, 4)).toBe(false);
+    expect(isValidChoice({ kind: 'add', a: 1, b: 1 }, 1000)).toBe(true);
+    expect(isValidChoice({ kind: 'add', a: 1, b: 1 }, 1001)).toBe(false);
+    expect(isValidChoice({ kind: 'add', a: 1, b: 1 }, -1)).toBe(false);
+  });
+});
+
+describe('makeRound (property test over seeds)', () => {
+  const KINDS_BY_LEVEL: Record<number, Kind[]> = {
+    1: ['add', 'shape'],
+    2: ['add', 'sub', 'shape'],
+    3: ['mul', 'half', 'square'],
+    4: ['alt', 'grow'],
+    5: ['add', 'sub', 'mul', 'half', 'square', 'alt', 'grow', 'fib', 'dbl1', 'shape'],
+  };
+
+  for (let level = 1; level <= MAX_LEVEL; level++) {
+    it(`level ${level}: 10 different valid questions, 4 different options, one right`, () => {
+      for (let seed = 1; seed <= 300; seed++) {
+        const round = makeRound(level, seededRng(seed * 7919 + level));
+        expect(round).toHaveLength(ROUND_LENGTH);
+        expect(new Set(round.map(patternKey)).size).toBe(ROUND_LENGTH);
+        for (const q of round) {
+          expect(isValidQuestion(q), patternKey(q)).toBe(true);
+          expect(KINDS_BY_LEVEL[level]).toContain(q.kind);
+          expect(termsOf(q)).toHaveLength(SHOWN);
+          expect(q.options).toHaveLength(OPTION_COUNT);
+          expect(new Set(q.options).size).toBe(OPTION_COUNT);
+          expect(q.options.filter((o) => o === nextOf(q))).toHaveLength(1);
+          for (const o of q.options) expect(isValidChoice(q, o)).toBe(true);
+        }
+      }
+    });
+  }
+
+  it('level 1: counting up stays within 200, periods 2-3, about 3 shapes', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const round = makeRound(1, seededRng(seed));
+      expect(round.filter((q) => q.kind === 'shape')).toHaveLength(3);
+      for (const q of round) {
+        if (q.kind === 'shape') expect([2, 3]).toContain(q.a);
+        else expect(Math.max(...termsOf(q), nextOf(q))).toBeLessThanOrEqual(200);
+        if (q.kind === 'add') expect(q.b).toBeLessThanOrEqual(10);
+      }
+    }
+  });
+
+  it('level 2: shapes repeat every 3 or 4; jumps 2..25', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      for (const q of makeRound(2, seededRng(seed))) {
+        if (q.kind === 'shape') expect([3, 4]).toContain(q.a);
+        else expect(q.b).toBeGreaterThanOrEqual(2);
+      }
+    }
+  });
+
+  it('level 5 has "add the two before" and "×2 then +1"', () => {
+    const kinds = makeRound(5, seededRng(3)).map((q) => q.kind);
+    expect(kinds).toContain('fib');
+    expect(kinds).toContain('dbl1');
+  });
+
+  it('clamps the level', () => {
+    expect(clampPatternLevel(0)).toBe(1);
+    expect(clampPatternLevel(9)).toBe(MAX_LEVEL);
+    expect(clampPatternLevel(Number.NaN)).toBe(1);
+    expect(makeRound(99, seededRng(1))).toHaveLength(ROUND_LENGTH);
+  });
+});
+
+describe('makeOptions (distractors)', () => {
+  it('offers the wrong-rule value: 48 + 24 = 72 for ×2', () => {
+    const q: Pattern = { kind: 'mul', a: 3, b: 2 };
+    expect(wrongRuleValue(q)).toEqual({ value: 72, kind: 'added' });
+    expect(makeOptions(q, seededRng(1))).toContain(72);
+  });
+
+  it('offers "the last jump again" for alternating jumps: 16 − 2 = 14', () => {
+    const q: Pattern = { kind: 'alt', a: 10, b: 5, c: 2 };
+    expect(wrongRuleValue(q)).toEqual({ value: 14, kind: 'repeated' });
+    expect(makeOptions(q, seededRng(1))).toContain(14);
+  });
+
+  it('never below 0 or above 1000, even next to the edges', () => {
+    const edges: Pattern[] = [
+      { kind: 'sub', a: 5, b: 1 },
+      { kind: 'half', a: 32, b: 0 },
+      { kind: 'add', a: 975, b: 5 },
+      { kind: 'mul', a: 4, b: 3 },
+    ];
+    for (const q of edges) {
+      for (let seed = 0; seed < 50; seed++) {
+        const o = makeOptions(q, seededRng(seed));
+        expect(new Set(o).size).toBe(OPTION_COUNT);
+        expect(o).toContain(nextOf(q));
+        for (const x of o) expect(x >= 0 && x <= MAX_TERM).toBe(true);
+      }
+    }
+  });
+
+  it('shapes: the 4 shapes', () => {
+    expect(makeOptions({ kind: 'shape', a: 2, b: 0 }, seededRng(1))).toEqual(
+      SHAPES.map((_, i) => i),
+    );
+  });
+});

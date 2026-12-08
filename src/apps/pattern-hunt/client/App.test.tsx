@@ -1,0 +1,198 @@
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { I18nextProvider } from 'react-i18next';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createI18n } from '../../../client/i18n';
+import type { AppProgress, SubmitResultResponse } from '../../types';
+import { makeRound, nextOf, seededRng, termsOf, type Question } from '../logic/patterns';
+import { patternHunt } from '../manifest';
+import { patternResult, patternServer, type PatternData } from '../server';
+import PatternHuntApp from './App';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const SEED = 1_700_000_000_000;
+let now = SEED;
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  now = SEED;
+  vi.spyOn(Date, 'now').mockImplementation(() => now);
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.restoreAllMocks();
+});
+
+const $ = (sel: string) => container.querySelector(sel);
+const text = (testId: string) => $(`[data-testid="${testId}"]`)?.textContent ?? null;
+const pick = (value: number) =>
+  act(() => (container.querySelector(`.ph-option[data-value="${value}"]`) as HTMLElement).click());
+const wrongOf = (q: Question) => q.options.find((o) => o !== nextOf(q))!;
+
+async function settle() {
+  await act(async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  });
+}
+
+function render(locale: 'en' | 'nb' | 'fr', level = 1) {
+  const start: AppProgress<PatternData> = { ...patternServer.initialProgress(), level };
+  const submit = vi.fn(async (body: unknown): Promise<SubmitResultResponse<PatternData>> => {
+    const { next, xpAwarded } = patternServer.applyResult(
+      start,
+      patternResult.parse(body),
+      new Date(),
+    );
+    return { progress: next, xpAwarded };
+  });
+  const i18n = createI18n({ lng: locale, apps: [patternHunt] });
+  act(() =>
+    root.render(
+      <I18nextProvider i18n={i18n}>
+        <PatternHuntApp locale={locale} progress={start} submitResult={submit} exit={vi.fn()} />
+      </I18nextProvider>,
+    ),
+  );
+  return { submit, questions: makeRound(level, seededRng(SEED)) };
+}
+
+/** Answers every question from `from`: right, except the indexes in `wrong`. */
+async function play(questions: Question[], wrong: number[], from = 0) {
+  for (const [i, q] of questions.entries()) {
+    if (i < from) continue;
+    now += 2000;
+    pick(wrong.includes(i) ? wrongOf(q) : nextOf(q));
+    act(() => ($('.ph-next') as HTMLButtonElement).click());
+    if (i === questions.length - 1) await settle();
+  }
+}
+
+describe('PatternHuntApp (ENH-0046)', () => {
+  it('shows 5 terms, a "?" read as "what comes next", 4 buttons; plays a round in en', async () => {
+    const { submit, questions } = render('en', 3);
+    const q = questions[0]!;
+    const items = [...container.querySelectorAll('[data-testid="ph-seq"] li')];
+    expect(items.map((li) => li.textContent)).toEqual([
+      ...termsOf(q).map(String),
+      'what comes next?',
+    ]);
+    expect($('[data-testid="ph-seq"]')!.getAttribute('aria-label')).toBe('The pattern');
+    expect(container.querySelectorAll('.ph-option')).toHaveLength(4);
+    expect(text('ph-progress')).toBe('Question 1 of 10');
+    await play(questions, [3]);
+    expect(submit).toHaveBeenCalledTimes(1);
+    const sent = (submit.mock.calls[0]![0] as { answers: Record<string, unknown>[] }).answers;
+    expect(sent).toHaveLength(10);
+    expect(sent[0]).not.toHaveProperty('xp');
+    expect(sent[0]).not.toHaveProperty('options');
+    expect($('h2')!.textContent).toBe('You got 9 of 10');
+    expect($('[data-testid="game-stars"]')).not.toBeNull();
+  });
+
+  it('a wrong number answer shows the answer, the jumps, the rule and the equation (nb)', () => {
+    const { questions } = render('nb', 2);
+    const i = questions.findIndex((q) => q.kind === 'add' || q.kind === 'sub');
+    for (const q of questions.slice(0, i)) {
+      pick(nextOf(q));
+      act(() => ($('.ph-next') as HTMLButtonElement).click());
+    }
+    const q = questions[i]!;
+    pick(wrongOf(q));
+    expect(text('ph-feedback')).toBe(`Ikke helt. Riktig svar er ${nextOf(q)}.`);
+    const sign = q.kind === 'add' ? '+' : '−';
+    const jumps = [...container.querySelectorAll('[data-testid="ph-jump"]')];
+    expect(jumps.map((j) => j.textContent)).toEqual(Array(5).fill(`${sign}${q.b}`));
+    expect(jumps[4]!.className).toContain('ph-jumps__jump--missing');
+    expect(text('ph-rule')).toBe(
+      `Hvert tall er ${q.b} ${q.kind === 'add' ? 'mer' : 'mindre'} enn tallet før.`,
+    );
+    expect(text('ph-eq')).toBe(`${termsOf(q)[4]} ${sign} ${q.b} = ${nextOf(q)}`);
+    expect(text('game-mascot')).toContain('Se på hoppene mellom tallene!');
+    expect($('[data-testid="game-mascot"]')!.getAttribute('data-mood')).toBe('help');
+    expect($('.ph-next')!.textContent).toBe('Skjønner!');
+  });
+
+  it('×2: picking "added instead of multiplied" names that mistake (en)', () => {
+    const { questions } = render('en', 3);
+    const i = questions.findIndex((q) => q.kind === 'mul');
+    for (const q of questions.slice(0, i)) {
+      pick(nextOf(q));
+      act(() => ($('.ph-next') as HTMLButtonElement).click());
+    }
+    const q = questions[i]!;
+    const t = termsOf(q);
+    const added = t[4]! + (t[4]! - t[3]!);
+    expect(q.options).toContain(added);
+    pick(added);
+    expect(text('ph-mistake')).toBe(`You added ${t[4]! - t[3]!}. Here each number is multiplied.`);
+    expect(text('ph-eq')).toBe(`${t[4]} × ${q.b} = ${nextOf(q)}`);
+  });
+
+  it('shapes: each shape and button has a name, a miss boxes the block (fr)', () => {
+    const { questions } = render('fr', 1);
+    const i = questions.findIndex((q) => q.kind === 'shape');
+    for (const q of questions.slice(0, i)) {
+      pick(nextOf(q));
+      act(() => ($('.ph-next') as HTMLButtonElement).click());
+    }
+    const q = questions[i]!;
+    const names = ['cercle', 'carré', 'triangle', 'étoile'];
+    const shown = [...container.querySelectorAll('[data-testid="ph-seq"] [role="img"]')];
+    expect(shown.map((s) => s.getAttribute('aria-label'))).toEqual(termsOf(q).map((s) => names[s]));
+    expect(text('ph-blank')).toBe('ce qui vient ensuite?');
+    const buttons = [...container.querySelectorAll('.ph-option')].map((b) => b.textContent);
+    expect(buttons).toEqual(names);
+    pick(wrongOf(q));
+    expect(text('ph-feedback')).toBe(`Pas tout à fait. La bonne réponse est ${names[nextOf(q)]}.`);
+    expect(container.querySelectorAll('[data-testid="ph-block"]')).toHaveLength(Math.ceil(6 / q.a)); // ▲●● | ▲●●, or ●▲ | ●▲ | ●▲
+    expect(text('ph-rule')).toBe(`Le motif se répète toutes les ${q.a} formes.`);
+    expect(text('game-mascot')).toContain('Cherche la partie qui se répète\u202f!');
+  });
+
+  it('a right answer: Otto cheers, no explanation, buttons locked', () => {
+    const { questions } = render('en', 4);
+    pick(nextOf(questions[0]!));
+    expect($('[data-testid="game-mascot"]')!.getAttribute('data-mood')).toBe('cheer');
+    expect($('[data-testid="ph-why"]')).toBeNull();
+    expect(text('ph-feedback')).toBe('Right!');
+    expect(
+      [...container.querySelectorAll<HTMLButtonElement>('.ph-option')].every((b) => b.disabled),
+    ).toBe(true);
+  });
+});
+
+describe('PatternHuntApp: "too fast to count" line (ENH-0037)', () => {
+  /** Answers every question right; the first `fast` in 100 ms, the rest in 2 s. */
+  async function playFast(questions: Question[], fast: number) {
+    for (const [i, q] of questions.entries()) {
+      now += i < fast ? 100 : 2000;
+      pick(nextOf(q));
+      act(() => ($('.ph-next') as HTMLButtonElement).click());
+    }
+    await settle();
+  }
+
+  it('shows "3 answers were too fast to count" after the title, before the stars', async () => {
+    const { questions } = render('en');
+    await playFast(questions, 3);
+    expect($('h2')!.textContent).toBe('You got 10 of 10');
+    const line = $('[data-testid="game-too-fast"]')!;
+    expect(line.textContent).toBe(
+      '3 answers were too fast to count. Look carefully before you tap!',
+    );
+    expect(line.nextElementSibling?.getAttribute('data-testid')).toBe('game-stars');
+  });
+
+  it('is not shown when every right answer counted', async () => {
+    const { questions } = render('fr');
+    await playFast(questions, 0);
+    expect($('[data-testid="game-too-fast"]')).toBeNull();
+  });
+});

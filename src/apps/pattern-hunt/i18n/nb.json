@@ -1,0 +1,83 @@
+{
+  "title": "Mønsterjakt",
+  "description": "Finn det som kommer etter i mønsteret.",
+  "question": "Hva kommer etterpå?",
+  "say": {
+    "sequence": "Mønsteret",
+    "next": "hva som kommer etterpå"
+  },
+  "shape": {
+    "circle": "sirkel",
+    "square": "kvadrat",
+    "triangle": "trekant",
+    "star": "stjerne"
+  },
+  "progress": "Oppgave {{n}} av {{total}}",
+  "level": "Nivå {{level}}",
+  "options": "Velg svaret",
+  "feedback": {
+    "right": "Riktig!",
+    "wrong": "Ikke helt.",
+    "answer": "Riktig svar er {{answer}}."
+  },
+  "otto": {
+    "jumps": "Se på hoppene mellom tallene!",
+    "repeat": "Se etter biten som gjentar seg!"
+  },
+  "streak": "{{n}} på rad!",
+  "levelName": {
+    "1": "tall som øker",
+    "2": "opp og ned",
+    "3": "ganging og kvadrattall",
+    "4": "hopp som endrer seg",
+    "5": "blandede og lure mønstre"
+  },
+  "why": {
+    "title": "Slik kan du tenke",
+    "jumps": "Mønsteret med hoppene mellom tallene",
+    "blocks": "Mønsteret delt opp i biten som gjentar seg",
+    "gotIt": "Skjønner!"
+  },
+  "rule": {
+    "more": "Hvert tall er {{d}} mer enn tallet før.",
+    "less": "Hvert tall er {{d}} mindre enn tallet før.",
+    "times": "Hvert tall er {{r}} ganger tallet før.",
+    "half": "Hvert tall er halvparten av tallet før.",
+    "square": "Dette er kvadrattall: et tall ganget med seg selv.",
+    "alt": "Hoppene bytter på: +{{a}}, så −{{b}}.",
+    "grow": "Hoppet blir 1 større hver gang.",
+    "fib": "Hvert tall er de to tallene før lagt sammen.",
+    "dbl1": "Hvert tall blir doblet, og så legger vi til 1.",
+    "repeats": "Mønsteret gjentar seg etter {{n}} figurer."
+  },
+  "mistake": {
+    "added": "Du la til {{d}}. Her blir hvert tall ganget.",
+    "repeated": "Du gjorde det siste hoppet en gang til. Her endrer hoppene seg."
+  },
+  "next": "Neste",
+  "finish": "Se resultatet",
+  "result": {
+    "title": "Du fikk {{correct}} av {{total}}",
+    "xp": "+{{xp}} XP",
+    "xpBonus": "+{{xp}} XP, inkludert +{{bonus}} i rekkebonus",
+    "stars": "{{n}} av {{max}} stjerner",
+    "tryAgain": "Godt øvd! Vil du prøve igjen?",
+    "totalXp": "{{xp}} XP",
+    "levelUp": "Nytt nivå! Du er nå på nivå {{level}}.",
+    "oneMore": "Bra runde! Én til sånn, så når du nivå {{level}}.",
+    "top": "Bra runde! Du er på det høyeste nivået.",
+    "stay": "Du blir på nivå {{level}}. Bare fortsett å øve!",
+    "down": "La oss øve litt mer på {{what}}. Du er på nivå {{level}} nå, og du beholder alle poengene dine.",
+    "floor": "Godt øvd! Nå fortsetter vi.",
+    "saving": "Lagrer resultatet …",
+    "error": "Vi fikk ikke lagret resultatet.",
+    "retry": "Prøv igjen",
+    "again": "Spill igjen",
+    "home": "Tilbake til startsiden"
+  },
+  "goal": {
+    "top": "Høyeste nivå!",
+    "oneMore": "Én runde til med {{good}} av 10, så når du nivå {{level}}",
+    "rounds": "Få {{good}} av 10 to runder på rad for å nå nivå {{level}}"
+  }
+}
