@@ -127,3 +127,12 @@ Tests: expectWholeWords tightened (break allowed only for words wider than the s
 New backlog items: none
 Blockers / needs from human: none
 Retro note: measuring against the screen width instead of the element's own box made the test catch what QA saw; vw-capped paddings/min font sizes fixed it without changing 100% text.
+
+## Handoff — tech-lead — BUG-0019, BUG-0021, BUG-0025, TASK-0051 (review r2 + merge attempt)
+Outcome: partial. Review PASS; merge blocked, items back to in-progress (not merged to main).
+Review: vw-capped min font sizes accepted for WCAG 1.4.4 (at >=320 px and <=200% text no capped text is below body text; 100% unchanged; zoom unaffected); added max(1rem, ...) floor (8055a61). expectWholeWords and admin grid minmax(0,1fr) sound. Hyphens:auto rejected as alternative (Chromium Linux hyphenates fr/nb, not en).
+Merge onto main 3c7a8d1: layout.spec kid pages fail on mobile at 100% text: "Mønsterjakt" app card (ENH-0046, nb 320 px) and locked "Unlocks at N XP" / "Se débloque à" wear buttons (ENH-0040, en/fr 375 px). Developer: merge main, fix both, rerun.
+Tests: branch: lint, typecheck, unit 1242 + 47, e2e x3 CI fonts 229/229. Merged tree: unit 1393 + 47; e2e 241 passed, 3 failed (above).
+New backlog items: none
+Blockers / needs from human: none
+Retro note: a stricter shared check must be rerun against everything merged since the branch base; pages added in parallel (ENH-0040/0046) failed it.
