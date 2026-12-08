@@ -108,11 +108,15 @@ async function seedKid(page: Page, play: boolean): Promise<string> {
 }
 
 async function openAdmin(page: Page, lang: Lang) {
-  await page.goto('/admin');
   // Switch the UI only: never store the language on the shared admin account.
+  // TASK-0055: add the route BEFORE the page loads. page.route turns on request interception;
+  // in Chromium a fetch that starts while it is being turned on (here the page's own
+  // /api/admin/progress) never gets a request or response event in Playwright, so the
+  // waitForResponse in the test waited until the 90 s test timeout.
   await page.route('**/api/me', (route) =>
     route.request().method() === 'PATCH' ? route.abort() : route.fallback(),
   );
+  await page.goto('/admin');
   await page.getByRole('button', { name: TEXT[lang].button }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', lang);
 }
