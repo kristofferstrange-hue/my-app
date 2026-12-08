@@ -217,7 +217,10 @@
 }
 
 .app-card__title {
-  font-size: 1.5rem;
+  /* BUG-0019 r3: on a 320 px phone the title column next to the icon is ~154 px; capped by the
+     screen width (6.5vw: no change at 100% text from 370 px up, never below body text) so a
+     long one-word title like "Mønsterjakt" fits whole, like the other app card titles. */
+  font-size: max(1rem, min(1.5rem, 6.5vw));
   font-weight: 800;
   color: #3730a3;
   overflow-wrap: break-word;
