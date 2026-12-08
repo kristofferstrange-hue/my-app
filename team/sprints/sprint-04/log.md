@@ -119,3 +119,11 @@ Tests: full local e2e eed399b 505/0 (0 flaky); layout.spec x20 180/180; world-tr
 New backlog items: BUG-0023 (S3), BUG-0024 (S4), BUG-0025 (S4), BUG-0026 (S4). No S1/S2
 Blockers / needs from human: none
 Retro note: the expectWholeWords "too long for its box" exception passes layouts that a kid still reads as broken words. Check named words in nb/fr explicitly.
+
+## Handoff — developer — BUG-0019, BUG-0021, BUG-0025, TASK-0051 (round 2)
+Outcome: done
+Changed: branch fix/BUG-0019-word-breaks-r2; e2e/helpers/words.ts, e2e/layout.spec.ts, e2e/account-requests.spec.ts; src/client/styles.css, components/{home,rewards,language,admin,mascot}/*.css
+Tests: expectWholeWords tightened (break allowed only for words wider than the screen; words sticking out of their box fail), red first on main CSS (7 mobile fails). Lint, typecheck, unit 1242 + scripts 47, build green. E2E CI fonts x3 projects: language+layout+home+home-new+account-requests+rewards+admin-users+mascot 220/220; world-trip+tell-time+math+a11y+auth+setup+admin-progress+french 201/201. GitHub Actions not run (billing).
+New backlog items: none
+Blockers / needs from human: none
+Retro note: measuring against the screen width instead of the element's own box made the test catch what QA saw; vw-capped paddings/min font sizes fixed it without changing 100% text.
