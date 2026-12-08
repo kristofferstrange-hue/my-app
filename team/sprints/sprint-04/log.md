@@ -121,6 +121,23 @@ New backlog items: BUG-0023 (S3), BUG-0024 (S4), BUG-0025 (S4), BUG-0026 (S4). N
 Blockers / needs from human: none
 Retro note: the expectWholeWords "too long for its box" exception passes layouts that a kid still reads as broken words. Check named words in nb/fr explicitly.
 
+## Handoff — developer — BUG-0019, BUG-0021, BUG-0025, TASK-0051 (round 2)
+Outcome: done
+Changed: branch fix/BUG-0019-word-breaks-r2; e2e/helpers/words.ts, e2e/layout.spec.ts, e2e/account-requests.spec.ts; src/client/styles.css, components/{home,rewards,language,admin,mascot}/*.css
+Tests: expectWholeWords tightened (break allowed only for words wider than the screen; words sticking out of their box fail), red first on main CSS (7 mobile fails). Lint, typecheck, unit 1242 + scripts 47, build green. E2E CI fonts x3 projects: language+layout+home+home-new+account-requests+rewards+admin-users+mascot 220/220; world-trip+tell-time+math+a11y+auth+setup+admin-progress+french 201/201. GitHub Actions not run (billing).
+New backlog items: none
+Blockers / needs from human: none
+Retro note: measuring against the screen width instead of the element's own box made the test catch what QA saw; vw-capped paddings/min font sizes fixed it without changing 100% text.
+
+## Handoff — tech-lead — BUG-0019, BUG-0021, BUG-0025, TASK-0051 (review r2 + merge attempt)
+Outcome: partial. Review PASS; merge blocked, items back to in-progress (not merged to main).
+Review: vw-capped min font sizes accepted for WCAG 1.4.4 (at >=320 px and <=200% text no capped text is below body text; 100% unchanged; zoom unaffected); added max(1rem, ...) floor (8055a61). expectWholeWords and admin grid minmax(0,1fr) sound. Hyphens:auto rejected as alternative (Chromium Linux hyphenates fr/nb, not en).
+Merge onto main 3c7a8d1: layout.spec kid pages fail on mobile at 100% text: "Mønsterjakt" app card (ENH-0046, nb 320 px) and locked "Unlocks at N XP" / "Se débloque à" wear buttons (ENH-0040, en/fr 375 px). Developer: merge main, fix both, rerun.
+Tests: branch: lint, typecheck, unit 1242 + 47, e2e x3 CI fonts 229/229. Merged tree: unit 1393 + 47; e2e 241 passed, 3 failed (above).
+New backlog items: none
+Blockers / needs from human: none
+Retro note: a stricter shared check must be rerun against everything merged since the branch base; pages added in parallel (ENH-0040/0046) failed it.
+
 ## Handoff — devops-engineer — v0.10.1 production release, TASK-0045
 Outcome: done. Deploy production run 48071154380 (tag v0.10.1 at 234e284): Release guard success; Deploy success (Worker deployed 13:34:59 UTC, version d2798c58-c81d-4021-ab71-eaf60d6aaa6a); D1 migrations 0004_user_rewards + 0005_language_fr applied once without error at 13:34:48 UTC (Time Travel restore point 13:34:45Z); Smoke 11/11 in the Playwright container, health version 234e284.
 Changed: chore/release-v0.10.1: CHANGELOG [0.10.1] - 2026-12-08 (only items in 234e284; sprint-04 items stay under [Unreleased]), runbook release-history row, TASK-0045 note (production smoke proof), this log.
@@ -163,3 +180,11 @@ Tests: ENH-0040 on the combined tree, local: lint, typecheck, build OK; npm test
 New backlog items: none
 Blockers / needs from human: none
 Retro note: one push per merge and waiting for CI in between kept main green at low CI cost. Every push to any branch starts CI, so bookkeeping goes in the same push as the merge.
+
+## Handoff — developer — BUG-0019, BUG-0021, BUG-0025, TASK-0051 (round 3)
+Outcome: done
+Changed: branch fix/BUG-0019-word-breaks-r2 (merged origin/main 3c7a8d1; sprint log conflict kept both sides); src/client/components/home/home.css (.app-card__title max(1rem, min(1.5rem, 6.5vw))), src/client/components/rewards/rewards.css (track columns min 10.5rem: one column below 380 px; .reward__wear padding-inline 0.5rem); backlog notes
+Tests: red first: layout.spec kid page 3 mobile fails reproduced. Lint, typecheck, unit 1393 + scripts 47, build green. E2E CI fonts x3 projects: language+layout+home+home-new+rewards+outfits+pattern-hunt+admin-users+admin-progress+mascot+world-trip 249/249. expectWholeWords unchanged.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: the locked outfit stays a disabled button (ENH-0040 AC says so); giving it room via the grid was enough, no markup change.

@@ -25,7 +25,7 @@ body {
   margin: 0;
   /* BUG-0007: the smallest size is capped by the screen width (no change at 100% text from
      320 px up), so "SkillQuest" stays one word with large text; it may still break if needed. */
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-size: clamp(min(2.25rem, 11.25vw), 8vw, 3.5rem);
   color: #4338ca;
 }
@@ -109,9 +109,10 @@ main:has(> .page-top:first-child) {
 
 .language-switcher button {
   max-width: 100%;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   min-height: 2.75rem;
-  padding: 0.5rem 0.875rem;
+  /* BUG-0025: side padding capped by the screen width (no change at 100% text from 320 px). */
+  padding: 0.5rem min(0.875rem, 4.375vw);
   border: 2px solid #4338ca;
   border-radius: 999px;
   background: #ffffff;
@@ -147,6 +148,9 @@ main:has(> .page-top:first-child) {
   justify-content: center;
   gap: 0.75rem;
   padding: 4.5rem 1.5rem 1.5rem;
+  /* BUG-0025: the side padding no longer grows with large text (same as before at 100%), so
+     the form, the language cards and the buttons get the width they need for whole words. */
+  padding-inline: min(1.5rem, 7.5vw);
   box-sizing: border-box;
   text-align: center;
 }
@@ -155,7 +159,7 @@ main:has(> .page-top:first-child) {
   margin: 0;
   /* BUG-0007: the smallest size is capped by the screen width (no change at 100% text from
      320 px up), so "SkillQuest" stays one word with large text; it may still break if needed. */
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-size: clamp(min(2.25rem, 11.25vw), 8vw, 3.5rem);
   color: #4338ca;
 }
@@ -170,7 +174,7 @@ main:has(> .page-top:first-child) {
   max-width: min(28rem, 100%);
   /* BUG-0007: a long word ("læringseventyret" at 200% text) may break rather than widen a
      320 px page; Linux fonts are wider than Windows ones, so CI caught it first. */
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-size: 1.25rem;
 }
 
@@ -192,8 +196,10 @@ main:has(> .page-top:first-child) {
 
 .field label {
   /* BUG-0007: "Oppsettkode" at 200% text is wider than a 320 px page with Linux fonts. */
-  overflow-wrap: anywhere;
-  font-size: 1.25rem;
+  overflow-wrap: break-word;
+  /* BUG-0025: capped by the screen width (no change at 100% text from 320 px up), so
+     "Oppsettkode" and "d’utilisateur" stay whole at 200% text. */
+  font-size: max(1rem, min(1.25rem, 10vw));
   font-weight: 700;
 }
 
@@ -225,7 +231,7 @@ main:has(> .page-top:first-child) {
 .field__hint,
 .field__error {
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-size: 1rem;
 }
 
@@ -249,11 +255,17 @@ main:has(> .page-top:first-child) {
   min-width: min(11rem, 100%);
   max-width: 100%;
   box-sizing: border-box;
-  overflow-wrap: anywhere;
-  padding: 0.75rem 1.5rem;
+  /* BUG-0019, BUG-0025, TASK-0051: wrap between words; a word breaks only when it cannot fit on
+     a line by itself (`anywhere` let the button shrink and split "Sen|d"). On a narrow phone with
+     large text the side padding and the smallest text size are capped by the screen width (no
+     change at 100% text from 320 px up), so a word like "déconnecter" fits on one line.
+     Floor: never smaller than body text (1rem), so the text-size setting is always honoured
+     (only bites below 320 px or above 200% text; review of BUG-0019 r2, WCAG 1.4.4). */
+  overflow-wrap: break-word;
+  padding: 0.75rem min(1.5rem, 7.5vw);
   border-radius: 999px;
   font: inherit;
-  font-size: 1.375rem;
+  font-size: max(1rem, min(1.375rem, 10vw));
   font-weight: 700;
   cursor: pointer;
 }
@@ -295,5 +307,5 @@ main:has(> .page-top:first-child) {
   font-size: 1.125rem;
   font-weight: 700;
   text-align: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
