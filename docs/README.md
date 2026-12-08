@@ -7,9 +7,9 @@ for clarity and consistency.
 
 | Doc | Owner | Read it when you want to |
 |---|---|---|
-| [User guide](user-guide.md) | tech-writer | Sign in, see your games, change language in Settings, play "Tell the time" |
+| [User guide](user-guide.md) | tech-writer | Sign in, ask for an account, change language, play "Tell the time", "World trip" and "Pattern hunt", dress up Otto on My rewards |
 | [First sign-in for the grown-up](runbook.md#parent-create-the-grown-up-account) | devops | Make the first grown-up account on `/setup` with a one-time code |
-| [Admin guide](admin-guide.md) | tech-writer | Add a kid or a grown-up, see all users, choose a new PIN if you forgot yours; later edit or delete users and approve account requests |
+| [Admin guide](admin-guide.md) | tech-writer | Add a kid or a grown-up, see all users, approve or reject account requests, choose a new PIN if you forgot yours |
 
 ## For developers
 
@@ -32,7 +32,8 @@ for clarity and consistency.
 ## Other places
 
 - Release notes per sprint: [`docs/release-notes/`](release-notes/), [Sprint 01](release-notes/sprint-01.md) and
-  [Sprint 02](release-notes/sprint-02.md).
+  [Sprint 02](release-notes/sprint-02.md); v0.11.0 draft (nb + en):
+  [`team/sprints/sprint-04/release-notes-v0.11.0.md`](../team/sprints/sprint-04/release-notes-v0.11.0.md).
 - Product vision and constraints: [`team/PRODUCT.md`](../team/PRODUCT.md).
 - How the team works: [`team/WORKING_AGREEMENT.md`](../team/WORKING_AGREEMENT.md).
 - How to run the agent team: [`team/HOW-TO-RUN.md`](../team/HOW-TO-RUN.md).

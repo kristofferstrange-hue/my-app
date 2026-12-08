@@ -3,8 +3,8 @@
 For the parent who manages accounts.
 
 > **Status.** In the app today: the admin page, the list of users and adding a kid or a grown-up
-> (ENH-0007), and a new PIN for a grown-up who forgot theirs (TASK-0010). Editing and deleting
-> users (ENH-0008) and account requests (ENH-0009) are planned. Those sections say so.
+> (ENH-0007), a new PIN for a grown-up who forgot theirs (TASK-0010) and account requests
+> (ENH-0009, v0.11.0). Sections that still say "planned" are being checked (TASK-0054).
 
 ## Before you start
 
@@ -98,20 +98,31 @@ You cannot delete yourself, and you cannot delete the last admin.
 
 ## Approve or reject account requests
 
-<!-- TODO(tech-writer): replace with real steps (ENH-0009). -->
+Kids can ask for an account on the sign-in page (**No account? Ask for one**). Each request has
+a nickname, a PIN they chose (stored hashed, so you never see it) and a language.
 
-Children can ask for an account from the sign-in page. Each request has a username, a PIN they
-chose (stored hashed, so you never see it) and a language.
+1. Open the admin page. See [Open the admin page](#open-the-admin-page).
+2. Find **Requests (N)**. N is how many requests wait. Each row shows the nickname, the language
+   and when the kid asked.
+3. Choose:
+   - **Approve:** the app creates a kid account with that nickname, PIN and language. The page
+     says "ola_99 can now sign in." The kid signs in with the PIN they chose.
+   - **Reject:** the page asks "Reject the request from ola_99?". Tap **Yes, reject** to delete
+     the request, or **Cancel**. The kid can ask again.
 
-- **Approve:** the app creates a user with that username, PIN and language. The child can sign in
-  straight away with the PIN they chose.
-- **Reject:** the request is deleted.
+| You see | What it means |
+|---|---|
+| "No requests waiting." | Nothing to do. |
+| "That request was already handled. The list is up to date now." | Another grown-up (or another tab) answered it first. |
+| "Someone already has the name ola_99. Reject this request; the kid can ask again with another nickname." | The nickname was taken after the kid asked. Reject it. |
 
 Good to know:
 
-- Requests expire after 30 days.
-- At most 20 requests can wait at the same time. Approve or reject old ones to make room.
-- Until you approve, the child sees "Wrong username or PIN" if they try to sign in.
+- A request disappears after 30 days if nobody answers it.
+- At most 20 requests can wait at the same time. Then kids see "Too many requests are waiting.
+  Ask a grown-up." Approve or reject old ones to make room.
+- One device can send at most 3 requests per hour.
+- Until you approve, the kid cannot sign in. They see "Wrong username or PIN".
 
 ## If a child is locked out
 

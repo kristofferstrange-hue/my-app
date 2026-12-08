@@ -2,10 +2,12 @@
 
 For learners aged 10–14 and the grown-up who helps them.
 
-> **Status: draft.** In the app today: signing in and out, the "Too many tries" pause, the home
-> page with your games, the language buttons, the **Settings** page and the first game,
-> **Tell the time** (levels 1 to 5). These sections match the app. The other sections describe
-> the planned v1 design in [architecture.md](architecture.md) and the backlog items, and their
+> **Status: draft.** In the app today: signing in and out, the "Too many tries" pause, asking
+> for an account, the home page with your games, the language buttons, the **Settings** page,
+> **Tell the time** (levels 1 to 5), **World trip**, **Pattern hunt** and **My rewards** with
+> Otto's outfits (v0.11.0). These sections match the app. Math, French and the sound switches
+> are not described here yet (TASK-0054). The other sections describe the
+> planned v1 design in [architecture.md](architecture.md) and the backlog items, and their
 > button names in **bold** may still change. Those sections keep a TODO marker until the
 > tech-writer has checked them against the live app.
 
@@ -101,23 +103,30 @@ tab. Then the app takes you back to the sign-in page. It says **Please sign in f
 
 ## Ask for an account
 
-<!-- TODO(tech-writer): not in the app yet (ENH-0006). Check every step when it is built. -->
+No account yet? Ask for one. A grown-up must say yes before you can sign in.
 
-No account yet? Ask for one.
-
-1. On the sign-in page, tap **Ask for an account**.
-2. Pick a **username**: 3 to 20 characters, using letters, numbers, `-` or `_`.
+1. On the sign-in page, tap **No account? Ask for one**.
+2. In **Nickname**, type a nickname: 3 to 20 letters (a-z), numbers, `-` or `_`.
    **Use a nickname, not your real name.**
-3. Pick a **PIN** (4 to 8 numbers) and type it again in **Repeat PIN**.
-4. Choose your **language**.
-5. Tap **Send**. <!-- TODO(tech-writer): confirm button label (ENH-0006). -->
+3. In **PIN**, type your secret code: 4 to 8 numbers.
+4. In **Type the PIN again**, type the same PIN once more.
+5. Under **Language**, choose **English**, **Norsk (bokmål)** or **Français**.
+6. Tap **Send request**.
 
-You see: "Your request was sent. A grown-up must approve it before you can sign in."
-You cannot sign in until a grown-up approves it.
+You see: "Your request was sent. A grown-up must approve it before you can sign in." Tap
+**Back to sign-in**. Tell your grown-up that you asked.
 
-If you see "That username is taken", pick another one.
+When the grown-up approves, sign in with the nickname and PIN you chose. Before that, signing in
+does not work.
 
-A request that nobody approves disappears after 30 days. Then you can ask again.
+| You see | What to do |
+|---|---|
+| "That nickname is taken. Pick another one." | Someone already has it. Choose another nickname. |
+| "The two PINs are not the same. Type them again." | Type the same PIN in both boxes. |
+| "You have sent many requests. Wait N minutes and try again." | Only 3 requests per hour can come from one device. Wait, then try again. |
+| "Too many requests are waiting. Ask a grown-up." | 20 requests are already waiting. Ask your grown-up to answer them first. |
+
+A request that nobody answers disappears after 30 days. Then you can ask again.
 
 ## After you sign in
 
@@ -419,11 +428,91 @@ The buttons in Norwegian: **Neste** (Next), **Skjønner!** (Got it), **Se result
 result), **Spill igjen** (Play again), **Tilbake til startsiden** (Back to the start page) and
 **Prøv igjen** (Try again).
 
+## Play "World trip"
+
+Travel through Europe and learn the countries and their capitals. In Norwegian the game is
+called **Jorden rundt**, in French **Le tour du monde**.
+
+1. On your home page, tap the **World trip** card.
+2. A round has 10 questions. Some ask "What is the capital of Norway?", others "Oslo is the
+   capital of ...?".
+3. Tap one of the 4 answers. Then tap **Next**.
+
+If you picked a wrong answer, the **Remember** card shows the right answer and where the country
+is, for example "Oslo is the capital of Norway, in Northern Europe." It also tells you what your
+pick really is. Countries that are easy to mix up, such as Slovakia and Slovenia, are shown side
+by side. Tap **Got it** to go on.
+
+| Level | Countries |
+|---|---|
+| 1 | The north and the big countries |
+| 2 | Central and southern Europe |
+| 3 | The east and the Balkans |
+| 4 | All of Europe, with look-alikes as wrong answers |
+
+Points, streaks, stars and levels work as in Tell the time. See
+[Points and levels](#points-and-levels).
+
+## Play "Pattern hunt"
+
+Find what comes next in a pattern. In Norwegian the game is called **Mønsterjakt**, in French
+**Chasse aux suites**.
+
+1. On your home page, tap the **Pattern hunt** card.
+2. A round has 10 questions. Each shows a row of numbers or shapes and asks
+   **What comes next?**
+3. Tap one of the 4 answers. Then tap **Next**.
+
+If you picked a wrong answer, **How to think** shows the jumps between the numbers and the rule,
+for example "Each number is 3 more than the one before." For shapes, it boxes the part that
+repeats. Tap **Got it** to go on.
+
+| Level | Patterns |
+|---|---|
+| 1 | Counting up |
+| 2 | Up and down, and repeating shapes |
+| 3 | Times and squares |
+| 4 | Changing jumps |
+| 5 | Mixed and tricky |
+
+Tip: look at the jumps between the numbers first. Do they stay the same, grow, or take turns?
+
+Points, streaks, stars and levels work as in Tell the time. See
+[Points and levels](#points-and-levels).
+
+## My rewards and Otto's outfit
+
+Every game gives you reward XP. Reward XP unlocks stickers, medals and outfits for Otto. You can
+earn up to 400 reward XP a day.
+
+1. On your home page, tap **My rewards**.
+2. The track shows what you have unlocked, and what each locked reward needs, for example
+   "Unlocks at 800 XP".
+
+When today's reward XP is full, the game tells you: "You have collected all your reward XP for
+today! New rewards start again tomorrow. You can still play and level up." Your game XP and
+levels still count.
+
+### Dress up Otto
+
+Otto has 5 outfits: a striped scarf, a life ring, a telescope, a captain's hat and a pirate hat.
+
+1. Open **My rewards**.
+2. Under **Otto's outfit**, find an outfit you have unlocked.
+3. Tap **Put on**. The page says, for example, "Otto is wearing: Captain's hat for Otto".
+
+Otto wears it on the start page and in every game, on every device you sign in on.
+
+- To change, tap **Put on** on another outfit.
+- To take it off, tap **Take off**, or choose **No outfit**.
+- A locked outfit shows "Unlocks at N XP". You cannot put it on yet.
+- Outfits cannot be bought or traded. You only unlock them by playing.
+
 ## For the grown-up
 
 - The app stores only a nickname, a hashed PIN, the chosen language and game progress. It does
   not store real names, emails, birth dates or trackers.
-- To add a kid, and later to approve requests or reset a PIN, see the [admin guide](admin-guide.md).
+- To add a kid, approve account requests or reset a PIN, see the [admin guide](admin-guide.md).
 - Forgot your own grown-up PIN? See [admin guide: I forgot my PIN](admin-guide.md#i-forgot-my-pin).
 
 ### For the grown-up: first sign-in

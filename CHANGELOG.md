@@ -9,15 +9,31 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
-- New game "World trip": the countries and capitals of Europe on 4 levels in en/nb/fr; a wrong answer shows the right capital with its region, what the kid's pick really is, and look-alikes such as Slovakia/Slovenia side by side. ENH-0045
-- New game "Pattern hunt": find what comes next in number sequences (+3, −5, ×2, halves, squares, changing jumps, "add the two before") and repeating shapes on 5 levels; a wrong answer shows the jumps between the numbers, the rule and one sum (or the repeating block boxed). ENH-0046
-- Rewards: five outfits for Otto (striped scarf, life ring, telescope, captain's hat, pirate hat) unlock on the reward track; on My rewards a kid picks one (or "No outfit") and Otto wears it on the home page and in every game, on every device. Locked outfits cannot be put on, and nothing can be bought or traded. ENH-0040
+## [0.11.0] - 2026-12-08
+
+Draft, not released yet. Release candidate `d74773d`. Database migration 0006 adds one empty
+column for Otto's outfit (`user_rewards.equipped`); nothing else in the database changes. Rolling
+back below this release is safe (see the runbook).
+
+### Added
+
 - Sign-in page: "No account? Ask for one" lets a kid pick a nickname, PIN and language; the request waits for a grown-up (at most 3 per hour from one device, 20 waiting, gone after 30 days) and cannot sign in before it is approved. ENH-0006
 - Admin console: "Requests (N)" lists kids who asked for an account; Approve creates the kid with the PIN they chose, Reject removes the request after a confirmation. ENH-0009
-- Phones with large text: My rewards, the home page, Settings and the Music/Sounds switches wrap only between words (no more "Premien/e" or "Musi/kk"); the layout test checks this and no longer flakes on Settings. BUG-0019, BUG-0021, TASK-0050
-- Rewards: when today's reward XP is full, the round that fills it says kindly that the kid can keep playing and levelling up; later rounds get one short line, and a 0 XP round says nothing. ENH-0043
-- Results: both games say how many right answers were too fast to count ("3 answers were too fast to count. Look carefully before you tap!"), so 10 of 10 with 0 stars makes sense. ENH-0037
+- New game "World trip": the countries and capitals of Europe on 4 levels in en/nb/fr; a wrong answer shows the right capital with its region, what the kid's pick really is, and look-alikes such as Slovakia/Slovenia side by side. Fits a 320 px phone with 200% text. ENH-0045, BUG-0023
+- New game "Pattern hunt": find what comes next in number sequences (+3, −5, ×2, halves, squares, changing jumps, "add the two before") and repeating shapes on 5 levels; a wrong answer shows the jumps between the numbers, the rule and one sum (or the repeating block boxed). Big answers and shape blocks fit a small phone with 200% text. ENH-0046, BUG-0027, BUG-0028
+- Rewards: five outfits for Otto (striped scarf, life ring, telescope, captain's hat, pirate hat) unlock on the reward track; on My rewards a kid picks one (or "No outfit") and Otto wears it on the home page and in every game, on every device. Locked outfits cannot be put on, and nothing can be bought or traded. ENH-0040
 - Math: after division come three new levels: adding and taking away within 100, then with carrying and borrowing, then within 1000, with a "split into hundreds, tens and ones" explanation and near-miss answer choices. ENH-0039
+- Results: the games say how many right answers were too fast to count ("3 answers were too fast to count. Look carefully before you tap!"), so 10 of 10 with 0 stars makes sense. ENH-0037
+
+### Changed
+
+- Rewards: when today's reward XP is full, the round that fills it says kindly that the kid can keep playing and levelling up; later rounds get one short line, and a 0 XP round says nothing. ENH-0043
+
+### Fixed
+
+- Phones with large text: My rewards, the home page, Settings and the Music/Sounds switches wrap only between words (no more "Premien/e" or "Musi/kk"); the layout test checks this and no longer flakes on Settings. BUG-0019, BUG-0021, TASK-0050
+- Phones with large text: "Ask for an account", the sign-in link, buttons, language choices, the admin console and Otto's speech bubble no longer break short words in the middle ("Engl/ish", "Sen/d"). BUG-0025, TASK-0051
+- Tests: the "signed out while you play" browser test no longer times out on desktop in CI. BUG-0026
 
 ## [0.10.1] - 2026-12-08
 

@@ -221,3 +221,11 @@ Tests: merged tree: lint, typecheck, build OK; npm test 1394 + 47 scripts pass; 
 New backlog items: none
 Blockers / needs from human: none
 Retro note: fixing the page clock at a constant seed keeps the tests on random rounds deterministic and not tied to today's date.
+
+## Handoff — tech-writer — v0.11.0 release docs (ENH-0006, ENH-0009, ENH-0037, ENH-0039, ENH-0040, ENH-0043, ENH-0045, ENH-0046, BUG-0019, BUG-0021, BUG-0023, BUG-0025, BUG-0026, BUG-0027, BUG-0028, TASK-0050, TASK-0051)
+Outcome: done (draft docs for v0.11.0 at candidate d74773d; not merged, not tagged)
+Changed: branch docs/release-v0.11.0: CHANGELOG.md ([0.11.0] - 2026-12-08 draft with Added/Changed/Fixed, empty [Unreleased]); team/sprints/sprint-04/release-notes-v0.11.0.md (nb + en); docs/user-guide.md (Ask for an account with real labels, World trip, Pattern hunt, My rewards and Otto's outfit); docs/admin-guide.md (Approve or reject account requests with real steps); docs/runbook.md (v0.11.0 "pending" release-history row with migration 0006 and rollback note per ENH-0040; account-request limits no longer "planned"); docs/README.md index
+Tests: docs only, no code run. git diff --check clean. Labels, limits (3/hour, 20 pending, 30 days, 400 reward XP/day) and level names checked against src/ on d74773d. French check: script over every fr string changed in 234e284..d74773d (268), 0 missing from sprint-03/french-check.md (tooFast lines are listed with the count filled in)
+New backlog items: TASK-0054 (stale docs: README production/languages, user guide without Math/French/sounds, ENH-0008 still "planned"). TASK-0053 was already taken on origin/claude/adoring-heisenberg-w3t7s9
+Blockers / needs from human: none. Before tagging: BUG-0019, BUG-0021, BUG-0025, TASK-0051, BUG-0027, BUG-0028 and ENH-0046 are still in-test; the [0.11.0] section lists them and must drop any that do not reach done. Release date and runbook row are placeholders until devops deploys
+Retro note: backlog IDs are allocated per branch, so parallel branches can hand out the same ID; check remote branches before filing.
