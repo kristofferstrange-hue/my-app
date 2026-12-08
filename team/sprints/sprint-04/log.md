@@ -263,3 +263,11 @@ Tests: lint, typecheck, build OK; npm test 1394 + 47 scripts; full e2e x3 projec
 New backlog items: none
 Blockers / needs from human: none
 Retro note: the QA whole-word sweep made the fix measurable; merging only after release bookkeeping CI went green kept main to one run per change.
+
+## Handoff — tech-lead — BUG-0036, TASK-0055 (filed after the BUG-0031 merge)
+Outcome: done. Coordinator's note (math.spec.ts:468 failed on CI attempt 1 of feb9c21) arrived after 1a866cb was pushed, so it is filed as a new item instead of a send-back.
+Changed: branch chore/sprint-04-tl-followups (BUG-0036 S3 app-math, ready, S: Math 2-column grid with 1-2 digit answers at 320/200, same fix as BUG-0028, plus a fixed seed for math.spec.ts:468; TASK-0055 S, ready: flaky admin-progress.spec.ts:128 desktop)
+Tests: none (backlog only)
+New backlog items: BUG-0036, TASK-0055 (IDs checked against all remote branches)
+Blockers / needs from human: none
+Retro note: random-seed layout tests hide large-text gaps until CI happens to draw the bad case; every 320/200 test should use a fixed seed.
