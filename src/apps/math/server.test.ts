@@ -50,8 +50,8 @@ describe('mathResult (forged results get 400 VALIDATION)', () => {
       a[3] = { ...a[3]!, ...patch };
       return fields({ answers: a });
     };
-    // Above 100 (10 x 10) is refused by the schema; 21 in an add/subtract by the problem check.
-    expect(at({ a: 101 })).toContain('answers.3.a');
+    // Above 1000 is refused by the schema (ENH-0039); 21 in an add/subtract by the problem check.
+    expect(at({ a: 1001 })).toContain('answers.3.a');
     expect(at({ a: 21, op: '+', b: 0 })).toEqual(['answers.3']);
     expect(at({ chosen: -1 })).toContain('answers.3.chosen');
     expect(at({ a: 3, op: '-', b: 8 })).toEqual(['answers.3']);
@@ -81,7 +81,7 @@ describe('mathResult (forged results get 400 VALIDATION)', () => {
     expect(at({ a: 11, op: 'x', b: 9, chosen: 99 })).toEqual(['answers.3']); // not a table 1-10
     expect(at({ a: 0, op: 'x', b: 9, chosen: 0 })).toEqual(['answers.3']);
     expect(at({ a: 7, op: 'x', b: 8, blank: 'a', chosen: 7 })).toEqual(['answers.3']);
-    expect(at({ chosen: 101 })).toContain('answers.3.chosen');
+    expect(at({ chosen: 1001 })).toContain('answers.3.chosen');
     expect(at({ chosen: -1 })).toContain('answers.3.chosen');
   });
 
@@ -161,12 +161,66 @@ describe('mathServer.applyResult', () => {
   it('after level 5 come tables 2, 5, 10 (6), all tables (7), division (8) (ENH-0038)', () => {
     let p = { ...start, level: 5 };
     const levels: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      p = mathServer.applyResult(p, { answers: round('RRRRRRRRRR', p.level) }, NOW).next;
+      levels.push(p.level);
+    }
+    expect(levels).toEqual([5, 6, 6, 7, 7, 8]);
+  });
+
+  it('after level 8 come within 100 (9), with carrying (10), within 1000 (11) (ENH-0039)', () => {
+    let p = { ...start, level: 8 };
+    const levels: number[] = [];
     for (let i = 0; i < 8; i++) {
       p = mathServer.applyResult(p, { answers: round('RRRRRRRRRR', p.level) }, NOW).next;
       levels.push(p.level);
     }
-    expect(levels).toEqual([5, 6, 6, 7, 7, 8, 8, 8]);
+    expect(levels).toEqual([8, 9, 9, 10, 10, 11, 11, 11]);
     expect(p.data.lastNote).toBe('top');
+  });
+
+  it('a kid saved at the old top (level 8, "top") is not finished: on to level 9', () => {
+    const saved = {
+      xp: 900,
+      level: 8,
+      data: { ...initialData(), rounds: 12, lastNote: 'top' as const, goodRounds: 0 },
+    };
+    let p = mathServer.applyResult(saved, { answers: round('RRRRRRRRRR', 8) }, NOW).next;
+    expect(p).toMatchObject({ level: 8, data: { lastNote: 'oneMore', goodRounds: 1 } });
+    p = mathServer.applyResult(p, { answers: round('RRRRRRRRRR', 8) }, NOW).next;
+    expect(p).toMatchObject({ level: 9, xp: 900 + 232, data: { lastNote: 'up', rounds: 14 } });
+  });
+
+  it('kids below level 8 move on as before (no progress lost)', () => {
+    for (const level of [1, 5, 7]) {
+      const p = mathServer.applyResult(
+        { xp: 50, level, data: { ...initialData(), goodRounds: 1 } },
+        { answers: round('RRRRRRRRRR', level) },
+        NOW,
+      ).next;
+      expect(p).toMatchObject({ level: level + 1, xp: 50 + 116 });
+    }
+  });
+
+  it('accepts real level 9-11 rounds, scores them on the server, refuses forged ones', () => {
+    for (const level of [9, 10, 11]) {
+      expect(fields({ answers: round('RWRWRWRWRW', level) })).toBeNull();
+      const answers = round('RRWRRRWRRR', level);
+      expect(mathServer.applyResult(start, { answers }, NOW).xpAwarded).toBe(84);
+    }
+    const at = (patch: Partial<MathAnswer>) => {
+      const a = round('RRRRRRRRRR', 11);
+      a[3] = { ...a[3]!, ...patch };
+      return fields({ answers: a });
+    };
+    expect(at({ a: 38, op: '-', b: 72, chosen: 0 })).toEqual(['answers.3']); // negative
+    expect(at({ a: 600, op: '+', b: 401, chosen: 1000 })).toEqual(['answers.3']); // above 1000
+    expect(at({ a: 347, op: '+', b: 285, blank: 'a', chosen: 347 })).toEqual(['answers.3']);
+    expect(at({ a: 1000, op: '-', b: 10, chosen: 990 })).toEqual(['answers.3']);
+    expect(at({ chosen: 1001 })).toContain('answers.3.chosen');
+    // A forged "right" answer earns nothing: the server works the sum out itself.
+    const forged = round('RRRRRRRRRR', 10).map((a) => ({ ...a, chosen: a.chosen + 10 }));
+    expect(mathServer.applyResult(start, { answers: forged }, NOW).xpAwarded).toBe(0);
   });
 
   it('scores a tables round exactly like slice 1, deciding what is right itself', () => {

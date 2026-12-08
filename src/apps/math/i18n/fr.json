@@ -37,7 +37,10 @@
     "5": "les calculs mélangés",
     "6": "les tables de 2, 5 et 10",
     "7": "les tables de multiplication de 1 à 10",
-    "8": "les divisions"
+    "8": "les divisions",
+    "9": "les additions et soustractions jusqu’à 100",
+    "10": "les additions et soustractions avec retenue jusqu’à 100",
+    "11": "les additions et soustractions jusqu’à 1000"
   },
   "why": {
     "title": "Comment réfléchir",
@@ -50,6 +53,10 @@
     "timesAdd": "{{a}} × {{b}}, c’est {{b}} additionné {{a}} fois.",
     "timesOne": "1 × {{b}}, c’est simplement {{b}} une fois.",
     "divide": "Quel nombre multiplié par {{b}} donne {{a}} ? {{q}} × {{b}} = {{a}}, donc {{a}} : {{b}} = {{q}}.",
+    "splitAdd": "Additionne séparément les dizaines et les unités, puis ajoute les résultats.",
+    "splitAdd3": "Additionne séparément les centaines, les dizaines et les unités, puis ajoute les résultats.",
+    "splitSub": "Enlève d’abord les dizaines, puis les unités.",
+    "splitSub3": "Enlève d’abord les centaines, puis les dizaines, puis les unités.",
     "gotIt": "J’ai compris"
   },
   "next": "Suivant",

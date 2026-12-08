@@ -9,6 +9,13 @@
  * Slice 2 (ENH-0038), levels 6-8: times tables and division within the 10 x 10 table.
  * `x` is "a times b" with a and b 1..10 ("7 × 8 = ?"); `:` is "a divided by b" with b 1..10 and
  * a whole answer 1..10 ("56 : 8 = ?"), so nothing is divided by 0. Always blank `c`.
+ *
+ * Slice 3 (ENH-0039), levels 9-11: add and subtract bigger numbers, always blank `c`, never
+ * negative. Level 9: two two-digit numbers within 100 without carrying or borrowing
+ * ("43 + 25", "68 - 23"); level 10: the same with carrying or borrowing ("47 + 28", "72 - 38");
+ * level 11: a three-digit number and a two- or three-digit number within 1000 ("347 + 285",
+ * "532 - 285"). These pools are too big to list, so rounds are drawn at random (`bigLevelOf`
+ * says which level, if any, a problem belongs to; the server uses it to refuse forged ones).
  */
 
 /** `x` = times, `:` = divided by (the wire values; shown as × and :). */
@@ -23,7 +30,7 @@ export interface Problem {
 }
 
 export interface Question extends Problem {
-  /** 4 different numbers 0..20, ascending, one of them the answer. */
+  /** 4 different numbers within `optionBounds`, ascending, one of them the answer. */
   options: number[];
 }
 
@@ -35,12 +42,21 @@ export const OPTION_COUNT = 4;
 export const MAX_SUM = 20;
 /** Times tables and division use factors 1..10. */
 export const MAX_FACTOR = 10;
-/** The biggest number any question has (10 x 10). Nothing is below 0. */
-export const MAX_NUMBER = MAX_FACTOR * MAX_FACTOR;
+/** The biggest product in the times tables (10 x 10). */
+export const TABLE_MAX = MAX_FACTOR * MAX_FACTOR;
+/** Levels 9 and 10 stay within 100. */
+export const MAX_HUNDRED = 100;
+/** The biggest number any question has (level 11: within 1000). Nothing is below 0. */
+export const MAX_NUMBER = 1000;
 /** Level 5 (mixed + and -, with missing numbers) is the top of slice 1. */
 export const MIXED_LEVEL = 5;
-/** Level 8 (division) is the top. */
-export const MAX_LEVEL = 8;
+/** Level 8 (division) is the top of slice 2. */
+export const DIVISION_LEVEL = 8;
+/**
+ * Level 11 (within 1000) is the top (ENH-0039; it was 8). A release from before ENH-0039 clamps
+ * a stored level 9-11 to 8, so a rollback keeps working (see docs/runbook.md).
+ */
+export const MAX_LEVEL = 11;
 /** Missing-number questions in a level-5 round. */
 export const MISSING_PER_ROUND = 4;
 
@@ -78,7 +94,10 @@ export function isValidProblem(p: Problem): boolean {
     case '+':
     case '-':
       return (
-        between(p.a, 0, MAX_SUM) && between(p.b, 0, MAX_SUM) && between(resultOf(p), 0, MAX_SUM)
+        (between(p.a, 0, MAX_SUM) &&
+          between(p.b, 0, MAX_SUM) &&
+          between(resultOf(p), 0, MAX_SUM)) ||
+        bigLevelOf(p) !== null
       );
     case 'x':
       return p.blank === 'c' && isFactor(p.a) && isFactor(p.b);
@@ -96,6 +115,55 @@ export const problemKey = (p: Problem): string => `${p.a}${p.op}${p.b}=${p.blank
 export const crossesTenAdd = (a: number, b: number) => a < 10 && b < 10 && a + b > 10;
 /** Taking away that goes below 10 from a teen number (13 - 5). */
 export const crossesTenSub = (a: number, b: number) => a > 10 && a < 20 && b < 10 && a - 10 < b;
+
+/** The digits of `n`, ones first: 347 -> [7, 4, 3]. */
+const digitsOf = (n: number): number[] => {
+  const out: number[] = [];
+  for (let x = n; x > 0; x = Math.floor(x / 10)) out.push(x % 10);
+  return out;
+};
+
+/**
+ * True when working `a op b` out column by column needs carrying (`+`: a column adds up to 10
+ * or more) or borrowing (`-`: a column takes away more than it has). Whole numbers >= 0; for
+ * `-` also a >= b.
+ */
+export function needsRegrouping(a: number, op: '+' | '-', b: number): boolean {
+  const da = digitsOf(a);
+  const db = digitsOf(b);
+  // The first column that carries (or borrows) is enough, so no carry is ever passed on.
+  for (let i = 0; i < Math.max(da.length, db.length); i++) {
+    const x = da[i] ?? 0;
+    const y = db[i] ?? 0;
+    if (op === '+' ? x + y >= 10 : x < y) return true;
+  }
+  return false;
+}
+
+/** The levels of slice 3 (ENH-0039). */
+export type BigLevel = 9 | 10 | 11;
+export const BIG_LEVELS: readonly BigLevel[] = [9, 10, 11];
+
+/**
+ * Which level of slice 3 asks `p`, or null when none does. Every number is whole, both numbers
+ * are 10 or more, the blank is the result, and taking away always leaves at least 1.
+ * - 9: both 10..99, result at most 99, no carrying or borrowing;
+ * - 10: both 10..99, result at most 100, with carrying or borrowing;
+ * - 11: the first number 100..999, the second 10..999, result at most 1000.
+ */
+export function bigLevelOf(p: Problem): BigLevel | null {
+  if (p.blank !== 'c' || (p.op !== '+' && p.op !== '-')) return null;
+  const { a, b, op } = p;
+  if (!between(a, 10, 999) || !between(b, 10, 999)) return null;
+  const c = resultOf(p);
+  if (op === '-' && b >= a) return null;
+  if (a <= 99 && b <= 99) {
+    if (needsRegrouping(a, op, b)) return c <= MAX_HUNDRED ? 10 : null;
+    return c <= 99 ? 9 : null;
+  }
+  if (a >= 100 && c <= MAX_NUMBER) return 11;
+  return null;
+}
 
 // ---- random numbers ----
 
@@ -185,42 +253,96 @@ export function clampMathLevel(level: number): number {
 
 /** The numbers an answer button can show for `p`. */
 export function optionBounds(p: Problem): [number, number] {
-  if (p.op === 'x') return [0, MAX_NUMBER];
+  if (p.op === 'x') return [0, TABLE_MAX];
   if (p.op === ':') return [1, MAX_FACTOR];
+  const big = bigLevelOf(p);
+  if (big === 11) return [0, MAX_NUMBER];
+  if (big !== null) return [0, MAX_HUNDRED];
   return [0, MAX_SUM];
+}
+
+/** 47 -> 74; 632 -> 623 and 362 (two digits next to each other swapped). */
+export function swappedDigits(n: number): number[] {
+  const d = String(n).split('');
+  const out: number[] = [];
+  for (let i = 0; i + 1 < d.length; i++) {
+    const s = [...d];
+    [s[i], s[i + 1]] = [s[i + 1]!, s[i]!];
+    if (s[0] !== '0') out.push(Number(s.join('')));
+  }
+  return out.filter((x) => x !== n);
+}
+
+/**
+ * Wrong options that look right, best first. Levels 9-11: one off, ten off (a forgotten or
+ * extra carry), swapped digits, and on level 11 a hundred off. Other levels: one or two off,
+ * ten off; for times also the next or previous row of the table.
+ */
+function nearMisses(p: Problem, answer: number, rng: Rng): number[] {
+  if (bigLevelOf(p) !== null) {
+    const first = [answer - 1, answer + 1, answer - 10, answer + 10, ...swappedDigits(answer)];
+    if (bigLevelOf(p) === 11) first.push(answer - 100, answer + 100);
+    return [
+      ...shuffle(first, rng),
+      ...shuffle([answer - 2, answer + 2, answer + 9, answer - 9, answer + 11, answer - 11], rng),
+    ];
+  }
+  const tableNeighbours =
+    p.op === 'x' ? [answer - p.b, answer + p.b, answer - p.a, answer + p.a] : [];
+  return shuffle(
+    [...tableNeighbours, answer - 1, answer + 1, answer - 2, answer + 2, answer + 10, answer - 10],
+    rng,
+  );
 }
 
 /**
  * 4 different numbers with the answer among them, ascending, all within `optionBounds`. Wrong
- * options are near misses first (one or two off, ten off; for times also the next or previous
- * row of the table), then any other number.
+ * options are near misses first (`nearMisses`), then any other number.
  */
 export function makeOptions(p: Problem, rng: Rng): number[] {
   const answer = answerOf(p);
   const [lo, hi] = optionBounds(p);
-  const tableNeighbours =
-    p.op === 'x' ? [answer - p.b, answer + p.b, answer - p.a, answer + p.a] : [];
-  const near = shuffle(
-    [...tableNeighbours, answer - 1, answer + 1, answer - 2, answer + 2, answer + 10, answer - 10],
-    rng,
-  );
-  const rest = shuffle(range(lo, hi), rng);
   const picked = new Set([answer]);
-  for (const n of [...near, ...rest]) {
-    if (picked.size === OPTION_COUNT) break;
-    if (between(n, lo, hi)) picked.add(n);
-  }
+  const take = (candidates: number[]) => {
+    for (const n of candidates) {
+      if (picked.size === OPTION_COUNT) break;
+      if (between(n, lo, hi)) picked.add(n);
+    }
+  };
+  take(nearMisses(p, answer, rng));
+  if (picked.size < OPTION_COUNT) take(shuffle(range(lo, hi), rng));
   return [...picked].sort((x, y) => x - y);
 }
 
+/** A random whole number lo..hi. */
+const randomInt = (lo: number, hi: number, rng: Rng) => lo + Math.floor(rng() * (hi - lo + 1));
+
 /**
- * A round of ROUND_LENGTH different questions for `level`. Every level but 5 uses its own pool;
- * level 5 mixes levels 1-4 with MISSING_PER_ROUND missing-number questions.
+ * ROUND_LENGTH different problems for a level of slice 3: half adding, half taking away, drawn
+ * at random until `bigLevelOf` says they belong to `level`.
+ */
+export function bigRound(level: BigLevel, rng: Rng): Problem[] {
+  const [loA, hiA] = level === 11 ? [100, 999] : [10, 99];
+  const [loB, hiB] = level === 11 ? [10, 999] : [10, 99];
+  const out = new Map<string, Problem>();
+  for (let i = 0; out.size < ROUND_LENGTH && i < 100_000; i++) {
+    const op = out.size < ROUND_LENGTH / 2 ? '+' : '-';
+    const p: Problem = { a: randomInt(loA, hiA, rng), op, b: randomInt(loB, hiB, rng), blank: 'c' };
+    if (bigLevelOf(p) === level && !out.has(problemKey(p))) out.set(problemKey(p), p);
+  }
+  return shuffle([...out.values()], rng);
+}
+
+/**
+ * A round of ROUND_LENGTH different questions for `level`. Levels 9-11 are drawn at random
+ * (`bigRound`); every other level but 5 uses its own pool; level 5 mixes levels 1-4 with MISSING_PER_ROUND missing-number questions.
  */
 export function makeRound(level: number, rng: Rng): Question[] {
   const lvl = clampMathLevel(level);
   let problems: Problem[];
-  if (lvl !== MIXED_LEVEL) {
+  if ((BIG_LEVELS as readonly number[]).includes(lvl)) {
+    problems = bigRound(lvl as BigLevel, rng);
+  } else if (lvl !== MIXED_LEVEL) {
     problems = shuffle(poolForLevel(lvl as PoolLevel), rng).slice(0, ROUND_LENGTH);
   } else {
     const missing = shuffle(missingPool(), rng).slice(0, MISSING_PER_ROUND);

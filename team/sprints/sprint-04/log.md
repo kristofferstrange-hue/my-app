@@ -72,11 +72,28 @@ New backlog items: none
 Blockers / needs from human: none
 Retro note: an "unexplained" e2e failure on a level-up screen is almost always the pop animation; the helper exists, use it.
 
+## Handoff — developer — ENH-0039
+Outcome: done (in-review)
+Changed: branch feat/ENH-0039-math-100 — src/apps/math/** (levels 9-11, MAX_LEVEL 11, split explanation, en/nb/fr), e2e/math.spec.ts, CHANGELOG, runbook rollback line, sprint-03 french-check "Sprint 04"
+Tests: npm test 1144/1144 unit + scripts green; lint, typecheck, build green; e2e math + layout on all projects with DejaVu fonts 78/78
+New backlog items: none
+Blockers / needs from human: none
+Retro note: random draw + one classifier (bigLevelOf) kept client generator and server check in lockstep.
+
+## Handoff — tech-lead — ENH-0039 (review + merge)
+Outcome: done. Squash-merged feat/ENH-0039-math-100 to main (this commit); in-test
+Review: bigLevelOf shared by generator, options and server validation; numbers to 1000; distractors never the answer; tens/ones split; long-answer buttons fit 320 px/200%; runbook rollback line; server.test limits OK. Rebased onto ENH-0037: math keeps lastCounted + TooFastNote
+Fix in review: e2e splitWhy expected a split for "23 − 10" (no ones), the app rightly answers directly -> random flake; fixed
+Tests: lint, typecheck, npm test 1197 + 47 pass; full e2e x3 projects CI fonts 504 pass / 1 flaky (that test) before fix; ENH-0039 math e2e --repeat-each=3 no retries 57/57 after
+New backlog items: none
+Blockers / needs from human: none
+Retro note: e2e helpers that rebuild random-data expectations must mirror the app's edge cases (zero parts).
+
 ## Handoff — developer — ENH-0046 (Pattern hunt)
-Outcome: done (in-review). Branch feat/ENH-0046-pattern-hunt, rebased on 6942522 (has ENH-0037 TooFastNote/lastCounted)
+Outcome: done (in-review). Branch feat/ENH-0046-pattern-hunt, up to date with main eed399b (has ENH-0037 TooFastNote/lastCounted, ENH-0039)
 Changed: src/apps/pattern-hunt/** (new game, 5 levels, shapes as inline SVG), icon, 1 registry line, e2e/pattern-hunt.spec.ts, e2e/home.spec.ts (Tab bound = 10 + game cards), CHANGELOG, french-check "Sprint 04"
 Tests: lint, typecheck, build OK; npm test 1277 + 47 pass (95 new); CI fonts x3 projects pattern-hunt+home+home-new+language+layout+apps+a11y 156/156
 Deviation: no x10 on level 3 (6 terms of x10 cannot stay <= 1000); x2 and x3 only. 5 new fr strings marked * for TASK-0046
 New backlog items: none
-Blockers / needs from human: none. Note: this log has leftover merge markers (lines 30-58) from the refinement merge; left as is
+Blockers / needs from human: none
 Retro note: copying Math's shell kept the server/levels/result screen trivial; the home Tab-count test needs care with every new card.
