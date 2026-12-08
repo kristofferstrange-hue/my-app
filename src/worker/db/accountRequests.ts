@@ -101,3 +101,63 @@ export async function purgeAccountRequestsBefore(db: D1Database, cutoff: Date): 
     .run();
   return res.meta.changes;
 }
+
+/** Pending requests created at or after `since`, oldest first (expired ones are never shown). */
+export async function listAccountRequestsSince(
+  db: D1Database,
+  since: Date,
+): Promise<AccountRequest[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT ${COLUMNS} FROM account_requests WHERE created_at >= ? ORDER BY created_at, id`,
+    )
+    .bind(toIso(since))
+    .all<AccountRequestRow>();
+  return results.map(fromRow);
+}
+
+export type ApproveResult =
+  { ok: true; userId: number } | { ok: false; reason: 'NOT_FOUND' | 'USERNAME_TAKEN' };
+
+/**
+ * Turns request `id` into a learner with the stored username, PIN hash and language (ENH-0009).
+ * ONE batch, so one transaction: the INSERT copies the row only if the request exists, is not
+ * older than `since`, and no user has the name; the DELETE removes the request only if a user
+ * with exactly that name and hash now exists (i.e. the insert happened). No half state.
+ * `users.createUser` is not used: it refuses names held by a request, which this one is.
+ */
+export async function approveAccountRequest(
+  db: D1Database,
+  id: number,
+  since: Date,
+  now = new Date(),
+): Promise<ApproveResult> {
+  const ts = toIso(now);
+  const [insert] = await db.batch<{ id: number }>([
+    db
+      .prepare(
+        `INSERT INTO users (username, pin_hash, role, language, created_at, updated_at)
+         SELECT r.username, r.pin_hash, 'learner', r.language, ?2, ?2
+         FROM account_requests r
+         WHERE r.id = ?1 AND r.created_at >= ?3
+           AND NOT EXISTS (SELECT 1 FROM users u WHERE u.username = r.username)
+         RETURNING id`,
+      )
+      .bind(id, ts, toIso(since)),
+    db
+      .prepare(
+        `DELETE FROM account_requests
+         WHERE id = ?1 AND EXISTS (
+           SELECT 1 FROM users u
+           WHERE u.username = account_requests.username
+             AND u.pin_hash = account_requests.pin_hash
+         )`,
+      )
+      .bind(id),
+  ]);
+  const userId = insert?.results[0]?.id;
+  if (userId !== undefined) return { ok: true, userId };
+  const request = await findAccountRequestById(db, id);
+  if (!request || request.createdAt < toIso(since)) return { ok: false, reason: 'NOT_FOUND' };
+  return { ok: false, reason: 'USERNAME_TAKEN' };
+}

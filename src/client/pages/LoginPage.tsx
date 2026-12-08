@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import {
   PIN_MAX_LENGTH,
   USERNAME_MAX_LENGTH,
@@ -10,6 +11,7 @@ import { ErrorMessage } from '../components/ErrorMessage';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { MascotGreeting } from '../components/mascot';
 import type { UiErrorCode } from '../i18n';
+import { REQUEST_PATH } from '../router';
 import { useSession } from '../session';
 
 /** `details.retryAfter` (seconds) of a 429, rounded up to whole minutes; null if absent. */
@@ -150,6 +152,11 @@ export function LoginPage() {
           {t('login.submit')}
         </button>
       </form>
+
+      {/* ENH-0006: no account yet? Ask a grown-up for one. */}
+      <Link to={REQUEST_PATH} className="button button--secondary">
+        {t('login.askAccount')}
+      </Link>
     </main>
   );
 }

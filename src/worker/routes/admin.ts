@@ -19,6 +19,17 @@ import {
   type UserPatch,
   type UserWithLock,
 } from '../db/adminUsers';
+import {
+  REQUEST_MAX_AGE_MS,
+  type PendingRequest,
+  type PendingRequestsResponse,
+} from '../../shared/requests';
+import {
+  approveAccountRequest,
+  deleteAccountRequest,
+  listAccountRequestsSince,
+  purgeAccountRequestsBefore,
+} from '../db/accountRequests';
 import { listProgressForAdmin } from '../db/adminProgress';
 import { UsernameTakenError } from '../db/common';
 import { clearAttempts } from '../db/loginAttempts';
@@ -49,6 +60,9 @@ import type { AppEnv } from '../types';
  *
  * - `GET /progress` -> `200 {users: [{userId, apps}]}` (ENH-0018): games played, level, XP,
  *   last played. Read-only.
+ *
+ * - `GET /requests`, `POST /requests/:id/approve`, `POST /requests/:id/reject` (ENH-0009):
+ *   pending account requests (see the handlers below).
  *
  * Users in the answers carry `lockedUntil` (ISO time or null).
  *
@@ -115,6 +129,8 @@ admin.post('/users', async (c) => {
   }
 
   const db = c.env.DB;
+  // An expired account request (30 days, ENH-0006) never blocks a name.
+  await purgeAccountRequestsBefore(db, requestCutoff(c));
   // Cheap check before PBKDF2. The conditional insert below is the authoritative one.
   if (await isUsernameTaken(db, username)) return apiError(c, 409, 'USERNAME_TAKEN');
 
@@ -146,6 +162,7 @@ admin.patch('/users/:id', async (c) => {
   const db = c.env.DB;
   const patch: UserPatch = { ...rest };
   if (patch.username !== undefined && patch.username !== target.username) {
+    await purgeAccountRequestsBefore(db, requestCutoff(c));
     // Cheap check before PBKDF2. The batch's conditions and UNIQUE index are authoritative.
     if (await isUsernameTaken(db, patch.username)) return apiError(c, 409, 'USERNAME_TAKEN');
   }
@@ -183,4 +200,50 @@ admin.post('/users/:id/unlock', async (c) => {
   await clearAttempts(c.env.DB, lockKey(target.username));
   console.log('admin unlocked a user');
   return userAnswer(c, target.id);
+});
+
+/** Requests created before this are expired (30 days, ENH-0006) and never shown or approved. */
+function requestCutoff(c: Context<AppEnv>): Date {
+  return new Date(c.var.now().getTime() - REQUEST_MAX_AGE_MS);
+}
+
+/**
+ * `GET /requests` (ENH-0009) -> `200 {requests: [{id, username, language, createdAt}]}`, oldest
+ * first, only requests younger than 30 days. Never the PIN hash.
+ */
+admin.get('/requests', async (c) => {
+  const rows = await listAccountRequestsSince(c.env.DB, requestCutoff(c));
+  const requests: PendingRequest[] = rows.map(({ id, username, language, createdAt }) => ({
+    id,
+    username,
+    language,
+    createdAt,
+  }));
+  return c.json<PendingRequestsResponse>({ requests });
+});
+
+/**
+ * `POST /requests/:id/approve` (ENH-0009) -> `201 {user}`: a learner with the request's name,
+ * PIN hash and language (one D1 batch: insert user + delete request). `404 NOT_FOUND` if the
+ * request is gone or expired; `409 USERNAME_TAKEN` if a user took the name meanwhile (the
+ * request stays so it can be rejected).
+ */
+admin.post('/requests/:id/approve', async (c) => {
+  const id = userIdParam(c);
+  if (id === null) return apiError(c, 404, 'NOT_FOUND');
+  const result = await approveAccountRequest(c.env.DB, id, requestCutoff(c), c.var.now());
+  if (!result.ok) return apiError(c, result.reason === 'NOT_FOUND' ? 404 : 409, result.reason);
+  const user = await findUserById(c.env.DB, result.userId);
+  if (!user) return apiError(c, 404, 'NOT_FOUND');
+  console.log('admin approved an account request');
+  return c.json<CreateUserResponse>({ user: toPublicUser(user) }, 201);
+});
+
+/** `POST /requests/:id/reject` (ENH-0009) -> `204`: deletes the request. `404 NOT_FOUND`. */
+admin.post('/requests/:id/reject', async (c) => {
+  const id = userIdParam(c);
+  if (id === null) return apiError(c, 404, 'NOT_FOUND');
+  if (!(await deleteAccountRequest(c.env.DB, id))) return apiError(c, 404, 'NOT_FOUND');
+  console.log('admin rejected an account request');
+  return c.body(null, 204);
 });

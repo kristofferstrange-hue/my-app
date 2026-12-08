@@ -9,6 +9,8 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+- Sign-in page: "No account? Ask for one" lets a kid pick a nickname, PIN and language; the request waits for a grown-up (at most 3 per hour from one device, 20 waiting, gone after 30 days) and cannot sign in before it is approved. ENH-0006
+- Admin console: "Requests (N)" lists kids who asked for an account; Approve creates the kid with the PIN they chose, Reject removes the request after a confirmation. ENH-0009
 - Sounds: a Music switch (calm background music, off at first) and a Sounds switch (clicks, a cheer for right answers and level-ups, a gentle sound for wrong ones), remembered per kid on each device. ENH-0030
 - Math: after "mixed problems" come the 2, 5 and 10 times tables, then all tables 1-10, then division (never by 0, always a whole answer), with a "times is adding again and again" explanation; Otto only says "Let's make ten" when the question makes ten. ENH-0038, BUG-0018
 - French for the games: Tell the time says times the French way ("trois heures et quart", "quatre heures moins le quart") with French explanations, Math is in French too, and Français is in every language picker. ENH-0041

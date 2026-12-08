@@ -448,3 +448,54 @@ something else) be better? The same word is used for both buttons ("Musique" and
 | On | Oui | `common:sound.on` |  |  |
 | Off | Non | `common:sound.off` |  |  |
 | Music and sounds (heading on the settings page) | Musique et sons | `settings:sound.title` |  |  |
+
+## Sprint 04
+
+### Ask for an account (ENH-0006)
+
+A kid without an account taps "Pas de compte ? Demande-en un" on the sign-in page and fills in a short form.
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| No account? Ask for one | Pas de compte ? Demande-en un | `auth:login.askAccount` |  |  |
+| Ask for an account | Demander un compte | `auth:request.title` |  |  |
+| Choose a nickname and a PIN. A grown-up must say yes before you can sign in. | Choisis un pseudo et un code PIN. Un adulte doit dire oui avant que tu puisses te connecter. | `auth:request.intro` |  |  |
+| Nickname | Pseudo | `auth:request.username` |  |  |
+| Use a nickname, not your real name: 3 to 20 letters (a-z), numbers, - or _. | Utilise un pseudo, pas ton vrai nom : 3 à 20 lettres (a-z), chiffres, - ou _. | `auth:request.usernameHint` |  |  |
+| Use 3 to 20 letters (a-z), numbers, - or _. | Utilise 3 à 20 lettres (a-z), chiffres, - ou _. | `auth:request.usernameInvalid` |  |  |
+| That nickname is taken. Pick another one. | Ce pseudo est déjà pris. Choisis-en un autre. | `auth:request.usernameTaken` |  |  |
+| Your secret code: 4 to 8 numbers. | Ton code secret : 4 à 8 chiffres. | `auth:request.pinHint` |  |  |
+| Your PIN must be 4 to 8 numbers. | Ton code PIN doit avoir 4 à 8 chiffres. | `auth:request.pinInvalid` |  |  |
+| Type the PIN again | Tape le code PIN encore une fois | `auth:request.pinConfirm` |  |  |
+| So we know you typed it right. | Pour être sûr que tu l’as bien tapé. | `auth:request.pinConfirmHint` |  |  |
+| The two PINs are not the same. Type them again. | Les deux codes PIN ne sont pas pareils. Tape-les encore une fois. | `auth:request.pinMismatch` |  |  |
+| Language | Langue | `auth:request.language` |  |  |
+| Send request | Envoyer la demande | `auth:request.submit` |  |  |
+| Your request was sent. A grown-up must approve it before you can sign in. | Ta demande est envoyée. Un adulte doit l’accepter avant que tu puisses te connecter. | `auth:request.sent` |  |  |
+| Back to sign-in | Retour à la connexion | `auth:request.back` |  |  |
+| You have sent many requests. Wait {{count}} minute and try again. | Tu as envoyé beaucoup de demandes. Attends {{count}} minute et réessaie. | `auth:request.tooMany_one` |  |  |
+| You have sent many requests. Wait {{count}} minutes and try again. | Tu as envoyé beaucoup de demandes. Attends {{count}} minutes et réessaie. | `auth:request.tooMany_other` |  |  |
+| Too many requests are waiting. Ask a grown-up. | Trop de demandes sont en attente. Demande à un adulte. | `common:errors.REQUESTS_FULL` |  |  |
+
+### Account requests in the admin console (ENH-0009, adults only)
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Requests ({{count}}) | Demandes ({{count}}) | `admin:requests.title` |  |  |
+| Kids who asked for an account. Approve to create the account with the PIN they chose. | Les enfants qui ont demandé un compte. Accepte pour créer le compte avec le code PIN qu’ils ont choisi. | `admin:requests.intro` |  |  |
+| Loading requests... | Chargement des demandes... | `admin:requests.loading` |  |  |
+| No requests waiting. | Aucune demande en attente. | `admin:requests.empty` |  |  |
+| Language | Langue | `admin:requests.language` |  |  |
+| Asked | Demandé | `admin:requests.asked` |  |  |
+| Approve | Accepter | `admin:requests.approve` |  |  |
+| Approve {{name}} | Accepter {{name}} | `admin:requests.approveLabel` |  |  |
+| Reject | Refuser | `admin:requests.reject` |  |  |
+| Reject {{name}} | Refuser {{name}} | `admin:requests.rejectLabel` |  |  |
+| {{name}} can now sign in. | {{name}} peut maintenant se connecter. | `admin:requests.approved` |  |  |
+| The request from {{name}} was removed. | La demande de {{name}} a été supprimée. | `admin:requests.rejected` |  |  |
+| That request was already handled. The list is up to date now. | Cette demande a déjà été traitée. La liste est à jour maintenant. | `admin:requests.gone` |  |  |
+| Someone already has the name {{name}}. Reject this request; the kid can ask again with another nickname. | Quelqu’un a déjà le nom {{name}}. Refuse cette demande ; l’enfant peut redemander avec un autre pseudo. | `admin:requests.taken` |  |  |
+| Reject the request from {{name}}? | Refuser la demande de {{name}} ? | `admin:requests.rejectTitle` |  |  |
+| {{name}} will not get an account. They can ask again. | {{name}} n’aura pas de compte. Il ou elle peut redemander. | `admin:requests.rejectBody` |  |  |
+| Yes, reject | Oui, refuser | `admin:requests.rejectConfirm` |  |  |
+| Cancel | Annuler | `admin:requests.rejectCancel` |  |  |
