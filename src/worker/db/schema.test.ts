@@ -51,9 +51,9 @@ const EXPECTED: Record<string, { columns: string[]; pk: string[] }> = {
     columns: ['code_hash', 'purpose', 'created_at', 'expires_at'],
     pk: ['code_hash'],
   },
-  // ENH-0035 (migration 0004)
+  // ENH-0035 (migration 0004); `equipped` from ENH-0040 (migration 0006)
   user_rewards: {
-    columns: ['user_id', 'reward_xp', 'day', 'day_xp', 'updated_at'],
+    columns: ['user_id', 'reward_xp', 'day', 'day_xp', 'updated_at', 'equipped'],
     pk: ['user_id'],
   },
 };
