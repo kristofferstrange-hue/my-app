@@ -72,7 +72,8 @@ test.describe('reward track (ENH-0035)', () => {
     await expect(anchor).toContainText('Anchor sticker');
     await expect(anchor.getByRole('img', { name: 'Anchor sticker' })).toBeVisible();
     await expect(page.locator('[data-reward-id="shell"]')).toContainText('Unlocks at 600 XP');
-    await expect(page.locator('.rewards__track > li')).toHaveCount(10);
+    // 10 stickers and medals + 5 Otto outfits (ENH-0040).
+    await expect(page.locator('.rewards__track > li')).toHaveCount(15);
     await expectNoA11yViolations(page);
     expect(pageErrors).toEqual([]);
     expect(cspViolations).toEqual([]);

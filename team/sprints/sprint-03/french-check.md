@@ -528,3 +528,27 @@ Shown after a wrong answer, above a line such as "47 + 28 = 40 + 20 + 7 + 8 = 60
 | Add the hundreds, the tens and the ones on their own, then put them together. | Additionne séparément les centaines, les dizaines et les unités, puis ajoute les résultats. | `why.splitAdd3` |  |  |
 | Take away the tens first, then the ones. | Enlève d’abord les dizaines, puis les unités. | `why.splitSub` |  |  |
 | Take away the hundreds first, then the tens, then the ones. | Enlève d’abord les centaines, puis les dizaines, puis les unités. | `why.splitSub3` |  |  |
+
+### Otto outfits on My rewards (ENH-0040)
+
+Kids unlock outfits for Otto with reward XP and choose one on "Mes récompenses".
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Striped scarf for Otto | Écharpe rayée pour Otto | `rewards:items.scarf` |  |  |
+| Life ring for Otto | Bouée pour Otto | `rewards:items.life-ring` |  |  |
+| Telescope for Otto | Longue-vue pour Otto | `rewards:items.telescope` |  |  |
+| Captain's hat for Otto | Chapeau de capitaine pour Otto | `rewards:items.captain-hat` |  |  |
+| Pirate hat for Otto | Chapeau de pirate pour Otto | `rewards:items.pirate-hat` |  |  |
+| Otto's outfit | La tenue d’Otto | `rewards:outfit.title` |  |  |
+| Unlock outfits on the track and choose what Otto wears. He wears it on the start page and in every game. | Débloque des tenues et choisis ce que porte Otto. Il la porte sur la page d’accueil et dans tous les jeux. | `rewards:outfit.hint` |  |  |
+| Otto is wearing: {{name}} | Otto porte : {{name}} | `rewards:outfit.wearing` |  |  |
+| Otto is wearing no outfit. | Otto ne porte pas de tenue. | `rewards:outfit.wearingNone` |  |  |
+| No outfit | Sans tenue | `rewards:outfit.none` |  |  |
+| Put on | Mettre | `rewards:outfit.putOn` |  |  |
+| Put on: {{name}} | Mettre : {{name}} | `rewards:outfit.putOnName` |  |  |
+| Take off | Enlever | `rewards:outfit.takeOff` |  |  |
+| Take off: {{name}} | Enlever : {{name}} | `rewards:outfit.takeOffName` |  |  |
+| Otto is wearing this | Sur Otto en ce moment | `rewards:outfit.worn` |  |  |
+| Oops! Otto couldn't change his outfit. Try again. | Oups ! Otto n’a pas pu changer de tenue. Réessaie. | `rewards:outfit.error` |  |  |
+| You have not unlocked that yet. Keep playing! | Tu ne l’as pas encore débloqué. Continue à jouer ! | `common:errors.NOT_UNLOCKED` |  |  |
