@@ -582,3 +582,20 @@ Questions avoid "de la / du / des" before a country. Checker questions: (1) Do "
 | UA | Ukraine – Kyiv | Ukraine – Kyiv |  |  |
 | GB | United Kingdom – London | Royaume-Uni – Londres |  |  |
 | VA | Vatican City – Vatican City | Vatican – Cité du Vatican |  |  |
+
+### Reward XP full for today (ENH-0043)
+
+Replaces `notice.capped` ("Reviens demain !") in the My rewards table above. The long line shows
+once, on the round that fills today's reward XP; later rounds that day show the short one.
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| You have collected all your reward XP for today! New rewards start again tomorrow. You can still play and level up. | Tu as gagné tous tes XP de récompense pour aujourd’hui ! De nouvelles récompenses t’attendent demain. Tu peux continuer à jouer et monter de niveau. | `rewards:notice.capFull` |  |  |
+| Reward XP is full for today. Game XP and levels still count. | Les XP de récompense sont au complet pour aujourd’hui. Les XP du jeu et les niveaux comptent toujours. | `rewards:notice.capShort` |  |  |
+
+### Too fast to count, on every game's result screen (ENH-0037)
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| 1 answer was too fast to count. Look carefully before you tap! | 1 réponse était trop rapide et n’a pas compté. Regarde bien avant de toucher ! | `apps:result.tooFast_one` |  |  |
+| 3 answers were too fast to count. Look carefully before you tap! | 3 réponses étaient trop rapides et n’ont pas compté. Regarde bien avant de toucher ! | `apps:result.tooFast_other` |  |  |

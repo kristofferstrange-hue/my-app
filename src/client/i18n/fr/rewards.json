@@ -14,7 +14,8 @@
   "back": "Retour à l’accueil",
   "notice": {
     "newReward": "Nouvelle récompense : {{name}} !",
-    "capped": "Les XP de récompense du jour sont au complet. Reviens demain !",
+    "capFull": "Tu as gagné tous tes XP de récompense pour aujourd’hui ! De nouvelles récompenses t’attendent demain. Tu peux continuer à jouer et monter de niveau.",
+    "capShort": "Les XP de récompense sont au complet pour aujourd’hui. Les XP du jeu et les niveaux comptent toujours.",
     "see": "Voir mes récompenses",
     "close": "OK"
   },

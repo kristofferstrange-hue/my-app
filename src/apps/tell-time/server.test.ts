@@ -114,6 +114,7 @@ describe('tell-time applyResult', () => {
         rounds: 0,
         best: 0,
         last: 0,
+        lastCounted: 0,
         lastPlayedAt: null,
         goodRounds: 0,
         hardRounds: 0,
@@ -210,7 +211,7 @@ describe('tell-time applyResult', () => {
     const fast = round(10, MIN_PLAUSIBLE_MS - 1);
     const [a, b] = [apply(at(2), fast), apply(at(2, { hardRounds: 1 }), fast)];
     expect(a.xpAwarded).toBe(0);
-    expect(a.next.data).toMatchObject({ last: 10, lastStars: 0, lastBonus: 0 });
+    expect(a.next.data).toMatchObject({ last: 10, lastCounted: 0, lastStars: 0, lastBonus: 0 });
     // 0 plausible right answers: a hard round, not a good one.
     expect(a.next.data).toMatchObject({ goodRounds: 0, hardRounds: 1 });
     expect(b.next.level).toBe(1);
@@ -308,6 +309,7 @@ describe('tell-time stars and streak bonus on the server (ENH-0012)', () => {
     // Runs of 4 and 5 that count: 90 + 10.
     expect(xpAwarded).toBe(100);
     expect(next.data).toMatchObject({ last: 10, lastStars: 2, lastBonus: 10, bestStreak: 5 });
+    expect(next.data.lastCounted).toBe(9); // ENH-0037: one too fast to count
   });
 
   it('applyResult never reads a level from the scoring (levels stay ENH-0032)', () => {
@@ -334,6 +336,7 @@ describe('tell-time migrate (data version 2 -> 3, ENH-0012)', () => {
   it('keeps every v2 field and starts stars, bonus and best streak at 0', () => {
     expect(tellTimeServer.migrate!(2, v2)).toEqual({
       ...v2,
+      lastCounted: 9, // ENH-0037: old data reads as "all counted"
       lastStars: 0,
       lastBonus: 0,
       bestStreak: 0,
@@ -360,6 +363,14 @@ describe('tell-time migrate (data version 2 -> 3, ENH-0012)', () => {
     }
   });
 
+  it('ENH-0037: lastCounted is kept when valid (0..last), else read as last', () => {
+    expect(normalizeData({ ...v2, lastCounted: 4 }).lastCounted).toBe(4);
+    expect(normalizeData({ ...v2, lastCounted: 0 }).lastCounted).toBe(0);
+    for (const junk of [undefined, null, -1, 1.5, '3', 10]) {
+      expect(normalizeData({ ...v2, lastCounted: junk }).lastCounted).toBe(9);
+    }
+  });
+
   it('a stored v2 row plays on with its level counter kept', () => {
     const progress = { xp: 700, level: 3, data: tellTimeServer.migrate!(2, v2) };
     const { next } = apply(progress, round(9));
@@ -371,7 +382,7 @@ describe('tell-time migrate (data version 2 -> 3, ENH-0012)', () => {
 describe('tell-time migrate (data version 1 -> 3)', () => {
   it('keeps the v1 round stats and starts with no tricky times and 0 counters', () => {
     const v1 = { rounds: 3, best: 9, last: 7, lastPlayedAt: '2026-11-20T10:00:00.000Z' };
-    expect(tellTimeServer.migrate!(1, v1)).toEqual({ ...initialData(), ...v1 });
+    expect(tellTimeServer.migrate!(1, v1)).toEqual({ ...initialData(), ...v1, lastCounted: 7 });
   });
 
   it('turns {} or junk into the initial data without errors', () => {

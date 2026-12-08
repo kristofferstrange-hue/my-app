@@ -76,7 +76,7 @@ function AppRunner({ manifest }: { manifest: AnyAppManifest }) {
   const navigate = useNavigate();
   const [state, setState] = useState<ProgressState>({ status: 'loading' });
   // ENH-0035: what the last round did on the reward track, shown above the game's result.
-  const [reward, setReward] = useState<RoundReward | null>(null);
+  const [reward, setReward] = useState<{ reward: RoundReward; xpAwarded: number } | null>(null);
   const base = `/api/apps/${encodeURIComponent(manifest.id)}`;
 
   useEffect(() => {
@@ -104,7 +104,8 @@ function AppRunner({ manifest }: { manifest: AnyAppManifest }) {
       });
       if (!res.ok) throw new AppResultError(res.code, res.details);
       setState({ status: 'ready', progress: res.data.progress });
-      setReward(hasRewardNews(res.data.reward) ? res.data.reward : null);
+      const { reward: news, xpAwarded } = res.data;
+      setReward(hasRewardNews(news, xpAwarded) ? { reward: news, xpAwarded } : null);
       return res.data;
     },
     [base],
@@ -122,7 +123,13 @@ function AppRunner({ manifest }: { manifest: AnyAppManifest }) {
       {/* Switching language here switches the running game too (ENH-0005). */}
       <PageTop />
       <h1>{title}</h1>
-      {reward && <RewardNotice reward={reward} onClose={() => setReward(null)} />}
+      {reward && (
+        <RewardNotice
+          reward={reward.reward}
+          xpAwarded={reward.xpAwarded}
+          onClose={() => setReward(null)}
+        />
+      )}
       {state.status === 'loading' ? (
         loading
       ) : (

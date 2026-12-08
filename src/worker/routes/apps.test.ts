@@ -92,7 +92,7 @@ describe('POST /api/apps/:appId/results', () => {
     expect(await first.json()).toEqual({
       progress: { xp: 30, level: 1, data: { rounds: 1, best: 3, lastPlayedAt: T0.toISOString() } },
       xpAwarded: 30,
-      reward: { xpAdded: 30, capped: false, unlocked: [] },
+      reward: { xpAdded: 30, capped: false, capReachedNow: false, unlocked: [] },
     });
 
     const second = await submit({ total: 10, correct: 10 });

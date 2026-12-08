@@ -3,6 +3,7 @@ import { postJson } from './api';
 import { logout, requireCredentials } from './auth';
 import { uniqueUsername } from './env';
 import { localD1, retryOnServerError, sqlText, withLocalD1LockAsync } from './local-d1';
+import { rewardDay } from '../../src/shared/rewards';
 
 /**
  * Seeded learners for game specs (BUG-0014; used by tell-time, reusable by the math game).
@@ -67,12 +68,15 @@ export async function seedLearner(
     language = 'nb',
     progress = [],
     rewardXp,
+    rewardTodayXp = 0,
     pin = '2468',
   }: {
     language?: 'nb' | 'en';
     progress?: SeededProgress | SeededProgress[];
     /** Reward XP on the reward track (a `user_rewards` row with no XP earned today). */
     rewardXp?: number;
+    /** Reward XP already earned today (Europe/Oslo day of the real clock), ENH-0043. */
+    rewardTodayXp?: number;
     pin?: string;
   } = {},
 ): Promise<SeededLearner> {
@@ -95,7 +99,8 @@ export async function seedLearner(
   if (rewardXp !== undefined) {
     statements.push(
       `INSERT INTO user_rewards (user_id, reward_xp, day, day_xp, updated_at) ` +
-        `SELECT id, ${rewardXp}, '', 0, '2026-12-01T00:00:00.000Z' ${user}`,
+        `SELECT id, ${rewardXp}, '${rewardTodayXp > 0 ? rewardDay(new Date()) : ''}', ` +
+        `${rewardTodayXp}, '2026-12-01T00:00:00.000Z' ${user}`,
     );
   }
   if (statements.length > 0) localD1(statements.join(' '));

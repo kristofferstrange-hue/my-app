@@ -2,5 +2,9 @@
   "loading": "Loading the game…",
   "notFound": "We couldn't find that game.",
   "loadFailed": "The game didn't load. Check your internet connection and try again.",
-  "back": "Back to the start page"
+  "back": "Back to the start page",
+  "result": {
+    "tooFast_one": "{{count}} answer was too fast to count. Look carefully before you tap!",
+    "tooFast_other": "{{count}} answers were too fast to count. Look carefully before you tap!"
+  }
 }

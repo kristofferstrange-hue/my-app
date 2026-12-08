@@ -117,6 +117,17 @@ describe('WorldTripApp (ENH-0045)', () => {
     expect($('[data-testid="wt-xp"]')!.textContent).toContain('+104 XP');
   });
 
+  it('shows "too fast to count" when right answers came too fast (ENH-0037)', async () => {
+    const { questions } = render('en');
+    for (const [i, q] of questions.entries()) {
+      now += i < 3 ? 100 : 2000;
+      pick('en', q, q.country);
+      act(() => ($('.wt-next') as HTMLButtonElement).click());
+    }
+    await settle();
+    expect($('[data-testid="game-too-fast"]')!.textContent).toContain('3 answers were too fast');
+  });
+
   it('shows nb names (our own, e.g. Helsingfors)', () => {
     const { questions } = render('nb');
     const q = questions[0]!;

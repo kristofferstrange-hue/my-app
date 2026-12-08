@@ -104,6 +104,17 @@ describe('worldTripServer.applyResult (scoring and levels as Math)', () => {
     expect(p.level).toBe(3);
   });
 
+  it('ENH-0037: stores how many right answers counted (lastCounted)', () => {
+    const { next } = worldTripServer.applyResult(
+      worldTripServer.initialProgress(),
+      { answers: round('RRFRRFRRRW') },
+      NOW,
+    );
+    expect(next.data).toMatchObject({ last: 9, lastCounted: 7 });
+    expect(normalizeData({ last: 6 }).lastCounted).toBe(6);
+    expect(normalizeData({ last: 6, lastCounted: 7 }).lastCounted).toBe(6);
+  });
+
   it('answers under 300 ms earn no XP', () => {
     const { xpAwarded } = worldTripServer.applyResult(
       worldTripServer.initialProgress(),

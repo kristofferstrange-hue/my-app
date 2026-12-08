@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LevelBadge, StarRating, StreakCounter } from '../../../client/components/game';
+import {
+  LevelBadge,
+  StarRating,
+  StreakCounter,
+  TooFastNote,
+} from '../../../client/components/game';
 import {
   GameMascot,
   Mascot,
@@ -299,6 +304,8 @@ export default function TellTimeApp({
             </p>
           </div>
         </div>
+        {/* ENH-0037: after the title, before the stars. Old data without lastCounted: no line. */}
+        <TooFastNote correct={data.last ?? 0} counted={data.lastCounted ?? data.last ?? 0} />
         {stars !== null ? (
           <StarRating
             stars={stars}

@@ -63,6 +63,8 @@ export interface WorldTripData {
   best: number;
   /** Right answers in the last round. */
   last: number;
+  /** Right answers in the last round that counted (not too fast), ENH-0037, as Math. */
+  lastCounted: number;
   lastPlayedAt: string | null;
   /** Good rounds in a row at the current level (0-1). */
   goodRounds: number;
@@ -84,6 +86,7 @@ export function initialData(): WorldTripData {
     rounds: 0,
     best: 0,
     last: 0,
+    lastCounted: 0,
     lastPlayedAt: null,
     goodRounds: 0,
     hardRounds: 0,
@@ -101,10 +104,19 @@ const count = (n: unknown, max = Number.MAX_SAFE_INTEGER): number =>
 /** Any stored data (`{}` or junk) as valid `WorldTripData`. Never throws. */
 export function normalizeData(value: unknown): WorldTripData {
   const d = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const last = count(d.last, ROUND_LENGTH);
   return {
     rounds: count(d.rounds),
     best: count(d.best, ROUND_LENGTH),
-    last: count(d.last, ROUND_LENGTH),
+    last,
+    // ENH-0037: a stored 0..last, else `last` (nothing was too fast).
+    lastCounted:
+      typeof d.lastCounted === 'number' &&
+      Number.isInteger(d.lastCounted) &&
+      d.lastCounted >= 0 &&
+      d.lastCounted <= last
+        ? d.lastCounted
+        : last,
     lastPlayedAt: typeof d.lastPlayedAt === 'string' ? d.lastPlayedAt : null,
     goodRounds: count(d.goodRounds, ROUNDS_TO_CHANGE - 1),
     hardRounds: count(d.hardRounds, ROUNDS_TO_CHANGE - 1),
@@ -138,6 +150,7 @@ export const worldTripServer: AppServer<WorldTripResult, WorldTripData> = {
           rounds: data.rounds + 1,
           best: Math.max(data.best, score.correct),
           last: score.correct,
+          lastCounted: score.counted,
           lastPlayedAt: now.toISOString(),
           goodRounds: step.state.goodRounds,
           hardRounds: step.state.hardRounds,

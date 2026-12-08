@@ -238,3 +238,37 @@ describe('MathApp (ENH-0015), right answers', () => {
     expect(options().every((b) => b.disabled)).toBe(true);
   });
 });
+
+describe('MathApp: "too fast to count" line (ENH-0037)', () => {
+  /** Answers every question right; the first `fast` in 100 ms, the rest in 2 s. */
+  async function playFast(questions: ReturnType<typeof makeRound>, fast: number) {
+    for (const [i, q] of questions.entries()) {
+      now += i < fast ? 100 : 2000;
+      act(() =>
+        options()
+          .find((b) => b.textContent === String(answerOf(q)))!
+          .click(),
+      );
+      act(() => button($('.m-next')!.textContent!).click());
+    }
+    await settle();
+  }
+
+  it('shows "3 answers were too fast to count" after the title, before the stars', async () => {
+    const { questions } = render('en');
+    await playFast(questions, 3);
+    expect($('h2')!.textContent).toBe('You got 10 of 10');
+    const line = $('[data-testid="game-too-fast"]')!;
+    expect(line.textContent).toBe(
+      '3 answers were too fast to count. Look carefully before you tap!',
+    );
+    expect(line.previousElementSibling?.querySelector('h2')).not.toBeNull();
+    expect(line.nextElementSibling?.getAttribute('data-testid')).toBe('game-stars');
+  });
+
+  it('is not shown when every right answer counted', async () => {
+    const { questions } = render('fr');
+    await playFast(questions, 0);
+    expect($('[data-testid="game-too-fast"]')).toBeNull();
+  });
+});
