@@ -280,3 +280,12 @@ Tests: lint, typecheck, build green; npm test 1394 + 47 scripts pass; new BUG-00
 New backlog items: none
 Blockers / needs from human: none
 Retro note: the CI server log showed the page did fetch the data, which pointed to Playwright losing the event, not the app.
+
+## Handoff — tech-lead — BUG-0036, TASK-0055 (review + merge)
+Outcome: done. PASS; merged to main as a7e7cb8 (squash of fix/BUG-0036-math-grid 5fc1db2 on 1272088). Both in-test.
+Review: Math `.m-options` grid is the same rule as Pattern hunt (40% floor, auto-fit); seeds come from the constant SEED, not today's date; no checks loosened (2x2 at 100% text and no-overlap checks added). Route-before-goto: only openAdmin waits on a page-load response; other specs' late `/api/me` routes are followed only by click-triggered waits, so left as is.
+Changed: main (math.css, App.tsx comment, math.spec.ts, admin-progress.spec.ts, CHANGELOG, backlog).
+Tests: lint, typecheck, build OK; npm test 1394 + 47 scripts; e2e math, admin-progress, layout, a11y x3 projects with CI fonts: 114 passed, 0 failed, 0 flaky.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: a clear root-cause note with a probe count (14/120 vs 0/120) made the flaky-test review quick.
