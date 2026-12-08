@@ -221,3 +221,12 @@ Tests: merged tree: lint, typecheck, build OK; npm test 1394 + 47 scripts pass; 
 New backlog items: none
 Blockers / needs from human: none
 Retro note: fixing the page clock at a constant seed keeps the tests on random rounds deterministic and not tied to today's date.
+
+## Handoff — qa-engineer — BUG-0019, BUG-0021, BUG-0025, TASK-0051, BUG-0027, BUG-0028, ENH-0046 (release candidate v0.11.0)
+Outcome: done. Report team/test-reports/2026-12-08-sprint-04-rc.md, verdict **GO** for d74773d as v0.11.0 (no open S1/S2, no regression vs v0.10.1).
+Changed: branch qa/sprint-04-rc (report, backlog notes/statuses, 5 new bugs, this log)
+Tests: d74773d local CI=1, CI fonts: lint, typecheck, build green; npm test 1394 + 47 scripts pass; full e2e x3 projects 541 passed / 0 failed / 0 flaky / 11 skipped (8.2 min); CI 48088363072 and Deploy staging 48088363344 green; migration 0006 on a fresh D1 and on a D1 with v0.10.1 schema and data (rows kept, equipped NULL, cascades OK); 5 temporary probes pass (whole-word sweep, outfits API, request -> approve)
+Results: BUG-0019, BUG-0021, BUG-0025, TASK-0051, BUG-0027, ENH-0046 -> done. BUG-0028 -> in-progress (1-2 digit answers overlap the next button after a pick at 320/200)
+New backlog items: BUG-0031 (S3), BUG-0032 (S3), BUG-0033 (S4), BUG-0034 (S4), BUG-0035 (S4). Notes on BUG-0017, BUG-0029
+Blockers / needs from human: production release (v0.11.0) needs the usual go via the Scrum Master; apply D1 migration 0006 before the deploy
+Retro note: a generic whole-word sweep over all text elements, plus a v0.10.1 comparison build, separated real regressions from older large-text debt in minutes. The e2e checks only covered 3-digit answers, so the 2-digit overlap slipped through again.
