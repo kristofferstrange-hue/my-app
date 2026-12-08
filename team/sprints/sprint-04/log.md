@@ -127,3 +127,12 @@ Tests: production smoke 11/11 (job 147496141311); deploy gate lint + unit green 
 New backlog items: none
 Blockers / needs from human: none. Row counts before/after 0005 were not taken (no production D1 access from the sandbox). Stray tags v0.8.0/v0.10.0 on 973cbc9 left as they are.
 Retro note: the containerised smoke job took 1.3 min on production with no apt; the release guard stopped the red-CI tags as designed.
+
+## Handoff — developer — ENH-0040
+Outcome: done (in-review). Branch feat/ENH-0040-otto-outfits, 5 outfits (no 3-item fallback needed)
+Changed: migration 0006 (user_rewards.equipped), shared/rewards (outfits, canEquip, validateEquip), NOT_UNLOCKED code, db/rewards, routes/me (PATCH /api/me/rewards), login answer has equipped, Otto.tsx layers + outfit context, session, RewardPicture, RewardsPage picker, en/nb/fr
+Tests: npm test 1253 + 47 pass (new: migration-0006, outfits route, shared outfits, Otto layers, picker); full e2e x3 projects CI fonts 511 pass / 0 fail / 11 skipped (incl. language + layout specs, new outfits.spec)
+Updated expectations: track 10 -> 15 items (rewards unit/page/e2e), schema.test column, auth.test login shape (+equipped: null); migration-0005 test unchanged
+New backlog items: none
+Blockers / needs from human: GitHub Actions will not start any job (billing / spending limit), on main too: branch CI could not run
+Retro note: putting the outfit in a React context inside Mascot meant no game folder had to change.
