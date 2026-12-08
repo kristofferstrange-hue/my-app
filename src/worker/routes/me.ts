@@ -6,9 +6,11 @@ import {
   rewardDay,
   todayXp,
   unlockedIds,
+  validateEquip,
+  type EquipResponse,
   type MyRewardsResponse,
 } from '../../shared/rewards';
-import { getRewardState } from '../db/rewards';
+import { getEquipped, getRewardState, setEquipped } from '../db/rewards';
 import { toPublicUser, updateUserLanguage } from '../db/users';
 import { apiError } from '../http/errors';
 import { requireUser } from '../middleware/session';
@@ -17,33 +19,63 @@ import type { AppEnv } from '../types';
 /**
  * The signed-in user's own account, mounted at `/api/me`. Signed out: `401 AUTH_REQUIRED`.
  *
- * - `GET /` (ENH-0002) -> `200 {user}`.
- * - `PATCH /` (ENH-0005) `{language: 'en' | 'nb' | 'fr'}` -> `200 {user}` with the stored language.
- *   `400 VALIDATION {fields: ['language']}` for a missing or unsupported language or a body
- *   that is not JSON. Other keys are ignored: a user can never change their own role,
- *   username or PIN here. The CSRF guard (JSON + same Origin) runs before this router.
- * - `GET /rewards` (ENH-0035) -> `200 {rewards: {rewardXp, todayXp, dailyCap, unlocked}}` for the
- *   signed-in user only (there is no user id in the path). Read-only.
+ * - `GET /` (ENH-0002) -> `200 {user, equipped}`. `equipped` is the chosen Otto outfit or null
+ *   (ENH-0040), so Otto wears it on first paint.
+ * - `PATCH /` (ENH-0005) `{language: 'en' | 'nb' | 'fr'}` -> `200 {user}` with the
+ *   stored language. `400 VALIDATION {fields: ['language']}` for a missing or unsupported
+ *   language or a body that is not JSON. Other keys are ignored: a user can never change their
+ *   own role, username or PIN here. The CSRF guard (JSON + same Origin) runs before this router.
+ * - `GET /rewards` (ENH-0035) -> `200 {rewards: {rewardXp, todayXp, dailyCap, unlocked,
+ *   equipped}}` for the signed-in user only (there is no user id in the path).
+ * - `PATCH /rewards` (ENH-0040) `{equipped: <outfit id> | null}` -> `200 {equipped}`. Only an
+ *   outfit the user's reward XP has unlocked: otherwise `409 NOT_UNLOCKED` and nothing changes
+ *   (also without any reward XP yet). `400 VALIDATION {fields: ['equipped']}` for a missing
+ *   key, an id that is not an outfit, or a body that is not JSON. Nothing is spent.
  */
 export const me = new Hono<AppEnv>();
 
 me.use('*', requireUser());
 
-me.get('/', (c) => {
+me.get('/', async (c) => {
   // requireUser guarantees a user; toPublicUser drops the PIN hash.
-  return c.json<MeResponse>({ user: toPublicUser(c.var.user!) });
+  const user = c.var.user!;
+  return c.json<MeResponse>({
+    user: toPublicUser(user),
+    equipped: await getEquipped(c.env.DB, user.id),
+  });
 });
 
 me.get('/rewards', async (c) => {
-  const state = await getRewardState(c.env.DB, c.var.user!.id);
+  const userId = c.var.user!.id;
+  const [state, equipped] = await Promise.all([
+    getRewardState(c.env.DB, userId),
+    getEquipped(c.env.DB, userId),
+  ]);
   return c.json<MyRewardsResponse>({
     rewards: {
       rewardXp: state.rewardXp,
       todayXp: todayXp(state, rewardDay(c.var.now())),
       dailyCap: DAILY_REWARD_XP_CAP,
       unlocked: unlockedIds(state.rewardXp),
+      equipped,
     },
   });
+});
+
+me.patch('/rewards', async (c) => {
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return apiError(c, 400, 'VALIDATION', { fields: ['equipped'] });
+  }
+  const input = validateEquip(body);
+  if (!input.ok) return apiError(c, 400, 'VALIDATION', { fields: input.fields });
+
+  const { equipped } = input.value;
+  const stored = await setEquipped(c.env.DB, c.var.user!.id, equipped, c.var.now().toISOString());
+  if (!stored) return apiError(c, 409, 'NOT_UNLOCKED');
+  return c.json<EquipResponse>({ equipped });
 });
 
 me.patch('/', async (c) => {

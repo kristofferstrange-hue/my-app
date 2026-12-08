@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import type { MeResponse, MeUser } from '../shared/auth';
 import type { Locale } from '../shared/i18n/locales';
 import { api, onSessionEnded, type ApiResult } from './api';
+import { OttoOutfitContext, SetOttoOutfitContext } from './components/mascot/outfit';
 import {
   LanguageSaverContext,
   setLanguage,
@@ -47,6 +48,10 @@ export interface SessionApi {
   signOut: () => Promise<void>;
   /** Redeems a setup code (`POST /api/setup`, TASK-0013); signs in as the new admin on success. */
   redeemSetupCode: (input: SetupRequest) => Promise<ApiResult<MeResponse>>;
+  /** The Otto outfit the signed-in kid wears (ENH-0040), null for none or signed out. */
+  outfit: string | null;
+  /** After a successful `PATCH /api/me/rewards`: Otto wears `outfit` everywhere at once. */
+  setOutfit: (outfit: string | null) => void;
 }
 
 export interface SetupRequest {
@@ -61,6 +66,8 @@ const SessionContext = createContext<SessionApi | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const { i18n } = useTranslation();
   const [state, setState] = useState<SessionState>({ status: 'loading' });
+  // ENH-0040: from `GET /api/me` or the sign-in answer; only used while signed in.
+  const [equipped, setEquipped] = useState<string | null>(null);
   // The latest state for callbacks that run after an await (the language saver).
   const stateRef = useRef<SessionState>(state);
   // Language saves run one after the other, so the last choice is the one that is stored.
@@ -73,8 +80,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   /** Signed in as `user`: their stored language wins (ENH-0005). */
   const becomeSignedIn = useCallback(
-    (user: MeUser) => {
+    (user: MeUser, outfit?: string | null) => {
       void setLanguage(i18n, user.language);
+      setEquipped(outfit ?? null);
       update({ status: 'signed-in', user });
     },
     [i18n, update],
@@ -83,7 +91,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // An effect event: react-i18next hands out a new `i18n` wrapper on every language change, and
   // that must not re-run the start-up request below (it would undo the change).
   const onStartupAnswer = useEffectEvent((res: ApiResult<MeResponse>) => {
-    if (res.ok) becomeSignedIn(res.data.user);
+    if (res.ok) becomeSignedIn(res.data.user, res.data.equipped);
     else update({ status: 'signed-out' });
   });
 
@@ -113,7 +121,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         method: 'POST',
         body: { username, pin },
       });
-      if (res.ok) becomeSignedIn(res.data.user);
+      if (res.ok) becomeSignedIn(res.data.user, res.data.equipped);
       return res;
     },
     [becomeSignedIn],
@@ -128,7 +136,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const redeemSetupCode = useCallback(
     async (input: SetupRequest) => {
       const res = await api<MeResponse>('/api/setup', { method: 'POST', body: input });
-      if (res.ok) becomeSignedIn(res.data.user);
+      if (res.ok) becomeSignedIn(res.data.user, res.data.equipped);
       return res;
     },
     [becomeSignedIn],
@@ -162,13 +170,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [update],
   );
 
+  // Signed out (also after a session ends): Otto wears no outfit.
+  const outfit = state.status === 'signed-in' ? equipped : null;
   const value = useMemo(
-    () => ({ state, signIn, signOut, redeemSetupCode }),
-    [state, signIn, signOut, redeemSetupCode],
+    () => ({ state, signIn, signOut, redeemSetupCode, outfit, setOutfit: setEquipped }),
+    [state, signIn, signOut, redeemSetupCode, outfit],
   );
   return (
     <SessionContext.Provider value={value}>
-      <LanguageSaverContext.Provider value={saveLanguage}>{children}</LanguageSaverContext.Provider>
+      <LanguageSaverContext.Provider value={saveLanguage}>
+        <SetOttoOutfitContext.Provider value={setEquipped}>
+          <OttoOutfitContext.Provider value={outfit}>{children}</OttoOutfitContext.Provider>
+        </SetOttoOutfitContext.Provider>
+      </LanguageSaverContext.Provider>
     </SessionContext.Provider>
   );
 }

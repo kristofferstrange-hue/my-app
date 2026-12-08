@@ -10,12 +10,19 @@ One line per done backlog item, ending with its ID.
 ## [Unreleased]
 
 - New game "World trip": the countries and capitals of Europe on 4 levels in en/nb/fr; a wrong answer shows the right capital with its region, what the kid's pick really is, and look-alikes such as Slovakia/Slovenia side by side. ENH-0045
+- New game "Pattern hunt": find what comes next in number sequences (+3, −5, ×2, halves, squares, changing jumps, "add the two before") and repeating shapes on 5 levels; a wrong answer shows the jumps between the numbers, the rule and one sum (or the repeating block boxed). ENH-0046
+- Rewards: five outfits for Otto (striped scarf, life ring, telescope, captain's hat, pirate hat) unlock on the reward track; on My rewards a kid picks one (or "No outfit") and Otto wears it on the home page and in every game, on every device. Locked outfits cannot be put on, and nothing can be bought or traded. ENH-0040
 - Sign-in page: "No account? Ask for one" lets a kid pick a nickname, PIN and language; the request waits for a grown-up (at most 3 per hour from one device, 20 waiting, gone after 30 days) and cannot sign in before it is approved. ENH-0006
 - Admin console: "Requests (N)" lists kids who asked for an account; Approve creates the kid with the PIN they chose, Reject removes the request after a confirmation. ENH-0009
 - Phones with large text: My rewards, the home page, Settings and the Music/Sounds switches wrap only between words (no more "Premien/e" or "Musi/kk"); the layout test checks this and no longer flakes on Settings. BUG-0019, BUG-0021, TASK-0050
 - Rewards: when today's reward XP is full, the round that fills it says kindly that the kid can keep playing and levelling up; later rounds get one short line, and a 0 XP round says nothing. ENH-0043
 - Results: both games say how many right answers were too fast to count ("3 answers were too fast to count. Look carefully before you tap!"), so 10 of 10 with 0 stars makes sense. ENH-0037
 - Math: after division come three new levels: adding and taking away within 100, then with carrying and borrowing, then within 1000, with a "split into hundreds, tens and ones" explanation and near-miss answer choices. ENH-0039
+
+## [0.10.1] - 2026-12-08
+
+Released from `234e284`. Database migrations 0004 (rewards) and 0005 (rebuilds `users` to allow `fr`) were applied to production. v0.8.0 and v0.10.0 were never deployed (red CI; the release guard stopped them).
+
 - Sounds: a Music switch (calm background music, off at first) and a Sounds switch (clicks, a cheer for right answers and level-ups, a gentle sound for wrong ones), remembered per kid on each device. ENH-0030
 - Math: after "mixed problems" come the 2, 5 and 10 times tables, then all tables 1-10, then division (never by 0, always a whole answer), with a "times is adding again and again" explanation; Otto only says "Let's make ten" when the question makes ten. ENH-0038, BUG-0018
 - French for the games: Tell the time says times the French way ("trois heures et quart", "quatre heures moins le quart") with French explanations, Math is in French too, and Français is in every language picker. ENH-0041

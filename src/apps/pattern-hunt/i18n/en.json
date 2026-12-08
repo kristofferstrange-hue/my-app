@@ -1,0 +1,83 @@
+{
+  "title": "Pattern hunt",
+  "description": "Find what comes next in the pattern.",
+  "question": "What comes next?",
+  "say": {
+    "sequence": "The pattern",
+    "next": "what comes next"
+  },
+  "shape": {
+    "circle": "circle",
+    "square": "square",
+    "triangle": "triangle",
+    "star": "star"
+  },
+  "progress": "Question {{n}} of {{total}}",
+  "level": "Level {{level}}",
+  "options": "Choose the answer",
+  "feedback": {
+    "right": "Right!",
+    "wrong": "Not quite.",
+    "answer": "The right answer is {{answer}}."
+  },
+  "otto": {
+    "jumps": "Look at the jumps between the numbers!",
+    "repeat": "Look for the part that repeats!"
+  },
+  "streak": "{{n}} in a row!",
+  "levelName": {
+    "1": "counting up",
+    "2": "up and down",
+    "3": "times and squares",
+    "4": "changing jumps",
+    "5": "mixed and tricky"
+  },
+  "why": {
+    "title": "How to think",
+    "jumps": "The pattern with the jumps between the numbers",
+    "blocks": "The pattern cut into the part that repeats",
+    "gotIt": "Got it"
+  },
+  "rule": {
+    "more": "Each number is {{d}} more than the one before.",
+    "less": "Each number is {{d}} less than the one before.",
+    "times": "Each number is {{r}} times the one before.",
+    "half": "Each number is half of the one before.",
+    "square": "These are square numbers: a number times itself.",
+    "alt": "The jumps take turns: +{{a}}, then −{{b}}.",
+    "grow": "The jump grows by 1 each time.",
+    "fib": "Each number is the two before it added together.",
+    "dbl1": "Each number is doubled, then 1 is added.",
+    "repeats": "The pattern repeats every {{n}} shapes."
+  },
+  "mistake": {
+    "added": "You added {{d}}. Here each number is multiplied.",
+    "repeated": "You did the last jump again. Here the jumps change."
+  },
+  "next": "Next",
+  "finish": "See my result",
+  "result": {
+    "title": "You got {{correct}} of {{total}}",
+    "xp": "+{{xp}} XP",
+    "xpBonus": "+{{xp}} XP, including +{{bonus}} streak bonus",
+    "stars": "{{n}} of {{max}} stars",
+    "tryAgain": "Good practice! Try again?",
+    "totalXp": "{{xp}} XP",
+    "levelUp": "Level up! You are now on level {{level}}.",
+    "oneMore": "Great round! One more like that and you reach level {{level}}.",
+    "top": "Great round! You are on the top level.",
+    "stay": "You stay on level {{level}}. Keep practising!",
+    "down": "Let's practise {{what}} a bit more. You're on level {{level}} now, and you keep all your XP.",
+    "floor": "Good practice! Let's keep going.",
+    "saving": "Saving your result…",
+    "error": "We couldn't save your result.",
+    "retry": "Try again",
+    "again": "Play again",
+    "home": "Back to the start page"
+  },
+  "goal": {
+    "top": "Top level!",
+    "oneMore": "One more round with {{good}} of 10 to reach level {{level}}",
+    "rounds": "Get {{good}} of 10 two rounds in a row to reach level {{level}}"
+  }
+}

@@ -24,6 +24,7 @@
     "CANNOT_DELETE_SELF": "Tu ne peux pas supprimer ton propre compte.",
     "LAST_ADMIN": "Il doit toujours y avoir au moins un adulte. Fais d’abord de quelqu’un d’autre un adulte.",
     "REQUESTS_FULL": "Trop de demandes sont en attente. Demande à un adulte.",
+    "NOT_UNLOCKED": "Tu ne l’as pas encore débloqué. Continue à jouer !",
     "INTERNAL": "Un problème est survenu de notre côté. Réessaie plus tard.",
     "NETWORK": "Impossible de joindre SkillQuest. Vérifie ta connexion Internet et réessaie.",
     "UNKNOWN": "Un problème est survenu. Réessaie."

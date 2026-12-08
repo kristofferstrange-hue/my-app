@@ -15,6 +15,8 @@ export {
   type MascotSize,
 } from './Mascot';
 export { MascotGreeting, type MascotGreetingProps } from './MascotGreeting';
+export { OttoOutfitContext, SetOttoOutfitContext, useOttoOutfit, useSetOttoOutfit } from './outfit';
+export { OUTFITS, FACE_BOX, type OutfitLayer, type OutfitSlot } from './Otto';
 export {
   GameMascot,
   REACTION_LINES,
