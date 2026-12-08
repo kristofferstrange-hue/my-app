@@ -196,3 +196,12 @@ Tests: merged tree local: lint, typecheck OK; npm test 1393 unit + 47 scripts pa
 New backlog items: none
 Blockers / needs from human: none
 Retro note: vw-capped sizes with a 1rem floor fixed new cards (Pattern hunt, outfits) with two lines of CSS; new pages with long words should run layout.spec on mobile before review.
+
+## Handoff — qa-engineer — ENH-0045, BUG-0023, ENH-0046, ENH-0040 (QA batch 2)
+Outcome: done. Report team/test-reports/2026-12-08-sprint-04-batch2.md, verdict GO for 3c7a8d1 (no open S1/S2).
+Changed: branch qa/sprint-04-batch2 (report, backlog notes/statuses, this log)
+Tests: on 3c7a8d1 local CI=1 with CI fonts: lint/typecheck green, npm test 1393 pass; full e2e x3 projects 532 passed / 0 failed / 0 flaky / 11 skipped; 43 temporary probes pass
+Results: ENH-0045, ENH-0040, BUG-0023, BUG-0026 -> done. ENH-0046 -> in-progress (320/200 AC fails: BUG-0027, BUG-0028)
+New backlog items: BUG-0027 (S3), BUG-0028 (S3), BUG-0029 (S4). Notes on BUG-0017, BUG-0022 (also in Pattern hunt)
+Blockers / needs from human: none
+Retro note: the e2e 320/200 tests pin one question kind, so large-text bugs on other kinds (4-shape blocks, 3-digit answers) only showed up in a sweep over every level.
