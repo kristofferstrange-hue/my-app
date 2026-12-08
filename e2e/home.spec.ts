@@ -170,8 +170,10 @@ test.describe('home page keyboard and accessibility', () => {
     await expect(page.locator('a[href="/apps/tell-time"]')).toBeVisible();
 
     const signOut = page.getByRole('button', { name: LABELS.signOut });
+    // Every installed game adds one card (one Tab stop) before Sign out (ENH-0045).
+    const cards = await page.locator('a[href^="/apps/"]').count();
     let reached = false;
-    for (let i = 0; i < 10 && !reached; i++) {
+    for (let i = 0; i < 10 + cards && !reached; i++) {
       await page.keyboard.press('Tab');
       reached = await signOut.evaluate(
         (el) =>
