@@ -107,6 +107,10 @@ New backlog items: none
 Blockers / needs from human: none
 Retro note: a check that lives inside one spec file gets skipped by new pages; shared helpers get reused.
 
+## Handoff — tech-lead — ENH-0045 (main CI fix forward)
+Outcome: done. Main CI on 973cbc9 red: world-trip 320 px test (page 4-5 px too wide after my break-word change) x3 projects, and session-ended.spec check() race (radio gone after 401 -> /login). Fix: world-trip CSS/spec back to the developer's CI-green version; session-ended uses click().
+Tests: lint; local x3 projects: world-trip + session-ended 41 pass, session-ended --repeat-each=5 66/66
+Retro note: I merged before the branch CI on my review commit finished; wait for branch CI after review edits.
 ## Handoff — developer — ENH-0046 (Pattern hunt)
 Outcome: done (in-review). Branch feat/ENH-0046-pattern-hunt, up to date with main 973cbc9 (ENH-0037, ENH-0039, ENH-0045 World trip)
 Changed: src/apps/pattern-hunt/** (new game, 5 levels, shapes as inline SVG), icon, 1 registry line, e2e/pattern-hunt.spec.ts, e2e/home.spec.ts now identical to main (World trip's Tab-per-card change), CHANGELOG, french-check "Sprint 04"
