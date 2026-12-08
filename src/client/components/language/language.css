@@ -14,7 +14,9 @@
 
 .settings h1 {
   margin: 0;
-  overflow-wrap: anywhere;
+  /* BUG-0021: wrap between words; only a word wider than the page by itself may break. */
+  max-width: 100%;
+  overflow-wrap: break-word;
   font-size: clamp(min(2rem, 11.25vw), 7vw, 3rem);
   color: #4338ca;
 }
@@ -27,6 +29,8 @@ a.settings__back {
   box-sizing: border-box;
   text-decoration: none;
   text-align: center;
+  /* BUG-0021: the shared `.button` breaks anywhere; these links wrap between words. */
+  overflow-wrap: break-word;
 }
 
 a.settings-link:focus-visible,
@@ -51,7 +55,7 @@ a.settings__back:focus-visible {
 .language-picker legend {
   max-width: 100%;
   box-sizing: border-box;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   padding: 0 0.5rem;
   font-size: 1.5rem;
   font-weight: 700;
@@ -59,7 +63,7 @@ a.settings__back:focus-visible {
 
 .language-picker__hint {
   margin: 0 0 0.75rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   color: #4b5563;
   font-size: 1rem;
 }
@@ -68,12 +72,17 @@ a.settings__back:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  container-type: inline-size;
 }
 
 .language-picker__option {
-  display: flex;
+  /* BUG-0021: a grid, so the name column may be narrower than its longest word; only a word
+     that does not fit by itself ("(bokmål)" at 320 px with 200% text) breaks. A flex row
+     either overflowed or, with `overflow-wrap: anywhere`, split short words. */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   align-items: center;
   gap: 0.75rem;
   min-height: 3.5rem;
@@ -83,6 +92,16 @@ a.settings__back:focus-visible {
   font-size: 1.375rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* BUG-0021: on a narrow phone with large text the name goes under the radio button, so
+   "English" and "Norsk" stay whole. Container rem follows the page's text size. */
+@container (max-width: 13rem) {
+  .language-picker__option {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 0.25rem;
+  }
 }
 
 .language-picker__option:has(input:checked) {

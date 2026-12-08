@@ -27,3 +27,20 @@ Security: lock check before PBKDF2 on CF-Connecting-IP key; 20 cap; 30-day purge
 New backlog items: TASK-0052 (/request in layout.spec); TASK-0035 note (new admin routes)
 Blockers / needs from human: none
 Retro note: route tests that pin every security rule made this review fast.
+## Handoff — developer — BUG-0019, BUG-0021, TASK-0050
+Outcome: done
+Changed: branch fix/BUG-0019-word-breaks; rewards.css, sound.css, home.css, language.css, e2e/layout.spec.ts, CHANGELOG.md
+Fix: overflow-wrap anywhere -> break-word (+ min-width:0/max-width where needed); sound switch wraps state under name; picker option stacks when narrow; app-card description drops hyphens:auto; rewards h1 min size capped at 16vw
+Tests: lint, typecheck, unit 1129 + scripts 47 pass, build ok; CI fonts: layout+language x 3 projects 90/90; layout desktop --repeat-each=20 0 failed/0 flaky; new whole-word assertion fails on old CSS (verified)
+TASK-0050: wait for Settings h1 by name, boxOf() polls boundingBox; Settings link opened by keyboard (mobile tap sometimes hit an app card, pre-existing)
+New backlog items: none (proposed: shared .button/.language-switcher/login in styles.css, mascot.css, admin.css still use anywhere)
+Blockers / needs from human: none
+Retro note: a probe with a broad selector found the real offenders fast; long words (fr "récompenses") still break where they cannot fit.
+
+## Handoff — tech-lead — BUG-0019, BUG-0021, TASK-0050 (review + merge)
+Outcome: done. Squash-merged fix/BUG-0019-word-breaks to main (this commit); all three in-test
+Review: break-word over anywhere correct; dropping hyphens:auto accepted (it split words that fit; too-long words still break, no sideways scroll); expectWholeWords sound; TASK-0050 waits are expect/poll, no sleeps
+Tests: rebased on 2a18d9c (ENH-0006/0009); lint, npm test 1160 + 47 pass; CI fonts language+layout+account-requests x3 projects 97 pass / 2 skipped
+New backlog items: none
+Blockers / needs from human: none
+Retro note: deferring the hyphens decision to the developer with an e2e that measures it worked.
