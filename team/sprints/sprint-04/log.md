@@ -126,4 +126,4 @@ Changed: chore/release-v0.10.1: CHANGELOG [0.10.1] - 2026-12-08 (only items in 2
 Tests: production smoke 11/11 (job 147496141311); deploy gate lint + unit green in the run.
 New backlog items: none
 Blockers / needs from human: none. Row counts before/after 0005 were not taken (no production D1 access from the sandbox). Stray tags v0.8.0/v0.10.0 on 973cbc9 left as they are.
-Retro note: the containerised smoke job took 1.3 min on production with no apt; Actions billing was the only thing that stopped earlier releases.
+Retro note: the containerised smoke job took 1.3 min on production with no apt; the release guard stopped the red-CI tags as designed.
