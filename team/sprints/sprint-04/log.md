@@ -254,3 +254,12 @@ Tests: lint, typecheck, build OK; npm test 1394 + 47 scripts pass; CI fonts x3 p
 New backlog items: none
 Blockers / needs from human: none. Tech-lead: Pattern hunt grid adds a 40% floor to the agreed pattern (keeps 2x2 on wide screens instead of 3+1); `.app-host` padding touches every game page
 Retro note: the game page frame's 1.5rem padding (48 px at 200%) caused most of the squeeze; fixing it once helped all three games.
+
+## Handoff — tech-lead — BUG-0028, BUG-0031, BUG-0032 (review + merge)
+Outcome: done. PASS; merged to main as 1a866cb (squash of fix/BUG-0031-large-text-games 7a9e41d on feb9c21, v0.11.0 bookkeeping kept). All three in-test.
+Decisions: (a) Pattern hunt 40% floor accepted: it caps the grid at 2 columns (2x2 on wide screens, never 3+1) and 1 column at 320/375 px with 200% text. (b) Shared `.app-host` padding-inline min(1.5rem, 4vw) accepted: same idiom as BUG-0025, only ever narrows the frame, full suite green on every game page.
+Changed: main (code, e2e, CHANGELOG, backlog notes). Review fixes: removed a dead duplicate `.ph-option` rule; corrected the `.app-host` comment. Conflicts (CHANGELOG, BUG-0028, this log) resolved keeping both sides.
+Tests: lint, typecheck, build OK; npm test 1394 + 47 scripts; full e2e x3 projects with CI fonts 568 passed, 0 failed, 0 flaky, 11 skipped.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: the QA whole-word sweep made the fix measurable; merging only after release bookkeeping CI went green kept main to one run per change.
