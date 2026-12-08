@@ -1,5 +1,6 @@
 import {
   DAILY_REWARD_XP_CAP,
+  capReachedNow,
   EMPTY_REWARD_STATE,
   newlyUnlocked,
   type RewardState,
@@ -76,11 +77,13 @@ export function roundRewardFrom(
   const row = after?.results[0] as RewardRow | undefined;
   if (!row) throw new Error('reward upsert returned no row');
   const next = stateFromRow(row);
+  const xpAdded = next.rewardXp - prev.rewardXp;
   return {
     state: next,
     reward: {
-      xpAdded: next.rewardXp - prev.rewardXp,
+      xpAdded,
       capped: next.dayXp >= DAILY_REWARD_XP_CAP,
+      capReachedNow: capReachedNow(xpAdded, next.dayXp),
       unlocked: newlyUnlocked(prev.rewardXp, next.rewardXp),
     },
   };

@@ -135,6 +135,15 @@ describe('mathServer.applyResult', () => {
     expect(next.data.goodRounds).toBe(0);
   });
 
+  it('ENH-0037: stores how many right answers counted (lastCounted)', () => {
+    const { next } = mathServer.applyResult(start, { answers: round('RRFRRFRRRW') }, NOW);
+    expect(next.data).toMatchObject({ last: 9, lastCounted: 7 });
+    expect(normalizeData({ last: 6 }).lastCounted).toBe(6); // older data: nothing too fast
+    expect(normalizeData({ last: 6, lastCounted: 2 }).lastCounted).toBe(2);
+    expect(normalizeData({ last: 6, lastCounted: 7 }).lastCounted).toBe(6);
+    expect(normalizeData({ last: 6, lastCounted: '2' }).lastCounted).toBe(6);
+  });
+
   it('two good rounds level up, two hard rounds level down (XP kept)', () => {
     let p = { ...start, level: 2 };
     p = mathServer.applyResult(p, { answers: round('RRRRRRRRRW') }, NOW).next;

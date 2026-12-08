@@ -65,6 +65,12 @@ export interface TellTimeData {
   best: number;
   /** Right answers in the last round. */
   last: number;
+  /**
+   * Right answers in the last round that counted (not faster than MIN_PLAUSIBLE_MS), ENH-0037.
+   * `last - lastCounted` is the result screen's "too fast to count" number. Added without a
+   * version bump: data saved before it reads as `last` (no line).
+   */
+  lastCounted: number;
   lastPlayedAt: string | null;
   /** Good rounds in a row at the current level (0-1), ENH-0032. */
   goodRounds: number;
@@ -109,6 +115,7 @@ export function initialData(): TellTimeData {
     rounds: 0,
     best: 0,
     last: 0,
+    lastCounted: 0,
     lastPlayedAt: null,
     goodRounds: 0,
     hardRounds: 0,
@@ -127,6 +134,10 @@ export function initialData(): TellTimeData {
 const count = (n: unknown, max = Number.MAX_SAFE_INTEGER): number =>
   typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= max ? n : 0;
 
+/** ENH-0037: a stored `lastCounted` (0..last), else `last` (old data: nothing was too fast). */
+const countedOf = (n: unknown, last: number): number =>
+  typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= last ? n : last;
+
 const LEVEL_CHANGES: readonly LevelChange[] = ['up', 'down'];
 const LEVEL_NOTES: readonly LevelNote[] = ['up', 'oneMore', 'top', 'down', 'floor', 'stay'];
 
@@ -144,10 +155,12 @@ function cleanTimes(value: unknown, max: number): ClockTime[] {
  */
 export function normalizeData(value: unknown): TellTimeData {
   const d = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const last = count(d.last, ROUND_LENGTH);
   return {
     rounds: count(d.rounds),
     best: count(d.best, ROUND_LENGTH),
-    last: count(d.last, ROUND_LENGTH),
+    last,
+    lastCounted: countedOf(d.lastCounted, last),
     lastPlayedAt: typeof d.lastPlayedAt === 'string' ? d.lastPlayedAt : null,
     goodRounds: count(d.goodRounds, ROUNDS_TO_CHANGE - 1),
     hardRounds: count(d.hardRounds, ROUNDS_TO_CHANGE - 1),
@@ -192,6 +205,7 @@ export const tellTimeServer: AppServer<TellTimeResult, TellTimeData> = {
           rounds: roundNo,
           best: Math.max(data.best, correct),
           last: correct,
+          lastCounted: score.counted,
           lastPlayedAt: now.toISOString(),
           goodRounds: step.state.goodRounds,
           hardRounds: step.state.hardRounds,

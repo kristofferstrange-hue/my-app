@@ -765,6 +765,34 @@ describe('TellTimeApp points, streaks and stars (ENH-0012)', () => {
     expect(text('tt-xp')).toBe('+0 XP');
   });
 
+  it('ENH-0037: says how many answers were too fast, after the title and before the stars', async () => {
+    const { tick } = fakeClock();
+    const start = at(2);
+    render('nb', realServer(start), vi.fn(), start);
+    await playRound('nb', 10, 100, tick);
+    const line = $('[data-testid="game-too-fast"]')!;
+    expect(line.tagName).toBe('P');
+    expect(line.textContent).toBe('10 svar gikk for fort og telte ikke. Se nøye før du trykker!');
+    const order = [
+      ...container.querySelectorAll(
+        'h2, [data-testid="game-too-fast"], [data-testid="game-stars"]',
+      ),
+    ];
+    expect(order.map((e) => e.getAttribute('data-testid') ?? e.tagName)).toEqual([
+      'H2',
+      'game-too-fast',
+      'game-stars',
+    ]);
+  });
+
+  it('ENH-0037: no "too fast" line when every right answer counted', async () => {
+    const { tick } = fakeClock();
+    const start = at(2);
+    render('en', realServer(start), vi.fn(), start);
+    await playRound('en', 8, 2500, tick);
+    expect($('[data-testid="game-too-fast"]')).toBeNull();
+  });
+
   it('an older server without stars: no stars shown, no error', async () => {
     const submit = vi.fn(async () => ({
       xpAwarded: 100,

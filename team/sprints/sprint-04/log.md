@@ -45,7 +45,6 @@ New backlog items: none
 Blockers / needs from human: none
 Retro note: deferring the hyphens decision to the developer with an e2e that measures it worked.
 
-
 ## Handoff — tech-lead — new games refinement (ENH-0044, ENH-0045, ENH-0046)
 Outcome: done
 Changed: branch chore/new-games-refinement; ENH-0044 (L), ENH-0045 (M, was L), ENH-0046 (M) ready; docs/games/README.md; docs/adr/0006-world-trip-names-and-flags.md
@@ -54,3 +53,21 @@ New backlog items: ENH-0047 (S, ready), ENH-0048 (M, ready), ENH-0049 (M, ready)
 Order: ENH-0046 (sprint 04 stretch) -> ENH-0045 + ENH-0044 (sprint 05) -> ENH-0047/0048/0049/0050
 Blockers / needs from human: none (French strings and checker questions are in each item for TASK-0046)
 Retro note: the Math plug-in shell makes a new game mostly content + explanation work.
+
+## Handoff — developer — ENH-0043, ENH-0037
+Outcome: done (both in-review, one branch)
+Changed: feat/ENH-0043-kind-messages. ENH-0043: reward.capReachedNow (shared + db/rewards.ts), RewardNotice picks full/short/no cap text, rewards.json capFull/capShort en/nb/fr. ENH-0037: lastCounted in TellTimeData + MathData (no version bump), shared TooFastNote in components/game, apps.json result.tooFast en/nb/fr.
+Math files touched (E's area, small and separate commit): src/apps/math/server.ts, client/App.tsx, server.test.ts, client/App.test.tsx. ENH-0039 branch edits other hunks of server.ts only. Also e2e/helpers/seed.ts (+rewardTodayXp). No CSS change.
+Tests: npm test 1151 + 47 pass; lint, typecheck, build green; e2e rewards/tell-time/math on desktop+mobile 63/63, tablet (+french, i18n) 54/54. A first full run had 1 failure in the new rewards test that did not reproduce in 3 reruns (load timing, watch in CI).
+New backlog items: none
+Blockers / needs from human: none. New fr strings in sprint-03/french-check.md, section "Sprint 04" (TASK-0046).
+Retro note: the tech-lead's precise technical notes (field names, where the decision lives) made this quick.
+
+## Handoff — tech-lead — ENH-0043, ENH-0037 (review + merge)
+Outcome: done. Squash-merged feat/ENH-0043-kind-messages to main (this commit); both in-test
+Review: capReachedNow server-side; notice full/short/none; lastCounted with no version bump is rollback-safe (old code drops it, reads default to last = no line); shared TooFastNote; seed rewardTodayXp
+Fix in review: new rewards e2e ran axe during the level-up pop (BUG-0020 pattern) -> the developer's unexplained failure; added waitForAnimationsToFinish
+Tests: lint, npm test 1182 + 47 pass; full e2e x3 projects CI fonts 492 pass / 1 fail (that test) before fix; rewards.spec --repeat-each=5 x3 projects 51/51 after
+New backlog items: none
+Blockers / needs from human: none
+Retro note: an "unexplained" e2e failure on a level-up screen is almost always the pop animation; the helper exists, use it.

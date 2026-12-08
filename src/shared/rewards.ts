@@ -80,7 +80,7 @@ export function addRewardXp(
   state: RewardState,
   xpAwarded: number,
   day: string,
-): { next: RewardState; xpAdded: number; capped: boolean } {
+): { next: RewardState; xpAdded: number; capped: boolean; capReachedNow: boolean } {
   const used = todayXp(state, day);
   const xp = Math.max(0, Math.floor(xpAwarded));
   const xpAdded = Math.max(0, Math.min(xp, DAILY_REWARD_XP_CAP - used));
@@ -89,7 +89,16 @@ export function addRewardXp(
     next: { rewardXp: state.rewardXp + xpAdded, day, dayXp },
     xpAdded,
     capped: dayXp >= DAILY_REWARD_XP_CAP,
+    capReachedNow: capReachedNow(xpAdded, dayXp),
   };
+}
+
+/**
+ * ENH-0043: whether this round is the one that filled today's cap: it added reward XP and the
+ * day's total is now at the cap. False for rounds after that (they add 0) and below the cap.
+ */
+export function capReachedNow(xpAdded: number, dayXpAfter: number): boolean {
+  return xpAdded > 0 && dayXpAfter >= DAILY_REWARD_XP_CAP;
 }
 
 /** Ids of rewards unlocked at `rewardXp`. */
@@ -123,6 +132,8 @@ export interface RoundReward {
   xpAdded: number;
   /** Today's cap is reached (after this round). */
   capped: boolean;
+  /** This round moved today's reward XP up to the cap (ENH-0043). Implies `capped`. */
+  capReachedNow: boolean;
   /** Reward ids this round unlocked, in track order. */
   unlocked: string[];
 }
