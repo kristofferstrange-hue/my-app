@@ -16,7 +16,6 @@
 import { validateBody, type Validation } from './validation';
 import { z } from './zod';
 
-
 export const DAILY_REWARD_XP_CAP = 400;
 /** Kids who already had game XP when the track shipped start with their total, at most this. */
 export const WELCOME_REWARD_XP_MAX = 1000;

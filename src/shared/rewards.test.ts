@@ -15,9 +15,9 @@ import {
 // ENH-0035: the reward track rules.
 
 describe('catalogue', () => {
-  it('has the 10 agreed thresholds, strictly increasing, unique ids', () => {
+  it('has the 15 agreed thresholds (10 + 5 Otto outfits), strictly increasing, unique ids', () => {
     expect(REWARDS.map((r) => r.threshold)).toEqual([
-      250, 600, 1000, 1500, 2200, 3000, 4000, 5200, 6600, 8000,
+      250, 600, 800, 1000, 1500, 1800, 2200, 3000, 3500, 4000, 4600, 5200, 6600, 7300, 8000,
     ]);
     expect(new Set(REWARDS.map((r) => r.id)).size).toBe(REWARDS.length);
     expect(REWARDS.every((r) => r.nameKey === `items.${r.id}`)).toBe(true);
@@ -102,14 +102,14 @@ describe('unlock rules', () => {
   it('unlocks at exactly the threshold and keeps earlier ones', () => {
     expect(unlockedIds(249)).toEqual([]);
     expect(unlockedIds(250)).toEqual(['anchor']);
-    expect(unlockedIds(1000)).toEqual(['anchor', 'shell', 'lighthouse']);
-    expect(unlockedIds(8000)).toHaveLength(10);
+    expect(unlockedIds(1000)).toEqual(['anchor', 'shell', 'scarf', 'lighthouse']);
+    expect(unlockedIds(8000)).toHaveLength(15);
   });
 
   it('reports only thresholds crossed by this round', () => {
     expect(newlyUnlocked(200, 300)).toEqual(['anchor']);
     expect(newlyUnlocked(250, 300)).toEqual([]);
-    expect(newlyUnlocked(0, 1000)).toEqual(['anchor', 'shell', 'lighthouse']);
+    expect(newlyUnlocked(0, 1000)).toEqual(['anchor', 'shell', 'scarf', 'lighthouse']);
     expect(newlyUnlocked(500, 500)).toEqual([]);
   });
 

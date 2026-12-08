@@ -21,7 +21,7 @@ import type { AppEnv } from '../types';
  *
  * - `GET /` (ENH-0002) -> `200 {user, equipped}`. `equipped` is the chosen Otto outfit or null
  *   (ENH-0040), so Otto wears it on first paint.
- * - `PATCH /` (ENH-0005) `{language: 'en' | 'nb' | 'fr'}` -> `200 {user, equipped}` with the
+ * - `PATCH /` (ENH-0005) `{language: 'en' | 'nb' | 'fr'}` -> `200 {user}` with the
  *   stored language. `400 VALIDATION {fields: ['language']}` for a missing or unsupported
  *   language or a body that is not JSON. Other keys are ignored: a user can never change their
  *   own role, username or PIN here. The CSRF guard (JSON + same Origin) runs before this router.
@@ -73,12 +73,7 @@ me.patch('/rewards', async (c) => {
   if (!input.ok) return apiError(c, 400, 'VALIDATION', { fields: input.fields });
 
   const { equipped } = input.value;
-  const stored = await setEquipped(
-    c.env.DB,
-    c.var.user!.id,
-    equipped,
-    c.var.now().toISOString(),
-  );
+  const stored = await setEquipped(c.env.DB, c.var.user!.id, equipped, c.var.now().toISOString());
   if (!stored) return apiError(c, 409, 'NOT_UNLOCKED');
   return c.json<EquipResponse>({ equipped });
 });
@@ -102,8 +97,5 @@ me.patch('/', async (c) => {
     // The user was deleted after the session was loaded: the session is gone with it.
     if (!updated) return apiError(c, 401, 'AUTH_REQUIRED');
   }
-  return c.json<MeResponse>({
-    user: toPublicUser({ ...user, language }),
-    equipped: await getEquipped(c.env.DB, user.id),
-  });
+  return c.json<MeResponse>({ user: toPublicUser({ ...user, language }) });
 });

@@ -7,6 +7,16 @@ import { createContext, useContext } from 'react';
  */
 export const OttoOutfitContext = createContext<string | null>(null);
 
+/**
+ * Called by "My rewards" after the server stored a new choice, so Otto wears it everywhere at
+ * once. `SessionProvider` provides it; the default does nothing (pages rendered alone in tests).
+ */
+export const SetOttoOutfitContext = createContext<(outfit: string | null) => void>(() => {});
+
 export function useOttoOutfit(): string | null {
   return useContext(OttoOutfitContext);
+}
+
+export function useSetOttoOutfit(): (outfit: string | null) => void {
+  return useContext(SetOttoOutfitContext);
 }

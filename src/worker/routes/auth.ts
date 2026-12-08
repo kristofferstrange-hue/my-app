@@ -31,6 +31,7 @@ import {
   purgeAccountRequestsBefore,
 } from '../db/accountRequests';
 import { UsernameTakenError } from '../db/common';
+import { getEquipped } from '../db/rewards';
 import { createSession, deleteSession } from '../db/sessions';
 import { findUserByUsername, isUsernameTaken, rehashUserPin, toPublicUser } from '../db/users';
 import { apiError } from '../http/errors';
@@ -113,7 +114,11 @@ auth.post('/login', async (c) => {
     now,
   );
   setSessionCookie(c, token);
-  return c.json<MeResponse>({ user: toPublicUser(user) });
+  // ENH-0040: the chosen Otto outfit, so Otto wears it right after signing in.
+  return c.json<MeResponse>({
+    user: toPublicUser(user),
+    equipped: await getEquipped(c.env.DB, user.id),
+  });
 });
 
 /**
