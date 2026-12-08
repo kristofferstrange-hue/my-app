@@ -36,7 +36,8 @@ const KID_WORDS = 'h1, .sound-toggle';
 const PAGE_WORDS = {
   home: `${KID_WORDS}, .home__footer .button, .app-card__title, .app-card__description`,
   settings: `${KID_WORDS}, .settings__back, .language-picker legend, .language-picker__option`,
-  rewards: `${KID_WORDS}, .rewards__back, .reward__name`,
+  // ENH-0040: plus "Otto's outfit", "No outfit" and the Put on / Unlocks at buttons.
+  rewards: `${KID_WORDS}, .rewards__back, .reward__name, .rewards__outfit h2, .rewards__outfit .button, .reward__wear`,
   game: KID_WORDS,
 } as const;
 const PHONE_WIDTHS = [320, 375] as const;

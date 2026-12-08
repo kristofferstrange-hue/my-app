@@ -10,6 +10,7 @@ One line per done backlog item, ending with its ID.
 ## [Unreleased]
 
 - New game "World trip": the countries and capitals of Europe on 4 levels in en/nb/fr; a wrong answer shows the right capital with its region, what the kid's pick really is, and look-alikes such as Slovakia/Slovenia side by side. ENH-0045
+- Rewards: five outfits for Otto (striped scarf, life ring, telescope, captain's hat, pirate hat) unlock on the reward track; on My rewards a kid picks one (or "No outfit") and Otto wears it on the home page and in every game, on every device. Locked outfits cannot be put on, and nothing can be bought or traded. ENH-0040
 - Sign-in page: "No account? Ask for one" lets a kid pick a nickname, PIN and language; the request waits for a grown-up (at most 3 per hour from one device, 20 waiting, gone after 30 days) and cannot sign in before it is approved. ENH-0006
 - Admin console: "Requests (N)" lists kids who asked for an account; Approve creates the kid with the PIN they chose, Reject removes the request after a confirmation. ENH-0009
 - Phones with large text: My rewards, the home page, Settings and the Music/Sounds switches wrap only between words (no more "Premien/e" or "Musi/kk"); the layout test checks this and no longer flakes on Settings. BUG-0019, BUG-0021, TASK-0050
