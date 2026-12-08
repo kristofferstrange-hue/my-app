@@ -173,24 +173,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * One column when two would not fit, so on a 320 or 375 px phone with 200% text every answer
+ * gets the full width. 1- and 2-digit answers need it too, because after a pick the check or
+ * cross sits next to the number (BUG-0036, as BUG-0028 in Pattern hunt). The 40% floor keeps at
+ * most two columns (2 x 2) on wide screens and with 100% text, never 3 + 1 or 4 in a row.
+ */
 .m-options {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(40%, min(100%, 6.5rem)), 1fr));
   gap: 0.625rem;
 }
 
-/*
- * Answers of three or four digits (ENH-0039; also 100 in the tables): one column when two would
- * not fit (320 px with 200% text), a slightly smaller number, and the check or cross may wrap
- * above it, so nothing spills out of a button.
- */
-.m-options--long {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
-}
-
+/* Answers of three or four digits (ENH-0039; also 100 in the tables): a slightly smaller number. */
 .m-options--long .m-option {
-  flex-wrap: wrap;
   font-size: 1.5rem;
 }
 
@@ -198,6 +195,8 @@
   min-height: 3.5rem;
   min-width: 2.75rem;
   display: flex;
+  /* The check or cross may wrap above the number when both do not fit side by side. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;

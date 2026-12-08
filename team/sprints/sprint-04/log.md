@@ -263,3 +263,20 @@ Tests: lint, typecheck, build OK; npm test 1394 + 47 scripts; full e2e x3 projec
 New backlog items: none
 Blockers / needs from human: none
 Retro note: the QA whole-word sweep made the fix measurable; merging only after release bookkeeping CI went green kept main to one run per change.
+
+## Handoff — tech-lead — BUG-0036, TASK-0055 (filed after the BUG-0031 merge)
+Outcome: done. Coordinator's note (math.spec.ts:468 failed on CI attempt 1 of feb9c21) arrived after 1a866cb was pushed, so it is filed as a new item instead of a send-back.
+Changed: branch chore/sprint-04-tl-followups (BUG-0036 S3 app-math, ready, S: Math 2-column grid with 1-2 digit answers at 320/200, same fix as BUG-0028, plus a fixed seed for math.spec.ts:468; TASK-0055 S, ready: flaky admin-progress.spec.ts:128 desktop)
+Tests: none (backlog only)
+New backlog items: BUG-0036, TASK-0055 (IDs checked against all remote branches)
+Blockers / needs from human: none
+Retro note: random-seed layout tests hide large-text gaps until CI happens to draw the bad case; every 320/200 test should use a fixed seed.
+
+## Handoff — developer — BUG-0036, TASK-0055
+Outcome: done (both in-review)
+Changed: branch fix/BUG-0036-math-grid (from 1272088 + origin/chore/sprint-04-tl-followups 7e1cf8c, fast-forward). 1a4debc BUG-0036: math.css `.m-options` always auto-fit `minmax(max(40%, min(100%, 6.5rem)), 1fr)`, `.m-option` flex-wrap, `--long` font only; math.spec.ts BUG-0036 test uses fixed seeds (level 11, 1-2 digit at 320/375 px, 3-digit at 320 px, plus 2x2 at 100% text); CHANGELOG line. d23cb8e TASK-0055: admin-progress.spec.ts adds the `/api/me` route before `goto`.
+TASK-0055 root cause: page.route added right after goto turns on interception while the page's own fetch of /api/admin/progress starts; Playwright then never reports that request, and waitForResponse (no timeout) hangs to the 90 s test timeout. Seen in 4 CI runs; a local probe missed 14 of 120 responses with a late route, 0 of 120 with the route added first. No checks changed.
+Tests: lint, typecheck, build green; npm test 1394 + 47 scripts pass; new BUG-0036 tests failed on the old CSS (12 px spill) and pass now; admin-progress --repeat-each=10 --retries 0 on desktop: 30/30 pass; full e2e x3 projects with CI fonts: 574 passed, 0 failed, 0 flaky, 11 skipped.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: the CI server log showed the page did fetch the data, which pointed to Playwright losing the event, not the app.
