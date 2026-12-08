@@ -7,15 +7,22 @@
  * bought or traded. Game XP and levels are never changed by this.
  *
  * The Worker is the only writer (`src/worker/db/rewards.ts`, same D1 batch as the saved round);
- * its SQL mirrors `addRewardXp` below. ENH-0040 adds Otto outfits as more catalogue entries.
+ * its SQL mirrors `addRewardXp` below.
+ *
+ * ENH-0040: Otto outfits are catalogue entries of kind 'outfit' on the same track. Once
+ * unlocked, a kid can choose one for Otto to wear (`equipped`, stored on the server). Nothing
+ * is spent: choosing an outfit costs no XP, and it cannot be bought, sold or given away.
  */
+import { validateBody, type Validation } from './validation';
+import { z } from './zod';
+
 
 export const DAILY_REWARD_XP_CAP = 400;
 /** Kids who already had game XP when the track shipped start with their total, at most this. */
 export const WELCOME_REWARD_XP_MAX = 1000;
 export const REWARD_TIME_ZONE = 'Europe/Oslo';
 
-export type RewardKind = 'sticker' | 'medal';
+export type RewardKind = 'sticker' | 'medal' | 'outfit';
 
 export interface RewardDefinition {
   /** Stable forever (sent by the API, used for the picture). */
@@ -34,19 +41,46 @@ const reward = (id: string, threshold: number, kind: RewardKind): RewardDefiniti
   nameKey: `items.${id}`,
 });
 
-/** The track, in order. */
+/**
+ * The track, in order. Outfits (ENH-0040) sit between the stickers and medals: the scarf after
+ * about a week of regular play, the pirate hat after several weeks (at least 19 capped days).
+ */
 export const REWARDS: readonly RewardDefinition[] = [
   reward('anchor', 250, 'sticker'),
   reward('shell', 600, 'sticker'),
+  reward('scarf', 800, 'outfit'),
   reward('lighthouse', 1000, 'sticker'),
   reward('bronze-medal', 1500, 'medal'),
+  reward('life-ring', 1800, 'outfit'),
   reward('compass', 2200, 'sticker'),
   reward('ships-wheel', 3000, 'sticker'),
+  reward('telescope', 3500, 'outfit'),
   reward('silver-medal', 4000, 'medal'),
+  reward('captain-hat', 4600, 'outfit'),
   reward('sailboat', 5200, 'sticker'),
   reward('treasure-chest', 6600, 'sticker'),
+  reward('pirate-hat', 7300, 'outfit'),
   reward('gold-medal', 8000, 'medal'),
 ];
+
+/** Otto outfit ids (ENH-0040), in track order. */
+export const OUTFIT_IDS: readonly string[] = REWARDS.filter((r) => r.kind === 'outfit').map(
+  (r) => r.id,
+);
+
+export function isOutfitId(id: unknown): id is string {
+  return typeof id === 'string' && OUTFIT_IDS.includes(id);
+}
+
+/**
+ * Whether a kid with `rewardXp` may wear `outfit` (null = no outfit, always allowed). The
+ * server's check for `PATCH /api/me/rewards`; the client uses it only to disable buttons.
+ */
+export function canEquip(rewardXp: number, outfit: string | null): boolean {
+  if (outfit === null) return true;
+  const r = findReward(outfit);
+  return r !== undefined && r.kind === 'outfit' && rewardXp >= r.threshold;
+}
 
 /** `YYYY-MM-DD` of `now` in Europe/Oslo: the day the cap counts in. */
 export function rewardDay(now: Date): string {
@@ -145,5 +179,29 @@ export interface MyRewardsResponse {
     todayXp: number;
     dailyCap: number;
     unlocked: string[];
+    /** The outfit Otto wears (ENH-0040), or null for none. */
+    equipped: string | null;
   };
+}
+
+// ---- PATCH /api/me/rewards (ENH-0040) ----
+
+/** `{equipped: <outfit id> | null}`. An id that is not an outfit is a VALIDATION error. */
+export const equipSchema = z.object({
+  equipped: z.union([z.null(), z.string().refine((id) => isOutfitId(id))]),
+});
+
+export interface EquipInput {
+  equipped: string | null;
+}
+
+export type EquipField = 'equipped';
+
+export function validateEquip(body: unknown): Validation<EquipInput, EquipField> {
+  return validateBody(equipSchema, ['equipped'], body);
+}
+
+/** `PATCH /api/me/rewards` answer: the stored choice. */
+export interface EquipResponse {
+  equipped: string | null;
 }

@@ -29,6 +29,24 @@
     "silver-medal": "Silver medal",
     "sailboat": "Sailboat sticker",
     "treasure-chest": "Treasure chest sticker",
-    "gold-medal": "Gold medal"
+    "gold-medal": "Gold medal",
+    "scarf": "Striped scarf for Otto",
+    "life-ring": "Life ring for Otto",
+    "telescope": "Telescope for Otto",
+    "captain-hat": "Captain's hat for Otto",
+    "pirate-hat": "Pirate hat for Otto"
+  },
+  "outfit": {
+    "title": "Otto's outfit",
+    "hint": "Unlock outfits on the track and choose what Otto wears. He wears it on the start page and in every game.",
+    "wearing": "Otto is wearing: {{name}}",
+    "wearingNone": "Otto is wearing no outfit.",
+    "none": "No outfit",
+    "putOn": "Put on",
+    "putOnName": "Put on: {{name}}",
+    "takeOff": "Take off",
+    "takeOffName": "Take off: {{name}}",
+    "worn": "Otto is wearing this",
+    "error": "Oops! Otto couldn't change his outfit. Try again."
   }
 }

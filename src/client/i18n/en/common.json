@@ -24,6 +24,7 @@
     "CANNOT_DELETE_SELF": "You can't delete your own account.",
     "LAST_ADMIN": "There must always be at least one grown-up. Make someone else a grown-up first.",
     "REQUESTS_FULL": "Too many requests are waiting. Ask a grown-up.",
+    "NOT_UNLOCKED": "You have not unlocked that yet. Keep playing!",
     "INTERNAL": "Something went wrong on our side. Try again later.",
     "NETWORK": "Can't reach SkillQuest. Check your internet connection and try again.",
     "UNKNOWN": "Something went wrong. Try again."

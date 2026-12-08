@@ -59,4 +59,10 @@ export interface MeUser {
 
 export interface MeResponse {
   user: MeUser;
+  /**
+   * The Otto outfit this user chose (ENH-0040), or null. Sent by `GET`/`PATCH /api/me` so Otto
+   * wears it on first paint; sign-in and setup answers leave it out (the SPA then asks
+   * `GET /api/me`).
+   */
+  equipped?: string | null;
 }
