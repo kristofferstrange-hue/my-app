@@ -91,7 +91,7 @@ Retro note: e2e helpers that rebuild random-data expectations must mirror the ap
 
 ## Handoff — developer — ENH-0046 (Pattern hunt)
 Outcome: done (in-review). Branch feat/ENH-0046-pattern-hunt, up to date with main eed399b (has ENH-0037 TooFastNote/lastCounted, ENH-0039)
-Changed: src/apps/pattern-hunt/** (new game, 5 levels, shapes as inline SVG), icon, 1 registry line, e2e/pattern-hunt.spec.ts, e2e/home.spec.ts (Tab bound = 10 + game cards), CHANGELOG, french-check "Sprint 04"
+Changed: src/apps/pattern-hunt/** (new game, 5 levels, shapes as inline SVG), icon, 1 registry line, e2e/pattern-hunt.spec.ts, e2e/home.spec.ts (exact copy of ENH-0045 4e00543: one Tab per game card), CHANGELOG, french-check "Sprint 04"
 Tests: lint, typecheck, build OK; npm test 1277 + 47 pass (95 new); CI fonts x3 projects pattern-hunt+home+home-new+language+layout+apps+a11y 156/156
 Deviation: no x10 on level 3 (6 terms of x10 cannot stay <= 1000); x2 and x3 only. 5 new fr strings marked * for TASK-0046
 New backlog items: none

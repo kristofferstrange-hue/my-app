@@ -170,10 +170,10 @@ test.describe('home page keyboard and accessibility', () => {
     await expect(page.locator('a[href="/apps/tell-time"]')).toBeVisible();
 
     const signOut = page.getByRole('button', { name: LABELS.signOut });
+    // Every installed game adds one card (one Tab stop) before Sign out (ENH-0045).
+    const cards = await page.locator('a[href^="/apps/"]').count();
     let reached = false;
-    // One Tab stop per game card, so the bound grows with every installed game (ENH-0046).
-    const maxTabs = 10 + (await page.locator('a.app-card').count());
-    for (let i = 0; i < maxTabs && !reached; i++) {
+    for (let i = 0; i < 10 + cards && !reached; i++) {
       await page.keyboard.press('Tab');
       reached = await signOut.evaluate(
         (el) =>

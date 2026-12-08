@@ -131,7 +131,7 @@
   padding: 0.5rem 0.75rem;
   border-radius: 0.75rem;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .ph-feedback--right {
@@ -250,7 +250,7 @@
   font: inherit;
   font-size: 1.125rem;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   cursor: pointer;
 }
 
@@ -291,7 +291,7 @@
 
 .ph-result__otto {
   max-width: 100%;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   margin: 0;
   font-weight: 700;
   color: #3730a3;
