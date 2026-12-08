@@ -213,3 +213,11 @@ Tests: red first: 3/3 new e2e failed (why box right edge 353; button spill 17/12
 New backlog items: BUG-0030 (S4, sticky "Got it" label split mid-word at 320/200 in nb)
 Blockers / needs from human: none
 Retro note: running expectWholeWords on the new screen found a ~90 px wide "How to think" box (rem paddings at 200% text) that the scrollWidth check alone missed.
+
+## Handoff — tech-lead — BUG-0027, BUG-0028, ENH-0046 (review, merge)
+Outcome: done. Review PASS; merged to main as 96db47d (squash of fix/BUG-0027-pattern-hunt-large-text 6e55a06 on 77d64e4; includes QA batch 2 report and backlog statuses). BUG-0027, BUG-0028, ENH-0046 in-test. CI / Deploy staging run ids are in the tech-lead handback.
+Changed: main 96db47d (pattern-hunt.css, App.tsx, App.test.tsx, e2e/pattern-hunt.spec.ts, team/ QA batch 2 files); team/backlog/BUG-0027.md, BUG-0028.md, ENH-0046.md
+Tests: merged tree: lint, typecheck, build OK; npm test 1394 + 47 scripts pass; CI fonts x3 projects pattern-hunt, layout, language, mascot, a11y 147 passed. No conflict markers, git diff --check clean.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: fixing the page clock at a constant seed keeps the tests on random rounds deterministic and not tied to today's date.
