@@ -1,0 +1,426 @@
+/* "Pattern hunt" (ENH-0046). Mobile first: fits 320 px, also with 200% text, no horizontal scroll. */
+
+.ph {
+  width: 100%;
+  max-width: 34rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 1.5rem;
+  background: #ffffff;
+  box-shadow: 0 6px 0 #ede9fe;
+}
+
+.ph-meta {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: #3730a3;
+}
+
+.ph-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: #fde68a;
+  color: #78350f;
+}
+
+.ph-question {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ph-question:focus,
+.ph-result__title:focus {
+  outline: none;
+}
+
+.ph-question:focus-visible,
+.ph-result__title:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 4px;
+}
+
+.ph-question__prompt {
+  margin: 0;
+  font-size: clamp(1.15rem, 5vw, 1.4rem);
+  font-weight: 700;
+  color: #1f2937;
+  text-align: center;
+}
+
+/* The 5 terms and the "?": they wrap between terms, never inside a number. */
+.ph-seq {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+  font-size: clamp(1.6rem, 8vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.2;
+  color: #1e1b4b;
+  font-variant-numeric: tabular-nums;
+}
+
+.ph-seq__term {
+  min-width: 1.6em;
+  padding: 0.1em 0.25em;
+  border-radius: 0.5rem;
+  background: #f5f3ff;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.ph-seq--shapes .ph-seq__term {
+  color: #6d28d9;
+}
+
+.ph-blank {
+  border: 3px dashed #4338ca;
+  background: #eef2ff;
+}
+
+.ph-shape {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+}
+
+.ph-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ph-feedback-slot {
+  width: 100%;
+  min-height: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ph-feedback {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ph-feedback--right {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.ph-feedback--wrong {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+/* "How to think" after a wrong answer. */
+.ph-why {
+  padding: 0.75rem 1rem;
+  border: 3px solid #fde047;
+  border-radius: 1rem;
+  background: #fefce8;
+  color: #1f2937;
+  text-align: left;
+}
+
+.ph-why__title {
+  margin: 0 0 0.375rem;
+  font-weight: 800;
+  color: #78350f;
+}
+
+.ph-options {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.ph-option {
+  min-height: 3.5rem;
+  min-width: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 3px solid #4338ca;
+  border-radius: 1rem;
+  background: #eef2ff;
+  color: #1e1b4b;
+  font: inherit;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.ph-option:hover:not(:disabled) {
+  background: #e0e7ff;
+}
+
+.ph-option:focus-visible,
+.ph-button:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.ph-option:disabled {
+  cursor: default;
+  color: #374151;
+  border-color: #9ca3af;
+  background: #f9fafb;
+}
+
+.ph-option--right,
+.ph-option--right:disabled {
+  border-color: #15803d;
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.ph-option--wrong,
+.ph-option--wrong:disabled {
+  border-color: #b91c1c;
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+.ph-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+}
+
+/* "Got it" stays visible at the bottom of the screen while the kid reads. */
+.ph-next--got-it {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 1;
+  box-shadow: 0 4px 12px rgb(30 27 75 / 0.25);
+}
+
+.ph-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.ph-button {
+  min-height: 3rem;
+  min-width: min(8rem, 100%);
+  max-width: 100%;
+  padding: 0.625rem 1.5rem;
+  border: 3px solid #4338ca;
+  border-radius: 999px;
+  background: #4338ca;
+  color: #ffffff;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.ph-button--secondary {
+  background: #ffffff;
+  color: #3730a3;
+}
+
+.ph-result__head {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.ph-result__mascot {
+  flex: none;
+}
+
+.ph-result__intro {
+  flex: 1 1 10rem;
+  max-width: 22rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  text-align: center;
+}
+
+.ph-result__title {
+  margin: 0;
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  color: #3730a3;
+}
+
+.ph-result__otto {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-weight: 700;
+  color: #3730a3;
+}
+
+.ph-result__xp {
+  margin: 0;
+  max-width: 28rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  color: #b45309;
+}
+
+.ph-result__level,
+.ph-result__goal {
+  margin: 0;
+  max-width: 28rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.ph-result__level {
+  font-weight: 700;
+  color: #0f766e;
+}
+
+.ph-result__goal {
+  color: #374151;
+}
+
+/* "How to think": each term with the jump to the next one written lower, in the gap. */
+.ph-jumps {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.25rem 0.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ph-jumps__item {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.2rem;
+  white-space: nowrap;
+}
+
+.ph-jumps__term {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #1e1b4b;
+}
+
+.ph-jumps__item--answer .ph-jumps__term {
+  padding: 0 0.3em;
+  border-radius: 0.4rem;
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.ph-jumps__jump {
+  margin-top: 1.1rem;
+  padding: 0 0.3em;
+  border-radius: 999px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.ph-jumps__jump--missing {
+  background: #fde047;
+  color: #713f12;
+  outline: 2px solid #b45309;
+}
+
+.ph-why__rule,
+.ph-why__mistake {
+  margin: 0 0 0.375rem;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.ph-why__mistake {
+  font-weight: 700;
+  color: #7f1d1d;
+}
+
+.ph-why__eq {
+  margin: 0 0 0.375rem;
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: #3730a3;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shapes: the repeating block in a box, one box after the other. */
+.ph-blocks {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  font-size: 1.5rem;
+  color: #6d28d9;
+}
+
+.ph-block {
+  display: inline-flex;
+  gap: 0.2rem;
+  padding: 0.15rem 0.35rem;
+  border: 2px solid #6d28d9;
+  border-radius: 0.5rem;
+  background: #ffffff;
+}
+
+.ph-block__answer {
+  border-radius: 0.3rem;
+  outline: 3px dashed #15803d;
+  background: #dcfce7;
+}
+
+.ph-option .ph-shape {
+  width: 1.5em;
+  height: 1.5em;
+  color: #6d28d9;
+}

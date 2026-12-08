@@ -1,0 +1,83 @@
+{
+  "title": "Chasse aux suites",
+  "description": "Trouve ce qui vient ensuite dans la suite.",
+  "question": "Qu’est-ce qui vient ensuite ?",
+  "say": {
+    "sequence": "La suite",
+    "next": "ce qui vient ensuite"
+  },
+  "shape": {
+    "circle": "cercle",
+    "square": "carré",
+    "triangle": "triangle",
+    "star": "étoile"
+  },
+  "progress": "Question {{n}} sur {{total}}",
+  "level": "Niveau {{level}}",
+  "options": "Choisis la réponse",
+  "feedback": {
+    "right": "C’est juste !",
+    "wrong": "Pas tout à fait.",
+    "answer": "La bonne réponse est {{answer}}."
+  },
+  "otto": {
+    "jumps": "Regarde les sauts entre les nombres !",
+    "repeat": "Cherche la partie qui se répète !"
+  },
+  "streak": "{{n}} d’affilée !",
+  "levelName": {
+    "1": "les suites qui montent",
+    "2": "les suites qui montent et qui descendent",
+    "3": "les multiplications et les carrés",
+    "4": "les sauts qui changent",
+    "5": "les suites mélangées et difficiles"
+  },
+  "why": {
+    "title": "Comment réfléchir",
+    "jumps": "La suite avec les sauts entre les nombres",
+    "blocks": "La suite coupée en morceaux qui se répètent",
+    "gotIt": "J’ai compris"
+  },
+  "rule": {
+    "more": "Chaque nombre vaut {{d}} de plus que le précédent.",
+    "less": "Chaque nombre vaut {{d}} de moins que le précédent.",
+    "times": "Chaque nombre vaut {{r}} fois le précédent.",
+    "half": "Chaque nombre vaut la moitié du précédent.",
+    "square": "Ce sont des nombres carrés : un nombre multiplié par lui-même.",
+    "alt": "Les sauts alternent : +{{a}}, puis −{{b}}.",
+    "grow": "Le saut augmente de 1 à chaque fois.",
+    "fib": "Chaque nombre est la somme des deux précédents.",
+    "dbl1": "Chaque nombre est doublé, puis on ajoute 1.",
+    "repeats": "Le motif se répète toutes les {{n}} formes."
+  },
+  "mistake": {
+    "added": "Tu as ajouté {{d}}. Ici, chaque nombre est multiplié.",
+    "repeated": "Tu as refait le dernier saut. Ici, les sauts changent."
+  },
+  "next": "Suivant",
+  "finish": "Voir mon résultat",
+  "result": {
+    "title": "Tu as {{correct}} sur {{total}}",
+    "xp": "+{{xp}} XP",
+    "xpBonus": "+{{xp}} XP, dont +{{bonus}} de bonus de série",
+    "stars": "{{n}} étoiles sur {{max}}",
+    "tryAgain": "Bel entraînement ! On recommence ?",
+    "totalXp": "{{xp}} XP",
+    "levelUp": "Niveau supérieur ! Tu es maintenant au niveau {{level}}.",
+    "oneMore": "Super manche ! Encore une comme ça et tu passes au niveau {{level}}.",
+    "top": "Super manche ! Tu es au plus haut niveau.",
+    "stay": "Tu restes au niveau {{level}}. Continue à t’entraîner !",
+    "down": "Entraînons-nous encore un peu sur {{what}}. Tu es au niveau {{level}} maintenant, et tu gardes tous tes XP.",
+    "floor": "Bel entraînement ! On continue.",
+    "saving": "Enregistrement de ton résultat…",
+    "error": "Nous n’avons pas pu enregistrer ton résultat.",
+    "retry": "Réessayer",
+    "again": "Rejouer",
+    "home": "Retour à l’accueil"
+  },
+  "goal": {
+    "top": "Plus haut niveau !",
+    "oneMore": "Encore une manche avec {{good}} sur 10 pour atteindre le niveau {{level}}",
+    "rounds": "Obtiens {{good}} sur 10 deux manches d’affilée pour atteindre le niveau {{level}}"
+  }
+}
