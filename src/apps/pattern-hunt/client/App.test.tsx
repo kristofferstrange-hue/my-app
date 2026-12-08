@@ -156,6 +156,25 @@ describe('PatternHuntApp (ENH-0046)', () => {
     expect(text('game-mascot')).toContain('Cherche la partie qui se répète\u202f!');
   });
 
+  it('3-digit answers get the one-column-if-needed grid; small numbers and shapes do not (BUG-0028)', async () => {
+    const { questions } = render('en', 5);
+    let long = 0;
+    let short = 0;
+    for (const [i, q] of questions.entries()) {
+      const grid = $('.ph-options')!;
+      const want = q.kind !== 'shape' && Math.max(...q.options) >= 100;
+      expect(grid.classList.contains('ph-options--long'), `question ${i}`).toBe(want);
+      if (want) long++;
+      else short++;
+      now += 2000;
+      pick(nextOf(q));
+      act(() => ($('.ph-next') as HTMLButtonElement).click());
+    }
+    await settle();
+    expect(long).toBeGreaterThan(0);
+    expect(short).toBeGreaterThan(0);
+  });
+
   it('a right answer: Otto cheers, no explanation, buttons locked', () => {
     const { questions } = render('en', 4);
     pick(nextOf(questions[0]!));

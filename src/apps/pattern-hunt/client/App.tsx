@@ -448,7 +448,11 @@ export default function PatternHuntApp({
         {picked !== null ? <GameMascot mood={otto.mood}>{ottoLine}</GameMascot> : null}
         {showWhy ? <PatternExplanation question={question} chosen={picked} t={tt} /> : null}
       </div>
-      <div className="ph-options" role="group" aria-label={tt('options')}>
+      <div
+        className={`ph-options${!isShape && Math.max(...question.options) >= 100 ? ' ph-options--long' : ''}`}
+        role="group"
+        aria-label={tt('options')}
+      >
         {question.options.map((option) => {
           let state = '';
           if (picked !== null && option === answer) state = 'right';

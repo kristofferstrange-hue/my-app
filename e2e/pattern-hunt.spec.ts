@@ -2,14 +2,17 @@ import {
   KINDS,
   makeRound,
   nextOf,
+  patternKey,
   seededRng,
   type Pattern,
+  type Question,
 } from '../src/apps/pattern-hunt/logic/patterns';
 import { scoreRound } from '../src/shared/game/scoring';
 import { test, expect, type Page } from './fixtures';
 import { errorCode, postJson } from './helpers/api';
 import { loginViaApi, logout, requireCredentials } from './helpers/auth';
 import { isProductionTarget, uniqueUsername } from './helpers/env';
+import { expectWholeWords } from './helpers/words';
 
 /**
  * "Pattern hunt" (ENH-0046): a new kid sees the "Pattern hunt" card with "New!" and its icon,
@@ -20,7 +23,9 @@ import { isProductionTarget, uniqueUsername } from './helpers/env';
  * and store nothing. Plays rounds (writes progress), so it skips on production.
  *
  * The questions are random: the spec reads each one from `data-question` ("add:4:3") and works
- * out the answer with the game's own `nextOf`.
+ * out the answer with the game's own `nextOf`. The large-text regression tests (BUG-0027,
+ * BUG-0028) pin the round instead: the app seeds a round with `Date.now()`, so the spec fixes the
+ * page clock to a seed whose first question is the kind under test.
  */
 
 test.skip(isProductionTarget(), 'plays rounds (writes progress)');
@@ -338,4 +343,166 @@ test.describe('pattern hunt on a 320 px phone with 200% text', () => {
     await gotIt.click();
     await expect(page.getByTestId('ph-why')).toHaveCount(0);
   });
+});
+
+/**
+ * Plays perfect rounds through the API (the server scores them as usual: two good rounds in a
+ * row move up a level) until the kid is on `target`.
+ */
+async function levelUpTo(page: Page, target: number) {
+  let level = 1;
+  for (let i = 0; i < 20 && level < target; i++) {
+    const answers = makeRound(level, seededRng(1000 + i)).map((q) => ({
+      kind: q.kind,
+      a: q.a,
+      b: q.b,
+      ...(q.c === undefined ? {} : { c: q.c }),
+      chosen: nextOf(q),
+      ms: 2000,
+    }));
+    const res = await postJson(page.request, '/api/apps/pattern-hunt/results', { answers });
+    expect(res.status()).toBe(200);
+    level = ((await res.json()) as { progress: { level: number } }).progress.level;
+  }
+  expect(level).toBe(target);
+}
+
+/** Seeds start here (a real date, so nothing in the app sees 1970). */
+const SEED_BASE = Date.UTC(2026, 11, 8);
+
+/**
+ * The first fixed seed from SEED_BASE whose round on `level` starts with a question that `want`
+ * accepts. The search is deterministic, so every run gets the same round.
+ */
+function seedFor(level: number, want: (q: Question) => boolean): { seed: number; q: Question } {
+  for (let seed = SEED_BASE; seed < SEED_BASE + 5000; seed++) {
+    const q = makeRound(level, seededRng(seed))[0]!;
+    if (want(q)) return { seed, q };
+  }
+  throw new Error(`no seed for level ${level}`);
+}
+
+/**
+ * Opens the game with the page clock fixed to `seed` (the app seeds its round with Date.now()),
+ * checks the first question is `q` and sets 200% text.
+ */
+async function openSeeded(page: Page, seed: number, q: Question) {
+  await page.clock.setFixedTime(seed);
+  await page.goto('/apps/pattern-hunt');
+  await expect(page.getByTestId('ph-seq')).toHaveAttribute('data-question', patternKey(q));
+  await page.evaluate(() => {
+    (globalThis as unknown as BrowserDoc).document.documentElement.style.fontSize = '200%';
+  });
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+
+/**
+ * Nothing scrolls sideways, every answer button is big, inside the screen, apart from the others,
+ * and its number (and check or cross) fits inside it.
+ */
+async function expectLargeTextFits(page: Page, label: string, width: number) {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => {
+    const el = (globalThis as unknown as BrowserDoc).document.documentElement;
+    return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+  });
+  expect(scrollWidth, `${label}: sideways scroll`).toBeLessThanOrEqual(clientWidth);
+  const options = page.locator('.ph-option');
+  await expect(options).toHaveCount(4);
+  const boxes: Box[] = [];
+  for (let i = 0; i < 4; i++) {
+    const button = options.nth(i);
+    const b = (await button.boundingBox())!;
+    expect(b.height).toBeGreaterThanOrEqual(44);
+    expect(b.width).toBeGreaterThanOrEqual(44);
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width).toBeLessThanOrEqual(width);
+    const spill = await button.evaluate((el) => {
+      const e = el as unknown as { scrollWidth: number; clientWidth: number };
+      return e.scrollWidth - e.clientWidth;
+    });
+    expect(spill, `${label}: button ${i + 1} content wider than the button`).toBeLessThanOrEqual(0);
+    boxes.push(b);
+  }
+  for (let i = 0; i < 4; i++)
+    for (let j = i + 1; j < 4; j++) {
+      const [a, b] = [boxes[i]!, boxes[j]!];
+      const apart =
+        a.x + a.width <= b.x + 0.5 ||
+        b.x + b.width <= a.x + 0.5 ||
+        a.y + a.height <= b.y + 0.5 ||
+        b.y + b.height <= a.y + 0.5;
+      expect(apart, `${label}: buttons ${i + 1} and ${j + 1} overlap`).toBe(true);
+    }
+  // Number buttons: the number stays whole and inside its button. (Shape buttons have no
+  // visible words, only a screen-reader name in a 1 px box.)
+  if ((await page.locator('.ph-option .ph-sr-only').count()) === 0)
+    await expectWholeWords(page, `${label} buttons`, '.ph-option');
+}
+
+/** Every element of "How to think" stays inside the screen. */
+async function expectWhyInside(page: Page, label: string, width: number) {
+  await expect(page.getByTestId('ph-why')).toBeVisible();
+  const right = await page
+    .getByTestId('ph-why')
+    .locator('*')
+    .evaluateAll((els) =>
+      Math.max(
+        ...els.map(
+          (el) =>
+            (
+              el as unknown as { getBoundingClientRect(): { right: number } }
+            ).getBoundingClientRect().right,
+        ),
+      ),
+    );
+  expect(right, `${label}: "How to think" sticks out`).toBeLessThanOrEqual(width);
+  await expectWholeWords(page, `${label} how to think`, '.ph-why');
+}
+
+test.describe('pattern hunt large text, fixed rounds (BUG-0027, BUG-0028)', () => {
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+  test.setTimeout(120_000);
+
+  test('320 px / 200%: a wrong answer on a block of 4 shapes (level 2) does not scroll sideways', async ({
+    page,
+    pageErrors,
+  }) => {
+    await newKid(page, 'ph4s', 'en');
+    await levelUpTo(page, 2);
+    const { seed, q } = seedFor(2, (x) => x.kind === 'shape' && x.a === 4);
+    await openSeeded(page, seed, q);
+    await expect(page.getByText('Level 2', { exact: true })).toBeVisible();
+    await expectLargeTextFits(page, 'shape:4 before', 320);
+    await option(page, (nextOf(q) + 1) % 4).click();
+    await expect(page.getByTestId('ph-rule')).toHaveText(TEXT.en.repeats(4));
+    await expect(page.getByTestId('ph-block')).toHaveCount(2);
+    await expectWhyInside(page, 'shape:4', 320);
+    await expectLargeTextFits(page, 'shape:4 after', 320);
+    expect(pageErrors).toEqual([]);
+  });
+
+  for (const width of [320, 375]) {
+    test(`${width} px / 200%: 3-digit answers fit their buttons; "x2 then +1" (level 5) does not scroll sideways`, async ({
+      page,
+      pageErrors,
+    }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await newKid(page, `ph3d${width}`, 'nb');
+      await levelUpTo(page, 5);
+      const { seed, q } = seedFor(5, (x) => x.kind === 'dbl1' && nextOf(x) >= 100);
+      await openSeeded(page, seed, q);
+      const answer = nextOf(q);
+      expect(Math.min(...q.options)).toBeGreaterThanOrEqual(100);
+      await expectLargeTextFits(page, `dbl1 ${width} before`, width);
+      await option(
+        page,
+        q.options.find((v) => v !== answer)!,
+      ).click();
+      await expect(page.getByTestId('ph-eq')).toHaveText(new RegExp(`= ${answer}$`));
+      await expectWhyInside(page, `dbl1 ${width}`, width);
+      await expectLargeTextFits(page, `dbl1 ${width} after`, width);
+      expect(pageErrors).toEqual([]);
+    });
+  }
 });
