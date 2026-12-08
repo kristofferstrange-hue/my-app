@@ -111,11 +111,12 @@ Retro note: a check that lives inside one spec file gets skipped by new pages; s
 Outcome: done. Main CI on 973cbc9 red: world-trip 320 px test (page 4-5 px too wide after my break-word change) x3 projects, and session-ended.spec check() race (radio gone after 401 -> /login). Fix: world-trip CSS/spec back to the developer's CI-green version; session-ended uses click().
 Tests: lint; local x3 projects: world-trip + session-ended 41 pass, session-ended --repeat-each=5 66/66
 Retro note: I merged before the branch CI on my review commit finished; wait for branch CI after review edits.
+
 ## Handoff — developer — ENH-0046 (Pattern hunt)
-Outcome: done (in-review). Branch feat/ENH-0046-pattern-hunt, up to date with main 973cbc9 (ENH-0037, ENH-0039, ENH-0045 World trip)
+Outcome: done (in-review). Branch feat/ENH-0046-pattern-hunt, up to date with main 612767d (ENH-0037, ENH-0039, ENH-0045 World trip + CI fix)
 Changed: src/apps/pattern-hunt/** (new game, 5 levels, shapes as inline SVG), icon, 1 registry line, e2e/pattern-hunt.spec.ts, e2e/home.spec.ts now identical to main (World trip's Tab-per-card change), CHANGELOG, french-check "Sprint 04"
-Tests: lint, typecheck, build OK; npm test 1277 + 47 pass (95 new); CI fonts x3 projects pattern-hunt+home+home-new+language+layout+apps+a11y 156/156
+Tests: lint, typecheck, build OK; npm test 1337 + 47 pass (95 new); CI fonts x3 projects pattern-hunt+world-trip+home+home-new+language+layout+session-ended 150/150; branch CI 48016397866 green (before merging World trip)
 Deviation: no x10 on level 3 (6 terms of x10 cannot stay <= 1000); x2 and x3 only. 5 new fr strings marked * for TASK-0046
 New backlog items: none
-Blockers / needs from human: none
+Blockers / needs from human: GitHub Actions jobs no longer start ("recent account payments have failed or your spending limit needs to be increased", main run 48066819150), so the final branch CI cannot run; the human must fix billing in GitHub Settings -> Billing and plans
 Retro note: copying Math's shell kept the server/levels/result screen trivial; the home Tab-count test needs care with every new card.
