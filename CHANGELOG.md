@@ -9,6 +9,7 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+- Games on phones with large text: Pattern hunt answers (also 1 and 2 digits) get one button per row so the check or cross never covers the number; Math's "How to think" and Tell the time's marked answers, "How to read it" and "Let's practise these again" wrap only between words instead of every 1-2 letters. BUG-0028, BUG-0031, BUG-0032
 - New game "World trip": the countries and capitals of Europe on 4 levels in en/nb/fr; a wrong answer shows the right capital with its region, what the kid's pick really is, and look-alikes such as Slovakia/Slovenia side by side. ENH-0045
 - New game "Pattern hunt": find what comes next in number sequences (+3, −5, ×2, halves, squares, changing jumps, "add the two before") and repeating shapes on 5 levels; a wrong answer shows the jumps between the numbers, the rule and one sum (or the repeating block boxed). ENH-0046
 - Rewards: five outfits for Otto (striped scarf, life ring, telescope, captain's hat, pirate hat) unlock on the reward track; on My rewards a kid picks one (or "No outfit") and Otto wears it on the home page and in every game, on every device. Locked outfits cannot be put on, and nothing can be bought or traded. ENH-0040
