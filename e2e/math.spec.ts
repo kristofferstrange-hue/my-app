@@ -3,6 +3,8 @@ import { test, expect, type Page } from './fixtures';
 import { errorCode, postJson } from './helpers/api';
 import { loginAsLearner, loginViaApi, logout, requireCredentials } from './helpers/auth';
 import { isProductionTarget, uniqueUsername } from './helpers/env';
+import { expectWholeWords } from './helpers/words';
+import { formatProblem } from '../src/apps/math/logic/explain';
 
 /**
  * "Math" slice 1 (ENH-0015): a new kid sees the Math card with "New!", plays a round of 10
@@ -508,4 +510,84 @@ test.describe('math within 1000 on a 320 px phone with 200% text (ENH-0039)', ()
     });
     expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
   });
+});
+
+/** A fixed round: the app seeds its round with Date.now(), so the spec fixes the page clock. */
+const SEED = Date.UTC(2026, 11, 8);
+
+test.describe('math large text, fixed rounds (BUG-0031)', () => {
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+  test.setTimeout(150_000);
+
+  const cases: { level: number; lang: Lang }[] = [
+    { level: 1, lang: 'en' },
+    { level: 8, lang: 'nb' },
+    { level: 11, lang: 'nb' },
+  ];
+  for (const { level, lang } of cases) {
+    test(`320 px / 200%: level ${level} (${lang}), "How to think", the feedback and the buttons wrap between words`, async ({
+      page,
+      pageErrors,
+    }) => {
+      await newKid(page, `mathww${level}`, lang);
+      if (level > 1) await levelUpTo(page, level);
+      const q = makeRound(level, seededRng(SEED))[0]!;
+      await page.clock.setFixedTime(SEED);
+      await page.goto('/apps/math');
+      await expect(page.getByTestId('m-problem')).toHaveAttribute('data-problem', formatProblem(q));
+      await page.evaluate(() => {
+        (globalThis as unknown as BrowserDoc).document.documentElement.style.fontSize = '200%';
+      });
+      const answer = answerOf(q);
+      const options = page.getByRole('group', { name: TEXT[lang].options }).getByRole('button');
+      await options
+        .filter({ hasText: new RegExp(`^${q.options.find((x) => x !== answer)}$`) })
+        .click();
+      await expect(page.getByTestId('m-why')).toContainText(`= ${answer}`);
+
+      const label = `L${level} ${lang}`;
+      await expectWholeWords(page, `${label} how to think`, '.m-why');
+      await expectWholeWords(page, `${label} feedback`, '.m-feedback');
+      await expectWholeWords(page, `${label} buttons`, '.m-option, .m-button');
+      const why = (await page.getByTestId('m-why').boundingBox())!;
+      expect(why.x).toBeGreaterThanOrEqual(0);
+      expect(why.x + why.width).toBeLessThanOrEqual(320);
+      // The answer buttons: big, inside the screen, apart, and the number (with its check or
+      // cross) inside its button.
+      const boxes: { x: number; y: number; width: number; height: number }[] = [];
+      for (let i = 0; i < 4; i++) {
+        const button = options.nth(i);
+        const b = (await button.boundingBox())!;
+        expect(b.height).toBeGreaterThanOrEqual(44);
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width).toBeLessThanOrEqual(320);
+        expect(b.y).toBeGreaterThanOrEqual(why.y + why.height - 1);
+        const spill = await button.evaluate((el) => {
+          const e = el as unknown as { scrollWidth: number; clientWidth: number };
+          return e.scrollWidth - e.clientWidth;
+        });
+        expect(
+          spill,
+          `${label}: button ${i + 1} content wider than the button`,
+        ).toBeLessThanOrEqual(0);
+        boxes.push(b);
+      }
+      for (let i = 0; i < 4; i++)
+        for (let j = i + 1; j < 4; j++) {
+          const [a, b] = [boxes[i]!, boxes[j]!];
+          const apart =
+            a.x + a.width <= b.x + 0.5 ||
+            b.x + b.width <= a.x + 0.5 ||
+            a.y + a.height <= b.y + 0.5 ||
+            b.y + b.height <= a.y + 0.5;
+          expect(apart, `${label}: buttons ${i + 1} and ${j + 1} overlap`).toBe(true);
+        }
+      const { scrollWidth, clientWidth } = await page.evaluate(() => {
+        const el = (globalThis as unknown as BrowserDoc).document.documentElement;
+        return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+      });
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+      expect(pageErrors).toEqual([]);
+    });
+  }
 });

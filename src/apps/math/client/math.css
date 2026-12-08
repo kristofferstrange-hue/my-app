@@ -8,7 +8,8 @@
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
-  padding: 1rem;
+  /* Side padding shrinks on a narrow phone with large text, to leave room for words (BUG-0031). */
+  padding: 1rem min(1rem, 4vw);
   border-radius: 1.5rem;
   background: #ffffff;
   box-shadow: 0 6px 0 #dcfce7;
@@ -116,7 +117,8 @@
   padding: 0.5rem 0.75rem;
   border-radius: 0.75rem;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  /* Whole words: the text drops below the icon instead of breaking every letter (BUG-0031). */
+  overflow-wrap: break-word;
 }
 
 .m-feedback--right {
@@ -131,7 +133,7 @@
 
 /* "How to think" after a wrong answer. */
 .m-why {
-  padding: 0.75rem 1rem;
+  padding: 0.75rem min(1rem, 4vw);
   border: 3px solid #fde047;
   border-radius: 1rem;
   background: #fefce8;
@@ -145,13 +147,17 @@
   color: #78350f;
 }
 
+/*
+ * The steps wrap between words, the equations at their spaces (around the operators). The indent
+ * shrinks on a narrow phone with large text so the text column stays wide enough (BUG-0031).
+ */
 .m-why__steps {
   margin: 0;
-  padding-left: 1.25rem;
+  padding-left: min(1.25rem, 4vw);
   display: grid;
   gap: 0.5rem;
   line-height: 1.4;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .m-why__step {
@@ -162,7 +168,7 @@
 
 .m-why__eq {
   font-weight: 800;
-  font-size: 1.15rem;
+  font-size: max(1rem, min(1.15rem, 5vw));
   color: #3730a3;
   font-variant-numeric: tabular-nums;
 }
@@ -263,7 +269,8 @@
   min-height: 3rem;
   min-width: min(8rem, 100%);
   max-width: 100%;
-  padding: 0.625rem 1.5rem;
+  /* Narrower side padding on a small phone with large text: "Skjønner!" stays whole (BUG-0031). */
+  padding: 0.625rem min(1.5rem, 4vw);
   border: 3px solid #4338ca;
   border-radius: 999px;
   background: #4338ca;
@@ -271,7 +278,7 @@
   font: inherit;
   font-size: 1.125rem;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   cursor: pointer;
 }
 
@@ -312,7 +319,7 @@
 
 .m-result__otto {
   max-width: 100%;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   margin: 0;
   font-weight: 700;
   color: #3730a3;

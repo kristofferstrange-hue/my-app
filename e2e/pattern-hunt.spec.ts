@@ -505,4 +505,38 @@ test.describe('pattern hunt large text, fixed rounds (BUG-0027, BUG-0028)', () =
       expect(pageErrors).toEqual([]);
     });
   }
+  // BUG-0028 round 2: after a pick the check or cross sits next to a 1- or 2-digit number too, so
+  // the two-column grid spilled ("27" ran into "28") on levels 1 to 4.
+  const small: { level: number; width: number; lang: Lang }[] = [
+    { level: 1, width: 320, lang: 'en' },
+    { level: 2, width: 320, lang: 'nb' },
+    { level: 3, width: 320, lang: 'en' },
+    { level: 4, width: 320, lang: 'nb' },
+    { level: 1, width: 375, lang: 'nb' },
+  ];
+  for (const { level, width, lang } of small) {
+    test(`${width} px / 200%: level ${level}, 1- and 2-digit answers fit their buttons after a pick (BUG-0028)`, async ({
+      page,
+      pageErrors,
+    }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await newKid(page, `ph2d${level}${width}`, lang);
+      if (level > 1) await levelUpTo(page, level);
+      const { seed, q } = seedFor(
+        level,
+        (x) => x.kind !== 'shape' && Math.max(...x.options) < 100 && Math.max(...x.options) >= 10,
+      );
+      await openSeeded(page, seed, q);
+      const answer = nextOf(q);
+      await expectLargeTextFits(page, `L${level} ${width} before`, width);
+      await option(
+        page,
+        q.options.find((v) => v !== answer)!,
+      ).click();
+      await expect(page.getByTestId('ph-eq')).toHaveText(new RegExp(`= ${answer}$`));
+      await expectWhyInside(page, `L${level} ${width}`, width);
+      await expectLargeTextFits(page, `L${level} ${width} after`, width);
+      expect(pageErrors).toEqual([]);
+    });
+  }
 });

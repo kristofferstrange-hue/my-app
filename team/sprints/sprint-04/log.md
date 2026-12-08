@@ -246,3 +246,11 @@ Tests: production smoke 11/11 passed in the `mcr.microsoft.com/playwright:v1.65.
 New backlog items: none
 Blockers / needs from human: none. BUG-0028 is partly shipped (3-digit answers fit; 1-2 digit overlap at 320/200 remains) and stays in-progress for sprint 05.
 Retro note: one merge commit with both release branches as parents plus the bookkeeping keeps main CI to a single run.
+
+## Handoff — developer — BUG-0028, BUG-0031, BUG-0032 (follow-up, not in v0.11.0)
+Outcome: done (all three in-review)
+Changed: branch fix/BUG-0031-large-text-games (from d74773d + merge of qa/sprint-04-rc): pattern-hunt.css, math.css, tell-time.css, styles.css (`.app-host` side padding only), e2e pattern-hunt/math/tell-time specs, CHANGELOG
+Tests: lint, typecheck, build OK; npm test 1394 + 47 scripts pass; CI fonts x3 projects pattern-hunt, math, tell-time, layout, language, a11y: 216 passed, 0 failed, 0 flaky. The 9 new fixed-seed 320/200 tests (PH L1-4 + L1 at 375, Math L1/8/11, Tell the time L5 nb) failed on the old CSS first; no existing check loosened
+New backlog items: none
+Blockers / needs from human: none. Tech-lead: Pattern hunt grid adds a 40% floor to the agreed pattern (keeps 2x2 on wide screens instead of 3+1); `.app-host` padding touches every game page
+Retro note: the game page frame's 1.5rem padding (48 px at 200%) caused most of the squeeze; fixing it once helped all three games.
