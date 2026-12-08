@@ -205,3 +205,11 @@ Results: ENH-0045, ENH-0040, BUG-0023, BUG-0026 -> done. ENH-0046 -> in-progress
 New backlog items: BUG-0027 (S3), BUG-0028 (S3), BUG-0029 (S4). Notes on BUG-0017, BUG-0022 (also in Pattern hunt)
 Blockers / needs from human: none
 Retro note: the e2e 320/200 tests pin one question kind, so large-text bugs on other kinds (4-shape blocks, 3-digit answers) only showed up in a sweep over every level.
+
+## Handoff — developer — BUG-0027, BUG-0028 (Pattern hunt large text; unblocks ENH-0046)
+Outcome: done
+Changed: branch fix/BUG-0027-pattern-hunt-large-text (merged origin/qa/sprint-04-batch2 for the bug files; origin/main 77d64e4 up to date): src/apps/pattern-hunt/client/pattern-hunt.css (.ph-options--long like Math; shape blocks min(1.5rem, 8vw) and may wrap; two-part jumps may stack; .ph/.ph-why side padding min(1rem, 4vw)), App.tsx (--long class for number options >= 100), App.test.tsx (+1 unit), e2e/pattern-hunt.spec.ts (+3 fixed-seed tests: shape:4 at 320/200 en; dbl1 3-digit at 320/200 and 375/200 nb; page clock fixed to the seed, kid levelled via API rounds); backlog notes
+Tests: red first: 3/3 new e2e failed (why box right edge 353; button spill 17/12 px). Lint, typecheck, build green; npm test 1394 + scripts 47 pass. E2E CI fonts x3 projects pattern-hunt+layout+language+mascot+a11y 147/147; pattern-hunt --repeat-each=3 --retries 0 x3 projects 75/75. expectWholeWords unchanged (not run on shape buttons: their only text is the 1 px screen-reader name).
+New backlog items: BUG-0030 (S4, sticky "Got it" label split mid-word at 320/200 in nb)
+Blockers / needs from human: none
+Retro note: running expectWholeWords on the new screen found a ~90 px wide "How to think" box (rem paddings at 200% text) that the scrollWidth check alone missed.
