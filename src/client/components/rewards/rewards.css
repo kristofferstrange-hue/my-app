@@ -18,7 +18,7 @@
      (11vw, no change at 100% text from 320 px up), so "Premiene", "récompenses" and "rewards"
      fit on their line at 200% text. Wrap between words; only a word wider than the page itself
      may break (`anywhere` also shrank the min-content width, so short words broke mid-word). */
-  font-size: clamp(min(1.75rem, 11vw), 6vw, 2.5rem);
+  font-size: clamp(max(1rem, min(1.75rem, 11vw)), 6vw, 2.5rem);
   max-width: 100%;
   overflow-wrap: break-word;
 }

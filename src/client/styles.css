@@ -199,7 +199,7 @@ main:has(> .page-top:first-child) {
   overflow-wrap: break-word;
   /* BUG-0025: capped by the screen width (no change at 100% text from 320 px up), so
      "Oppsettkode" and "d’utilisateur" stay whole at 200% text. */
-  font-size: min(1.25rem, 10vw);
+  font-size: max(1rem, min(1.25rem, 10vw));
   font-weight: 700;
 }
 
@@ -258,12 +258,14 @@ main:has(> .page-top:first-child) {
   /* BUG-0019, BUG-0025, TASK-0051: wrap between words; a word breaks only when it cannot fit on
      a line by itself (`anywhere` let the button shrink and split "Sen|d"). On a narrow phone with
      large text the side padding and the smallest text size are capped by the screen width (no
-     change at 100% text from 320 px up), so a word like "déconnecter" fits on one line. */
+     change at 100% text from 320 px up), so a word like "déconnecter" fits on one line.
+     Floor: never smaller than body text (1rem), so the text-size setting is always honoured
+     (only bites below 320 px or above 200% text; review of BUG-0019 r2, WCAG 1.4.4). */
   overflow-wrap: break-word;
   padding: 0.75rem min(1.5rem, 7.5vw);
   border-radius: 999px;
   font: inherit;
-  font-size: min(1.375rem, 10vw);
+  font-size: max(1rem, min(1.375rem, 10vw));
   font-weight: 700;
   cursor: pointer;
 }
