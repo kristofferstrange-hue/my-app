@@ -88,3 +88,21 @@ Tests: lint, typecheck, npm test 1197 + 47 pass; full e2e x3 projects CI fonts 5
 New backlog items: none
 Blockers / needs from human: none
 Retro note: e2e helpers that rebuild random-data expectations must mirror the app's edge cases (zero parts).
+
+## Handoff — developer — ENH-0045
+Outcome: done (in-review)
+Changed: feat/ENH-0045-world-trip. src/apps/world-trip/** (45-country data, look-alikes, 4 levels, explanation + card, server checks codes), icon, registry line, e2e/world-trip.spec.ts, CHANGELOG, fr strings in sprint-03/french-check.md (Sprint 04). main merged in (not rebased: already pushed); TooFastNote/lastCounted adopted.
+Tests: lint, typecheck, build green; npm test 1227 + 47 pass; e2e world-trip + language + layout x3 projects, CI fonts: 102/102.
+New backlog items: none
+Blockers / needs from human: none. nb names to confirm in the next Norwegian check: Helsingfors/Helsinki, Bucuresti/Bukarest (+ Luxembourg/Luxemburg, an Intl allowlist entry).
+Retro note: at 200% text, rem paddings in nested boxes eat a 320 px screen; use min(rem, vw) and overflow-wrap:anywhere inside fixed-width boxes.
+Update: branch CI green on 4e00543 (lint/unit/build + full e2e). Also touched e2e/home.spec.ts (outside my list): the Tab-to-Sign-out loop now allows one Tab per game card; a 3rd card broke its fixed limit of 10 (Pattern hunt would too).
+
+## Handoff — tech-lead — ENH-0045 (review + merge)
+Outcome: done. Squash-merged feat/ENH-0045-world-trip to main (this commit); in-test
+Review: data/regions/names match the item table (45 x en/nb/fr), parity OK, Intl allowlist (en BA, nb LU, fr VA) OK; server accepts the 41 capital-question codes by design (city-states never asked or offered; ENH-0050 widens it), rejects unknown codes, duplicates, wrong length; home.spec Tab limit (+1 per card) sound.
+Fix in review: world-trip CSS overflow-wrap anywhere -> break-word (BUG-0019); expectWholeWords moved to e2e/helpers/words.ts and run in the 320 px/200% world-trip test.
+Tests: lint, typecheck, npm test 1242 + scripts pass; language+layout+home+world-trip x3 projects CI fonts 129/129
+New backlog items: none
+Blockers / needs from human: none
+Retro note: a check that lives inside one spec file gets skipped by new pages; shared helpers get reused.
