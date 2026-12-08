@@ -221,3 +221,28 @@ Tests: merged tree: lint, typecheck, build OK; npm test 1394 + 47 scripts pass; 
 New backlog items: none
 Blockers / needs from human: none
 Retro note: fixing the page clock at a constant seed keeps the tests on random rounds deterministic and not tied to today's date.
+
+## Handoff — tech-writer — v0.11.0 release docs (ENH-0006, ENH-0009, ENH-0037, ENH-0039, ENH-0040, ENH-0043, ENH-0045, ENH-0046, BUG-0019, BUG-0021, BUG-0023, BUG-0025, BUG-0026, BUG-0027, BUG-0028, TASK-0050, TASK-0051)
+Outcome: done (draft docs for v0.11.0 at candidate d74773d; not merged, not tagged)
+Changed: branch docs/release-v0.11.0: CHANGELOG.md ([0.11.0] - 2026-12-08 draft with Added/Changed/Fixed, empty [Unreleased]); team/sprints/sprint-04/release-notes-v0.11.0.md (nb + en); docs/user-guide.md (Ask for an account with real labels, World trip, Pattern hunt, My rewards and Otto's outfit); docs/admin-guide.md (Approve or reject account requests with real steps); docs/runbook.md (v0.11.0 "pending" release-history row with migration 0006 and rollback note per ENH-0040; account-request limits no longer "planned"); docs/README.md index
+Tests: docs only, no code run. git diff --check clean. Labels, limits (3/hour, 20 pending, 30 days, 400 reward XP/day) and level names checked against src/ on d74773d. French check: script over every fr string changed in 234e284..d74773d (268), 0 missing from sprint-03/french-check.md (tooFast lines are listed with the count filled in)
+New backlog items: TASK-0054 (stale docs: README production/languages, user guide without Math/French/sounds, ENH-0008 still "planned"). TASK-0053 was already taken on origin/claude/adoring-heisenberg-w3t7s9
+Blockers / needs from human: none. Before tagging: BUG-0019, BUG-0021, BUG-0025, TASK-0051, BUG-0027, BUG-0028 and ENH-0046 are still in-test; the [0.11.0] section lists them and must drop any that do not reach done. Release date and runbook row are placeholders until devops deploys
+Retro note: backlog IDs are allocated per branch, so parallel branches can hand out the same ID; check remote branches before filing.
+
+## Handoff — qa-engineer — BUG-0019, BUG-0021, BUG-0025, TASK-0051, BUG-0027, BUG-0028, ENH-0046 (release candidate v0.11.0)
+Outcome: done. Report team/test-reports/2026-12-08-sprint-04-rc.md, verdict **GO** for d74773d as v0.11.0 (no open S1/S2, no regression vs v0.10.1).
+Changed: branch qa/sprint-04-rc (report, backlog notes/statuses, 5 new bugs, this log)
+Tests: d74773d local CI=1, CI fonts: lint, typecheck, build green; npm test 1394 + 47 scripts pass; full e2e x3 projects 541 passed / 0 failed / 0 flaky / 11 skipped (8.2 min); CI 48088363072 and Deploy staging 48088363344 green; migration 0006 on a fresh D1 and on a D1 with v0.10.1 schema and data (rows kept, equipped NULL, cascades OK); 5 temporary probes pass (whole-word sweep, outfits API, request -> approve)
+Results: BUG-0019, BUG-0021, BUG-0025, TASK-0051, BUG-0027, ENH-0046 -> done. BUG-0028 -> in-progress (1-2 digit answers overlap the next button after a pick at 320/200)
+New backlog items: BUG-0031 (S3), BUG-0032 (S3), BUG-0033 (S4), BUG-0034 (S4), BUG-0035 (S4). Notes on BUG-0017, BUG-0029
+Blockers / needs from human: production release (v0.11.0) needs the usual go via the Scrum Master; apply D1 migration 0006 before the deploy
+Retro note: a generic whole-word sweep over all text elements, plus a v0.10.1 comparison build, separated real regressions from older large-text debt in minutes. The e2e checks only covered 3-digit answers, so the 2-digit overlap slipped through again.
+
+## Handoff — devops-engineer — v0.11.0 production release (ENH-0006, ENH-0009, ENH-0037, ENH-0039, ENH-0040, ENH-0043, ENH-0045, ENH-0046, BUG-0019, BUG-0021, BUG-0023, BUG-0025, BUG-0026, BUG-0027, BUG-0028 partial, TASK-0050, TASK-0051)
+Outcome: done. v0.11.0 (`d74773d`) is live on production https://skillquest.eikeli.workers.dev (staging: https://skillquest-staging.eikeli.workers.dev).
+Changed: Deploy production run 48169945300 (tag v0.11.0, created by the human) green: Release guard ✅ (tag on main, staging run of d74773d green); D1 migration `0006_user_rewards_equipped` applied exactly once ✅ at 21:54:42 UTC (only pending migration); Worker version `7174c1df-6750-4b44-a3f5-2174538a192d` deployed 21:54:50 UTC; PIN_PEPPER kept; no admin setup code (1 admin). Time Travel restore point: 2026-12-08T21:54:40Z (start of the migration step). Bookkeeping commit on main (via chore/release-v0.11.0): merged docs/release-v0.11.0 and qa/sprint-04-rc (log.md conflict, both sides kept), runbook v0.11.0 row filled in, CHANGELOG [0.11.0] marked released (BUG-0028 dropped from the line: still in-progress), release notes/README status released, release notes on 17 backlog items.
+Tests: production smoke 11/11 passed in the `mcr.microsoft.com/playwright:v1.65.1-noble` container (job 147846989911), incl. `/api/health` = `d74773d` (EXPECTED_VERSION). Direct curl from the agent sandbox is blocked by the egress proxy, so the health check comes from the smoke job.
+New backlog items: none
+Blockers / needs from human: none. BUG-0028 is partly shipped (3-digit answers fit; 1-2 digit overlap at 320/200 remains) and stays in-progress for sprint 05.
+Retro note: one merge commit with both release branches as parents plus the bookkeeping keeps main CI to a single run.
