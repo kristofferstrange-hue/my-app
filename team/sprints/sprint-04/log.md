@@ -71,3 +71,11 @@ Tests: lint, npm test 1182 + 47 pass; full e2e x3 projects CI fonts 492 pass / 1
 New backlog items: none
 Blockers / needs from human: none
 Retro note: an "unexplained" e2e failure on a level-up screen is almost always the pop animation; the helper exists, use it.
+
+## Handoff — developer — ENH-0045
+Outcome: done (in-review)
+Changed: feat/ENH-0045-world-trip. src/apps/world-trip/** (45-country data, look-alikes, 4 levels, explanation + card, server checks codes), icon, registry line, e2e/world-trip.spec.ts, CHANGELOG, fr strings in sprint-03/french-check.md (Sprint 04). main merged in (not rebased: already pushed); TooFastNote/lastCounted adopted.
+Tests: lint, typecheck, build green; npm test 1227 + 47 pass; e2e world-trip + language + layout x3 projects, CI fonts: 102/102.
+New backlog items: none
+Blockers / needs from human: none. nb names to confirm in the next Norwegian check: Helsingfors/Helsinki, Bucuresti/Bukarest (+ Luxembourg/Luxemburg, an Intl allowlist entry).
+Retro note: at 200% text, rem paddings in nested boxes eat a 320 px screen; use min(rem, vw) and overflow-wrap:anywhere inside fixed-width boxes.
