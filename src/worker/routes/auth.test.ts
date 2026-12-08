@@ -64,6 +64,8 @@ describe('POST /api/auth/login', () => {
         language: 'nb',
         createdAt: expect.any(String),
       },
+      // ENH-0040: no Otto outfit chosen.
+      equipped: null,
     });
   });
 

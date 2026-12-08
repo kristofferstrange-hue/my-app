@@ -102,6 +102,46 @@
   margin-top: 1rem;
 }
 
+/* ENH-0040: "Otto's outfit" and the Put on / Take off buttons on outfit rewards. */
+.rewards__outfit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(100%, 28rem);
+  box-sizing: border-box;
+  padding: 0.75rem 1rem;
+  border: 3px solid #0f766e;
+  border-radius: 1rem;
+  background: #f0fdfa;
+  overflow-wrap: break-word;
+}
+
+.rewards__outfit h2 {
+  margin: 0;
+  color: #115e59;
+  font-size: 1.375rem;
+  max-width: 100%;
+}
+
+.rewards__outfit .button,
+.reward__wear {
+  margin-top: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+.reward--worn {
+  border-color: #0f766e;
+  border-width: 4px;
+  background: #f0fdfa;
+}
+
+.reward__wear {
+  min-height: 44px;
+  font-size: 1rem;
+}
+
 /* BUG-0019: the shared `.button` breaks anywhere; these links wrap between words. */
 .rewards .rewards__back,
 .home .home__rewards-link {
