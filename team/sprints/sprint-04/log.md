@@ -27,6 +27,7 @@ Security: lock check before PBKDF2 on CF-Connecting-IP key; 20 cap; 30-day purge
 New backlog items: TASK-0052 (/request in layout.spec); TASK-0035 note (new admin routes)
 Blockers / needs from human: none
 Retro note: route tests that pin every security rule made this review fast.
+<<<<<<< HEAD
 ## Handoff — developer — BUG-0019, BUG-0021, TASK-0050
 Outcome: done
 Changed: branch fix/BUG-0019-word-breaks; rewards.css, sound.css, home.css, language.css, e2e/layout.spec.ts, CHANGELOG.md
@@ -44,3 +45,14 @@ Tests: rebased on 2a18d9c (ENH-0006/0009); lint, npm test 1160 + 47 pass; CI fon
 New backlog items: none
 Blockers / needs from human: none
 Retro note: deferring the hyphens decision to the developer with an e2e that measures it worked.
+=======
+
+## Handoff — tech-lead — new games refinement (ENH-0044, ENH-0045, ENH-0046)
+Outcome: done
+Changed: branch chore/new-games-refinement; ENH-0044 (L), ENH-0045 (M, was L), ENH-0046 (M) ready; docs/games/README.md; docs/adr/0006-world-trip-names-and-flags.md
+Tests: none run (refinement only)
+New backlog items: ENH-0047 (S, ready), ENH-0048 (M, ready), ENH-0049 (M, ready), ENH-0050 (L, ready), ENH-0051 (L, new), ENH-0052 (L, new)
+Order: ENH-0046 (sprint 04 stretch) -> ENH-0045 + ENH-0044 (sprint 05) -> ENH-0047/0048/0049/0050
+Blockers / needs from human: none (French strings and checker questions are in each item for TASK-0046)
+Retro note: the Math plug-in shell makes a new game mostly content + explanation work.
+>>>>>>> origin/chore/new-games-refinement
