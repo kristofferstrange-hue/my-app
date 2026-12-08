@@ -25,3 +25,4 @@ See `tech-lead-input.md`. Production still v0.7.0; v0.10.0 (234e284) should be t
 
 ## Decisions from the human
 - 2026-12-07: account requests wanted; admin approves before sign-in.
+- 2026-12-08: stakeholder: "blow me away with more learning games you come up with yourselves; don't ask, just solve it." SM filed ENH-0044 (fractions), ENH-0045 (countries/capitals/flags), ENH-0046 (patterns). Pattern hunt goes into sprint 04 as stretch if refined small enough; the rest lead sprint 05.
