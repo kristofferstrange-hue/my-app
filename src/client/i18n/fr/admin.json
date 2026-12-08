@@ -78,5 +78,25 @@
     "body": "{{name}} et toute sa progression seront perdus. C’est définitif.",
     "confirm": "Oui, supprimer",
     "cancel": "Annuler"
+  },
+  "requests": {
+    "title": "Demandes ({{count}})",
+    "intro": "Les enfants qui ont demandé un compte. Accepte pour créer le compte avec le code PIN qu’ils ont choisi.",
+    "loading": "Chargement des demandes...",
+    "empty": "Aucune demande en attente.",
+    "language": "Langue",
+    "asked": "Demandé",
+    "approve": "Accepter",
+    "approveLabel": "Accepter {{name}}",
+    "reject": "Refuser",
+    "rejectLabel": "Refuser {{name}}",
+    "approved": "{{name}} peut maintenant se connecter.",
+    "rejected": "La demande de {{name}} a été supprimée.",
+    "gone": "Cette demande a déjà été traitée. La liste est à jour maintenant.",
+    "taken": "Quelqu’un a déjà le nom {{name}}. Refuse cette demande ; l’enfant peut redemander avec un autre pseudo.",
+    "rejectTitle": "Refuser la demande de {{name}} ?",
+    "rejectBody": "{{name}} n’aura pas de compte. Il ou elle peut redemander.",
+    "rejectConfirm": "Oui, refuser",
+    "rejectCancel": "Annuler"
   }
 }

@@ -78,5 +78,25 @@
     "body": "{{name}} and all of their progress will be lost. This can't be undone.",
     "confirm": "Yes, delete",
     "cancel": "Cancel"
+  },
+  "requests": {
+    "title": "Requests ({{count}})",
+    "intro": "Kids who asked for an account. Approve to create the account with the PIN they chose.",
+    "loading": "Loading requests...",
+    "empty": "No requests waiting.",
+    "language": "Language",
+    "asked": "Asked",
+    "approve": "Approve",
+    "approveLabel": "Approve {{name}}",
+    "reject": "Reject",
+    "rejectLabel": "Reject {{name}}",
+    "approved": "{{name}} can now sign in.",
+    "rejected": "The request from {{name}} was removed.",
+    "gone": "That request was already handled. The list is up to date now.",
+    "taken": "Someone already has the name {{name}}. Reject this request; the kid can ask again with another nickname.",
+    "rejectTitle": "Reject the request from {{name}}?",
+    "rejectBody": "{{name}} will not get an account. They can ask again.",
+    "rejectConfirm": "Yes, reject",
+    "rejectCancel": "Cancel"
   }
 }

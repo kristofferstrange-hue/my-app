@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from '../i18n';
 import { SessionProvider } from '../session';
@@ -61,9 +62,11 @@ describe('LoginPage: Otto greets (ENH-0028)', () => {
     await act(async () =>
       root.render(
         <I18nextProvider i18n={i18n}>
-          <SessionProvider>
-            <LoginPage />
-          </SessionProvider>
+          <MemoryRouter>
+            <SessionProvider>
+              <LoginPage />
+            </SessionProvider>
+          </MemoryRouter>
         </I18nextProvider>,
       ),
     );

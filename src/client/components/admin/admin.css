@@ -261,6 +261,35 @@ a.button:focus-visible {
   display: none;
 }
 
+/* ENH-0009: "Requests (N)" sits above the two columns, full width. */
+.admin-requests {
+  margin-top: 1.5rem;
+}
+
+.admin-requests__intro,
+.admin-requests__empty {
+  margin: 0 0 0.75rem;
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+}
+
+.admin-requests .error-message {
+  margin: 0 0 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-requests__notice {
+  margin: 0 0 0.75rem;
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #166534;
+}
+
+.admin-requests__notice:empty {
+  display: none;
+}
+
 .admin-dialog {
   width: min(36rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);

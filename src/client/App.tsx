@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AdminPage } from './pages/AdminPage';
 import { AppHost } from './pages/AppHost';
 import { LoginPage } from './pages/LoginPage';
+import { RequestPage } from './pages/RequestPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SetupPage } from './pages/SetupPage';
 import { HomePage } from './pages/HomePage';
@@ -13,6 +14,7 @@ import {
   APP_PATH,
   HOME_PATH,
   LOGIN_PATH,
+  REQUEST_PATH,
   REWARDS_PATH,
   SETTINGS_PATH,
   SETUP_PATH,
@@ -47,8 +49,8 @@ function SessionSounds({ children }: { children: ReactNode }) {
 }
 
 /**
- * Signed out: /login and /setup (TASK-0013); every other path goes to /login.
- * Signed in: /login and /setup go to the home page; /apps/:appId runs a learning app
+ * Signed out: /login, /setup (TASK-0013) and /request (ENH-0006); every other path goes to /login.
+ * Signed in: /login, /setup and /request go to the home page; /apps/:appId runs a learning app
  * (TASK-0007); /admin is the admin console (ENH-0007), and a learner there goes to the home
  * page (the API checks again); every other path shows the home page for now.
  * /settings (ENH-0005) is the signed-in user's own settings (language).
@@ -80,6 +82,7 @@ function AppRoutes() {
       <Routes>
         <Route path={LOGIN_PATH} element={login} />
         <Route path={SETUP_PATH} element={<SetupPage />} />
+        <Route path={REQUEST_PATH} element={<RequestPage />} />
         <Route path="*" element={<Navigate to={LOGIN_PATH} replace />} />
       </Routes>
     );
@@ -99,6 +102,7 @@ function AppRoutes() {
       />
       <Route path={LOGIN_PATH} element={<Navigate to={HOME_PATH} replace />} />
       <Route path={SETUP_PATH} element={<Navigate to={HOME_PATH} replace />} />
+      <Route path={REQUEST_PATH} element={<Navigate to={HOME_PATH} replace />} />
       <Route path="*" element={home} />
     </Routes>
   );
