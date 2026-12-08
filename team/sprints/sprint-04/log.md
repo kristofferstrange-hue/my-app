@@ -106,3 +106,11 @@ Tests: lint, typecheck, npm test 1242 + scripts pass; language+layout+home+world
 New backlog items: none
 Blockers / needs from human: none
 Retro note: a check that lives inside one spec file gets skipped by new pages; shared helpers get reused.
+
+## Handoff — qa-engineer — ENH-0006, ENH-0009, ENH-0043, ENH-0037, BUG-0019, BUG-0021, TASK-0050, ENH-0039, ENH-0045
+Outcome: partial. Done: ENH-0006, ENH-0009, ENH-0043, ENH-0037, ENH-0039, TASK-0050. Back to in-progress: BUG-0019 (nb "Premien|e mine" still split), BUG-0021 (card titles split; switches OK), ENH-0045 (BUG-0023)
+Changed: chore/sprint-04-qa-1. Report team/test-reports/2026-12-08-sprint-04-batch1.md, backlog notes
+Tests: full local e2e eed399b 505/0 (0 flaky); layout.spec x20 180/180; world-trip local 6 failed / 15 passed; probes 15/15; math property run 90,000 questions, 0 failures. Main CI 973cbc9 RED (7 failed)
+New backlog items: BUG-0023 (S3), BUG-0024 (S4), BUG-0025 (S4), BUG-0026 (S4). No S1/S2
+Blockers / needs from human: none
+Retro note: the expectWholeWords "too long for its box" exception passes layouts that a kid still reads as broken words. Check named words in nb/fr explicitly.
