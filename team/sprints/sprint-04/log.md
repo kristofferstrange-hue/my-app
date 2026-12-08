@@ -180,3 +180,11 @@ Tests: ENH-0040 on the combined tree, local: lint, typecheck, build OK; npm test
 New backlog items: none
 Blockers / needs from human: none
 Retro note: one push per merge and waiting for CI in between kept main green at low CI cost. Every push to any branch starts CI, so bookkeeping goes in the same push as the merge.
+
+## Handoff — developer — BUG-0019, BUG-0021, BUG-0025, TASK-0051 (round 3)
+Outcome: done
+Changed: branch fix/BUG-0019-word-breaks-r2 (merged origin/main 3c7a8d1; sprint log conflict kept both sides); src/client/components/home/home.css (.app-card__title max(1rem, min(1.5rem, 6.5vw))), src/client/components/rewards/rewards.css (track columns min 10.5rem: one column below 380 px; .reward__wear padding-inline 0.5rem); backlog notes
+Tests: red first: layout.spec kid page 3 mobile fails reproduced. Lint, typecheck, unit 1393 + scripts 47, build green. E2E CI fonts x3 projects: language+layout+home+home-new+rewards+outfits+pattern-hunt+admin-users+admin-progress+mascot+world-trip 249/249. expectWholeWords unchanged.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: the locked outfit stays a disabled button (ENH-0040 AC says so); giving it room via the grid was enough, no markup change.
