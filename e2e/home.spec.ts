@@ -171,7 +171,9 @@ test.describe('home page keyboard and accessibility', () => {
 
     const signOut = page.getByRole('button', { name: LABELS.signOut });
     let reached = false;
-    for (let i = 0; i < 10 && !reached; i++) {
+    // One Tab stop per game card, so the bound grows with every installed game (ENH-0046).
+    const maxTabs = 10 + (await page.locator('a.app-card').count());
+    for (let i = 0; i < maxTabs && !reached; i++) {
       await page.keyboard.press('Tab');
       reached = await signOut.evaluate(
         (el) =>
