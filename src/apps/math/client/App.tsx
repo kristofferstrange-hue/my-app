@@ -356,7 +356,11 @@ export default function MathApp({
         {picked !== null ? <GameMascot mood={otto.mood}>{ottoLine}</GameMascot> : null}
         {showWhy ? <MathExplanation problem={question} t={tt} /> : null}
       </div>
-      <div className="m-options" role="group" aria-label={tt('options')}>
+      <div
+        className={`m-options${Math.max(...question.options) >= 100 ? ' m-options--long' : ''}`}
+        role="group"
+        aria-label={tt('options')}
+      >
         {question.options.map((option) => {
           let state = '';
           if (picked !== null && option === answer) state = 'right';

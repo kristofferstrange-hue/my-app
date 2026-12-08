@@ -41,7 +41,7 @@ export const mathAnswer = z.object({
 /**
  * Exactly 10 answers, each a question the game can ask (`isValidProblem`: + and - within 0..20,
  * never negative; times tables 1..10; division with a divisor 1..10 and a whole answer 1..10,
- * never by 0), no question twice. Anything else is not a round the game could have asked:
+ * never by 0; levels 9-11 within 100 and 1000 as `bigLevelOf` describes), no question twice. Anything else is not a round the game could have asked:
  * `400 VALIDATION`, nothing stored.
  */
 export const mathResult = z
@@ -64,7 +64,9 @@ export type MathAnswer = MathResult['answers'][number];
  * Shape version of `MathData` (the manifest `version`). 1 (ENH-0015): the fields below.
  * ENH-0038 (levels 6-8, tables and division) did NOT change the shape, so it stays 1: the new
  * levels only live in `progress.level`, and a release from before ENH-0038 clamps a stored
- * level 6-8 to 5, so rolling back keeps every kid's math progress working (no 500). Bump this
+ * level 6-8 to 5, so rolling back keeps every kid's math progress working (no 500). ENH-0039
+ * (levels 9-11, within 100 and 1000) is the same: a release from before it clamps 9-11 to 8,
+ * and a saved level 8 is no longer the top, so those kids can move on to 9. Bump this
  * (and keep `normalizeData` reading the old shape) only when `MathData` itself changes.
  */
 export const MATH_DATA_VERSION = 1;

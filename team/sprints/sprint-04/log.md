@@ -71,3 +71,20 @@ Tests: lint, npm test 1182 + 47 pass; full e2e x3 projects CI fonts 492 pass / 1
 New backlog items: none
 Blockers / needs from human: none
 Retro note: an "unexplained" e2e failure on a level-up screen is almost always the pop animation; the helper exists, use it.
+
+## Handoff — developer — ENH-0039
+Outcome: done (in-review)
+Changed: branch feat/ENH-0039-math-100 — src/apps/math/** (levels 9-11, MAX_LEVEL 11, split explanation, en/nb/fr), e2e/math.spec.ts, CHANGELOG, runbook rollback line, sprint-03 french-check "Sprint 04"
+Tests: npm test 1144/1144 unit + scripts green; lint, typecheck, build green; e2e math + layout on all projects with DejaVu fonts 78/78
+New backlog items: none
+Blockers / needs from human: none
+Retro note: random draw + one classifier (bigLevelOf) kept client generator and server check in lockstep.
+
+## Handoff — tech-lead — ENH-0039 (review + merge)
+Outcome: done. Squash-merged feat/ENH-0039-math-100 to main (this commit); in-test
+Review: bigLevelOf shared by generator, options and server validation; numbers to 1000; distractors never the answer; tens/ones split; long-answer buttons fit 320 px/200%; runbook rollback line; server.test limits OK. Rebased onto ENH-0037: math keeps lastCounted + TooFastNote
+Fix in review: e2e splitWhy expected a split for "23 − 10" (no ones), the app rightly answers directly -> random flake; fixed
+Tests: lint, typecheck, npm test 1197 + 47 pass; full e2e x3 projects CI fonts 504 pass / 1 flaky (that test) before fix; ENH-0039 math e2e --repeat-each=3 no retries 57/57 after
+New backlog items: none
+Blockers / needs from human: none
+Retro note: e2e helpers that rebuild random-data expectations must mirror the app's edge cases (zero parts).
