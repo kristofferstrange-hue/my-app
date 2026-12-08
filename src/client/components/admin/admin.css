@@ -32,7 +32,7 @@ a.button:focus-visible {
 
 .admin h1 {
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-size: clamp(min(2rem, 11.25vw), 7vw, 3rem);
   color: #4338ca;
 }
@@ -68,7 +68,7 @@ a.button:focus-visible {
 .admin__section h2 {
   margin: 0 0 0.75rem;
   font-size: 1.625rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .admin-form {
@@ -123,11 +123,12 @@ a.button:focus-visible {
 .choice__option {
   display: inline-flex;
   max-width: 100%;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   align-items: center;
   gap: 0.625rem;
   min-height: 3.5rem;
-  padding: 0.5rem 1.125rem;
+  /* BUG-0025: side padding capped by the screen width (no change at 100% text from 320 px). */
+  padding: 0.5rem min(1.125rem, 5.625vw);
   border: 3px solid #6b7280;
   border-radius: 0.75rem;
   background: #ffffff;
@@ -156,6 +157,9 @@ a.button:focus-visible {
 
 .user-list {
   display: grid;
+  /* TASK-0051: with `overflow-wrap: break-word` a long word counts in the cards' min-content
+     width; a 0 minimum keeps the cards inside a 320 px page (no sideways scroll). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   margin: 0;
   padding: 0;
@@ -163,6 +167,7 @@ a.button:focus-visible {
 }
 
 .user-card {
+  min-width: 0;
   padding: 0.75rem 1rem;
   border: 2px solid #d1d5db;
   border-radius: 0.75rem;
@@ -173,7 +178,7 @@ a.button:focus-visible {
   margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .user-card__facts {
@@ -201,7 +206,7 @@ a.button:focus-visible {
 
 .user-card__facts dd {
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-weight: 600;
 }
 
@@ -269,18 +274,18 @@ a.button:focus-visible {
 .admin-requests__intro,
 .admin-requests__empty {
   margin: 0 0 0.75rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-size: 1.125rem;
 }
 
 .admin-requests .error-message {
   margin: 0 0 0.75rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .admin-requests__notice {
   margin: 0 0 0.75rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-size: 1.125rem;
   font-weight: 700;
   color: #166534;
@@ -309,7 +314,7 @@ a.button:focus-visible {
 .admin-dialog__title {
   margin: 0 0 0.75rem;
   font-size: 1.625rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .admin-dialog__text {
@@ -363,5 +368,5 @@ a.button:focus-visible {
   margin: 0;
   font-size: 1.125rem;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }

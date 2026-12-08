@@ -45,7 +45,8 @@ a.settings__back:focus-visible {
   min-width: 0;
   max-width: 28rem;
   margin: 0;
-  padding: 1rem min(1.25rem, 6.25vw) 1.25rem;
+  /* BUG-0021: side padding capped by the screen width (no change at 100% text from 320 px). */
+  padding: 1rem min(1.25rem, 3.75vw) 1.25rem;
   border: 3px solid #c7d2fe;
   border-radius: 1rem;
   background: #ffffff;
@@ -56,8 +57,10 @@ a.settings__back:focus-visible {
   max-width: 100%;
   box-sizing: border-box;
   overflow-wrap: break-word;
-  padding: 0 0.5rem;
-  font-size: 1.5rem;
+  padding: 0 min(0.5rem, 2.5vw);
+  /* BUG-0021: the smallest size is capped by the screen width (no change at 100% text from
+     320 px up), so "Language" / "Langue" stays whole at 200% text. */
+  font-size: min(1.5rem, 10vw);
   font-weight: 700;
 }
 
@@ -86,10 +89,11 @@ a.settings__back:focus-visible {
   align-items: center;
   gap: 0.75rem;
   min-height: 3.5rem;
-  padding: 0.5rem 1rem;
+  padding: 0.5rem min(1rem, 3.75vw);
   border: 3px solid #6b7280;
   border-radius: 0.75rem;
-  font-size: 1.375rem;
+  /* BUG-0021: capped by the screen width (no change at 100% text from 320 px up). */
+  font-size: min(1.375rem, 10vw);
   font-weight: 600;
   cursor: pointer;
 }

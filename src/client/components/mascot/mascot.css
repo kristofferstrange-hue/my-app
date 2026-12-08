@@ -106,14 +106,16 @@
   max-width: 13rem;
   box-sizing: border-box;
   margin: 0;
-  padding: 0.5rem 1rem;
+  /* TASK-0051: side padding capped by the screen width (no change at 100% text from 320 px),
+     so "learner!" keeps its "!" at 200% text on a 320 px phone. */
+  padding: 0.5rem min(1rem, 5vw);
   border: 2px solid #c7d2fe;
   border-radius: 1.25rem;
   background: #ffffff;
   color: #111827;
   font-size: 1.25rem;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* The home page greeting by name is the main line of the page, so it is bigger. */
@@ -151,5 +153,5 @@
   color: #1e1b4b;
   font-weight: 700;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
