@@ -21,6 +21,14 @@ body {
   text-align: center;
 }
 
+/*
+ * Game pages: the side padding shrinks on a narrow phone with large text (320 px at 200%), so
+ * the game card keeps room for whole words (BUG-0031, BUG-0032). Unchanged from 600 px wide up.
+ */
+.app-host {
+  padding-inline: min(1.5rem, 4vw);
+}
+
 .hello h1 {
   margin: 0;
   /* BUG-0007: the smallest size is capped by the screen width (no change at 100% text from
