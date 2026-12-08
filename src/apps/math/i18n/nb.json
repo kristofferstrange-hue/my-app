@@ -37,7 +37,10 @@
     "5": "blandede oppgaver",
     "6": "2-, 5- og 10-gangen",
     "7": "gangetabellen fra 1 til 10",
-    "8": "deling"
+    "8": "deling",
+    "9": "pluss og minus opp til 100",
+    "10": "pluss og minus med tierovergang opp til 100",
+    "11": "pluss og minus opp til 1000"
   },
   "why": {
     "title": "Slik kan du tenke",
@@ -50,6 +53,10 @@
     "timesAdd": "{{a}} × {{b}} betyr {{b}} lagt sammen {{a}} ganger.",
     "timesOne": "1 × {{b}} er bare {{b}} én gang.",
     "divide": "Hvilket tall ganger {{b}} blir {{a}}? {{q}} × {{b}} = {{a}}, så {{a}} : {{b}} = {{q}}.",
+    "splitAdd": "Legg sammen tierne og enerne hver for seg, og legg så sammen svarene.",
+    "splitAdd3": "Legg sammen hundrerne, tierne og enerne hver for seg, og legg så sammen svarene.",
+    "splitSub": "Trekk fra tierne først, så enerne.",
+    "splitSub3": "Trekk fra hundrerne først, så tierne, så enerne.",
     "gotIt": "Skjønner!"
   },
   "next": "Neste",
