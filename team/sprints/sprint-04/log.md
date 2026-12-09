@@ -289,3 +289,11 @@ Tests: lint, typecheck, build OK; npm test 1394 + 47 scripts; e2e math, admin-pr
 New backlog items: none
 Blockers / needs from human: none
 Retro note: a clear root-cause note with a probe count (14/120 vs 0/120) made the flaky-test review quick.
+
+## Handoff — qa-engineer — BUG-0028, BUG-0031, BUG-0032, BUG-0036, TASK-0055, BUG-0013 (sprint 04 closing)
+Outcome: done. **Verdict: GO** for 29fa306 as v0.11.1 (no open S1/S2/S3). Report: team/test-reports/2026-12-08-sprint-04-closing.md
+Changed: team/backlog (BUG-0028, 0031, 0032, 0036, TASK-0055, BUG-0013 -> done; notes on BUG-0017, 0022, 0029, 0030, 0033, 0034, 0035; new BUG-0037), test report, this log (branch qa/sprint-04-closing)
+Tests: local CI=1 build of 29fa306, CI fonts: lint, typecheck OK; npm test 1394 + 47 scripts; full e2e x3 projects 574 passed / 0 failed / 0 flaky / 11 skipped; admin-progress --repeat-each=10 --retries=0 x3 projects 90/90; QA probes (game + page sweep at 320/200, 375/200, 320/100 en/nb/fr; 2x2 at 100% on phone/tablet/desktop) 46 passed. CI 48187242230 and Deploy staging 48187242261 green.
+New backlog items: BUG-0037 (S4, World trip 3+1 answers and mid-word splits on tablet/desktop, pre-existing)
+Blockers / needs from human: none
+Retro note: Reusing the RC whole-word probe plus a per-button spill/overlap/grid check made the 4-game x 3-language x 3-size sweep a 4-minute run.
