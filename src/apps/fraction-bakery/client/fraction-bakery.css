@@ -1,0 +1,447 @@
+/*
+ * "Fraction bakery" (ENH-0044). Mobile first: fits 320 px, also with 200% text, no horizontal
+ * scroll. Built from Pattern hunt's layout. Nothing here animates (prefers-reduced-motion).
+ */
+
+.fb {
+  width: 100%;
+  max-width: 34rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  /* Side padding shrinks on a narrow phone with large text, to leave room for words (BUG-0027). */
+  padding: 1rem min(1rem, 4vw);
+  border-radius: 1.5rem;
+  background: #ffffff;
+  box-shadow: 0 6px 0 #ede9fe;
+}
+
+.fb-meta {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: #3730a3;
+}
+
+.fb-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: #fde68a;
+  color: #78350f;
+}
+
+.fb-question {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.fb-question:focus,
+.fb-result__title:focus {
+  outline: none;
+}
+
+.fb-question:focus-visible,
+.fb-result__title:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 4px;
+}
+
+.fb-question__prompt {
+  margin: 0;
+  font-size: clamp(1.15rem, 5vw, 1.4rem);
+  font-weight: 700;
+  color: #1f2937;
+  text-align: center;
+}
+
+.fb-feedback-slot {
+  width: 100%;
+  min-height: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.fb-feedback {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+.fb-feedback--right {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.fb-feedback--wrong {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+/* "Let's look at the slices" after a wrong answer. */
+.fb-why {
+  padding: 0.75rem min(1rem, 4vw);
+  border: 3px solid #fde047;
+  border-radius: 1rem;
+  background: #fefce8;
+  color: #1f2937;
+  text-align: left;
+}
+
+.fb-why__title {
+  margin: 0 0 0.375rem;
+  font-weight: 800;
+  color: #78350f;
+}
+
+/*
+ * As in Pattern hunt (BUG-0028): one column when two would not fit, so on a 320 or 375 px phone
+ * with 200% text every answer gets the full width; at most two columns (2 x 2) on wide screens.
+ */
+.fb-options {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(40%, min(100%, 6.5rem)), 1fr));
+  gap: 0.625rem;
+}
+
+.fb-option {
+  min-height: 3.5rem;
+  min-width: 2.75rem;
+  display: flex;
+  /* The check or cross may wrap above the number when both do not fit side by side. */
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 3px solid #4338ca;
+  border-radius: 1rem;
+  background: #eef2ff;
+  color: #1e1b4b;
+  font: inherit;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.fb-option:hover:not(:disabled) {
+  background: #e0e7ff;
+}
+
+.fb-option:focus-visible,
+.fb-button:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.fb-option:disabled {
+  cursor: default;
+  color: #374151;
+  border-color: #9ca3af;
+  background: #f9fafb;
+}
+
+.fb-option--right,
+.fb-option--right:disabled {
+  border-color: #15803d;
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.fb-option--wrong,
+.fb-option--wrong:disabled {
+  border-color: #b91c1c;
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+.fb-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+}
+
+/* "Got it" stays visible at the bottom of the screen while the kid reads. */
+.fb-next--got-it {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 1;
+  box-shadow: 0 4px 12px rgb(30 27 75 / 0.25);
+}
+
+.fb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.fb-button {
+  min-height: 3rem;
+  min-width: min(8rem, 100%);
+  max-width: 100%;
+  /* Narrower sides on a small phone, so "Skjønner!" fits at 200% text. */
+  padding: 0.625rem min(1.5rem, 4vw);
+  border: 3px solid #4338ca;
+  border-radius: 999px;
+  background: #4338ca;
+  color: #ffffff;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  overflow-wrap: break-word;
+  cursor: pointer;
+}
+
+.fb-button--secondary {
+  background: #ffffff;
+  color: #3730a3;
+}
+
+.fb-result__head {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.fb-result__mascot {
+  flex: none;
+}
+
+.fb-result__intro {
+  flex: 1 1 10rem;
+  max-width: 22rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  text-align: center;
+}
+
+.fb-result__title {
+  margin: 0;
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  color: #3730a3;
+}
+
+.fb-result__otto {
+  max-width: 100%;
+  overflow-wrap: break-word;
+  margin: 0;
+  font-weight: 700;
+  color: #3730a3;
+}
+
+.fb-result__xp {
+  margin: 0;
+  max-width: 28rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  color: #b45309;
+}
+
+.fb-result__level,
+.fb-result__goal {
+  margin: 0;
+  max-width: 28rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.fb-result__level {
+  font-weight: 700;
+  color: #0f766e;
+}
+
+.fb-result__goal {
+  color: #374151;
+}
+
+/* ---- pictures ---- */
+
+.fb-pic {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* The question picture: big, but it shrinks on a narrow screen with large text. */
+.fb-pizza.fb-pic--question {
+  width: min(13rem, 70vw);
+}
+
+.fb-bar.fb-pic--question {
+  width: min(22rem, 100%);
+}
+
+.fb-pizza.fb-pic--why {
+  width: min(14rem, 72vw);
+  margin: 0 auto 0.5rem;
+}
+
+.fb-bar.fb-pic--why {
+  width: 100%;
+  margin: 0 0 0.5rem;
+}
+
+/* Pictures as answers ("Which picture shows 3/4?"): they fill their button. */
+.fb-pizza.fb-pic--option {
+  width: min(7rem, 100%);
+}
+
+.fb-bar.fb-pic--option {
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+.fb-options--pick .fb-option {
+  flex-wrap: nowrap;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* ---- fractions: the top number over a line over the bottom number ---- */
+
+.fb-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  line-height: 1.05;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fb-frac__n {
+  min-width: 1.2em;
+  padding: 0 0.15em 0.05em;
+  border-bottom: 0.12em solid currentColor;
+  text-align: center;
+}
+
+.fb-frac__d {
+  padding-top: 0.05em;
+}
+
+.fb-frac--big {
+  font-size: clamp(2rem, 10vw, 2.75rem);
+  color: #1e1b4b;
+}
+
+.fb-frac--small {
+  font-size: 1.1rem;
+}
+
+.fb-question__prompt--pick {
+  font-size: clamp(1.15rem, 5vw, 1.4rem);
+}
+
+.fb-question__prompt--pick .fb-frac {
+  margin: 0 0.15em;
+  font-size: 1.4em;
+}
+
+/* "Which is bigger?": the two fractions side by side. */
+.fb-pair {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 2.5rem;
+}
+
+.fb-pair li {
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.75rem;
+  background: #fff7ed;
+}
+
+/* The words "More than half" / "They are the same." in a button: smaller than a number. */
+.fb-options--half .fb-option > span:not(.fb-frac),
+.fb-options--compare .fb-option > span:not(.fb-frac) {
+  font-size: 1.125rem;
+  font-weight: 700;
+  overflow-wrap: break-word;
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
+}
+
+.fb-why__line {
+  margin: 0 0 0.375rem;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+.fb-why__line .fb-frac {
+  margin: 0 0.1em;
+  font-size: 0.95em;
+}
+
+.fb-why__mistake {
+  font-weight: 700;
+  color: #7f1d1d;
+}
+
+/* Two bars of the same length, one above the other, each with its fraction on the left. */
+.fb-bars {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* A fixed-width fraction column keeps both bars exactly the same length. */
+.fb-bars__row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.fb-bars__row .fb-frac {
+  justify-self: center;
+}
+
+.fb-bar.fb-bar--why {
+  width: 100%;
+}
+
+.fb-nowrap {
+  white-space: nowrap;
+}
+
+/* Long words ("Exactement", "halvparten") at 320 px / 200% text: a little less side padding. */
+.fb-options--half .fb-option,
+.fb-options--compare .fb-option {
+  padding-inline: min(0.5rem, 2vw);
+}

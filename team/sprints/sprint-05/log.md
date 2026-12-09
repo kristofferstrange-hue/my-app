@@ -124,3 +124,11 @@ Tests: lint, typecheck clean; vitest 1568/1568; test:scripts 76/76; build OK; `g
 New backlog items: none (BUG-0017 note: Otto bubble "Nouvea|u" in fr).
 Blockers / needs from human: none.
 Retro note: rendering the sheet larger (emblems at 260 px) caught a mismatch that the 90 px sheet hid: the Vatican key rings.
+
+## Handoff — developer — ENH-0044
+Outcome: done (in-review)
+Changed: branch `feat/ENH-0044-fraction-bakery`: new `src/apps/fraction-bakery/**`, a line in `src/apps/registry.ts`, new `e2e/fraction-bakery.spec.ts`, CHANGELOG, French sheet (sprint-03). origin/main c570a78 merged in.
+Tests: lint, typecheck and build OK; unit 1491/1491 + scripts 76/76; full e2e on 3 projects with CI fonts: 667 passed, 35 skipped, 0 failed.
+New backlog items: none
+Blockers / needs from human: none. Deviations from the item (tech-lead to accept): half and compare have 3 answers, not 4; compare is drawn as bars only; "44 x 44" means each picture, not each slice. See the item note.
+Retro note: the shared layout helpers and a fixed-seed case table made the "every kind x level" rule cheap to meet. Running each viewport in one project kept e2e time down.

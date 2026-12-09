@@ -1,0 +1,98 @@
+{
+  "title": "Brøkbakeriet",
+  "description": "Del pizzaer og plater i biter og lær brøk.",
+  "question": {
+    "name": "Hvilken brøk er farget?",
+    "pick": "Hvilket bilde viser {{fraction}}?",
+    "half": "Mer enn halvparten, mindre enn halvparten eller nøyaktig halvparten?",
+    "compare": "Hvilken er størst?"
+  },
+  "say": {
+    "fraction": "{{n}} av {{d}}",
+    "pizza": "{{n}} av {{d}} like store biter er farget.",
+    "bar": "{{n}} av {{d}} like store biter er farget.",
+    "pair": "De to brøkene"
+  },
+  "answer": {
+    "more": "Mer enn halvparten",
+    "less": "Mindre enn halvparten",
+    "exactly": "Nøyaktig halvparten",
+    "same": "De er like store."
+  },
+  "progress": "Oppgave {{n}} av {{total}}",
+  "level": "Nivå {{level}}",
+  "options": "Velg svaret",
+  "feedback": {
+    "right": "Riktig!",
+    "wrong": "Ikke helt.",
+    "answer": "Riktig svar er {{answer}}.",
+    "half": {
+      "more": "Det er mer enn halvparten.",
+      "less": "Det er mindre enn halvparten.",
+      "exactly": "Det er nøyaktig halvparten."
+    },
+    "bigger": "{{fraction}} er størst."
+  },
+  "otto": {
+    "look": "La oss se på bitene sammen!"
+  },
+  "streak": "{{n}} på rad!",
+  "levelName": {
+    "1": "å navngi brøker",
+    "2": "mindre biter og halvparten",
+    "3": "å sammenligne brøker"
+  },
+  "why": {
+    "title": "La oss se på bitene",
+    "bars": "Begge som like lange staver",
+    "cut": {
+      "pizza_one": "Pizzaen er delt i {{d}} like store biter. {{count}} er farget, så det er {{fraction}}.",
+      "pizza_other": "Pizzaen er delt i {{d}} like store biter. {{count}} er farget, så det er {{fraction}}.",
+      "bar_one": "Plata er delt i {{d}} like store biter. {{count}} er farget, så det er {{fraction}}.",
+      "bar_other": "Plata er delt i {{d}} like store biter. {{count}} er farget, så det er {{fraction}}."
+    },
+    "numbers": {
+      "pizza": "Tallet nederst sier hvor mange biter, tallet øverst hvor mange som er farget.",
+      "bar": "Tallet nederst sier hvor mange biter, tallet øverst hvor mange som er farget."
+    },
+    "swapped": "Du byttet om øverst og nederst.",
+    "half": {
+      "more": "Doble det: {{n}} + {{n}} = {{twice}}. Det er mer enn {{d}}, så det er mer enn halvparten.",
+      "less": "Doble det: {{n}} + {{n}} = {{twice}}. Det er mindre enn {{d}}, så det er mindre enn halvparten.",
+      "exactly": "Doble det: {{n}} + {{n}} = {{twice}}. Det er nøyaktig {{d}}, så det er nøyaktig halvparten."
+    },
+    "rule": {
+      "sameD": "Bitene er like store, så flere biter er mer.",
+      "sameN": "Flere biter betyr mindre biter.",
+      "unit": "{{big}} er større enn {{small}}, men bitene er mindre.",
+      "halves": "Begge er nøyaktig halvparten, så de er like store."
+    },
+    "gotIt": "Skjønner!"
+  },
+  "next": "Neste",
+  "finish": "Se resultatet",
+  "result": {
+    "title": "Du fikk {{correct}} av {{total}}",
+    "xp": "+{{xp}} XP",
+    "xpBonus": "+{{xp}} XP, inkludert +{{bonus}} i rekkebonus",
+    "stars": "{{n}} av {{max}} stjerner",
+    "tryAgain": "Godt øvd! Vil du prøve igjen?",
+    "totalXp": "{{xp}} XP",
+    "levelUp": "Nytt nivå! Du er nå på nivå {{level}}.",
+    "oneMore": "Bra runde! Én til sånn, så når du nivå {{level}}.",
+    "top": "Bra runde! Du er på det høyeste nivået.",
+    "stay": "Du blir på nivå {{level}}. Bare fortsett å øve!",
+    "down": "La oss øve litt mer på {{what}}. Du er på nivå {{level}} nå, og du beholder alle poengene dine.",
+    "floor": "Godt øvd! Nå fortsetter vi.",
+    "saving": "Lagrer resultatet …",
+    "error": "Vi fikk ikke lagret resultatet.",
+    "retry": "Prøv igjen",
+    "again": "Spill igjen",
+    "home": "Tilbake til startsiden"
+  },
+  "goal": {
+    "top": "Høyeste nivå!",
+    "oneMore": "Én runde til med {{good}} av 10, så når du nivå {{level}}",
+    "rounds": "Få {{good}} av 10 to runder på rad for å nå nivå {{level}}"
+  }
+}
