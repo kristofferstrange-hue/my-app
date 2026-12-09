@@ -96,8 +96,10 @@ tab. Then the app takes you back to the sign-in page. It says **Please sign in f
 - There is also a limit per device or internet connection: after 20 wrong sign-ins within
   15 minutes (any nicknames), sign-in from that connection pauses for 15 minutes. At home all
   devices often share one connection.
-- You cannot end a pause early yet. An **Unlock** button in the admin pages is planned
-  (ENH-0008), and so is setting a new PIN for a child who forgot theirs.
+- After 10 wrong PINs for one nickname within 24 hours, the nickname pauses for a whole day
+  ("Too many tries today"). This stops slow guessing.
+- To end a pause early, press **Unlock** next to the child on the admin page. It ends both
+  pauses at once.
 - Forgot your own grown-up PIN? See
   [admin guide: I forgot my PIN](admin-guide.md#i-forgot-my-pin).
 

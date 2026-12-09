@@ -133,6 +133,10 @@ There are two kinds of pause:
 
 - **For one nickname.** After 5 wrong PINs for the same nickname within 15 minutes, that
   nickname is paused for 15 minutes.
+- **For one nickname, for the day.** After 10 wrong PINs for the same nickname within 24 hours
+  (even with breaks in between), that nickname is paused for 24 hours. The child sees "Too many
+  tries today. Ask a grown-up to unlock your account, or try again tomorrow." A correct sign-in
+  starts the count again. This stops someone from slowly guessing a child's PIN.
 - **For one device or internet connection.** After 20 wrong sign-ins from the same device or
   connection within 15 minutes, with any nicknames, sign-in from that connection is paused for
   15 minutes. At home, all your devices often share one internet connection, so this pause can
@@ -140,15 +144,15 @@ There are two kinds of pause:
 
 Good to know:
 
-- The pause ends by itself after 15 minutes.
+- The pause ends by itself (after 15 minutes, or 24 hours for the daily pause).
 - Trying again during the pause does not make it longer.
+- The user list shows **Locked (… min)** next to a paused child, for either pause.
 
-**What you can do today:** wait 15 minutes with the child. There is no way yet to end a pause
-early or to give a child a new PIN.
-
-**Planned (ENH-0008), not in the app yet:** an **Unlock** button to end a pause early, and setting
-a new PIN for a child who forgot theirs. These will be on the admin page, which today can only
-list and add users (see [Edit a user](#edit-a-user), planned).
+**What you can do:** press **Unlock** next to the child on the admin page. It ends both pauses
+(the 15-minute one and the daily one) at once, and the child can sign in straight away. If the
+child forgot their PIN, give them a new one with **Edit**; that also ends both pauses. If a
+child's nickname is paused again and again while nobody is using it, someone may be guessing:
+consider giving the child a new nickname or a longer PIN.
 
 For the technical details, see the [runbook](runbook.md#login-is-rate-limited).
 

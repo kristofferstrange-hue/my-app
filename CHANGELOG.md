@@ -14,6 +14,10 @@ One line per done backlog item, ending with its ID.
 - Every game has a "Back to menu" button above its title; in the middle of a round it first asks "Leave this round?" (an unfinished round saves nothing, XP and level stay as they were). ENH-0053
 - Pattern hunt level 6 "detective": patterns where shape and colour each repeat on their own rhythm (every colour also has its own fill style, so colour is never the only clue), and number patterns with a missing term in the middle ("What is missing?"). Rolling back clamps a stored level 6 to 5. ENH-0047
 
+### Security
+
+- Slow PIN guessing is stopped: after 10 wrong PINs in 24 hours a nickname pauses for a day ("Too many tries today", in English, Norwegian and French); the parent's Unlock ends both pauses. The "ask for an account" form now limits how many taken nicknames one device (10 per hour) and everyone together (100 per day) can try, so nobody can list who has an account. No migration. BUG-0038
+
 ## [0.11.1] - 2026-12-09
 
 Released from `29fa306` (Deploy production run 48237927408). No database migrations; rolling back to

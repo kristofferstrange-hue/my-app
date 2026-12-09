@@ -618,6 +618,9 @@ and try again."
 The limits (ADR-0001):
 
 - **Per username:** 5 failed attempts in 15 minutes lock that username for 15 minutes.
+- **Per username, daily** (BUG-0038): 10 failed attempts in 24 hours lock that username for
+  24 hours (key `d:<username>`). A correct sign-in clears it. The page then says "Too many tries
+  today. Ask a grown-up ...".
 - **Per client:** 20 failed attempts in 15 minutes block that client. The client key is an HMAC
   of IP + date, so raw IPs are never stored.
 - **Setup codes** on `/setup`: 5 wrong codes from one client in 15 minutes block that client's
@@ -625,6 +628,11 @@ The limits (ADR-0001):
 - **Account requests** (ENH-0006, from v0.11.0): at most 3 per client per hour (key
   `r:<client>`, then `429 RATE_LIMITED` for an hour), and at most 20 pending in total
   (`409 REQUESTS_FULL`). Requests older than 30 days are deleted on the next request.
+- **"Username taken" answers on account requests** (BUG-0038): each `409 USERNAME_TAKEN` counts
+  on `q:<client>` (10 per hour, then 1 h lock) and on the global `q:all` (100 per 24 h, then
+  24 h lock for everybody). The lock is checked before the username lookup, so nobody can list
+  which usernames exist. A `q:all` lock means someone probed hard; the form says "taking a
+  break, try tomorrow" to every kid until it ends. Grown-ups can still add accounts on /admin.
 
 How it behaves (ENH-0003, `src/worker/auth/rate-limit.ts`):
 
@@ -639,15 +647,19 @@ How it behaves (ENH-0003, `src/worker/auth/rate-limit.ts`):
 
 What to do:
 
-1. **Wait.** Locks end by themselves after 15 minutes. Tell the kid or parent to wait.
+1. **Kid locked?** A parent presses **Unlock** on the admin page (clears both `u:` and `d:`).
+   Otherwise locks end by themselves after 15 minutes (24 hours for the daily lock).
 2. **Forgot PIN?** See [Reset a forgotten PIN](#reset-a-forgotten-pin): a recovery code for a
-   grown-up; for a kid, planned with ENH-0008.
+   grown-up; for a kid, the parent sets a new PIN with **Edit** (also clears both locks).
 3. **Many locks for one username that nobody is using?** Someone may be guessing. Leave the lock
    in place and check the logs.
 
-There is no supported way to clear a lock early on staging or production. A locked kid just waits
-15 minutes. An admin **Unlock** action in the admin console is planned (ENH-0008). Until then,
-do not delete `login_attempts` rows on staging or production by hand.
+The supported way to clear a kid's lock early is the admin **Unlock** button. Do not delete
+`login_attempts` rows on staging or production by hand.
+
+BUG-0038 added no migration: the new keys (`d:`, `q:`, `q:all`) live in the existing
+`login_attempts` table, so rolling back to an older version is safe. The older code ignores the
+new rows and the next write purges them once they are 24 hours old.
 
 Locally you may clear all locks:
 `npx wrangler d1 execute DB --local --config wrangler.jsonc --command "DELETE FROM login_attempts"`.

@@ -715,3 +715,13 @@ words agree with the shape (`étoile` is feminine: `étoile bleue rayée`); the 
 | The colour repeats every {{n}} | La couleur se répète toutes les {{n}} cases | `app.pattern-hunt:why.colourRow` |  |  |
 | The jump on both sides of the gap must fit the rule. | Le saut doit suivre la règle des deux côtés du trou. | `app.pattern-hunt:why.gap` |  |  |
 | Shape and colour each repeat on their own. | La forme et la couleur se répètent chacune à leur rythme. | `app.pattern-hunt:rule.own` |  |  |
+
+### Sign-in and request pauses for the whole day (BUG-0038, sprint 05)
+
+Shown when someone has tried too many wrong PINs for one nickname today, or when the "ask for an
+account" form is paused for the day because too many taken nicknames were tried.
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Too many tries today. Ask a grown-up to unlock your account, or try again tomorrow. | Trop d’essais aujourd’hui. Demande à un adulte de débloquer ton compte, ou réessaie demain. | `auth:login.lockedToday` |  |  |
+| The request form is taking a break. Try again tomorrow, or ask a grown-up to make an account for you. | Le formulaire fait une pause. Réessaie demain, ou demande à un adulte de te créer un compte. | `auth:request.restingToday` |  |  |
