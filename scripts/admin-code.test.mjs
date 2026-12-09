@@ -423,7 +423,12 @@ describe('cf-deploy.mjs admin-code (CI step, fake wrangler binary)', () => {
       codeDir: join(dir, 'code'),
     };
     for (const f of [files.summary, files.output]) writeFileSync(f, '');
-    const run = (command = 'admin-code') =>
+    // TASK-0058: by default the run looks like a GitHub Actions run in a PRIVATE repo, so the
+    // results do not depend on whether the test itself runs in CI. Tests override `extra`.
+    const run = (
+      command = 'admin-code',
+      extra = { GITHUB_ACTIONS: 'true', REPO_VISIBILITY: 'private' },
+    ) =>
       spawnSync(process.execPath, [CF_DEPLOY, command, '--env', 'staging'], {
         cwd: dir,
         encoding: 'utf8',
@@ -437,6 +442,9 @@ describe('cf-deploy.mjs admin-code (CI step, fake wrangler binary)', () => {
           GITHUB_OUTPUT: files.output,
           ADMIN_CODE_DIR: files.codeDir,
           FAKE_D1_DB: db,
+          GITHUB_ACTIONS: '',
+          REPO_VISIBILITY: '',
+          ...extra,
         },
       });
     return { dir, db: handle, dbPath: db, files, run };
@@ -549,6 +557,120 @@ describe('cf-deploy.mjs admin-code (CI step, fake wrangler binary)', () => {
     assert.equal(s.run('admin-recovery-code').status, 0);
     assert.equal(codes(s.db).length, 1);
     assert.notEqual(codes(s.db)[0].code_hash, older);
+  });
+});
+
+describe('cf-deploy.mjs admin codes in a public repo (TASK-0058)', () => {
+  // Re-uses the fake-wrangler setup of the block above through a tiny copy of its runner.
+  const CF_DEPLOY = join(ROOT, '.github', 'scripts', 'cf-deploy.mjs');
+
+  function setup() {
+    const dir = mkdtempSync(join(tmp, 'cf-pub-'));
+    copyFileSync(join(ROOT, 'wrangler.jsonc'), join(dir, 'wrangler.jsonc'));
+    const bin = join(dir, 'node_modules', 'wrangler', 'bin');
+    mkdirSync(bin, { recursive: true });
+    const fake = pathToFileURL(join(ROOT, 'scripts', 'testing', 'fake-d1.mjs')).href;
+    writeFileSync(
+      join(bin, 'wrangler.js'),
+      `import { executeD1 } from ${JSON.stringify(fake)};\n` +
+        'const r = executeD1(process.env.FAKE_D1_DB, process.argv.slice(2));\n' +
+        'process.stdout.write(r.stdout); process.exitCode = r.code;\n',
+    );
+    const deployOut = join(dir, 'wrangler-output.ndjson');
+    writeFileSync(
+      deployOut,
+      JSON.stringify({
+        type: 'deploy',
+        targets: ['https://skillquest-staging.example.workers.dev'],
+      }) + '\n',
+    );
+    const db = join(dir, 'd1.sqlite');
+    const handle = createDatabase(db);
+    handles.push(handle);
+    const files = {
+      summary: join(dir, 'summary.md'),
+      output: join(dir, 'output.txt'),
+      codeDir: join(dir, 'code'),
+    };
+    for (const f of [files.summary, files.output]) writeFileSync(f, '');
+    const run = (command, extra) =>
+      spawnSync(process.execPath, [CF_DEPLOY, command, '--env', 'staging'], {
+        cwd: dir,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          CLOUDFLARE_API_TOKEN: 'test-token',
+          CLOUDFLARE_ACCOUNT_ID: 'test-account',
+          CLOUDFLARE_API_BASE_URL: 'http://127.0.0.1:9',
+          WRANGLER_OUTPUT_FILE_PATH: deployOut,
+          GITHUB_STEP_SUMMARY: files.summary,
+          GITHUB_OUTPUT: files.output,
+          ADMIN_CODE_DIR: files.codeDir,
+          FAKE_D1_DB: db,
+          GITHUB_ACTIONS: '',
+          REPO_VISIBILITY: '',
+          ...extra,
+        },
+      });
+    return { db: handle, files, run };
+  }
+
+  for (const visibility of ['public', '', 'something-else']) {
+    test(`admin-code with visibility '${visibility}': no code stored, no artifact, exit 0`, () => {
+      const s = setup();
+      const res = s.run('admin-code', { GITHUB_ACTIONS: 'true', REPO_VISIBILITY: visibility });
+      assert.equal(res.status, 0, res.stdout + res.stderr);
+      assert.match(readFileSync(s.files.output, 'utf8'), /^status=public-repo$/m);
+      assert.match(
+        readFileSync(s.files.summary, 'utf8'),
+        /not generated, because this repository is not private/,
+      );
+      assert.match(res.stdout, /::warning::/);
+      assert.equal(codes(s.db).length, 0);
+      assert.ok(!existsSync(join(s.files.codeDir, 'admin-setup-code.txt')));
+      assert.doesNotMatch(
+        res.stdout + readFileSync(s.files.summary, 'utf8'),
+        /\b[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}\b/,
+      );
+    });
+  }
+
+  test('admin-recovery-code in a public repo: fails, no code stored, no artifact', () => {
+    const s = setup();
+    addAdmin(s.db);
+    const res = s.run('admin-recovery-code', { GITHUB_ACTIONS: 'true', REPO_VISIBILITY: 'public' });
+    assert.equal(res.status, 1);
+    assert.match(res.stdout, /::error::Admin recovery code \(staging\): not generated/);
+    assert.match(readFileSync(s.files.output, 'utf8'), /^status=public-repo$/m);
+    assert.equal(codes(s.db).length, 0);
+    assert.ok(!existsSync(join(s.files.codeDir, 'admin-setup-code.txt')));
+  });
+
+  test('internal visibility (and PRIVATE in any case) still makes a code', () => {
+    for (const visibility of ['internal', 'PRIVATE']) {
+      const s = setup();
+      const res = s.run('admin-code', { GITHUB_ACTIONS: 'true', REPO_VISIBILITY: visibility });
+      assert.equal(res.status, 0, res.stdout + res.stderr);
+      assert.match(readFileSync(s.files.output, 'utf8'), /^status=created$/m);
+    }
+  });
+
+  test('outside GitHub Actions (local run) the visibility is not checked', () => {
+    const s = setup();
+    const res = s.run('admin-code', {});
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    assert.match(readFileSync(s.files.output, 'utf8'), /^status=created$/m);
+  });
+
+  test('both workflows pass the repository visibility to the admin-code step', () => {
+    for (const name of ['_deploy.yml', 'admin-access.yml']) {
+      const yml = readFileSync(join(ROOT, '.github', 'workflows', name), 'utf8');
+      assert.match(
+        yml,
+        /REPO_VISIBILITY: \$\{\{ github\.event\.repository\.visibility \}\}\n\s+run: node \.github\/scripts\/cf-deploy\.mjs admin-(recovery-)?code /,
+        name,
+      );
+    }
   });
 });
 

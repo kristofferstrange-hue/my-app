@@ -2,9 +2,11 @@
   "title": "Chasse aux suites",
   "description": "Trouve ce qui vient ensuite dans la suite.",
   "question": "Qu’est-ce qui vient ensuite ?",
+  "questionMissing": "Qu’est-ce qui manque ?",
   "say": {
     "sequence": "La suite",
-    "next": "ce qui vient ensuite"
+    "next": "ce qui vient ensuite",
+    "missing": "ce qui manque"
   },
   "shape": {
     "circle": "cercle",
@@ -12,6 +14,40 @@
     "triangle": "triangle",
     "star": "étoile"
   },
+  "colour": {
+    "m": {
+      "red": "rouge",
+      "blue": "bleu",
+      "green": "vert",
+      "yellow": "jaune"
+    },
+    "f": {
+      "red": "rouge",
+      "blue": "bleue",
+      "green": "verte",
+      "yellow": "jaune"
+    }
+  },
+  "fill": {
+    "m": {
+      "solid": "plein",
+      "striped": "rayé",
+      "outline": "en contour"
+    },
+    "f": {
+      "solid": "pleine",
+      "striped": "rayée",
+      "outline": "en contour"
+    }
+  },
+  "gender": {
+    "circle": "m",
+    "square": "m",
+    "triangle": "m",
+    "star": "f"
+  },
+  "token": "{{shape}} {{colour}} {{fill}}",
+  "look": "{{colour}} {{fill}}",
   "progress": "Question {{n}} sur {{total}}",
   "level": "Niveau {{level}}",
   "options": "Choisis la réponse",
@@ -30,13 +66,18 @@
     "2": "les suites qui montent et qui descendent",
     "3": "les multiplications et les carrés",
     "4": "les sauts qui changent",
-    "5": "les suites mélangées et difficiles"
+    "5": "les suites mélangées et difficiles",
+    "6": "les énigmes de détective"
   },
   "why": {
     "title": "Comment réfléchir",
     "jumps": "La suite avec les sauts entre les nombres",
     "blocks": "La suite coupée en morceaux qui se répètent",
-    "gotIt": "J’ai compris"
+    "rows": "La suite découpée en forme et en couleur",
+    "shapeRow": "La forme se répète toutes les {{n}} cases",
+    "colourRow": "La couleur se répète toutes les {{n}} cases",
+    "gotIt": "J’ai compris",
+    "gap": "Le saut doit suivre la règle des deux côtés du trou."
   },
   "rule": {
     "more": "Chaque nombre vaut {{d}} de plus que le précédent.",
@@ -48,7 +89,8 @@
     "grow": "Le saut augmente de 1 à chaque fois.",
     "fib": "Chaque nombre est la somme des deux précédents.",
     "dbl1": "Chaque nombre est doublé, puis on ajoute 1.",
-    "repeats": "Le motif se répète toutes les {{n}} formes."
+    "repeats": "Le motif se répète toutes les {{n}} formes.",
+    "own": "La forme et la couleur se répètent chacune à leur rythme."
   },
   "mistake": {
     "added": "Tu as ajouté {{d}}. Ici, chaque nombre est multiplié.",

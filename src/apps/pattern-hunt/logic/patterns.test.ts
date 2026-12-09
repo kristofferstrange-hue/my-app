@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
   clampPatternLevel,
+  COLOUR_BLOCKS,
+  colourOfToken,
+  COLOURS,
+  fillsOf,
+  FILLS,
+  gapOf,
+  gapsFor,
+  KINDS,
+  shape2Blocks,
+  shape2Count,
+  shapeOfToken,
+  slotsOf,
+  tokenOf,
   isValidChoice,
   isValidQuestion,
   jumpsOf,
@@ -127,6 +140,7 @@ describe('makeRound (property test over seeds)', () => {
     3: ['mul', 'half', 'square'],
     4: ['alt', 'grow'],
     5: ['add', 'sub', 'mul', 'half', 'square', 'alt', 'grow', 'fib', 'dbl1', 'shape'],
+    6: ['add', 'sub', 'mul', 'half', 'square', 'alt', 'grow', 'fib', 'dbl1', 'shape2'],
   };
 
   for (let level = 1; level <= MAX_LEVEL; level++) {
@@ -175,6 +189,31 @@ describe('makeRound (property test over seeds)', () => {
     expect(kinds).toContain('dbl1');
   });
 
+  it('level 6: 3 shape-and-colour questions, every number question has a gap in the middle', () => {
+    const kinds = new Set<string>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const round = makeRound(6, seededRng(seed));
+      expect(round.filter((q) => q.kind === 'shape2')).toHaveLength(3);
+      for (const q of round) {
+        if (q.kind === 'shape2') continue;
+        kinds.add(q.kind);
+        expect(gapsFor(q.kind)).toContain(q.gap);
+        expect([1, 2, 3]).toContain(gapOf(q));
+      }
+    }
+    // Every number kind of levels 1-5 is asked as a gap question.
+    expect([...kinds].sort()).toEqual(KINDS.filter((k) => k !== 'shape' && k !== 'shape2').sort());
+  });
+
+  it('levels 1-5 never hide a middle term or ask shape and colour', () => {
+    for (let level = 1; level <= 5; level++)
+      for (let seed = 1; seed <= 50; seed++)
+        for (const q of makeRound(level, seededRng(seed))) {
+          expect(q.gap).toBeUndefined();
+          expect(q.kind).not.toBe('shape2');
+        }
+  });
+
   it('clamps the level', () => {
     expect(clampPatternLevel(0)).toBe(1);
     expect(clampPatternLevel(9)).toBe(MAX_LEVEL);
@@ -219,3 +258,113 @@ describe('makeOptions (distractors)', () => {
     );
   });
 });
+
+describe('missing term (ENH-0047)', () => {
+  it('hides term 2, 3 or 4 of 6; the answer is that term', () => {
+    const q: Pattern = { kind: 'add', a: 4, b: 3, gap: 2 };
+    expect(slotsOf(q)).toEqual([4, 7, null, 13, 16, 19]);
+    expect(termsOf(q)).toEqual([4, 7, 13, 16, 19]);
+    expect(nextOf(q)).toBe(10);
+    expect(isValidQuestion(q)).toBe(true);
+    expect(nextOf({ kind: 'alt', a: 10, b: 5, c: 2, gap: 3 })).toBe(18);
+    expect(nextOf({ kind: 'fib', a: 2, b: 3, gap: 2 })).toBe(5);
+    expect(slotsOf({ kind: 'add', a: 4, b: 3 })).toEqual([4, 7, 10, 13, 16, null]);
+  });
+
+  it('refuses gaps the game does not ask', () => {
+    for (const gap of [0, 4, 5, 6, -1, 1.5])
+      expect(isValidQuestion({ kind: 'add', a: 4, b: 3, gap })).toBe(false);
+    expect(isValidQuestion({ kind: 'fib', a: 2, b: 3, gap: 1 })).toBe(false);
+    expect(isValidQuestion({ kind: 'shape', a: 2, b: 0, gap: 2 })).toBe(false);
+  });
+
+  it('has a key of its own: "add:4:3@2"', () => {
+    expect(patternKey({ kind: 'add', a: 4, b: 3, gap: 2 })).toBe('add:4:3@2');
+    expect(patternKey({ kind: 'alt', a: 10, b: 5, c: 2, gap: 3 })).toBe('alt:10:5:2@3');
+  });
+
+  it('options: the answer, the jump into the gap off by one, near misses; no wrong-rule line', () => {
+    const q: Pattern = { kind: 'mul', a: 3, b: 2, gap: 2 };
+    expect(wrongRuleValue(q)).toBeNull();
+    for (let seed = 0; seed < 30; seed++) {
+      const o = makeOptions(q, seededRng(seed));
+      expect(new Set(o).size).toBe(OPTION_COUNT);
+      expect(o).toContain(12);
+    }
+  });
+});
+
+describe('shape and colour (ENH-0047)', () => {
+  it('COLOUR_BLOCKS use 2 or 3 colours (one per fill) and fit no shorter period', () => {
+    for (const period of [2, 3, 4]) {
+      for (const block of COLOUR_BLOCKS[period]!) {
+        expect(block).toHaveLength(period);
+        expect(new Set(block).size).toBeGreaterThanOrEqual(2);
+        expect(new Set(block).size).toBeLessThanOrEqual(FILLS.length);
+        const shown = Array.from({ length: SHOWN }, (_, i) => block[i % period]!);
+        for (let p = 1; p < period; p++)
+          expect(shown.every((s, i) => i < p || s === shown[i - p])).toBe(false);
+      }
+    }
+  });
+
+  it('shape every a, colour every b, each on its own', () => {
+    const shapes = SHAPE_BLOCKS[2]!.findIndex((x) => x.join() === '2,0'); // ▲●
+    const colours = COLOUR_BLOCKS[3]!.findIndex((x) => x.join() === '0,1,2'); // red blue green
+    const q: Pattern = {
+      kind: 'shape2',
+      a: 2,
+      b: 3,
+      c: shapes * COLOUR_BLOCKS[3]!.length + colours,
+    };
+    expect(isValidQuestion(q)).toBe(true);
+    expect(shape2Blocks(q)).toEqual({ shapes: [2, 0], colours: [0, 1, 2] });
+    expect(sequenceShapes(q)).toEqual([2, 0, 2, 0, 2, 0]);
+    expect(sequenceColours(q)).toEqual([0, 1, 2, 0, 1, 2]);
+    expect(nextOf(q)).toBe(tokenOf(0, 2)); // a green circle
+    expect(fillsOf(q)).toEqual([0, 1, 2, -1]); // red solid, blue striped, green outline
+  });
+
+  it('never depends on colour alone: tokens of one question differ by shape or fill', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      for (const q of makeRound(6, seededRng(seed))) {
+        if (q.kind !== 'shape2') continue;
+        const fills = fillsOf(q);
+        const tokens = [...termsOf(q), nextOf(q), ...q.options];
+        for (const x of tokens)
+          for (const y of tokens) {
+            if (x === y) continue;
+            const sameShape = shapeOfToken(x) === shapeOfToken(y);
+            const sameFill = fills[colourOfToken(x)] === fills[colourOfToken(y)];
+            expect(fills[colourOfToken(x)]).toBeGreaterThanOrEqual(0);
+            expect(sameShape && sameFill, `${patternKey(q)} ${x} ${y}`).toBe(false);
+          }
+      }
+    }
+  });
+
+  it('options: the answer, right shape wrong colour, right colour wrong shape, both wrong', () => {
+    const q = makeRound(6, seededRng(5)).find((x) => x.kind === 'shape2')!;
+    const answer = nextOf(q);
+    const o = q.options;
+    expect(o).toHaveLength(4);
+    expect(o).toContain(answer);
+    const others = o.filter((x) => x !== answer);
+    expect(others.filter((x) => shapeOfToken(x) === shapeOfToken(answer))).toHaveLength(1);
+    expect(others.filter((x) => colourOfToken(x) === colourOfToken(answer))).toHaveLength(1);
+  });
+
+  it('bounds the periods, the block index and the token', () => {
+    expect(isValidQuestion({ kind: 'shape2', a: 3, b: 3, c: 0 })).toBe(false);
+    expect(isValidQuestion({ kind: 'shape2', a: 4, b: 2, c: 0 })).toBe(false);
+    expect(isValidQuestion({ kind: 'shape2', a: 2, b: 4 })).toBe(false);
+    expect(isValidQuestion({ kind: 'shape2', a: 2, b: 4, c: shape2Count(2, 4) })).toBe(false);
+    expect(isValidQuestion({ kind: 'shape2', a: 2, b: 4, c: shape2Count(2, 4) - 1 })).toBe(true);
+    const q: Pattern = { kind: 'shape2', a: 2, b: 3, c: 0 };
+    expect(isValidChoice(q, SHAPES.length * COLOURS.length - 1)).toBe(true);
+    expect(isValidChoice(q, SHAPES.length * COLOURS.length)).toBe(false);
+  });
+});
+
+const sequenceShapes = (q: Pattern) => [...termsOf(q), nextOf(q)].map(shapeOfToken);
+const sequenceColours = (q: Pattern) => [...termsOf(q), nextOf(q)].map(colourOfToken);

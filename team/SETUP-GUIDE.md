@@ -47,7 +47,7 @@ git --version && gh --version && node -v && python3 --version && claude --versio
 
 ### One-time Git identity
 ```bash
-git config --global user.name  "Kristoffer <surname>"
+git config --global user.name  "Your Name"
 git config --global user.email "you@example.com"   # same email as your GitHub account
 git config --global init.defaultBranch main
 ```

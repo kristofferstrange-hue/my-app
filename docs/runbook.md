@@ -340,6 +340,7 @@ live.
 
 Math: rolling back below ENH-0038 lowers math levels 6-8 to 5 on the next round (no `500`, XP kept; the kid has to level up again after the roll-forward).
 Math: rolling back below ENH-0039 lowers math levels 9-11 to 8 on the next round (no `500`, XP kept; the kid has to level up again after the roll-forward).
+Pattern hunt: rolling back below ENH-0047 lowers Pattern hunt level 6 ("detective") to 5 on the next round (no `500`, XP kept, data version unchanged). A level-6 round already open in a tab when the rollback lands is refused with `400 VALIDATION` ("could not save"); the next round works.
 Otto outfits: rolling back below ENH-0040 is safe. Migration 0006 only adds `user_rewards.equipped` (nullable); older builds ignore it, so Otto shows no outfit and the outfits drop off My rewards until the roll-forward (no `500`, reward XP and the choice kept). Never drop the column by hand.
 
 What to do instead:
@@ -429,6 +430,11 @@ admin)" in `_deploy.yml` checks the database:
 | No admin, no live code | Makes a code, valid 24 hours, works once | "Admin setup code (\<env\>)" with the `/setup` link and the code |
 | An admin exists | Nothing | "not needed, \<env\> already has an admin" |
 | A code is still live: a bootstrap code from an earlier deploy, or a recovery code from [Reset a forgotten PIN](#reset-a-forgotten-pin) | Nothing | "not generated, an earlier code is valid until X" |
+| The repository is **public** (or the visibility is unknown), TASK-0058 | Nothing (the deploy still succeeds, with a warning) | "not generated, because this repository is not private" |
+
+**Public repo with zero admins (first-time setup):** no deploy will make a code. Use the manual
+path in [Reset a forgotten PIN](#reset-a-forgotten-pin) (public-repo note) with
+`--purpose bootstrap` instead of `--purpose recovery`, then send the code as below.
 
 A live recovery code counts too, so a deploy never replaces a recovery code that was just sent
 to the parent.
@@ -542,6 +548,15 @@ the same effect as a rotation happens if the secret or the whole Worker is delet
 Built in TASK-0010 (ADR-0003). The parent never runs commands. The Scrum Master makes a one-time
 **recovery code** with the manual workflow `.github/workflows/admin-access.yml`, and the parent
 picks a new PIN on `/setup`.
+
+> **Public repository (TASK-0058):** job summaries and artifacts of a public repo can be read by
+> anyone, so this workflow (and the bootstrap step above) refuses to make a code while the repo is
+> public; the run fails with "not generated, because this repository is not private". Until a
+> private delivery channel is designed (TASK-0059), a code for a public repo can only be made on a
+> trusted computer that has `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in its environment:
+> `node .github/scripts/cf-deploy.mjs d1-existing --env <env>` (writes the real database id into
+> the local `wrangler.jsonc`), then `npm run admin:code -- --env <env> --purpose recovery` (prints
+> the code in that terminal only), then `git checkout wrangler.jsonc`. Never commit that file.
 
 1. **Production only:** get the human's explicit "go" for this run. Ask every time.
 2. Start the workflow. It only runs from `main`, and its only input is the environment:

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   LevelBadge,
@@ -18,14 +18,20 @@ import type { AppComponentProps, AppProgress } from '../../types';
 import { explain, type Explanation } from '../logic/explain';
 import {
   clampPatternLevel,
+  colourOfToken,
+  COLOURS,
+  FILLS,
+  fillsOf,
+  isPictureKind,
   makeRound,
   MAX_LEVEL,
   nextOf,
   patternKey,
   ROUND_LENGTH,
   seededRng,
+  shapeOfToken,
   SHAPES,
-  termsOf,
+  slotsOf,
   type Pattern,
   type Question,
 } from '../logic/patterns';
@@ -57,9 +63,35 @@ const newRound = (progress: AppProgress<PatternData>, seed = Date.now()): Questi
 
 const shapeName = (tt: T, index: number) => tt(`shape.${SHAPES[index] ?? 'circle'}`);
 
-/** What a term (or an answer) is called: the number, or the shape's name. */
-const termText = (tt: T, q: Pattern, value: number) =>
-  q.kind === 'shape' ? shapeName(tt, value) : String(value);
+/** Grammatical gender of a shape's name in this language ("étoile" is feminine in fr). */
+const genderOf = (tt: T, shape: number) =>
+  tt(`gender.${SHAPES[shape] ?? 'circle'}`) === 'f' ? 'f' : 'm';
+
+/** "red striped" (the colour row of the explanation). */
+const lookName = (tt: T, colour: number, fill: number, gender: 'm' | 'f' = 'm') =>
+  tt('look', {
+    colour: tt(`colour.${gender}.${COLOURS[colour] ?? 'red'}`),
+    fill: tt(`fill.${gender}.${FILLS[fill] ?? 'solid'}`),
+  });
+
+/** "red striped circle": a shape-and-colour token's name, never colour alone. */
+export function tokenName(tt: T, token: number, fills: readonly number[]): string {
+  const shape = shapeOfToken(token);
+  const colour = colourOfToken(token);
+  const gender = genderOf(tt, shape);
+  return tt('token', {
+    colour: tt(`colour.${gender}.${COLOURS[colour] ?? 'red'}`),
+    fill: tt(`fill.${gender}.${FILLS[Math.max(0, fills[colour] ?? 0)] ?? 'solid'}`),
+    shape: shapeName(tt, shape),
+  });
+}
+
+/** What a term (or an answer) is called: the number, the shape's or the token's name. */
+function termText(tt: T, q: Pattern, value: number): string {
+  if (q.kind === 'shape') return shapeName(tt, value);
+  if (q.kind === 'shape2') return tokenName(tt, value, fillsOf(q));
+  return String(value);
+}
 
 function levelLine(tt: T, note: LevelNote | null | undefined, level: number): string | null {
   switch (note) {
@@ -111,9 +143,95 @@ export function Shape({ index, label }: { index: number; label?: string }) {
   );
 }
 
-/** A number term, or a shape with its name for screen readers. */
+/** Colours of the tokens (ENH-0047); a dark edge keeps every shape visible on white. */
+export const COLOUR_VALUES: Record<(typeof COLOURS)[number], string> = {
+  red: '#dc2626',
+  blue: '#2563eb',
+  green: '#16a34a',
+  yellow: '#eab308',
+};
+const EDGE = '#1f2937';
+/** The colour row's swatch: a pill, unlike any of the 4 shapes. */
+const SWATCH_PATH = 'M7 6h10a6 6 0 0 1 0 12H7a6 6 0 0 1 0-12z';
+
+/**
+ * A shape (or, with `swatch`, a pill) in a colour and a fill style: solid, striped (colour
+ * stripes on white) or outline (a thick colour band inside a white shape). Inline SVG; every
+ * style has a dark edge. With `label` an image with that name, else decorative.
+ */
+export function Token({
+  shape,
+  colour,
+  fill,
+  label,
+  swatch = false,
+}: {
+  shape: number;
+  colour: number;
+  fill: number;
+  label?: string;
+  swatch?: boolean;
+}) {
+  const id = `ph${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const shapeKey = SHAPES[shape] ?? 'circle';
+  const colourName = COLOURS[colour] ?? 'red';
+  const fillName = FILLS[fill] ?? 'solid';
+  const value = COLOUR_VALUES[colourName];
+  const d = swatch ? SWATCH_PATH : SHAPE_PATHS[shapeKey];
+  return (
+    <svg
+      className={`ph-shape ph-token${swatch ? ' ph-token--swatch' : ''}`}
+      viewBox="0 0 24 24"
+      data-shape={swatch ? undefined : shapeKey}
+      data-colour={colourName}
+      data-fill={fillName}
+      focusable="false"
+      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
+    >
+      <defs>
+        <clipPath id={`${id}c`}>
+          <path d={d} />
+        </clipPath>
+        {fillName === 'striped' ? (
+          <pattern
+            id={`${id}s`}
+            patternUnits="userSpaceOnUse"
+            width="5"
+            height="5"
+            patternTransform="rotate(45)"
+          >
+            <rect width="5" height="5" fill="#ffffff" />
+            <rect width="2.75" height="5" fill={value} />
+          </pattern>
+        ) : null}
+      </defs>
+      <path
+        d={d}
+        fill={fillName === 'solid' ? value : fillName === 'striped' ? `url(#${id}s)` : '#ffffff'}
+      />
+      {fillName === 'outline' ? (
+        <path d={d} fill="none" stroke={value} strokeWidth="6" clipPath={`url(#${id}c)`} />
+      ) : null}
+      <path d={d} fill="none" stroke={EDGE} strokeWidth="1.25" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** A number term, or a shape (or token) with its name for screen readers. */
 function Term({ q, value, tt }: { q: Pattern; value: number; tt: T }) {
   if (q.kind === 'shape') return <Shape index={value} label={shapeName(tt, value)} />;
+  if (q.kind === 'shape2') {
+    const fills = fillsOf(q);
+    const colour = colourOfToken(value);
+    return (
+      <Token
+        shape={shapeOfToken(value)}
+        colour={colour}
+        fill={Math.max(0, fills[colour] ?? 0)}
+        label={tokenName(tt, value, fills)}
+      />
+    );
+  }
   return <span>{value}</span>;
 }
 
@@ -138,16 +256,22 @@ export function PatternExplanation({
         <>
           <ol className="ph-jumps" aria-label={t('why.jumps')} dir="ltr" data-testid="ph-jumps">
             {why.terms.map((term, i) => {
+              const answer = i === why.answerAt;
               const last = i === why.terms.length - 1;
               return (
-                <li key={i} className={`ph-jumps__item${last ? ' ph-jumps__item--answer' : ''}`}>
+                <li
+                  key={i}
+                  className={`ph-jumps__item${answer ? ' ph-jumps__item--answer' : ''}`}
+                  data-answer={answer || undefined}
+                >
                   <span className="ph-jumps__term">{term}</span>
                   {last ? null : (
                     <span
                       className={`ph-jumps__jump${
-                        i === why.jumps.length - 1 ? ' ph-jumps__jump--missing' : ''
+                        why.missing.includes(i) ? ' ph-jumps__jump--missing' : ''
                       }`}
                       data-testid="ph-jump"
+                      data-missing={why.missing.includes(i) || undefined}
                     >
                       {why.jumps[i]}
                     </span>
@@ -159,6 +283,11 @@ export function PatternExplanation({
           <p className="ph-why__rule" data-testid="ph-rule">
             {t(`rule.${why.rule.key}`, why.rule.params)}
           </p>
+          {why.bothSides ? (
+            <p className="ph-why__rule" data-testid="ph-gap-rule">
+              {t('why.gap')}
+            </p>
+          ) : null}
           <p className="ph-why__eq" data-testid="ph-eq" dir="ltr">
             {why.eq}
           </p>
@@ -167,6 +296,55 @@ export function PatternExplanation({
               {t(`mistake.${why.mistake.key}`, why.mistake.params)}
             </p>
           ) : null}
+        </>
+      ) : why.type === 'shapes2' ? (
+        <>
+          <div className="ph-rows" role="group" aria-label={t('why.rows')}>
+            <p className="ph-row__label" data-testid="ph-shape-row-label">
+              {t('why.shapeRow', { n: why.shapePeriod })}
+            </p>
+            <ol className="ph-blocks" data-testid="ph-shape-row">
+              {why.shapeBlocks.map((block, b) => (
+                <li key={b} className="ph-block" data-testid="ph-block">
+                  {block.map((shape, i) => {
+                    const answer = b === why.shapeBlocks.length - 1 && i === block.length - 1;
+                    return (
+                      <span key={i} className={answer ? 'ph-block__answer' : undefined}>
+                        <Shape index={shape} label={shapeName(t, shape)} />
+                      </span>
+                    );
+                  })}
+                </li>
+              ))}
+            </ol>
+            <p className="ph-row__label" data-testid="ph-colour-row-label">
+              {t('why.colourRow', { n: why.colourPeriod })}
+            </p>
+            <ol className="ph-blocks ph-blocks--colours" data-testid="ph-colour-row">
+              {why.colourBlocks.map((block, b) => (
+                <li key={b} className="ph-block" data-testid="ph-block">
+                  {block.map((colour, i) => {
+                    const answer = b === why.colourBlocks.length - 1 && i === block.length - 1;
+                    const fill = Math.max(0, why.fills[colour] ?? 0);
+                    return (
+                      <span key={i} className={answer ? 'ph-block__answer' : undefined}>
+                        <Token
+                          shape={0}
+                          colour={colour}
+                          fill={fill}
+                          swatch
+                          label={lookName(t, colour, fill)}
+                        />
+                      </span>
+                    );
+                  })}
+                </li>
+              ))}
+            </ol>
+          </div>
+          <p className="ph-why__rule" data-testid="ph-rule">
+            {t(`rule.${why.rule.key}`, why.rule.params)}
+          </p>
         </>
       ) : (
         <>
@@ -251,7 +429,7 @@ export default function PatternHuntApp({
 
   function choose(option: number) {
     if (picked !== null) return;
-    const { kind, a, b, c } = question;
+    const { kind, a, b, c, gap } = question;
     setPicked(option);
     setAnswers((all) => [
       ...all,
@@ -260,6 +438,7 @@ export default function PatternHuntApp({
         a,
         b,
         ...(c === undefined ? {} : { c }),
+        ...(gap === undefined ? {} : { gap }),
         chosen: option,
         ms: elapsedSince(shownAt.current),
       },
@@ -394,7 +573,9 @@ export default function PatternHuntApp({
     picked !== null ? currentRun(answers.map((a) => ({ right: isRight(a), ms: a.ms }))) : 0;
   const showStreak = wasRight && run >= STREAK_FROM;
   const showWhy = picked !== null && !wasRight;
-  const isShape = question.kind === 'shape';
+  const isShape = isPictureKind(question.kind);
+  const isGap = question.gap !== undefined;
+  const fills = question.kind === 'shape2' ? fillsOf(question) : [];
   const ottoLine = wasRight ? otto.line : tt(isShape ? 'otto.repeat' : 'otto.jumps');
   let nextLabel = tt(isLast ? 'finish' : 'next');
   if (showWhy) nextLabel = tt('why.gotIt');
@@ -408,7 +589,7 @@ export default function PatternHuntApp({
         </span>
       </div>
       <div className="ph-question" ref={questionRef} tabIndex={-1}>
-        <p className="ph-question__prompt">{tt('question')}</p>
+        <p className="ph-question__prompt">{tt(isGap ? 'questionMissing' : 'question')}</p>
         <ol
           className={`ph-seq${isShape ? ' ph-seq--shapes' : ''}`}
           aria-label={tt('say.sequence')}
@@ -416,21 +597,24 @@ export default function PatternHuntApp({
           data-testid="ph-seq"
           data-question={patternKey(question)}
         >
-          {termsOf(question).map((term, i) => (
-            <li key={i} className="ph-seq__term">
-              <Term q={question} value={term} tt={tt} />
-            </li>
-          ))}
-          <li className="ph-seq__term ph-blank" data-testid="ph-blank">
-            {picked !== null ? (
-              <Term q={question} value={answer} tt={tt} />
+          {slotsOf(question).map((term, i) =>
+            term === null ? (
+              <li key={i} className="ph-seq__term ph-blank" data-testid="ph-blank">
+                {picked !== null ? (
+                  <Term q={question} value={answer} tt={tt} />
+                ) : (
+                  <>
+                    <span className="ph-sr-only">{tt(isGap ? 'say.missing' : 'say.next')}</span>
+                    <span aria-hidden="true">?</span>
+                  </>
+                )}
+              </li>
             ) : (
-              <>
-                <span className="ph-sr-only">{tt('say.next')}</span>
-                <span aria-hidden="true">?</span>
-              </>
-            )}
-          </li>
+              <li key={i} className="ph-seq__term">
+                <Term q={question} value={term} tt={tt} />
+              </li>
+            ),
+          )}
         </ol>
       </div>
       <div className="ph-feedback-slot" role="status" aria-live="polite">
@@ -473,7 +657,16 @@ export default function PatternHuntApp({
               onClick={() => choose(option)}
             >
               {state ? <FeedbackIcon right={state === 'right'} /> : null}
-              {isShape ? (
+              {question.kind === 'shape2' ? (
+                <>
+                  <Token
+                    shape={shapeOfToken(option)}
+                    colour={colourOfToken(option)}
+                    fill={Math.max(0, fills[colourOfToken(option)] ?? 0)}
+                  />
+                  <span className="ph-sr-only">{tokenName(tt, option, fills)}</span>
+                </>
+              ) : isShape ? (
                 <>
                   <Shape index={option} />
                   <span className="ph-sr-only">{shapeName(tt, option)}</span>

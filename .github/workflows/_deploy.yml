@@ -137,6 +137,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
           ADMIN_CODE_DIR: ${{ runner.temp }}/admin-setup-code
+          # TASK-0058: summaries and artifacts are public in a public repo; the script
+          # refuses to make a code unless this is 'private' (or 'internal').
+          REPO_VISIBILITY: ${{ github.event.repository.visibility }}
         run: node .github/scripts/cf-deploy.mjs admin-code --env "$TARGET_ENV"
 
       - name: Upload admin setup code (1 day)
