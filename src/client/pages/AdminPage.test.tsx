@@ -480,6 +480,34 @@ describe('Admin console (/admin, ENH-0007)', () => {
       expect($('.admin__notice')?.textContent).toBe('kari can sign in again.');
     });
 
+    it.each([
+      ['en', 'Locked (24 h)'],
+      ['nb', 'Låst (24 t)'],
+      ['fr', 'Bloqué (24 h)'],
+    ] as const)('BUG-0038: a daily lock shows whole hours (%s)', async (lng, text) => {
+      const until = new Date(Date.now() + 24 * 60 * 60_000 - 30_000).toISOString();
+      server.users = [MAMMA, { ...KARI, lockedUntil: until }];
+      await renderApp(lng);
+      expect(container.querySelector('.user-card__locked')?.textContent).toBe(text);
+    });
+
+    it('61 minutes left shows "Locked (2 h)", 60 minutes still "Locked (60 min)"', async () => {
+      server.users = [
+        MAMMA,
+        { ...KARI, lockedUntil: new Date(Date.now() + 60 * 60_000 + 30_000).toISOString() },
+      ];
+      await renderApp('en');
+      expect(container.querySelector('.user-card__locked')?.textContent).toBe('Locked (2 h)');
+      act(() => root.unmount());
+      root = createRoot(container);
+      server.users = [
+        MAMMA,
+        { ...KARI, lockedUntil: new Date(Date.now() + 59 * 60_000 + 30_000).toISOString() },
+      ];
+      await renderApp('en');
+      expect(container.querySelector('.user-card__locked')?.textContent).toBe('Locked (60 min)');
+    });
+
     it('reset a PIN: typed twice, only the PIN is sent, the dialog closes', async () => {
       await renderApp('en');
       await click(button('Edit kari'));

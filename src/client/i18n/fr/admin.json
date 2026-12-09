@@ -11,6 +11,7 @@
     "language": "Langue",
     "created": "Créé le",
     "locked": "Bloqué ({{minutes}} min)",
+    "lockedHours": "Bloqué ({{hours}} h)",
     "actions": "Que faire avec {{name}}",
     "edit": "Modifier",
     "editLabel": "Modifier {{name}}",

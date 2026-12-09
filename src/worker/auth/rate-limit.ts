@@ -12,8 +12,11 @@ import { apiError } from '../http/errors';
  * Rate limiting on D1 counters (ADR-0001, ENH-0003). The counters live in `login_attempts`
  * (src/worker/db/loginAttempts.ts); this module decides the keys and limits and builds the 429.
  *
- * Keys (never a raw IP): `u:<username>` per username, `c:<hmac(ip+date)>` per client,
- * `s:<client>` setup codes (TASK-0013), `r:<client>` account requests (ENH-0006).
+ * Keys (never a raw IP): `u:<username>` per username, `d:<username>` daily per username
+ * (BUG-0038), `c:<hmac(ip+date)>` per client, `s:<client>` setup codes (TASK-0013),
+ * `r:<client>` account requests (ENH-0006), `q:<client>` "username taken" answers on account
+ * requests (BUG-0038). There is deliberately no global key: one person could then pause a public
+ * form for every kid (tech-lead review of BUG-0038).
  *
  * Reuse for other endpoints: `clientKey(...)` for the client part, then
  * `lockedUntilAny` BEFORE doing the expensive or sensitive work, `recordFailures` when it
@@ -21,12 +24,24 @@ import { apiError } from '../http/errors';
  */
 
 const MINUTE = 60 * 1000;
+const DAY = 24 * 60 * MINUTE;
 
 /** 5 wrong PINs within 15 minutes lock that username for 15 minutes. */
 export const USERNAME_POLICY: AttemptPolicy = {
   limit: 5,
   windowMs: 15 * MINUTE,
   lockMs: 15 * MINUTE,
+};
+
+/**
+ * BUG-0038: on top of USERNAME_POLICY, 10 wrong PINs for one username within 24 h lock it for
+ * 24 h (`d:<username>`). Slow guessing across 15-minute windows then gets ~10 tries a day instead
+ * of ~480. A correct sign-in and the parent's Unlock clear it.
+ */
+export const DAILY_USERNAME_POLICY: AttemptPolicy = {
+  limit: 10,
+  windowMs: DAY,
+  lockMs: DAY,
 };
 
 /** 20 failed sign-ins from one client within 15 minutes (any usernames) lock that client. */
@@ -53,8 +68,26 @@ export const REQUEST_POLICY: AttemptPolicy = {
   lockMs: 60 * MINUTE,
 };
 
+/**
+ * BUG-0038: every `409 USERNAME_TAKEN` answer on `POST /api/auth/requests` counts one hit on
+ * `q:<client>`; the 10th within an hour locks it for an hour. This limits listing which
+ * usernames exist. No global counter on purpose (tech-lead, BUG-0038 review): one person with a few
+ * IPs could otherwise pause the form for every kid, and a known name buys little because login
+ * answers the same for unknown names and `d:<username>` caps guesses at 10 a day.
+ */
+export const PROBE_CLIENT_POLICY: AttemptPolicy = {
+  limit: 10,
+  windowMs: 60 * MINUTE,
+  lockMs: 60 * MINUTE,
+};
+
 export function usernameKey(username: string): string {
   return `u:${username.toLowerCase()}`;
+}
+
+/** BUG-0038: daily per-username key. Keep in sync with `dailyLockKey` in db/adminUsers.ts. */
+export function dailyUsernameKey(username: string): string {
+  return `d:${username.toLowerCase()}`;
 }
 
 /**
@@ -86,7 +119,7 @@ export async function clientHash(pepper: string, ip: string, now: Date): Promise
 
 /** `<prefix>:<hmac(ip+date)>`, e.g. `c:` for sign-in, `s:` for setup codes. */
 export async function clientKey(
-  prefix: 'c' | 's' | 'r',
+  prefix: 'c' | 's' | 'r' | 'q',
   pepper: string,
   ip: string,
   now: Date,

@@ -3,11 +3,14 @@ import { validateLogin, type MeResponse } from '../../shared/auth';
 import { dummyVerify, hashPin, pinIterations, verifyPin } from '../auth/pin';
 import {
   CLIENT_POLICY,
+  DAILY_USERNAME_POLICY,
+  PROBE_CLIENT_POLICY,
   REQUEST_POLICY,
   USERNAME_POLICY,
   clearAttempts,
   clientIp,
   clientKey,
+  dailyUsernameKey,
   lockedUntilAny,
   rateLimited,
   recordFailures,
@@ -64,12 +67,13 @@ auth.post('/login', async (c) => {
   const iterations = pinIterations(c.env);
   const { username, pin } = input.value;
 
-  // ENH-0003: check both locks BEFORE any PIN work, so a locked caller costs no PBKDF2 CPU.
-  // The key depends only on the typed username, so a locked unknown username gets exactly the
-  // same 429 as a locked real one.
+  // ENH-0003: check all locks BEFORE any PIN work, so a locked caller costs no PBKDF2 CPU.
+  // The keys depend only on the typed username, so a locked unknown username gets exactly the
+  // same 429 as a locked real one. BUG-0038 adds the daily `d:<username>` cap.
   const userKey = usernameKey(username);
+  const dayKey = dailyUsernameKey(username);
   const cKey = await clientKey('c', pepper, clientIp(c), now);
-  const locked = await lockedUntilAny(c.env.DB, [userKey, cKey], now);
+  const locked = await lockedUntilAny(c.env.DB, [userKey, dayKey, cKey], now);
   if (locked) return rateLimited(c, locked, now);
 
   const user = await findUserByUsername(c.env.DB, username);
@@ -82,6 +86,7 @@ auth.post('/login', async (c) => {
       c.env.DB,
       [
         [userKey, USERNAME_POLICY],
+        [dayKey, DAILY_USERNAME_POLICY],
         [cKey, CLIENT_POLICY],
       ],
       now,
@@ -89,9 +94,10 @@ auth.post('/login', async (c) => {
     return apiError(c, 401, 'AUTH_INVALID');
   }
 
-  // Success forgets the username's failures. Never the client key: otherwise an attacker could
-  // reset their client limit by signing in to their own account between guesses.
-  await clearAttempts(c.env.DB, userKey);
+  // Success forgets the username's failures (15-minute and daily). Never the client key:
+  // otherwise an attacker could reset their client limit by signing in to their own account
+  // between guesses.
+  await Promise.all([clearAttempts(c.env.DB, userKey), clearAttempts(c.env.DB, dayKey)]);
 
   if (result.needsRehash) {
     await rehashUserPin(
@@ -125,9 +131,12 @@ auth.post('/login', async (c) => {
  * `POST /api/auth/requests` (ENH-0006): a kid without an account asks for one. Public, no
  * session; the CSRF guard (JSON + same Origin) runs before it. Body `{username, pin, language}`.
  *
- * Order matters: validate; `r:<client>` lock check BEFORE any hashing; purge requests older
- * than 30 days; `409 REQUESTS_FULL` at 20 pending; cheap `409 USERNAME_TAKEN` check; hash; the
- * conditional insert (authoritative for "taken"); then one hit on `r:<client>` (3 per hour).
+ * Order matters: validate; `r:<client>` and `q:<client>` lock check BEFORE any
+ * username lookup or hashing; purge requests older than 30 days; `409 REQUESTS_FULL` at 20
+ * pending; cheap `409 USERNAME_TAKEN` check; hash; the conditional insert (authoritative for
+ * "taken"); then one hit on `r:<client>` (3 per hour). Every `USERNAME_TAKEN` answer counts one
+ * hit on `q:<client>` (10 per hour) so nobody can quickly list which usernames exist (BUG-0038;
+ * no global key, so nobody can pause the form for everyone).
  * Answers `201 {}` without any data. A request can never sign in: login only reads `users`.
  * Logs only "account request received": never the name, PIN, hash or IP.
  */
@@ -149,9 +158,17 @@ auth.post('/requests', async (c) => {
 
   const db = c.env.DB;
   const now = c.var.now();
-  const rKey = await clientKey('r', pepper, clientIp(c), now);
-  const locked = await lockedUntilAny(db, [rKey], now);
+  const ip = clientIp(c);
+  const rKey = await clientKey('r', pepper, ip, now);
+  const qKey = await clientKey('q', pepper, ip, now);
+  const locked = await lockedUntilAny(db, [rKey, qKey], now);
   if (locked) return rateLimited(c, locked, now);
+
+  // BUG-0038: every "taken" answer is a probe hit, whichever check found it.
+  const taken = async () => {
+    await recordFailures(db, [[qKey, PROBE_CLIENT_POLICY]], now);
+    return apiError(c, 409, 'USERNAME_TAKEN');
+  };
 
   await purgeAccountRequestsBefore(db, new Date(now.getTime() - REQUEST_MAX_AGE_MS));
   if ((await countAccountRequests(db)) >= MAX_PENDING_REQUESTS) {
@@ -160,13 +177,13 @@ auth.post('/requests', async (c) => {
 
   const { username, pin, language } = input.value;
   // Cheap check before PBKDF2. The conditional insert below is the authoritative one.
-  if (await isUsernameTaken(db, username)) return apiError(c, 409, 'USERNAME_TAKEN');
+  if (await isUsernameTaken(db, username)) return taken();
 
   const pinHash = await hashPin(pin, pepper, pinIterations(c.env));
   try {
     await createAccountRequest(db, { username, pinHash, language }, now);
   } catch (err) {
-    if (err instanceof UsernameTakenError) return apiError(c, 409, 'USERNAME_TAKEN');
+    if (err instanceof UsernameTakenError) return taken();
     throw err;
   }
   await recordFailures(db, [[rKey, REQUEST_POLICY]], now);

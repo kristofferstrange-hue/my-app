@@ -258,6 +258,23 @@ describe('App', () => {
       ['en', 30, 'Too many tries. Wait 1 minute and try again.'],
       ['nb', 61, 'For mange forsøk. Vent 2 minutter og prøv igjen.'],
       ['nb', 60, 'For mange forsøk. Vent 1 minutt og prøv igjen.'],
+      // BUG-0038: up to 60 minutes the minutes are shown; a daily lock says "tomorrow".
+      ['en', 3600, 'Too many tries. Wait 60 minutes and try again.'],
+      [
+        'en',
+        3601,
+        'Too many tries today. Ask a grown-up to unlock your account, or try again tomorrow.',
+      ],
+      [
+        'nb',
+        86400,
+        'For mange forsøk i dag. Be en voksen om å låse opp kontoen din, eller prøv igjen i morgen.',
+      ],
+      [
+        'fr',
+        86400,
+        'Trop d’essais aujourd’hui. Demande à un adulte de débloquer ton compte, ou réessaie demain.',
+      ],
     ] as const)(
       'too many tries (%s, retryAfter %is) shows "wait N minutes"',
       async (lng, seconds, message) => {

@@ -15,7 +15,11 @@ export function formatCreated(iso: string, locale: string, timeZone?: string): s
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone }).format(date);
 }
 
-/** Whole minutes left of a sign-in lock (at least 1), or null when not locked at `now`. */
+/**
+ * Whole minutes left of a sign-in lock (at least 1), or null when not locked at `now`.
+ * The card shows "Locked (N min)" up to an hour, else whole hours, e.g. "Locked (24 h)" for the
+ * daily lock (BUG-0038).
+ */
 export function lockMinutesLeft(lockedUntil: string | null | undefined, now: Date): number | null {
   if (!lockedUntil) return null;
   const ms = new Date(lockedUntil).getTime() - now.getTime();
@@ -89,7 +93,11 @@ export function UserList({ users, actions, now, progress }: UserListProps) {
               </div>
             </dl>
             {minutes !== null ? (
-              <span className="user-card__locked">{t('users.locked', { minutes })}</span>
+              <span className="user-card__locked">
+                {minutes > 60
+                  ? t('users.lockedHours', { hours: Math.ceil(minutes / 60) })
+                  : t('users.locked', { minutes })}
+              </span>
             ) : null}
             {actions || progress ? (
               <div

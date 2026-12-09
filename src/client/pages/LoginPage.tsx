@@ -25,6 +25,12 @@ export function minutesToWait(details: unknown): number | null {
 }
 
 /**
+ * BUG-0038: a wait longer than this many minutes comes from a daily lock (24 h). Instead of
+ * "wait 1440 minutes" the kid is told to try again tomorrow or ask a grown-up.
+ */
+export const LONG_WAIT_MINUTES = 60;
+
+/**
  * Sign-in page (ENH-0002): the front page for signed-out users. Built for kids on tablets:
  * big fields and button (at least 44 px), a number keypad for the PIN, visible labels and
  * hints, and plain error messages in the active language. Works with the keyboard only.
@@ -142,7 +148,9 @@ export function LoginPage() {
 
         {error === 'RATE_LIMITED' && waitMinutes !== null ? (
           <p className="error-message" role="alert">
-            {t('login.tooManyTries', { count: waitMinutes })}
+            {waitMinutes > LONG_WAIT_MINUTES
+              ? t('login.lockedToday')
+              : t('login.tooManyTries', { count: waitMinutes })}
           </p>
         ) : error && error !== 'VALIDATION' ? (
           <ErrorMessage code={error} />

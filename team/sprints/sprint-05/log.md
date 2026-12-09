@@ -88,3 +88,11 @@ CI: NOT run (GitHub Actions billing block). 56288d4 (ENH-0047) and 814447b were 
 New backlog items: none. TASK-0059 ready (M, value 3: RSA-OAEP encrypted code artifact, private key in local .env). BUG-0038 ready (M: d:<username> 10/24h, q:<client> 10/h, q:all 100/24h on USERNAME_TAKEN; Unlock clears both).
 Blockers / needs from human: none new (audit steps B and C still stand). TASK-0059 will need the human's go to add one repo variable.
 Retro note: the devops mutation check made the guard review fast; visibility assumptions should live in ADRs.
+
+## Handoff — developer — BUG-0038
+Outcome: done (in-review). Branch fix/BUG-0038-signin-limits.
+Changed: src/worker/auth/rate-limit.ts, routes/auth.ts, routes/admin.ts, db/adminUsers.ts (d:<username> 10/24h/24h lock; q:<client> 10/h + q:all 100/24h on USERNAME_TAKEN, lock checked before lookup; Unlock/PIN reset/rename/delete clear u: and d:; admin list shows the later lock). Reuses login_attempts, no migration (runbook notes rollback is safe). LoginPage/RequestPage: waits > 60 min show "Too many tries today..." / "The request form is taking a break..." (en/nb/fr). CHANGELOG, admin/user guide, runbook, french-check.md.
+Tests: lint + prettier clean; typecheck clean; vitest 1487/1487 (new: auth-daily-limit 17, account-requests-probe 14; 2 key-set assertions in auth-rate-limit extended for d:, new tests fail 14/32 without the route fix); test:scripts 76/76; build OK; e2e CI=1, CI fonts, auth + account-requests + admin-users + layout + language + lockout x 3 projects: 220 passed / 5 skipped (by-design skips) / 0 failed.
+New backlog items: none (proposed: admin list shows "Locked (1440 min)" for a daily lock; hours would read better, S4).
+Blockers / needs from human: none. Risk for tech-lead: q:all is global, so 100 taken-name probes pause the request form for every kid for 24 h (accepted in the refinement; grown-ups can still add accounts).
+Retro note: the existing generic login_attempts + policy design made this a no-migration change.

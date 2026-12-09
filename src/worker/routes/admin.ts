@@ -14,7 +14,7 @@ import {
   deleteUserAsAdmin,
   findUserWithLock,
   listUsersWithLocks,
-  lockKey,
+  lockKeys,
   updateUserAsAdmin,
   type UserPatch,
   type UserWithLock,
@@ -56,7 +56,8 @@ import type { AppEnv } from '../types';
  *   `409 USERNAME_TAKEN`; `409 LAST_ADMIN` when demoting the last admin.
  * - `DELETE /users/:id` -> `204`. Cascades sessions, progress and results; clears the lock.
  *   `409 CANNOT_DELETE_SELF`, `409 LAST_ADMIN`, `404 NOT_FOUND`.
- * - `POST /users/:id/unlock` -> `200 {user}`: clears the `u:<username>` sign-in lock (ENH-0003).
+ * - `POST /users/:id/unlock` -> `200 {user}`: clears the `u:<username>` sign-in lock (ENH-0003)
+ *   and the daily `d:<username>` lock (BUG-0038).
  *
  * - `GET /progress` -> `200 {users: [{userId, apps}]}` (ENH-0018): games played, level, XP,
  *   last played. Read-only.
@@ -197,7 +198,8 @@ admin.delete('/users/:id', async (c) => {
 admin.post('/users/:id/unlock', async (c) => {
   const target = await targetUser(c);
   if (!target) return apiError(c, 404, 'NOT_FOUND');
-  await clearAttempts(c.env.DB, lockKey(target.username));
+  // BUG-0038: both the 15-minute and the daily lock, so the kid can sign in at once.
+  await Promise.all(lockKeys(target.username).map((key) => clearAttempts(c.env.DB, key)));
   console.log('admin unlocked a user');
   return userAnswer(c, target.id);
 });

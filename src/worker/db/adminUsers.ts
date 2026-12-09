@@ -10,13 +10,24 @@ import { USER_COLUMNS, type User, type UserRow, findUserById, userFromRow } from
  * - the session and lock deletes after a PIN change only act when the row holds our freshly
  *   salted hash, i.e. when the UPDATE really happened (same pattern as setupCodes.ts).
  *
- * The login lock key is `u:<username>` (src/worker/auth/rate-limit.ts). `login_attempts` has no
- * foreign key, so renames and deletes clear it by hand.
+ * The login lock keys are `u:<username>` (15 minutes) and `d:<username>` (daily cap, BUG-0038),
+ * see src/worker/auth/rate-limit.ts. `login_attempts` has no foreign key, so renames and deletes
+ * clear them by hand. "Locked" means either key is locked; the later end is shown.
  */
 
 /** `u:<username>`, same as `usernameKey` in rate-limit.ts (kept here so the db layer stands alone). */
 export function lockKey(username: string): string {
   return `u:${normalizeUsername(username)}`;
+}
+
+/** `d:<username>`, same as `dailyUsernameKey` in rate-limit.ts (BUG-0038). */
+export function dailyLockKey(username: string): string {
+  return `d:${normalizeUsername(username)}`;
+}
+
+/** Both sign-in lock keys of a username: Unlock, PIN reset, rename and delete clear all of them. */
+export function lockKeys(username: string): [string, string] {
+  return [lockKey(username), dailyLockKey(username)];
 }
 
 export interface UserWithLock {
@@ -29,10 +40,11 @@ type RowWithLock = UserRow & { locked_until: string | null };
 
 const SELECT_WITH_LOCK = `SELECT ${USER_COLUMNS.split(', ')
   .map((col) => `users.${col}`)
-  .join(', ')}, login_attempts.locked_until AS locked_until
-  FROM users
-  LEFT JOIN login_attempts
-    ON login_attempts.key = 'u:' || users.username AND login_attempts.locked_until > ?1`;
+  .join(', ')},
+  (SELECT MAX(locked_until) FROM login_attempts
+     WHERE key IN ('u:' || users.username, 'd:' || users.username)
+       AND locked_until > ?1) AS locked_until
+  FROM users`;
 
 function withLock(row: RowWithLock): UserWithLock {
   return { user: userFromRow(row), lockedUntil: row.locked_until };
@@ -120,7 +132,9 @@ export async function updateUserAsAdmin(
       db
         .prepare(
           `DELETE FROM login_attempts
-             WHERE key IN (SELECT 'u:' || username FROM users WHERE id = ?1 AND pin_hash = ?2)`,
+             WHERE key IN (SELECT 'u:' || username FROM users WHERE id = ?1 AND pin_hash = ?2
+                           UNION ALL
+                           SELECT 'd:' || username FROM users WHERE id = ?1 AND pin_hash = ?2)`,
         )
         .bind(id, pinHash),
     );
@@ -129,10 +143,10 @@ export async function updateUserAsAdmin(
     statements.push(
       db
         .prepare(
-          `DELETE FROM login_attempts WHERE key = ?3
+          `DELETE FROM login_attempts WHERE key IN (?3, ?4)
              AND EXISTS (SELECT 1 FROM users WHERE id = ?1 AND username = ?2)`,
         )
-        .bind(id, username, lockKey(current.username)),
+        .bind(id, username, ...lockKeys(current.username)),
     );
   }
 
@@ -162,7 +176,7 @@ export async function updateUserAsAdmin(
 
 /**
  * Deletes a user unless they are the last admin. Sessions, progress and results go with the
- * row (ON DELETE CASCADE); the login lock of their name is cleared in the same batch.
+ * row (ON DELETE CASCADE); the login locks of their name are cleared in the same batch.
  * The route refuses self-deletion before calling this; `actorId` guards it here as well.
  */
 export async function deleteUserAsAdmin(
@@ -179,10 +193,10 @@ export async function deleteUserAsAdmin(
       .bind(target.id, actorId),
     db
       .prepare(
-        `DELETE FROM login_attempts WHERE key = ?2
+        `DELETE FROM login_attempts WHERE key IN (?2, ?3)
            AND NOT EXISTS (SELECT 1 FROM users WHERE id = ?1)`,
       )
-      .bind(target.id, lockKey(target.username)),
+      .bind(target.id, ...lockKeys(target.username)),
   ]);
   if ((del?.meta.changes ?? 0) > 0) return { ok: true };
   const still = await findUserById(db, target.id);
