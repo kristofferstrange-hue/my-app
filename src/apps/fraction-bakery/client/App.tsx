@@ -1,0 +1,537 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  LevelBadge,
+  StarRating,
+  StreakCounter,
+  TooFastNote,
+} from '../../../client/components/game';
+import {
+  GameMascot,
+  Mascot,
+  useMascotReaction,
+  type MascotMood,
+} from '../../../client/components/mascot';
+import { nextGoal, type LevelNote, type NextGoal } from '../../../shared/game/levels';
+import { currentRun, MAX_STARS, STREAK_FROM } from '../../../shared/game/scoring';
+import type { AppComponentProps, AppProgress } from '../../types';
+import { explain } from '../logic/explain';
+import {
+  answerOf,
+  choiceKey,
+  clampFractionLevel,
+  firstOf,
+  makeRound,
+  MAX_LEVEL,
+  questionKey,
+  ROUND_LENGTH,
+  secondOf,
+  seededRng,
+  type AskedQuestion,
+  type Choice,
+  type Fraction,
+  type Question,
+  type Shape,
+} from '../logic/fractions';
+import { isRight, type FractionAnswer, type FractionData, type FractionResult } from '../server';
+import { Bar, FRACTION_MARK, FractionText, Picture, withFraction } from './Pictures';
+import './fraction-bakery.css';
+
+type T = (key: string, options?: Record<string, unknown>) => string;
+
+/** On the result screen Otto cheers from this many right answers; below it he helps. */
+export const ROUND_CHEER_FROM = 8;
+
+type Phase =
+  | { name: 'play' }
+  | { name: 'saving' }
+  | { name: 'error' }
+  | {
+      name: 'done';
+      correct: number;
+      xpAwarded: number;
+      progress: AppProgress<FractionData>;
+    };
+
+const MAX_MS = 600_000;
+const elapsedSince = (start: number) =>
+  Math.min(MAX_MS, Math.max(0, Math.round(Date.now() - start)));
+
+const newRound = (progress: AppProgress<FractionData>, seed = Date.now()): AskedQuestion[] =>
+  makeRound(clampFractionLevel(progress.level), seededRng(seed));
+
+/** The words for a half answer. */
+const HALF_WORD = { gt: 'more', lt: 'less', eq: 'exactly' } as const;
+
+function levelLine(tt: T, note: LevelNote | null | undefined, level: number): string | null {
+  switch (note) {
+    case 'up':
+      return tt('result.levelUp', { level });
+    case 'oneMore':
+      return tt('result.oneMore', { level: level + 1 });
+    case 'top':
+      return tt('result.top');
+    case 'down':
+      return tt('result.down', { what: tt(`levelName.${level}`), level });
+    case 'floor':
+      return tt('result.floor');
+    case 'stay':
+      return tt('result.stay', { level });
+    default:
+      return null;
+  }
+}
+
+function goalLine(tt: T, goal: NextGoal): string {
+  if (goal.kind === 'top') return tt('goal.top');
+  return tt(`goal.${goal.kind}`, { level: goal.level, good: goal.good });
+}
+
+/** A stacked fraction with its spoken name ("3 of 8"). */
+function Frac({ f, t, className }: { f: Fraction; t: T; className?: string }) {
+  return <FractionText f={f} label={t('say.fraction', { n: f.n, d: f.d })} className={className} />;
+}
+
+/** A pizza or bar with its text alternative. */
+function Pic({
+  shape,
+  f,
+  t,
+  numbered,
+  className,
+}: {
+  shape: Shape;
+  f: Fraction;
+  t: T;
+  numbered?: boolean;
+  className?: string;
+}) {
+  return (
+    <Picture
+      shape={shape}
+      n={f.n}
+      d={f.d}
+      label={t(`say.${shape}`, { n: f.n, d: f.d })}
+      numbered={numbered}
+      className={className}
+    />
+  );
+}
+
+/** A translated line with `{{fraction}}` drawn stacked. */
+function lineWith(t: T, key: string, params: Record<string, unknown>, f: Fraction): ReactNode {
+  return withFraction(t(key, { ...params, fraction: FRACTION_MARK }), <Frac f={f} t={t} />);
+}
+
+/** Two fractions as bars of the same length, one above the other, each with its fraction. */
+function SameLengthBars({ bars, t }: { bars: [Fraction, Fraction]; t: T }) {
+  return (
+    <ul className="fb-bars" aria-label={t('why.bars')} data-testid="fb-bars">
+      {bars.map((f, i) => (
+        <li key={i} className="fb-bars__row" data-testid="fb-bar-row">
+          <Frac f={f} t={t} className="fb-frac--small" />
+          <Bar n={f.n} d={f.d} label={t('say.bar', { n: f.n, d: f.d })} className="fb-bar--why" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * "Let's look at the slices" after a wrong answer: the picture with its slices numbered (name,
+ * pick), or the two fractions as bars of the same length (half, compare), and the rule lines.
+ */
+export function FractionExplanation({
+  question,
+  chosen,
+  t,
+}: {
+  question: Question;
+  chosen: Choice;
+  t: T;
+}) {
+  const why = explain(question, chosen);
+  const f = firstOf(question);
+  return (
+    <div className="fb-why" data-testid="fb-why">
+      <p className="fb-why__title">{t('why.title')}</p>
+      {why.type === 'slices' ? (
+        <Pic shape={why.shape} f={why.fraction} t={t} numbered className="fb-pic--why" />
+      ) : (
+        <SameLengthBars bars={why.bars} t={t} />
+      )}
+      {why.lines.map((line) => (
+        <p
+          key={line.key}
+          className={`fb-why__line${line.key === 'swapped' ? ' fb-why__mistake' : ''}`}
+          data-testid="fb-why-line"
+          data-line={line.key}
+        >
+          {lineWith(t, `why.${line.key}`, line.params, f)}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** What is asked, above the answers. */
+function QuestionView({ q, t }: { q: Question; t: T }) {
+  switch (q.kind) {
+    case 'name':
+    case 'half':
+      return (
+        <>
+          <p className="fb-question__prompt">{t(`question.${q.kind}`)}</p>
+          <Pic shape={q.shape} f={firstOf(q)} t={t} className="fb-pic--question" />
+        </>
+      );
+    case 'pick':
+      return (
+        <p className="fb-question__prompt fb-question__prompt--pick">
+          {lineWith(t, 'question.pick', {}, firstOf(q))}
+        </p>
+      );
+    case 'compare':
+      return (
+        <>
+          <p className="fb-question__prompt">{t('question.compare')}</p>
+          <ul className="fb-pair" aria-label={t('say.pair')}>
+            <li>
+              <Frac f={firstOf(q)} t={t} className="fb-frac--big" />
+            </li>
+            <li>
+              <Frac f={secondOf(q)} t={t} className="fb-frac--big" />
+            </li>
+          </ul>
+        </>
+      );
+  }
+}
+
+/** What an answer button shows. */
+function OptionView({ q, option, t }: { q: Question; option: Choice; t: T }) {
+  if (typeof option !== 'string') {
+    if (q.kind === 'pick')
+      return <Pic shape={q.shape} f={option} t={t} className="fb-pic--option" />;
+    return <Frac f={option} t={t} />;
+  }
+  if (q.kind === 'half') return <span>{t(`answer.${HALF_WORD[option]}`)}</span>;
+  if (option === 'gt') return <Frac f={firstOf(q)} t={t} />;
+  if (option === 'lt') return <Frac f={secondOf(q)} t={t} />;
+  return <span>{t('answer.same')}</span>;
+}
+
+/** "The right answer is 3/8.", "It is less than half.", "5/8 is bigger." */
+function rightAnswerLine(q: Question, t: T): ReactNode {
+  const answer = answerOf(q);
+  if (typeof answer !== 'string') {
+    return withFraction(t('feedback.answer', { answer: FRACTION_MARK }), <Frac f={answer} t={t} />);
+  }
+  if (q.kind === 'half') return t(`feedback.half.${HALF_WORD[answer]}`);
+  if (answer === 'eq') return t('answer.same');
+  return lineWith(t, 'feedback.bigger', {}, answer === 'gt' ? firstOf(q) : secondOf(q));
+}
+
+/**
+ * "Fraction bakery" (ENH-0044): a round of 10 questions about pizzas and bars cut into equal
+ * slices ("What fraction is coloured?", "Which picture shows 3/4?", "More than half?", "Which
+ * is bigger?"). After an answer the right button is marked green with a check and a wrong pick
+ * red with a cross, plus a text line. After a wrong pick the slices are drawn and counted; Otto
+ * cheers or helps. The round goes to the server, which decides XP, stars and the level.
+ */
+export default function FractionBakeryApp({
+  locale,
+  progress,
+  submitResult,
+  exit,
+  setRoundInProgress,
+}: AppComponentProps<FractionData>) {
+  const { t } = useTranslation('app.fraction-bakery' as never);
+  const tt = t as unknown as T;
+  const { t: tm } = useTranslation('mascot');
+
+  const [current, setCurrent] = useState(progress);
+  const [questions, setQuestions] = useState(() => newRound(progress));
+  const [index, setIndex] = useState(0);
+  const [answers, setAnswers] = useState<FractionAnswer[]>([]);
+  const [picked, setPicked] = useState<Choice | null>(null);
+  const [phase, setPhase] = useState<Phase>({ name: 'play' });
+  const shownAt = useRef(0);
+  const questionRef = useRef<HTMLDivElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const resultRef = useRef<HTMLHeadingElement>(null);
+  const firstRender = useRef(true);
+
+  const question = questions[index]!;
+  const level = clampFractionLevel(current.level);
+  const isLast = index === questions.length - 1;
+  const answerKey = choiceKey(answerOf(question));
+  const wasRight = picked !== null && choiceKey(picked) === answerKey;
+  const otto = useMascotReaction(wasRight, index);
+
+  useEffect(() => {
+    if (picked !== null) nextRef.current?.focus({ preventScroll: !wasRight });
+  }, [picked, wasRight]);
+  useEffect(() => {
+    shownAt.current = Date.now();
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    questionRef.current?.focus();
+  }, [index, questions]);
+  useEffect(() => {
+    if (phase.name === 'done') resultRef.current?.focus();
+  }, [phase.name]);
+  // ENH-0053: the host's "Back to menu" asks first while answers would be lost.
+  useEffect(() => {
+    setRoundInProgress(answers.length > 0 && (phase.name === 'play' || phase.name === 'error'));
+  }, [answers.length, phase.name, setRoundInProgress]);
+
+  function choose(option: Choice) {
+    if (picked !== null) return;
+    const { kind, shape, n, d, n2, d2 } = question;
+    setPicked(option);
+    setAnswers((all) => [
+      ...all,
+      {
+        kind,
+        shape,
+        n,
+        d,
+        ...(n2 === undefined ? {} : { n2 }),
+        ...(d2 === undefined ? {} : { d2 }),
+        chosen: typeof option === 'string' ? option : { n: option.n, d: option.d },
+        ms: elapsedSince(shownAt.current),
+      },
+    ]);
+  }
+
+  async function send(all: FractionAnswer[]) {
+    setPhase({ name: 'saving' });
+    try {
+      const res = await submitResult({ answers: all } satisfies FractionResult);
+      setPhase({
+        name: 'done',
+        correct: all.filter(isRight).length,
+        xpAwarded: res.xpAwarded,
+        progress: res.progress,
+      });
+      setCurrent(res.progress);
+    } catch {
+      setPhase({ name: 'error' });
+    }
+  }
+
+  function next() {
+    if (isLast) {
+      void send(answers);
+      return;
+    }
+    setPicked(null);
+    setIndex((i) => i + 1);
+  }
+
+  function playAgain() {
+    setQuestions(newRound(current));
+    setIndex(0);
+    setAnswers([]);
+    setPicked(null);
+    setPhase({ name: 'play' });
+  }
+
+  if (phase.name === 'saving') {
+    return (
+      <section className="fb" data-testid="fraction-bakery" data-locale={locale}>
+        <p aria-busy="true">{tt('result.saving')}</p>
+      </section>
+    );
+  }
+
+  if (phase.name === 'error') {
+    return (
+      <section className="fb" data-testid="fraction-bakery" data-locale={locale}>
+        <p className="error-message" role="alert">
+          {tt('result.error')}
+        </p>
+        <div className="fb-actions">
+          <button type="button" className="fb-button" onClick={() => void send(answers)}>
+            {tt('result.retry')}
+          </button>
+          <button type="button" className="fb-button fb-button--secondary" onClick={exit}>
+            {tt('result.home')}
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (phase.name === 'done') {
+    const data: Partial<FractionData> = phase.progress.data ?? {};
+    const after = clampFractionLevel(phase.progress.level);
+    const stars = typeof data.lastStars === 'number' ? data.lastStars : 0;
+    const bonus = typeof data.lastBonus === 'number' ? data.lastBonus : 0;
+    const line = levelLine(tt, data.lastNote, after);
+    const sameAsLevelLine = data.lastNote === 'oneMore' || data.lastNote === 'top';
+    const mood: MascotMood = phase.correct >= ROUND_CHEER_FROM && stars !== 0 ? 'cheer' : 'help';
+    const ottoLine =
+      stars === 0
+        ? tt('result.tryAgain')
+        : tm(mood === 'cheer' ? 'game.roundCheer' : 'game.roundHelp');
+    return (
+      <section className="fb fb-result" data-testid="fraction-bakery" data-locale={locale}>
+        <div className="fb-result__head">
+          <div className="fb-result__mascot">
+            <Mascot mood={mood} size="m" />
+          </div>
+          <div className="fb-result__intro">
+            <h2 className="fb-result__title" ref={resultRef} tabIndex={-1}>
+              {tt('result.title', { correct: phase.correct, total: ROUND_LENGTH })}
+            </h2>
+            <p className="fb-result__otto" data-testid="fb-otto-line" data-mood={mood}>
+              {ottoLine}
+            </p>
+          </div>
+        </div>
+        <TooFastNote correct={data.last ?? 0} counted={data.lastCounted ?? data.last ?? 0} />
+        <StarRating
+          stars={stars}
+          max={MAX_STARS}
+          label={tt('result.stars', { n: stars, max: MAX_STARS })}
+        />
+        <p className="fb-result__xp" data-testid="fb-xp">
+          {bonus > 0
+            ? tt('result.xpBonus', { xp: phase.xpAwarded, bonus })
+            : tt('result.xp', { xp: phase.xpAwarded })}
+        </p>
+        <LevelBadge
+          level={tt('level', { level: after })}
+          xp={tt('result.totalXp', { xp: phase.progress.xp })}
+          animate={data.lastNote === 'up'}
+        />
+        {line ? (
+          <p className="fb-result__level" data-testid="fb-level-line">
+            {line}
+          </p>
+        ) : null}
+        {sameAsLevelLine ? null : (
+          <p className="fb-result__goal" data-testid="fb-goal">
+            {goalLine(tt, nextGoal(after, data.goodRounds ?? 0, MAX_LEVEL))}
+          </p>
+        )}
+        <div className="fb-actions">
+          <button type="button" className="fb-button" onClick={exit}>
+            {tt('result.home')}
+          </button>
+          <button type="button" className="fb-button fb-button--secondary" onClick={playAgain}>
+            {tt('result.again')}
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  const run =
+    picked !== null ? currentRun(answers.map((a) => ({ right: isRight(a), ms: a.ms }))) : 0;
+  const showStreak = wasRight && run >= STREAK_FROM;
+  const showWhy = picked !== null && !wasRight;
+  const ottoLine = wasRight ? otto.line : tt('otto.look');
+  let nextLabel = tt(isLast ? 'finish' : 'next');
+  if (showWhy) nextLabel = tt('why.gotIt');
+
+  return (
+    <section className="fb" data-testid="fraction-bakery" data-locale={locale}>
+      <div className="fb-meta">
+        <span className="fb-badge">{tt('level', { level })}</span>
+        <span data-testid="fb-progress">
+          {tt('progress', { n: index + 1, total: questions.length })}
+        </span>
+      </div>
+      <div
+        className="fb-question"
+        ref={questionRef}
+        tabIndex={-1}
+        data-testid="fb-question"
+        data-kind={question.kind}
+        data-question={questionKey(question)}
+      >
+        <QuestionView q={question} t={tt} />
+      </div>
+      <div className="fb-feedback-slot" role="status" aria-live="polite">
+        {picked !== null ? (
+          <p
+            className={`fb-feedback fb-feedback--${wasRight ? 'right' : 'wrong'}`}
+            data-testid="fb-feedback"
+          >
+            <FeedbackIcon right={wasRight} />
+            <span>
+              {wasRight ? (
+                tt('feedback.right')
+              ) : (
+                <>
+                  {tt('feedback.wrong')} {rightAnswerLine(question, tt)}
+                </>
+              )}
+            </span>
+            {showStreak ? <StreakCounter count={run} label={tt('streak', { n: run })} /> : null}
+          </p>
+        ) : null}
+        {picked !== null ? <GameMascot mood={otto.mood}>{ottoLine}</GameMascot> : null}
+        {showWhy ? <FractionExplanation question={question} chosen={picked} t={tt} /> : null}
+      </div>
+      <div
+        className={`fb-options fb-options--${question.kind}`}
+        role="group"
+        aria-label={tt('options')}
+      >
+        {question.options.map((option) => {
+          const key = choiceKey(option);
+          let state = '';
+          if (picked !== null && key === answerKey) state = 'right';
+          else if (picked !== null && key === choiceKey(picked)) state = 'wrong';
+          return (
+            <button
+              key={key}
+              type="button"
+              className={`fb-option${state ? ` fb-option--${state}` : ''}`}
+              data-state={state || undefined}
+              data-value={key}
+              disabled={picked !== null}
+              onClick={() => choose(option)}
+            >
+              {state ? <FeedbackIcon right={state === 'right'} /> : null}
+              <OptionView q={question} option={option} t={tt} />
+            </button>
+          );
+        })}
+      </div>
+      {picked !== null ? (
+        <button
+          type="button"
+          className={`fb-button fb-next${showWhy ? ' fb-next--got-it' : ''}`}
+          ref={nextRef}
+          onClick={next}
+        >
+          {nextLabel}
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
+/** A check (right) or a cross (wrong). Decorative: the text next to it says the same. */
+function FeedbackIcon({ right }: { right: boolean }) {
+  return (
+    <svg className="fb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="11" fill={right ? '#15803d' : '#b91c1c'} />
+      <path
+        d={right ? 'M6.5 12.5l3.5 3.5 7.5-8' : 'M8 8l8 8M16 8l-8 8'}
+        fill="none"
+        stroke="#fff"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

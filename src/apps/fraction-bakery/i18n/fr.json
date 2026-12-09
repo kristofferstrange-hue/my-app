@@ -1,0 +1,98 @@
+{
+  "title": "La boulangerie des fractions",
+  "description": "Coupe des pizzas et des barres en parts et apprends les fractions.",
+  "question": {
+    "name": "Quelle fraction est coloriée ?",
+    "pick": "Quelle image montre {{fraction}} ?",
+    "half": "Plus de la moitié, moins de la moitié ou exactement la moitié ?",
+    "compare": "Laquelle est la plus grande ?"
+  },
+  "say": {
+    "fraction": "{{n}} sur {{d}}",
+    "pizza": "{{n}} parts égales sur {{d}} sont coloriées.",
+    "bar": "{{n}} parts égales sur {{d}} sont coloriées.",
+    "pair": "Les deux fractions"
+  },
+  "answer": {
+    "more": "Plus de la moitié",
+    "less": "Moins de la moitié",
+    "exactly": "Exactement la moitié",
+    "same": "Elles sont égales."
+  },
+  "progress": "Question {{n}} sur {{total}}",
+  "level": "Niveau {{level}}",
+  "options": "Choisis la réponse",
+  "feedback": {
+    "right": "C’est juste !",
+    "wrong": "Pas tout à fait.",
+    "answer": "La bonne réponse est {{answer}}.",
+    "half": {
+      "more": "C’est plus de la moitié.",
+      "less": "C’est moins de la moitié.",
+      "exactly": "C’est exactement la moitié."
+    },
+    "bigger": "{{fraction}} est la plus grande."
+  },
+  "otto": {
+    "look": "Regardons les parts ensemble !"
+  },
+  "streak": "{{n}} d’affilée !",
+  "levelName": {
+    "1": "les noms des fractions",
+    "2": "les parts plus fines et la moitié",
+    "3": "la comparaison des fractions"
+  },
+  "why": {
+    "title": "Regardons les parts",
+    "bars": "Les deux en barres de même longueur",
+    "cut": {
+      "pizza_one": "La pizza est coupée en {{d}} parts égales. {{count}} est coloriée, donc c’est {{fraction}}.",
+      "pizza_other": "La pizza est coupée en {{d}} parts égales. {{count}} sont coloriées, donc c’est {{fraction}}.",
+      "bar_one": "La barre est coupée en {{d}} parts égales. {{count}} est coloriée, donc c’est {{fraction}}.",
+      "bar_other": "La barre est coupée en {{d}} parts égales. {{count}} sont coloriées, donc c’est {{fraction}}."
+    },
+    "numbers": {
+      "pizza": "Le nombre du bas dit en combien de parts on coupe, le nombre du haut combien sont coloriées.",
+      "bar": "Le nombre du bas dit en combien de parts on coupe, le nombre du haut combien sont coloriées."
+    },
+    "swapped": "Tu as inversé le haut et le bas.",
+    "half": {
+      "more": "Double-le : {{n}} + {{n}} = {{twice}}. C’est plus que {{d}}, donc c’est plus de la moitié.",
+      "less": "Double-le : {{n}} + {{n}} = {{twice}}. C’est moins que {{d}}, donc c’est moins de la moitié.",
+      "exactly": "Double-le : {{n}} + {{n}} = {{twice}}. C’est exactement {{d}}, donc c’est exactement la moitié."
+    },
+    "rule": {
+      "sameD": "Les parts ont la même taille, donc plus de parts, c’est plus.",
+      "sameN": "Plus on coupe de parts, plus elles sont petites.",
+      "unit": "{{big}} est plus grand que {{small}}, mais les parts sont plus petites.",
+      "halves": "Les deux sont exactement la moitié, donc elles sont égales."
+    },
+    "gotIt": "J’ai compris"
+  },
+  "next": "Suivant",
+  "finish": "Voir mon résultat",
+  "result": {
+    "title": "Tu as {{correct}} sur {{total}}",
+    "xp": "+{{xp}} XP",
+    "xpBonus": "+{{xp}} XP, dont +{{bonus}} de bonus de série",
+    "stars": "{{n}} étoiles sur {{max}}",
+    "tryAgain": "Bel entraînement ! On recommence ?",
+    "totalXp": "{{xp}} XP",
+    "levelUp": "Niveau supérieur ! Tu es maintenant au niveau {{level}}.",
+    "oneMore": "Super manche ! Encore une comme ça et tu passes au niveau {{level}}.",
+    "top": "Super manche ! Tu es au plus haut niveau.",
+    "stay": "Tu restes au niveau {{level}}. Continue à t’entraîner !",
+    "down": "Entraînons-nous encore un peu sur {{what}}. Tu es au niveau {{level}} maintenant, et tu gardes tous tes XP.",
+    "floor": "Bel entraînement ! On continue.",
+    "saving": "Enregistrement de ton résultat…",
+    "error": "Nous n’avons pas pu enregistrer ton résultat.",
+    "retry": "Réessayer",
+    "again": "Rejouer",
+    "home": "Retour à l’accueil"
+  },
+  "goal": {
+    "top": "Plus haut niveau !",
+    "oneMore": "Encore une manche avec {{good}} sur 10 pour atteindre le niveau {{level}}",
+    "rounds": "Obtiens {{good}} sur 10 deux manches d’affilée pour atteindre le niveau {{level}}"
+  }
+}

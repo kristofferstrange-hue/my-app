@@ -1,0 +1,98 @@
+{
+  "title": "Fraction bakery",
+  "description": "Cut pizzas and bars into slices and learn fractions.",
+  "question": {
+    "name": "What fraction is coloured?",
+    "pick": "Which picture shows {{fraction}}?",
+    "half": "More than half, less than half, or exactly half?",
+    "compare": "Which is bigger?"
+  },
+  "say": {
+    "fraction": "{{n}} of {{d}}",
+    "pizza": "{{n}} of {{d}} equal slices are coloured.",
+    "bar": "{{n}} of {{d}} equal pieces are coloured.",
+    "pair": "The two fractions"
+  },
+  "answer": {
+    "more": "More than half",
+    "less": "Less than half",
+    "exactly": "Exactly half",
+    "same": "They are the same."
+  },
+  "progress": "Question {{n}} of {{total}}",
+  "level": "Level {{level}}",
+  "options": "Choose the answer",
+  "feedback": {
+    "right": "Right!",
+    "wrong": "Not quite.",
+    "answer": "The right answer is {{answer}}.",
+    "half": {
+      "more": "It is more than half.",
+      "less": "It is less than half.",
+      "exactly": "It is exactly half."
+    },
+    "bigger": "{{fraction}} is bigger."
+  },
+  "otto": {
+    "look": "Let's look at the slices together!"
+  },
+  "streak": "{{n}} in a row!",
+  "levelName": {
+    "1": "naming fractions",
+    "2": "finer slices and halves",
+    "3": "comparing fractions"
+  },
+  "why": {
+    "title": "Let's look at the slices",
+    "bars": "Both as bars of the same length",
+    "cut": {
+      "pizza_one": "The pizza is cut into {{d}} equal slices. {{count}} is coloured, so it is {{fraction}}.",
+      "pizza_other": "The pizza is cut into {{d}} equal slices. {{count}} are coloured, so it is {{fraction}}.",
+      "bar_one": "The bar is cut into {{d}} equal pieces. {{count}} is coloured, so it is {{fraction}}.",
+      "bar_other": "The bar is cut into {{d}} equal pieces. {{count}} are coloured, so it is {{fraction}}."
+    },
+    "numbers": {
+      "pizza": "The bottom number tells how many slices, the top number how many are coloured.",
+      "bar": "The bottom number tells how many pieces, the top number how many are coloured."
+    },
+    "swapped": "You swapped the top and the bottom.",
+    "half": {
+      "more": "Double it: {{n}} + {{n}} = {{twice}}. That is more than {{d}}, so it is more than half.",
+      "less": "Double it: {{n}} + {{n}} = {{twice}}. That is less than {{d}}, so it is less than half.",
+      "exactly": "Double it: {{n}} + {{n}} = {{twice}}. That is exactly {{d}}, so it is exactly half."
+    },
+    "rule": {
+      "sameD": "The slices are the same size, so more slices is more.",
+      "sameN": "More slices means smaller slices.",
+      "unit": "{{big}} is bigger than {{small}}, but the pieces are smaller.",
+      "halves": "Both are exactly half, so they are the same."
+    },
+    "gotIt": "Got it"
+  },
+  "next": "Next",
+  "finish": "See my result",
+  "result": {
+    "title": "You got {{correct}} of {{total}}",
+    "xp": "+{{xp}} XP",
+    "xpBonus": "+{{xp}} XP, including +{{bonus}} streak bonus",
+    "stars": "{{n}} of {{max}} stars",
+    "tryAgain": "Good practice! Try again?",
+    "totalXp": "{{xp}} XP",
+    "levelUp": "Level up! You are now on level {{level}}.",
+    "oneMore": "Great round! One more like that and you reach level {{level}}.",
+    "top": "Great round! You are on the top level.",
+    "stay": "You stay on level {{level}}. Keep practising!",
+    "down": "Let's practise {{what}} a bit more. You're on level {{level}} now, and you keep all your XP.",
+    "floor": "Good practice! Let's keep going.",
+    "saving": "Saving your result…",
+    "error": "We couldn't save your result.",
+    "retry": "Try again",
+    "again": "Play again",
+    "home": "Back to the start page"
+  },
+  "goal": {
+    "top": "Top level!",
+    "oneMore": "One more round with {{good}} of 10 to reach level {{level}}",
+    "rounds": "Get {{good}} of 10 two rounds in a row to reach level {{level}}"
+  }
+}
