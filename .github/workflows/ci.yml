@@ -1,10 +1,28 @@
 name: CI
 
+# A push or PR that changes ONLY ignore-list paths (team/, docs/, .claude/, any *.md) does not run
+# CI (TASK-0053). A push with any other file runs everything. Tags never run CI. Force a full run
+# any time with Actions -> CI -> Run workflow. Nothing requires this check, so a skipped run blocks
+# no merge (docs/runbook.md#ci).
 on:
   push:
     branches: ['**']
+    # TASK-0053: skip for prose-only changes. Must equal .github/scripts/ci-paths.mjs
+    # (scripts/release-guard.test.mjs checks). Never add code, tests, config or workflows.
+    paths-ignore:
+      - 'team/**'
+      - 'docs/**'
+      - '.claude/**'
+      - '**/*.md'
   pull_request:
     branches: [main]
+    # TASK-0053: skip for prose-only changes. Must equal .github/scripts/ci-paths.mjs
+    # (scripts/release-guard.test.mjs checks). Never add code, tests, config or workflows.
+    paths-ignore:
+      - 'team/**'
+      - 'docs/**'
+      - '.claude/**'
+      - '**/*.md'
   workflow_dispatch:
 
 # Least privilege: CI only reads the repo. No Cloudflare secrets are used here.

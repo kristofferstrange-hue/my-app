@@ -7,3 +7,11 @@ Tests: none run (team/ files only)
 New backlog items: none
 Blockers / needs from human: none
 Retro note: v0.11.0/v0.11.1 were tagged on team-only commits; caught that paths-ignore alone would have blocked the release guard.
+
+## Handoff — devops-engineer — TASK-0053
+Outcome: done (in-review)
+Changed: branch `chore/TASK-0053-ci-paths-ignore` — `.github/workflows/ci.yml` (paths-ignore on push + pull_request; workflow_dispatch kept), `.github/workflows/deploy-staging.yml` (paths-ignore on push), `.github/workflows/deploy-production.yml` (guard step now calls the script), new `.github/scripts/ci-paths.mjs` (list + `isIgnored`), new `.github/scripts/release-guard.mjs` (pure `decideRelease` + thin gh/git CLI; `git diff --no-renames` so moving code into docs/ is not "docs-only"), new `scripts/release-guard.test.mjs`, `docs/runbook.md` (new CI section, Staging, Production guard + which commit may be tagged), TASK-0053 → in-review.
+Tests: `npm run test:scripts` 69/69 (22 new: YAML-vs-list drift incl. indentation, ignore/never-ignore paths, verdict, own green, team-only → ancestor, code in between → fail, red/cancelled/running CI → fail, red staging → fail, ancestor needs both, 50 found / 51 not found, rename check on a real temp git repo); drift test verified to fail on a mutated YAML. `npm run lint` and `npm run typecheck` pass; PyYAML parses all three workflows. actionlint not run (binary download was refused in this environment). Guard simulated on real history with real Actions run data: v0.11.0 `d74773d` PASS (own runs), v0.11.1 `29fa306` PASS (own runs), `feb9c21` (CHANGELOG/docs/team only, its runs masked) PASS via ancestor `d74773d`, `29fa306` with runs masked FAIL (math src/e2e changed since green `1272088`), v0.10.0/v0.8.0 `973cbc9` FAIL (red CI). No e2e run (no app code touched).
+New backlog items: none
+Blockers / needs from human: none. No branch protection / required checks on `main` (checked via API), so skipped CI blocks no merge; runbook says not to add required ci.yml checks without an always-running job.
+Retro note: masking 29fa306's runs showed a team-only commit pushed together with a code merge only gets runs on the push head — the guard correctly refuses, and real pushes of that shape still run CI because paths-ignore looks at the whole push.
