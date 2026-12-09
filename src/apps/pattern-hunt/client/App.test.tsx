@@ -4,10 +4,23 @@ import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from '../../../client/i18n';
 import type { AppProgress, SubmitResultResponse } from '../../types';
-import { makeRound, nextOf, seededRng, termsOf, type Question } from '../logic/patterns';
+import {
+  colourOfToken,
+  COLOURS,
+  FILLS,
+  fillsOf,
+  makeRound,
+  nextOf,
+  seededRng,
+  shapeOfToken,
+  tokenOf,
+  SHAPES,
+  termsOf,
+  type Question,
+} from '../logic/patterns';
 import { patternHunt } from '../manifest';
 import { patternResult, patternServer, type PatternData } from '../server';
-import PatternHuntApp from './App';
+import PatternHuntApp, { tokenName } from './App';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -213,5 +226,90 @@ describe('PatternHuntApp: "too fast to count" line (ENH-0037)', () => {
     const { questions } = render('fr');
     await playFast(questions, 0);
     expect($('[data-testid="game-too-fast"]')).toBeNull();
+  });
+});
+
+describe('PatternHuntApp: level 6 detective (ENH-0047)', () => {
+  /** Answers right up to question `i` (exclusive). */
+  function goTo(questions: Question[], i: number) {
+    for (const q of questions.slice(0, i)) {
+      pick(nextOf(q));
+      act(() => ($('.ph-next') as HTMLButtonElement).click());
+    }
+  }
+  /** "red striped circle", as en names a token of `q`. */
+  const enName = (q: Question, token: number) =>
+    `${COLOURS[colourOfToken(token)]} ${FILLS[fillsOf(q)[colourOfToken(token)]!]} ${
+      SHAPES[shapeOfToken(token)]
+    }`;
+
+  it('shape and colour: every token is named by colour, fill and shape; a miss shows two rows (en)', () => {
+    const { questions } = render('en', 6);
+    const i = questions.findIndex((q) => q.kind === 'shape2');
+    goTo(questions, i);
+    const q = questions[i]!;
+    const shown = [...container.querySelectorAll('[data-testid="ph-seq"] [role="img"]')];
+    expect(shown.map((s) => s.getAttribute('aria-label'))).toEqual(
+      termsOf(q).map((t) => enName(q, t)),
+    );
+    // Colour never alone: every drawn token carries its fill style.
+    for (const svg of container.querySelectorAll('[data-testid="ph-seq"] svg'))
+      expect(FILLS).toContain(svg.getAttribute('data-fill'));
+    expect(text('ph-blank')).toBe('what comes next?');
+    const buttons = [...container.querySelectorAll('.ph-option')].map((b) => b.textContent);
+    expect(buttons).toEqual(q.options.map((t) => enName(q, t)));
+    pick(wrongOf(q));
+    expect(text('ph-feedback')).toBe(`Not quite. The right answer is ${enName(q, nextOf(q))}.`);
+    expect(text('ph-shape-row-label')).toBe(`The shape repeats every ${q.a}`);
+    expect(text('ph-colour-row-label')).toBe(`The colour repeats every ${q.b}`);
+    const shapeRow = $('[data-testid="ph-shape-row"]')!;
+    const colourRow = $('[data-testid="ph-colour-row"]')!;
+    expect(shapeRow.querySelectorAll('[data-testid="ph-block"]')).toHaveLength(Math.ceil(6 / q.a));
+    expect(colourRow.querySelectorAll('[data-testid="ph-block"]')).toHaveLength(Math.ceil(6 / q.b));
+    const swatches = [...colourRow.querySelectorAll('[role="img"]')];
+    expect(swatches).toHaveLength(6);
+    expect(swatches[0]!.getAttribute('aria-label')).toMatch(/^(red|blue|green|yellow) solid$/);
+    expect(text('ph-rule')).toBe('Shape and colour each repeat on their own.');
+    expect(text('game-mascot')).toContain('Look for the part that repeats!');
+  });
+
+  it('names agree with the shape in fr ("étoile bleue rayée", "cercle bleu rayé")', () => {
+    const fr = createI18n({ lng: 'fr', apps: [patternHunt] });
+    const nb = createI18n({ lng: 'nb', apps: [patternHunt] });
+    const t = fr.getFixedT('fr', 'app.pattern-hunt') as never;
+    const tn = nb.getFixedT('nb', 'app.pattern-hunt') as never;
+    const fills = [2, 1, 0, -1]; // red outline, blue striped, green solid
+    const star = SHAPES.indexOf('star');
+    const circle = SHAPES.indexOf('circle');
+    expect(tokenName(t, tokenOf(star, 1), fills)).toBe('étoile bleue rayée');
+    expect(tokenName(t, tokenOf(circle, 1), fills)).toBe('cercle bleu rayé');
+    expect(tokenName(t, tokenOf(star, 2), fills)).toBe('étoile verte pleine');
+    expect(tokenName(t, tokenOf(circle, 0), fills)).toBe('cercle rouge en contour');
+    expect(tokenName(tn, tokenOf(circle, 1), fills)).toBe('blå stripete sirkel');
+  });
+
+  it('a missing term: "What is missing?", the "?" in the middle, both jumps next to the gap (nb)', async () => {
+    const { questions, submit } = render('nb', 6);
+    const i = questions.findIndex((q) => q.gap !== undefined);
+    goTo(questions, i);
+    const q = questions[i]!;
+    expect(container.textContent).toContain('Hva mangler?');
+    const items = [...container.querySelectorAll('[data-testid="ph-seq"] li')];
+    expect(items).toHaveLength(6);
+    expect(items.findIndex((li) => li.getAttribute('data-testid') === 'ph-blank')).toBe(q.gap);
+    expect(text('ph-blank')).toBe('hva som mangler?');
+    pick(wrongOf(q));
+    expect(text('ph-blank')).toBe(String(nextOf(q)));
+    const missing = [...container.querySelectorAll('[data-testid="ph-jump"]')].map(
+      (j) => j.getAttribute('data-missing') === 'true',
+    );
+    expect(missing.flatMap((m, k) => (m ? [k] : []))).toEqual([q.gap! - 1, q.gap!]);
+    expect(text('ph-eq')).toMatch(new RegExp(`= ${nextOf(q)}$`));
+    expect(text('ph-gap-rule')).toBe('Hoppet på begge sider av hullet må passe med regelen.');
+    act(() => ($('.ph-next') as HTMLButtonElement).click());
+    // The round sends the gap, so the server checks the missing term.
+    await play(questions, [], i + 1);
+    const sent = (submit.mock.calls[0]![0] as { answers: { gap?: number }[] }).answers;
+    expect(sent[i]!.gap).toBe(q.gap);
   });
 });

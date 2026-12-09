@@ -2,9 +2,11 @@
   "title": "Pattern hunt",
   "description": "Find what comes next in the pattern.",
   "question": "What comes next?",
+  "questionMissing": "What is missing?",
   "say": {
     "sequence": "The pattern",
-    "next": "what comes next"
+    "next": "what comes next",
+    "missing": "what is missing"
   },
   "shape": {
     "circle": "circle",
@@ -12,6 +14,40 @@
     "triangle": "triangle",
     "star": "star"
   },
+  "colour": {
+    "m": {
+      "red": "red",
+      "blue": "blue",
+      "green": "green",
+      "yellow": "yellow"
+    },
+    "f": {
+      "red": "red",
+      "blue": "blue",
+      "green": "green",
+      "yellow": "yellow"
+    }
+  },
+  "fill": {
+    "m": {
+      "solid": "solid",
+      "striped": "striped",
+      "outline": "outline"
+    },
+    "f": {
+      "solid": "solid",
+      "striped": "striped",
+      "outline": "outline"
+    }
+  },
+  "gender": {
+    "circle": "m",
+    "square": "m",
+    "triangle": "m",
+    "star": "m"
+  },
+  "token": "{{colour}} {{fill}} {{shape}}",
+  "look": "{{colour}} {{fill}}",
   "progress": "Question {{n}} of {{total}}",
   "level": "Level {{level}}",
   "options": "Choose the answer",
@@ -30,13 +66,18 @@
     "2": "up and down",
     "3": "times and squares",
     "4": "changing jumps",
-    "5": "mixed and tricky"
+    "5": "mixed and tricky",
+    "6": "detective"
   },
   "why": {
     "title": "How to think",
     "jumps": "The pattern with the jumps between the numbers",
     "blocks": "The pattern cut into the part that repeats",
-    "gotIt": "Got it"
+    "rows": "The pattern split into shape and colour",
+    "shapeRow": "The shape repeats every {{n}}",
+    "colourRow": "The colour repeats every {{n}}",
+    "gotIt": "Got it",
+    "gap": "The jump on both sides of the gap must fit the rule."
   },
   "rule": {
     "more": "Each number is {{d}} more than the one before.",
@@ -48,7 +89,8 @@
     "grow": "The jump grows by 1 each time.",
     "fib": "Each number is the two before it added together.",
     "dbl1": "Each number is doubled, then 1 is added.",
-    "repeats": "The pattern repeats every {{n}} shapes."
+    "repeats": "The pattern repeats every {{n}} shapes.",
+    "own": "Shape and colour each repeat on their own."
   },
   "mistake": {
     "added": "You added {{d}}. Here each number is multiplied.",
