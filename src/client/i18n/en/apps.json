@@ -6,5 +6,12 @@
   "result": {
     "tooFast_one": "{{count}} answer was too fast to count. Look carefully before you tap!",
     "tooFast_other": "{{count}} answers were too fast to count. Look carefully before you tap!"
+  },
+  "leave": {
+    "button": "Back to menu",
+    "title": "Leave this round?",
+    "text": "If you go back now, your answers in this round will not be saved.",
+    "stay": "Keep playing",
+    "confirm": "Yes, back to menu"
   }
 }

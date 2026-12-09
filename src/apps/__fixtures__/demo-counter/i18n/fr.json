@@ -4,5 +4,6 @@
   "progress": "XP {{xp}}, niveau {{level}}, manches {{rounds}}",
   "play": "Jouer une manche",
   "awarded": "Tu as gagné {{xp}} XP",
-  "exit": "Terminé"
+  "exit": "Terminé",
+  "answer": "Répondre à une"
 }

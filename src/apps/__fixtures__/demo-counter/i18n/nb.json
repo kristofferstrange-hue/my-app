@@ -4,5 +4,6 @@
   "progress": "XP {{xp}}, nivå {{level}}, runder {{rounds}}",
   "play": "Spill en runde",
   "awarded": "Du fikk {{xp}} XP",
-  "exit": "Ferdig"
+  "exit": "Ferdig",
+  "answer": "Svar på én"
 }

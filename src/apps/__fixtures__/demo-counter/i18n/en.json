@@ -4,5 +4,6 @@
   "progress": "XP {{xp}}, level {{level}}, rounds {{rounds}}",
   "play": "Play a round",
   "awarded": "You got {{xp}} XP",
-  "exit": "Done"
+  "exit": "Done",
+  "answer": "Answer one"
 }

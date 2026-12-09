@@ -286,6 +286,94 @@ describe('AppHost (/apps/:appId)', () => {
     expect(text()).toContain('home page');
   });
 
+  describe('Back to menu (ENH-0053)', () => {
+    const back = () => container.querySelector<HTMLButtonElement>('[data-testid="back-to-menu"]')!;
+    const where = () => container.querySelector('[data-testid="where"]')?.textContent;
+    const posts = () => fake.calls.filter((c) => c.method !== 'GET');
+
+    it('sits between the page top and the game title, and is passed setRoundInProgress', async () => {
+      await render('/apps/demo-counter');
+      expect(back().textContent).toBe('Back to menu');
+      expect(back().compareDocumentPosition(container.querySelector('h1')!)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(container.querySelector('.page-top')!.compareDocumentPosition(back())).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(typeof seen?.setRoundInProgress).toBe('function');
+    });
+
+    it('no answer yet: straight to the menu, no dialog', async () => {
+      await render('/apps/demo-counter');
+      await act(async () => back().click());
+      expect(container.querySelector('dialog')).toBeNull();
+      expect(where()).toBe('/');
+    });
+
+    it('round in progress: "Keep playing" keeps the game state and closes the dialog', async () => {
+      await render('/apps/demo-counter');
+      await act(async () => button('Answer one').click());
+      await act(async () => back().focus());
+      await act(async () => back().click());
+      const dialog = container.querySelector('dialog')!;
+      expect(dialog.querySelector('h2')?.textContent).toBe('Leave this round?');
+      await act(async () => button('Keep playing').click());
+      expect(container.querySelector('dialog')).toBeNull();
+      expect(where()).toBe('/apps/demo-counter');
+      expect(container.querySelector('[data-testid="demo-answered"]')?.textContent).toBe('1');
+      expect(document.activeElement).toBe(back());
+    });
+
+    it('round in progress: "Yes, back to menu" goes home and sends no result', async () => {
+      await render('/apps/demo-counter');
+      await act(async () => button('Answer one').click());
+      await act(async () => back().click());
+      await act(async () => button('Yes, back to menu').click());
+      await settle();
+      expect(where()).toBe('/');
+      expect(text()).toContain('home page');
+      expect(posts()).toEqual([]);
+    });
+
+    it('Escape closes the dialog and stays in the game', async () => {
+      await render('/apps/demo-counter');
+      await act(async () => button('Answer one').click());
+      await act(async () => back().click());
+      await act(async () => {
+        container.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true }));
+      });
+      expect(container.querySelector('dialog')).toBeNull();
+      expect(where()).toBe('/apps/demo-counter');
+    });
+
+    it('after the round is sent: no dialog, straight home', async () => {
+      await render('/apps/demo-counter');
+      await act(async () => button('Answer one').click());
+      await act(async () => button('Play a round').click());
+      await settle();
+      expect(text()).toContain('You got 30 XP');
+      await act(async () => back().click());
+      expect(container.querySelector('dialog')).toBeNull();
+      expect(where()).toBe('/');
+    });
+
+    it('a new visit to the game starts with no round in progress', async () => {
+      await render('/apps/demo-counter');
+      await act(async () => button('Answer one').click());
+      act(() => root.unmount());
+      root = createRoot(container);
+      await render('/apps/demo-counter');
+      await act(async () => back().click());
+      expect(container.querySelector('dialog')).toBeNull();
+      expect(where()).toBe('/');
+    });
+
+    it('a not-found page has its own way home and no "Back to menu"', async () => {
+      await render('/apps/nope');
+      expect(container.querySelector('[data-testid="back-to-menu"]')).toBeNull();
+    });
+  });
+
   it('the app gets the new locale when the language changes', async () => {
     await render('/apps/demo-counter');
     await act(async () => {

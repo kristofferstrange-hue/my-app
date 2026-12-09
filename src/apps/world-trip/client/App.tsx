@@ -137,6 +137,7 @@ export default function WorldTripApp({
   progress,
   submitResult,
   exit,
+  setRoundInProgress,
 }: AppComponentProps<WorldTripData>) {
   const { t } = useTranslation('app.world-trip' as never);
   const tt = t as unknown as T;
@@ -174,6 +175,10 @@ export default function WorldTripApp({
   useEffect(() => {
     if (phase.name === 'done') resultRef.current?.focus();
   }, [phase.name]);
+  // ENH-0053: the host's "Back to menu" asks first while answers would be lost.
+  useEffect(() => {
+    setRoundInProgress(answers.length > 0 && (phase.name === 'play' || phase.name === 'error'));
+  }, [answers.length, phase.name, setRoundInProgress]);
 
   function choose(option: string) {
     if (picked !== null) return;
