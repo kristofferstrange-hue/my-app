@@ -715,3 +715,31 @@ words agree with the shape (`étoile` is feminine: `étoile bleue rayée`); the 
 | The colour repeats every {{n}} | La couleur se répète toutes les {{n}} cases | `app.pattern-hunt:why.colourRow` |  |  |
 | The jump on both sides of the gap must fit the rule. | Le saut doit suivre la règle des deux côtés du trou. | `app.pattern-hunt:why.gap` |  |  |
 | Shape and colour each repeat on their own. | La forme et la couleur se répètent chacune à leur rythme. | `app.pattern-hunt:rule.own` |  |  |
+
+### Game: World trip, flags of Europe (ENH-0050)
+
+Half of every World trip round is now about flags. After a wrong pick the game shows both flags and
+lists their colours, e.g. "Irlande : vert, blanc, orange." Colour names stay masculine singular
+(a list after a colon). Checker questions: (1) Does "{{country}} : quel est son drapeau ?" read
+naturally (it avoids "de la / du / des")? (2) "bandes" or "rayures" for flag stripes? (3) Is
+"emblème" the right word for a coat of arms on a flag, for 8-year-olds? Norwegian, for reference:
+"Hvilket land har dette flagget?", "Hvilket flagg har {{country}}?", "Se på merket."
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Travel through Europe: countries, capitals and flags. | Voyage à travers l’Europe : pays, capitales et drapeaux. | `app.world-trip:description` |  |  |
+| Which country has this flag? | Quel pays a ce drapeau ? | `app.world-trip:question.flagToCountry` |  |  |
+| Which is the flag of {{country}}? | {{country}} : quel est son drapeau ? | `app.world-trip:question.countryToFlag` |  |  |
+| The right flag is number {{n}}. | Le bon drapeau est le numéro {{n}}. | `app.world-trip:feedback.answerFlag` |  |  |
+| Flag {{n}} (name of a flag answer button, for screen readers) | Drapeau {{n}} | `app.world-trip:flag.option` |  |  |
+| The flag to guess (the flag under the question, for screen readers) | Le drapeau à deviner | `app.world-trip:flag.toGuess` |  |  |
+| Look at the order of the stripes. | Regarde l’ordre des bandes. | `app.world-trip:why.hint.order` |  |  |
+| Look at the emblem. | Regarde l’emblème. | `app.world-trip:why.hint.emblem` |  |  |
+| Look at the colours. | Regarde les couleurs. | `app.world-trip:why.hint.colours` |  |  |
+| Look at which way the stripes go. | Regarde dans quel sens vont les bandes. | `app.world-trip:why.hint.direction` |  |  |
+| Look at the shapes on the flag. | Regarde les formes sur le drapeau. | `app.world-trip:why.hint.pattern` |  |  |
+| {{country}}: {{colours}}. | {{country}} : {{colours}}. | `app.world-trip:why.flagColours` |  |  |
+| {{country}}: {{colours}}, with an emblem. | {{country}} : {{colours}}, avec un emblème. | `app.world-trip:why.flagColoursEmblem` |  |  |
+| Right answer: (before the country, for screen readers) | Bonne réponse : | `app.world-trip:why.flagRight` |  |  |
+| You picked: (before the country, for screen readers) | Tu as choisi : | `app.world-trip:why.flagPicked` |  |  |
+| red / dark red / white / blue / light blue / green / yellow / black / orange | rouge / rouge foncé / blanc / bleu / bleu clair / vert / jaune / noir / orange | `app.world-trip:colour.*` |  |  |
