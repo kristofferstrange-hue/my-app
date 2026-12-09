@@ -88,3 +88,11 @@ CI: NOT run (GitHub Actions billing block). 56288d4 (ENH-0047) and 814447b were 
 New backlog items: none. TASK-0059 ready (M, value 3: RSA-OAEP encrypted code artifact, private key in local .env). BUG-0038 ready (M: d:<username> 10/24h, q:<client> 10/h, q:all 100/24h on USERNAME_TAKEN; Unlock clears both).
 Blockers / needs from human: none new (audit steps B and C still stand). TASK-0059 will need the human's go to add one repo variable.
 Retro note: the devops mutation check made the guard review fast; visibility assumptions should live in ADRs.
+
+## Handoff — developer — ENH-0044
+Outcome: done (in-review)
+Changed: branch `feat/ENH-0044-fraction-bakery`: new `src/apps/fraction-bakery/**`, a line in `src/apps/registry.ts`, new `e2e/fraction-bakery.spec.ts`, CHANGELOG, French sheet (sprint-03). origin/main c570a78 merged in.
+Tests: lint, typecheck and build OK; unit 1491/1491 + scripts 76/76; full e2e on 3 projects with CI fonts: 667 passed, 35 skipped, 0 failed.
+New backlog items: none
+Blockers / needs from human: none. Deviations from the item (tech-lead to accept): half and compare have 3 answers, not 4; compare is drawn as bars only; "44 x 44" means each picture, not each slice. See the item note.
+Retro note: the shared layout helpers and a fixed-seed case table made the "every kind x level" rule cheap to meet. Running each viewport in one project kept e2e time down.
