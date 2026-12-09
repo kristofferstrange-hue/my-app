@@ -166,6 +166,8 @@ describe('FractionBakeryApp (ENH-0044)', () => {
     const q = skipTo(questions, (x) => x.kind === 'pick');
     const prompt = $('.fb-question__prompt')!;
     expect(prompt.textContent).toBe(`Quelle image montre ${q.n}${q.d}\u202f?`);
+    // The "?" stays on the line of the fraction.
+    expect(prompt.querySelector('.fb-nowrap')!.textContent).toBe(`${q.n}${q.d}\u202f?`);
     expect(prompt.querySelector('.fb-frac')!.getAttribute('aria-label')).toBe(`${q.n} sur ${q.d}`);
     const labels = $$('.fb-option [role="img"]').map((p) => p.getAttribute('aria-label'));
     expect(labels).toEqual(

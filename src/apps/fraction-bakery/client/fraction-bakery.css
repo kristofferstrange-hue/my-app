@@ -198,7 +198,8 @@
   min-height: 3rem;
   min-width: min(8rem, 100%);
   max-width: 100%;
-  padding: 0.625rem 1.5rem;
+  /* Narrower sides on a small phone, so "Skjønner!" fits at 200% text. */
+  padding: 0.625rem min(1.5rem, 4vw);
   border: 3px solid #4338ca;
   border-radius: 999px;
   background: #4338ca;
@@ -433,4 +434,14 @@
 
 .fb-bar.fb-bar--why {
   width: 100%;
+}
+
+.fb-nowrap {
+  white-space: nowrap;
+}
+
+/* Long words ("Exactement", "halvparten") at 320 px / 200% text: a little less side padding. */
+.fb-options--half .fb-option,
+.fb-options--compare .fb-option {
+  padding-inline: min(0.5rem, 2vw);
 }

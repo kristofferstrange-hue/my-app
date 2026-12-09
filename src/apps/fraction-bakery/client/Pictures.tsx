@@ -187,14 +187,25 @@ export function FractionText({
 /** Stands in for a fraction inside a translated sentence until it is drawn stacked. */
 export const FRACTION_MARK = '';
 
-/** A translated sentence with `FRACTION_MARK` replaced by `fraction` (any word order). */
+/**
+ * A translated sentence with `FRACTION_MARK` replaced by `fraction` (any word order). The
+ * fraction stays on one line with the punctuation right after it ("3/8 ?" in French, "3/8."),
+ * so a "?" never wraps onto a line of its own.
+ */
 export function withFraction(text: string, fraction: ReactNode): ReactNode {
   const parts = text.split(FRACTION_MARK);
   if (parts.length === 1) return text;
-  return parts.map((part, i) => (
-    <Fragment key={i}>
-      {i > 0 ? fraction : null}
-      {part}
-    </Fragment>
-  ));
+  return parts.map((part, i) => {
+    if (i === 0) return <Fragment key={i}>{part}</Fragment>;
+    const glued = /^[^ \t\n]*/.exec(part)?.[0] ?? '';
+    return (
+      <Fragment key={i}>
+        <span className="fb-nowrap">
+          {fraction}
+          {glued}
+        </span>
+        {part.slice(glued.length)}
+      </Fragment>
+    );
+  });
 }

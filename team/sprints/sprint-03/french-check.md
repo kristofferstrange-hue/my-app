@@ -692,3 +692,56 @@ answers of an unfinished round are not saved). Norwegian, for reference: "Tilbak
 | If you go back now, your answers in this round will not be saved. | Si tu retournes au menu maintenant, tes réponses de cette manche ne seront pas enregistrées. | `apps:leave.text` |  |  |
 | Keep playing | Continuer à jouer | `apps:leave.stay` |  |  |
 | Yes, back to menu | Oui, retour au menu | `apps:leave.confirm` |  |  |
+
+### Fraction bakery (ENH-0044)
+
+A new game: pizzas and bars cut into equal parts. The kid names the fraction that is coloured,
+picks the picture for a fraction, says whether it is more or less than half, and compares two
+fractions. A fraction is shown stacked (3 over 8); a screen reader says "3 sur 8". Buttons, result
+screen and levels reuse the Maths wording (already checked). Rows marked * are new wording that
+was not in the item's table: please check them first. In the item, "{{n}}/{{d}}" in the cut
+sentence became {{fraction}} (drawn stacked). Open questions from the item: (1) "numérateur /
+dénominateur" or "le nombre du haut / du bas" for kids 10-14? (2) Does a teacher read 3/8 as
+"3 sur 8" or "trois huitièmes"?
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Fraction bakery | La boulangerie des fractions | `app.fraction-bakery:title` |  |  |
+| Cut pizzas and bars into slices and learn fractions. | Coupe des pizzas et des barres en parts et apprends les fractions. | `app.fraction-bakery:description` |  |  |
+| What fraction is coloured? | Quelle fraction est coloriée ? | `app.fraction-bakery:question.name` |  |  |
+| Which picture shows {{fraction}}? | Quelle image montre {{fraction}} ? | `app.fraction-bakery:question.pick` |  |  |
+| More than half, less than half, or exactly half? | Plus de la moitié, moins de la moitié ou exactement la moitié ? | `app.fraction-bakery:question.half` |  |  |
+| Which is bigger? | Laquelle est la plus grande ? | `app.fraction-bakery:question.compare` |  |  |
+| {{n}} of {{d}} | {{n}} sur {{d}} | `app.fraction-bakery:say.fraction` |  |  |
+| {{n}} of {{d}} equal slices are coloured. | {{n}} parts égales sur {{d}} sont coloriées. | `app.fraction-bakery:say.pizza` |  |  |
+| * {{n}} of {{d}} equal pieces are coloured. | {{n}} parts égales sur {{d}} sont coloriées. | `app.fraction-bakery:say.bar` |  |  |
+| * The two fractions | Les deux fractions | `app.fraction-bakery:say.pair` |  |  |
+| * More than half | Plus de la moitié | `app.fraction-bakery:answer.more` |  |  |
+| * Less than half | Moins de la moitié | `app.fraction-bakery:answer.less` |  |  |
+| * Exactly half | Exactement la moitié | `app.fraction-bakery:answer.exactly` |  |  |
+| They are the same. | Elles sont égales. | `app.fraction-bakery:answer.same` |  |  |
+| * It is more than half. | C’est plus de la moitié. | `app.fraction-bakery:feedback.half.more` |  |  |
+| * It is less than half. | C’est moins de la moitié. | `app.fraction-bakery:feedback.half.less` |  |  |
+| * It is exactly half. | C’est exactement la moitié. | `app.fraction-bakery:feedback.half.exactly` |  |  |
+| * {{fraction}} is bigger. | {{fraction}} est la plus grande. | `app.fraction-bakery:feedback.bigger` |  |  |
+| Let's look at the slices together! | Regardons les parts ensemble ! | `app.fraction-bakery:otto.look` |  |  |
+| * naming fractions | les noms des fractions | `app.fraction-bakery:levelName.1` |  |  |
+| * finer slices and halves | les parts plus fines et la moitié | `app.fraction-bakery:levelName.2` |  |  |
+| * comparing fractions | la comparaison des fractions | `app.fraction-bakery:levelName.3` |  |  |
+| * Let's look at the slices | Regardons les parts | `app.fraction-bakery:why.title` |  |  |
+| * Both as bars of the same length | Les deux en barres de même longueur | `app.fraction-bakery:why.bars` |  |  |
+| * The pizza is cut into {{d}} equal slices. {{count}} is coloured, so it is {{fraction}}. | La pizza est coupée en {{d}} parts égales. {{count}} est coloriée, donc c’est {{fraction}}. | `app.fraction-bakery:why.cut.pizza_one` |  |  |
+| * The pizza is cut into {{d}} equal slices. {{count}} are coloured, so it is {{fraction}}. | La pizza est coupée en {{d}} parts égales. {{count}} sont coloriées, donc c’est {{fraction}}. | `app.fraction-bakery:why.cut.pizza_other` |  |  |
+| * The bar is cut into {{d}} equal pieces. {{count}} is coloured, so it is {{fraction}}. | La barre est coupée en {{d}} parts égales. {{count}} est coloriée, donc c’est {{fraction}}. | `app.fraction-bakery:why.cut.bar_one` |  |  |
+| * The bar is cut into {{d}} equal pieces. {{count}} are coloured, so it is {{fraction}}. | La barre est coupée en {{d}} parts égales. {{count}} sont coloriées, donc c’est {{fraction}}. | `app.fraction-bakery:why.cut.bar_other` |  |  |
+| The bottom number tells how many slices, the top number how many are coloured. | Le nombre du bas dit en combien de parts on coupe, le nombre du haut combien sont coloriées. | `app.fraction-bakery:why.numbers.pizza` |  |  |
+| * The bottom number tells how many pieces, the top number how many are coloured. | Le nombre du bas dit en combien de parts on coupe, le nombre du haut combien sont coloriées. | `app.fraction-bakery:why.numbers.bar` |  |  |
+| You swapped the top and the bottom. | Tu as inversé le haut et le bas. | `app.fraction-bakery:why.swapped` |  |  |
+| * Double it: {{n}} + {{n}} = {{twice}}. That is more than {{d}}, so it is more than half. | Double-le : {{n}} + {{n}} = {{twice}}. C’est plus que {{d}}, donc c’est plus de la moitié. | `app.fraction-bakery:why.half.more` |  |  |
+| * Double it: {{n}} + {{n}} = {{twice}}. That is less than {{d}}, so it is less than half. | Double-le : {{n}} + {{n}} = {{twice}}. C’est moins que {{d}}, donc c’est moins de la moitié. | `app.fraction-bakery:why.half.less` |  |  |
+| * Double it: {{n}} + {{n}} = {{twice}}. That is exactly {{d}}, so it is exactly half. | Double-le : {{n}} + {{n}} = {{twice}}. C’est exactement {{d}}, donc c’est exactement la moitié. | `app.fraction-bakery:why.half.exactly` |  |  |
+| The slices are the same size, so more slices is more. | Les parts ont la même taille, donc plus de parts, c’est plus. | `app.fraction-bakery:why.rule.sameD` |  |  |
+| More slices means smaller slices. | Plus on coupe de parts, plus elles sont petites. | `app.fraction-bakery:why.rule.sameN` |  |  |
+| * {{big}} is bigger than {{small}}, but the pieces are smaller. | {{big}} est plus grand que {{small}}, mais les parts sont plus petites. | `app.fraction-bakery:why.rule.unit` |  |  |
+| * Both are exactly half, so they are the same. | Les deux sont exactement la moitié, donc elles sont égales. | `app.fraction-bakery:why.rule.halves` |  |  |
+| * Got it | J’ai compris | `app.fraction-bakery:why.gotIt` |  |  |

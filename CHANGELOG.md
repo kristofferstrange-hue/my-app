@@ -12,6 +12,7 @@ One line per done backlog item, ending with its ID.
 ### Added
 
 - Every game has a "Back to menu" button above its title; in the middle of a round it first asks "Leave this round?" (an unfinished round saves nothing, XP and level stay as they were). ENH-0053
+- New game "Fraction bakery": name the fraction of a pizza or bar, pick the picture for a fraction, more or less than half, and compare fractions (levels 1-3); a wrong answer draws and numbers the slices. ENH-0044
 
 ## [0.11.1] - 2026-12-09
 
