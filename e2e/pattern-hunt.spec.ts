@@ -1,14 +1,18 @@
 import {
+  gapsFor,
   KINDS,
   makeRound,
   nextOf,
   patternKey,
   seededRng,
+  shape2Count,
+  type Kind,
   type Pattern,
   type Question,
 } from '../src/apps/pattern-hunt/logic/patterns';
 import { scoreRound } from '../src/shared/game/scoring';
 import { test, expect, type Page } from './fixtures';
+import { expectNoA11yViolations } from './helpers/a11y';
 import { errorCode, postJson } from './helpers/api';
 import { loginViaApi, logout, requireCredentials } from './helpers/auth';
 import { isProductionTarget, uniqueUsername } from './helpers/env';
@@ -78,15 +82,17 @@ type BrowserDoc = {
   };
 };
 
-/** "alt:10:5:2" -> {kind: 'alt', a: 10, b: 5, c: 2} */
+/** "alt:10:5:2" -> {kind: 'alt', a: 10, b: 5, c: 2}; "add:4:3@2" -> {..., gap: 2} */
 function parseQuestion(key: string): Pattern {
-  const [kind, a, b, c] = key.split(':');
+  const [params, gap] = key.split('@');
+  const [kind, a, b, c] = params!.split(':');
   expect(KINDS).toContain(kind);
   return {
     kind: kind as Pattern['kind'],
     a: Number(a),
     b: Number(b),
     ...(c === undefined ? {} : { c: Number(c) }),
+    ...(gap === undefined ? {} : { gap: Number(gap) }),
   };
 }
 
@@ -185,7 +191,7 @@ async function signInAsAdmin(page: Page) {
 }
 
 /** A fresh kid (admin API), signed in on `page`. */
-async function newKid(page: Page, prefix: string, language: Lang) {
+async function newKid(page: Page, prefix: string, language: Lang | 'fr') {
   const kid = { username: uniqueUsername(prefix), pin: '2468' };
   await signInAsAdmin(page);
   const created = await postJson(page.request, '/api/admin/users', {
@@ -219,6 +225,14 @@ async function postForgedResults(page: Page) {
     [...good.slice(0, 9), { ...last, kind: 'shape', a: 5, b: 0, chosen: 0 }], // period 5
     [...good.slice(0, 9), { ...last, kind: 'shape', a: 2, b: 9999, chosen: 0 }], // no block
     [...good.slice(0, 9), { ...last, kind: 'shape', a: 2, b: 0, chosen: 4 }], // no 5th shape
+    // ENH-0047: shape and colour, and missing terms.
+    [...good.slice(0, 9), { ...last, kind: 'shape2', a: 3, b: 3, c: 0, chosen: 0 }], // same periods
+    [...good.slice(0, 9), { ...last, kind: 'shape2', a: 2, b: 3, c: shape2Count(2, 3), chosen: 0 }],
+    [...good.slice(0, 9), { ...last, kind: 'shape2', a: 2, b: 3, c: 0, chosen: 16 }], // no token 16
+    [...good.slice(0, 9), { ...last, kind: 'add', a: 4, b: 3, gap: 4, chosen: 16 }], // gap 4
+    [...good.slice(0, 9), { ...last, kind: 'add', a: 4, b: 3, gap: 0, chosen: 4 }], // gap 0
+    [...good.slice(0, 9), { ...last, kind: 'fib', a: 2, b: 3, gap: 1, chosen: 3 }], // fib gap 1
+    [...good.slice(0, 9), { ...last, kind: 'shape', a: 2, b: 0, gap: 2, chosen: 0 }], // shape gap
   ];
   for (const answers of forged) {
     const res = await postJson(page.request, '/api/apps/pattern-hunt/results', {
@@ -357,6 +371,7 @@ async function levelUpTo(page: Page, target: number) {
       a: q.a,
       b: q.b,
       ...(q.c === undefined ? {} : { c: q.c }),
+      ...(q.gap === undefined ? {} : { gap: q.gap }),
       chosen: nextOf(q),
       ms: 2000,
     }));
@@ -536,6 +551,158 @@ test.describe('pattern hunt large text, fixed rounds (BUG-0027, BUG-0028)', () =
       await expect(page.getByTestId('ph-eq')).toHaveText(new RegExp(`= ${answer}$`));
       await expectWhyInside(page, `L${level} ${width}`, width);
       await expectLargeTextFits(page, `L${level} ${width} after`, width);
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});
+
+/**
+ * Level 6 "detective" (ENH-0047), fixed rounds at 320 px / 200 % text (working agreement, retro
+ * 04): shape-and-colour (`shape2`) and a gap question of EVERY number kind, in en, nb and fr,
+ * each answered wrong (explanation) and right. Every screen: no sideways scroll, the button fit
+ * check, whole words in the options and the explanation, both rows of the shape explanation
+ * inside the screen.
+ *
+ * TODO(ENH-0053): switch `expectLargeTextFits` to `expectButtonsFit` from `e2e/helpers/layout.ts`
+ * once that helper is on main.
+ */
+const DETECTIVE = {
+  en: {
+    level: 'Level 6',
+    missing: 'What is missing?',
+    next: 'What comes next?',
+    right: 'Right!',
+    gap: 'The jump on both sides of the gap must fit the rule.',
+    own: 'Shape and colour each repeat on their own.',
+    shapeRow: (n: number) => `The shape repeats every ${n}`,
+    colourRow: (n: number) => `The colour repeats every ${n}`,
+  },
+  nb: {
+    level: 'Nivå 6',
+    missing: 'Hva mangler?',
+    next: 'Hva kommer etterpå?',
+    right: 'Riktig!',
+    gap: 'Hoppet på begge sider av hullet må passe med regelen.',
+    own: 'Formen og fargen gjentar seg hver for seg.',
+    shapeRow: (n: number) => `Formen gjentar seg etter ${n}`,
+    colourRow: (n: number) => `Fargen gjentar seg etter ${n}`,
+  },
+  fr: {
+    level: 'Niveau 6',
+    missing: 'Qu’est-ce qui manque ?',
+    next: 'Qu’est-ce qui vient ensuite ?',
+    right: 'C’est juste !',
+    gap: 'Le saut doit suivre la règle des deux côtés du trou.',
+    own: 'La forme et la couleur se répètent chacune à leur rythme.',
+    shapeRow: (n: number) => `La forme se répète toutes les ${n} cases`,
+    colourRow: (n: number) => `La couleur se répète toutes les ${n} cases`,
+  },
+} as const;
+
+/** Every number kind of levels 1-5: each is asked as a gap question on level 6. */
+const NUMBER_KINDS = KINDS.filter((k) => gapsFor(k).length > 0);
+
+test.describe('pattern hunt detective level 6 (ENH-0047), 320 px / 200%, fixed rounds', () => {
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+  test.setTimeout(240_000);
+
+  for (const lang of ['en', 'nb', 'fr'] as const) {
+    const t = DETECTIVE[lang];
+
+    test(`${lang}: shape and colour, wrong then right; tokens named by colour, fill and shape`, async ({
+      page,
+      pageErrors,
+    }) => {
+      await newKid(page, `ph6s${lang}`, lang);
+      // Level 5 mastered (2 good rounds) moves the kid up to level 6.
+      await levelUpTo(page, 6);
+      const { seed, q } = seedFor(6, (x) => x.kind === 'shape2');
+      await openSeeded(page, seed, q);
+      await expect(page.getByText(t.level, { exact: true })).toBeVisible();
+      await expect(page.getByText(t.next, { exact: true })).toBeVisible();
+      // Colour is never alone: every token has a fill style and a name with colour and shape.
+      const tokens = page.getByTestId('ph-seq').locator('svg[data-fill]');
+      await expect(tokens).toHaveCount(5);
+      for (let i = 0; i < 5; i++) {
+        await expect(tokens.nth(i)).toHaveAttribute('role', 'img');
+        expect((await tokens.nth(i).getAttribute('aria-label'))!.split(' ').length).toBeGreaterThan(
+          2,
+        );
+      }
+      await expectLargeTextFits(page, `${lang} shape2 before`, 320);
+      await expectNoA11yViolations(page);
+
+      const answer = nextOf(q);
+      await option(
+        page,
+        q.options.find((v) => v !== answer)!,
+      ).click();
+      await expect(page.getByTestId('ph-rule')).toHaveText(t.own);
+      await expect(page.getByTestId('ph-shape-row-label')).toHaveText(t.shapeRow(q.a));
+      await expect(page.getByTestId('ph-colour-row-label')).toHaveText(t.colourRow(q.b));
+      await expect(page.getByTestId('ph-shape-row').getByTestId('ph-block')).toHaveCount(
+        Math.ceil(6 / q.a),
+      );
+      await expect(page.getByTestId('ph-colour-row').getByTestId('ph-block')).toHaveCount(
+        Math.ceil(6 / q.b),
+      );
+      // Both rows stay inside the screen.
+      for (const row of ['ph-shape-row', 'ph-colour-row']) {
+        const box = (await page.getByTestId(row).boundingBox())!;
+        expect(box.x, `${lang} ${row}`).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, `${lang} ${row}`).toBeLessThanOrEqual(320);
+      }
+      await expectWhyInside(page, `${lang} shape2`, 320);
+      await expectLargeTextFits(page, `${lang} shape2 after wrong`, 320);
+      await expectNoA11yViolations(page);
+
+      await openSeeded(page, seed, q);
+      await option(page, answer).click();
+      await expect(page.getByTestId('ph-feedback')).toHaveText(t.right);
+      await expect(page.getByTestId('ph-why')).toHaveCount(0);
+      await expectLargeTextFits(page, `${lang} shape2 after right`, 320);
+      expect(pageErrors).toEqual([]);
+    });
+
+    test(`${lang}: a gap question of every number kind, wrong then right`, async ({
+      page,
+      pageErrors,
+    }) => {
+      await newKid(page, `ph6g${lang}`, lang);
+      await levelUpTo(page, 6);
+      for (const kind of NUMBER_KINDS) {
+        const label = `${lang} ${kind} gap`;
+        const { seed, q } = seedFor(6, (x) => x.kind === (kind as Kind) && x.gap !== undefined);
+        await openSeeded(page, seed, q);
+        await expect(page.getByText(t.missing, { exact: true })).toBeVisible();
+        // The "?" sits in the middle: term 2, 3 or 4 of 6.
+        const items = page.getByTestId('ph-seq').getByRole('listitem');
+        await expect(items).toHaveCount(6);
+        await expect(items.nth(q.gap!)).toHaveAttribute('data-testid', 'ph-blank');
+        await expectLargeTextFits(page, `${label} before`, 320);
+
+        const answer = nextOf(q);
+        await option(
+          page,
+          q.options.find((v) => v !== answer)!,
+        ).click();
+        await expect(page.getByTestId('ph-eq')).toHaveText(new RegExp(`= ${answer}$`));
+        await expect(page.getByTestId('ph-gap-rule')).toHaveText(t.gap);
+        // The jumps on both sides of the gap are highlighted.
+        const jumps = page.getByTestId('ph-jump');
+        await expect(jumps).toHaveCount(5);
+        await expect(jumps.nth(q.gap! - 1)).toHaveAttribute('data-missing', 'true');
+        await expect(jumps.nth(q.gap!)).toHaveAttribute('data-missing', 'true');
+        await expect(page.locator('[data-testid="ph-jump"][data-missing]')).toHaveCount(2);
+        await expectWhyInside(page, label, 320);
+        await expectLargeTextFits(page, `${label} after wrong`, 320);
+
+        await openSeeded(page, seed, q);
+        await option(page, answer).click();
+        await expect(page.getByTestId('ph-feedback')).toHaveText(t.right);
+        await expect(items.nth(q.gap!)).toHaveText(String(answer));
+        await expectLargeTextFits(page, `${label} after right`, 320);
+      }
       expect(pageErrors).toEqual([]);
     });
   }
