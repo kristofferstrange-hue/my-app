@@ -161,7 +161,7 @@ describe('GET /api/me/rewards', () => {
     const res = await get(app, '/api/me/rewards', { cookie });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
-      rewards: { rewardXp: 0, todayXp: 0, dailyCap: 400, unlocked: [] },
+      rewards: { rewardXp: 0, todayXp: 0, dailyCap: 400, unlocked: [], equipped: null },
     });
   });
 
@@ -180,7 +180,8 @@ describe('GET /api/me/rewards', () => {
         rewardXp: 1200,
         todayXp: 0,
         dailyCap: 400,
-        unlocked: ['anchor', 'shell', 'lighthouse'],
+        unlocked: ['anchor', 'shell', 'scarf', 'lighthouse'],
+        equipped: null,
       },
     });
   });

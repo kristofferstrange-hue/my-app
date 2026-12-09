@@ -59,4 +59,10 @@ export interface MeUser {
 
 export interface MeResponse {
   user: MeUser;
+  /**
+   * The Otto outfit this user chose (ENH-0040), or null. Sent by `GET /api/me` and
+   * `POST /api/auth/login`, so Otto wears it on first paint and right after signing in on any
+   * device. Other answers leave it out (`/api/setup` makes admins; the next reload has it).
+   */
+  equipped?: string | null;
 }

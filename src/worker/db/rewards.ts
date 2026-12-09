@@ -1,6 +1,8 @@
 import {
   DAILY_REWARD_XP_CAP,
+  canEquip,
   capReachedNow,
+  findReward,
   EMPTY_REWARD_STATE,
   newlyUnlocked,
   type RewardState,
@@ -87,4 +89,61 @@ export function roundRewardFrom(
       unlocked: newlyUnlocked(prev.rewardXp, next.rewardXp),
     },
   };
+}
+
+// ---- Otto outfits (ENH-0040, migration 0006 `user_rewards.equipped`) ----
+
+interface EquippedRow {
+  reward_xp: number;
+  equipped: string | null;
+}
+
+/**
+ * The outfit Otto wears, from a stored row. A stored id that is not an unlocked outfit on the
+ * current track reads as null (defensive: only `setEquipped` writes the column).
+ */
+export function equippedFrom(row: EquippedRow | null | undefined): string | null {
+  if (!row || row.equipped === null) return null;
+  return canEquip(row.reward_xp, row.equipped) ? row.equipped : null;
+}
+
+/** The outfit Otto wears for this kid, or null (also without a `user_rewards` row). */
+export async function getEquipped(db: D1Database, userId: number): Promise<string | null> {
+  const row = await db
+    .prepare('SELECT reward_xp, equipped FROM user_rewards WHERE user_id = ?')
+    .bind(userId)
+    .first<EquippedRow>();
+  return equippedFrom(row);
+}
+
+/**
+ * Stores the kid's outfit choice. Returns false, and changes nothing, when `outfit` is not an
+ * unlocked outfit: the reward XP check is part of the UPDATE, so it is atomic, and a kid
+ * without a `user_rewards` row has nothing unlocked. `null` (no outfit) always succeeds; without
+ * a row there is nothing to clear.
+ */
+export async function setEquipped(
+  db: D1Database,
+  userId: number,
+  outfit: string | null,
+  ts: string,
+): Promise<boolean> {
+  if (outfit === null) {
+    await db
+      .prepare('UPDATE user_rewards SET equipped = NULL, updated_at = ?2 WHERE user_id = ?1')
+      .bind(userId, ts)
+      .run();
+    return true;
+  }
+  const reward = findReward(outfit);
+  if (!reward || reward.kind !== 'outfit') return false;
+  const row = await db
+    .prepare(
+      `UPDATE user_rewards SET equipped = ?2, updated_at = ?4
+       WHERE user_id = ?1 AND reward_xp >= ?3
+       RETURNING equipped`,
+    )
+    .bind(userId, outfit, reward.threshold, ts)
+    .first<{ equipped: string }>();
+  return row !== null;
 }

@@ -8,7 +8,8 @@
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
-  padding: 1rem;
+  /* Side padding shrinks on a narrow phone with large text, to leave room for words (BUG-0032). */
+  padding: 1rem min(1rem, 4vw);
   border-radius: 1.5rem;
   background: #ffffff;
   box-shadow: 0 6px 0 #e0e7ff;
@@ -107,14 +108,18 @@
   display: flex;
   gap: 0.75rem;
   align-items: flex-start;
-  padding: 0.75rem 1rem;
+  padding: 0.75rem min(1rem, 4vw);
   border: 3px solid #fde047;
   border-radius: 1rem;
   background: #fefce8;
   color: #1f2937;
   text-align: left;
-  /* ENH-0041: long French words at 320 px / 200% text wrap instead of widening the page. */
-  overflow-wrap: anywhere;
+  /*
+   * ENH-0041: long French words at 320 px / 200% text wrap instead of widening the page.
+   * BUG-0032: only a word wider than the box breaks; the others wrap whole ("anywhere" made the
+   * text column 1-2 letters wide).
+   */
+  overflow-wrap: break-word;
 }
 
 .tt-why__mascot {
@@ -143,12 +148,15 @@
 
 .tt-why__hand {
   display: flex;
+  /* With large text on a narrow phone the hand picture sits above its line (BUG-0032). */
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 0.5rem;
+  gap: 0.25rem 0.5rem;
   line-height: 1.35;
 }
 
 .tt-why__hand > span {
+  flex: 1 1 8rem;
   min-width: 0;
 }
 
@@ -163,7 +171,7 @@
   margin: 0;
   font-weight: 700;
   line-height: 1.4;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .tt-options {
@@ -177,6 +185,8 @@
   min-height: 3.5rem;
   min-width: 2.75rem;
   display: flex;
+  /* After an answer the check or cross sits above the time when both do not fit (BUG-0032). */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
@@ -190,7 +200,7 @@
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   cursor: pointer;
 }
 
@@ -330,7 +340,7 @@
    Never red. */
 .tt-result__otto {
   max-width: 100%;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   margin: 0;
   font-weight: 700;
   color: #3730a3;
@@ -375,15 +385,15 @@
   width: 100%;
   max-width: 28rem;
   box-sizing: border-box;
-  padding: 0.75rem 1rem;
+  padding: 0.75rem min(1rem, 4vw);
   border: 3px solid #fde047;
   border-radius: 1rem;
   background: #fefce8;
   color: #1f2937;
   text-align: left;
   /* ENH-0041: "Entraînons-nous encore sur celles-ci" at 320 px / 200% text wraps inside the
-     box instead of widening the page. */
-  overflow-wrap: anywhere;
+     box instead of widening the page; between words only (BUG-0032). */
+  overflow-wrap: break-word;
 }
 
 .tt-practise__title {
@@ -394,11 +404,11 @@
 
 .tt-practise__list {
   margin: 0;
-  padding-left: 1.25rem;
+  padding-left: min(1.25rem, 6vw);
   display: grid;
   gap: 0.25rem;
   line-height: 1.35;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* "Let's try this one again" on a tricky time (ENH-0032): text, not colour alone. */

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OttoDrawing, type MascotMood } from './Otto';
+import { useOttoOutfit } from './outfit';
 import './mascot.css';
 
 export type { MascotMood } from './Otto';
@@ -71,6 +72,11 @@ export interface MascotProps {
   label?: boolean | string;
   /** Set to false for a still picture. Reduced motion always wins. */
   animate?: boolean;
+  /**
+   * Otto outfit id (ENH-0040), or null for none. Default: the signed-in kid's choice from
+   * `OttoOutfitContext` (none while signed out). The outfit never animates on its own.
+   */
+  outfit?: string | null;
   className?: string;
 }
 
@@ -87,9 +93,12 @@ export function Mascot({
   size = 'm',
   label,
   animate = true,
+  outfit,
   className,
 }: MascotProps) {
   const { t } = useTranslation('mascot');
+  const chosen = useOttoOutfit();
+  const worn = outfit === undefined ? chosen : outfit;
   const reduced = usePrefersReducedMotion();
   const resolved = resolveMood(mood);
   const px = resolveSize(size);
@@ -106,12 +115,13 @@ export function Mascot({
       height={px}
       className={classes}
       data-mood={resolved}
+      data-outfit={worn ?? undefined}
       focusable="false"
       {...(name ? { role: 'img', 'aria-label': name } : { 'aria-hidden': true })}
     >
       {/* `key` remounts the pose on a mood change, so the CSS animation plays again. */}
       <g key={resolved} className="mascot__pose">
-        <OttoDrawing mood={resolved} />
+        <OttoDrawing mood={resolved} outfit={worn} />
       </g>
     </svg>
   );

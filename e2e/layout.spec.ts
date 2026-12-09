@@ -31,12 +31,14 @@ const SETTINGS_TITLE: Record<Lang, string> = {
   nb: 'Innstillinger',
   fr: 'Réglages',
 };
-/** BUG-0019, BUG-0021: the labels on kid pages checked for mid-word breaks. */
-const KID_WORDS = 'h1, .sound-toggle';
+/** BUG-0019, BUG-0021, BUG-0025: the labels checked for mid-word breaks. */
+const KID_WORDS = 'h1, .sound-toggle, .language-switcher button';
 const PAGE_WORDS = {
-  home: `${KID_WORDS}, .home__footer .button, .app-card__title, .app-card__description`,
+  signedOut: 'h1, h2, .language-switcher button, .field label, .button',
+  home: `${KID_WORDS}, .home__rewards-link, .home__footer .button, .app-card__title, .app-card__description`,
   settings: `${KID_WORDS}, .settings__back, .language-picker legend, .language-picker__option`,
-  rewards: `${KID_WORDS}, .rewards__back, .reward__name`,
+  // ENH-0040: plus "Otto's outfit", "No outfit" and the Put on / Unlocks at buttons.
+  rewards: `${KID_WORDS}, .rewards__back, .reward__name, .rewards__outfit h2, .rewards__outfit .button, .reward__wear`,
   game: KID_WORDS,
 } as const;
 const PHONE_WIDTHS = [320, 375] as const;
@@ -178,11 +180,11 @@ test.describe('phone layout and large text', () => {
     test(`signed out: /login and /setup (${lang})`, async ({ page, pageErrors }, testInfo) => {
       await page.goto('/login');
       await showInLanguage(page, lang);
-      await checkPage(page, testInfo, 'login', lang);
+      await checkPage(page, testInfo, 'login', lang, { wholeWords: PAGE_WORDS.signedOut });
 
       await page.goto('/setup');
       await showInLanguage(page, lang);
-      await checkPage(page, testInfo, 'setup', lang);
+      await checkPage(page, testInfo, 'setup', lang, { wholeWords: PAGE_WORDS.signedOut });
       expect(pageErrors).toEqual([]);
     });
 

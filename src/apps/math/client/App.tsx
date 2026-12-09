@@ -356,6 +356,7 @@ export default function MathApp({
         {picked !== null ? <GameMascot mood={otto.mood}>{ottoLine}</GameMascot> : null}
         {showWhy ? <MathExplanation problem={question} t={tt} /> : null}
       </div>
+      {/* The grid picks one or two columns itself (BUG-0036); `--long` only shrinks the font. */}
       <div
         className={`m-options${Math.max(...question.options) >= 100 ? ' m-options--long' : ''}`}
         role="group"

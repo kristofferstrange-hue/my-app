@@ -26,6 +26,8 @@ export const API_ERROR_CODES = [
   'LAST_ADMIN',
   /** 20 account requests are already waiting for a grown-up (ENH-0006). */
   'REQUESTS_FULL',
+  /** Choosing an Otto outfit that the kid's reward XP has not unlocked yet (ENH-0040). */
+  'NOT_UNLOCKED',
   'INTERNAL',
 ] as const;
 

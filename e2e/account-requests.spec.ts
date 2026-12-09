@@ -2,6 +2,7 @@ import { test, expect, type Page } from './fixtures';
 import { deleteJson, postJson } from './helpers/api';
 import { LABELS, loginViaApi, loginViaUi, logout, requireCredentials } from './helpers/auth';
 import { isLocalTarget, uniqueUsername } from './helpers/env';
+import { expectWholeWords } from './helpers/words';
 
 /**
  * ENH-0006 + ENH-0009: a kid asks for an account on /request, a grown-up approves (or rejects)
@@ -123,7 +124,7 @@ test('admin rejects after confirming; the kid still cannot sign in', async ({
   }
 });
 
-test('/request: no sideways scroll at 320 px and 200% text, targets >= 44 px', async ({
+test('/request: no sideways scroll at 320 px and 200% text, targets >= 44 px, whole words', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-chromium', 'phone layout check');
@@ -153,5 +154,11 @@ test('/request: no sideways scroll at 320 px and 200% text, targets >= 44 px', a
       expect(box.height, `${lang}: touch target >= 44 px`).toBeGreaterThanOrEqual(44);
       expect(box.x + box.width, `${lang}: on screen`).toBeLessThanOrEqual(320);
     }
+    // BUG-0025: "Engl|ish", "Sen|d" split mid-word; cards and buttons wrap between words.
+    await expectWholeWords(
+      page,
+      `/request (${lang}, 320 px, 200% text)`,
+      'h1, h2, .language-switcher button, .field label, .choice legend, .choice__option, .button',
+    );
   }
 });

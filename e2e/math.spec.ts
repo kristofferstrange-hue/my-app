@@ -1,8 +1,10 @@
-import { answerOf, makeRound, seededRng } from '../src/apps/math/logic/problems';
+import { answerOf, makeRound, seededRng, type Question } from '../src/apps/math/logic/problems';
 import { test, expect, type Page } from './fixtures';
 import { errorCode, postJson } from './helpers/api';
 import { loginAsLearner, loginViaApi, logout, requireCredentials } from './helpers/auth';
 import { isProductionTarget, uniqueUsername } from './helpers/env';
+import { expectWholeWords } from './helpers/words';
+import { formatProblem } from '../src/apps/math/logic/explain';
 
 /**
  * "Math" slice 1 (ENH-0015): a new kid sees the Math card with "New!", plays a round of 10
@@ -461,51 +463,183 @@ test.describe('math within 100 and 1000 (ENH-0039)', () => {
   });
 });
 
-test.describe('math within 1000 on a 320 px phone with 200% text (ENH-0039)', () => {
+/** A fixed round: the app seeds its round with Date.now(), so the spec fixes the page clock. */
+const SEED = Date.UTC(2026, 11, 8);
+
+/**
+ * The first fixed seed from SEED whose round on `level` starts with a question that `want`
+ * accepts. The search is deterministic, so every run gets the same round.
+ */
+function seedFor(level: number, want: (q: Question) => boolean): { seed: number; q: Question } {
+  for (let seed = SEED; seed < SEED + 5000; seed++) {
+    const q = makeRound(level, seededRng(seed))[0]!;
+    if (want(q)) return { seed, q };
+  }
+  throw new Error(`no seed for level ${level}`);
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+
+/** Four answer boxes in two rows of two (the 2 x 2 grid). */
+function expectTwoByTwo(label: string, boxes: Box[]) {
+  const rows = new Set(boxes.map((b) => Math.round(b.y)));
+  const cols = new Set(boxes.map((b) => Math.round(b.x)));
+  expect(rows.size, `${label}: rows`).toBe(2);
+  expect(cols.size, `${label}: columns`).toBe(2);
+}
+
+test.describe('math within 1000 on a phone with 200% text (ENH-0039, BUG-0036)', () => {
   test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
   test.setTimeout(150_000);
 
-  test('long numbers and the split explanation fit: no overlap, no sideways scroll', async ({
-    page,
-  }) => {
-    await newKid(page, 'math1000p', 'en');
-    await levelUpTo(page, 11);
-    await page.goto('/apps/math');
-    const options = page.getByRole('group', { name: TEXT.en.options }).getByRole('button');
-    await expect(options).toHaveCount(4);
-    await page.evaluate(() => {
-      (globalThis as unknown as BrowserDoc).document.documentElement.style.fontSize = '200%';
+  // BUG-0036: a level 11 question with only 1- and 2-digit answers kept two columns, so after a
+  // pick the check or cross pushed the number out of its button. Fixed seeds, so every run draws
+  // the same question (the old random round failed only now and then).
+  const cases: { name: string; width: number; want: (q: Question) => boolean }[] = [
+    { name: '1- and 2-digit answers', width: 320, want: (q) => Math.max(...q.options) < 100 },
+    { name: '3-digit answers', width: 320, want: (q) => Math.min(...q.options) >= 100 },
+    { name: '1- and 2-digit answers', width: 375, want: (q) => Math.max(...q.options) < 100 },
+  ];
+  for (const { name, width, want } of cases) {
+    test(`${width} px, level 11, ${name}: numbers and the split explanation fit, no overlap, no sideways scroll`, async ({
+      page,
+      pageErrors,
+    }) => {
+      await page.setViewportSize({ width, height: 640 });
+      await newKid(page, `m1k${width}${name[0]}`, 'en');
+      await levelUpTo(page, 11);
+      const { seed, q } = seedFor(11, want);
+      await page.clock.setFixedTime(seed);
+      await page.goto('/apps/math');
+      await expect(page.getByTestId('m-problem')).toHaveAttribute('data-problem', formatProblem(q));
+      const options = page.getByRole('group', { name: TEXT.en.options }).getByRole('button');
+      await expect(options).toHaveCount(4);
+      // 100% text: still 2 x 2.
+      const small: Box[] = [];
+      for (let i = 0; i < 4; i++) small.push((await options.nth(i).boundingBox())!);
+      expectTwoByTwo(`${width} px 100%`, small);
+      await page.evaluate(() => {
+        (globalThis as unknown as BrowserDoc).document.documentElement.style.fontSize = '200%';
+      });
+      const answer = answerOf(q);
+      await options
+        .filter({ hasText: new RegExp(`^${q.options.find((x) => x !== answer)}$`) })
+        .click();
+      await expect(page.getByTestId('m-why')).toContainText(`= ${answer}`);
+      const problem = (await page.getByTestId('m-problem').boundingBox())!;
+      const otto = (await page.getByTestId('game-mascot').boundingBox())!;
+      const why = (await page.getByTestId('m-why').boundingBox())!;
+      expect(problem.y + problem.height).toBeLessThanOrEqual(otto.y + 1);
+      expect(otto.y + otto.height).toBeLessThanOrEqual(why.y + 1);
+      const boxes: Box[] = [];
+      for (let i = 0; i < 4; i++) {
+        const button = options.nth(i);
+        const b = (await button.boundingBox())!;
+        expect(b.height).toBeGreaterThanOrEqual(44);
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width).toBeLessThanOrEqual(width);
+        expect(b.y).toBeGreaterThanOrEqual(why.y + why.height - 1);
+        // The number (and the check or cross) stays inside its button.
+        const spill = await button.evaluate((el) => {
+          const e = el as unknown as { scrollWidth: number; clientWidth: number };
+          return e.scrollWidth - e.clientWidth;
+        });
+        expect(spill, `button ${i + 1} content wider than the button`).toBeLessThanOrEqual(0);
+        boxes.push(b);
+      }
+      for (let i = 0; i < 4; i++)
+        for (let j = i + 1; j < 4; j++) {
+          const [a, b] = [boxes[i]!, boxes[j]!];
+          const apart =
+            a.x + a.width <= b.x + 0.5 ||
+            b.x + b.width <= a.x + 0.5 ||
+            a.y + a.height <= b.y + 0.5 ||
+            b.y + b.height <= a.y + 0.5;
+          expect(apart, `buttons ${i + 1} and ${j + 1} overlap`).toBe(true);
+        }
+      const { scrollWidth, clientWidth } = await page.evaluate(() => {
+        const el = (globalThis as unknown as BrowserDoc).document.documentElement;
+        return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+      });
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+      expect(pageErrors).toEqual([]);
     });
-    const answer = await currentAnswer(page);
-    const texts = await options.allTextContents();
-    await options
-      .filter({ hasText: new RegExp(`^${texts.find((x) => x !== String(answer))}$`) })
-      .click();
-    await expect(page.getByTestId('m-why')).toContainText(`= ${answer}`);
-    const problem = (await page.getByTestId('m-problem').boundingBox())!;
-    const otto = (await page.getByTestId('game-mascot').boundingBox())!;
-    const why = (await page.getByTestId('m-why').boundingBox())!;
-    expect(problem.y + problem.height).toBeLessThanOrEqual(otto.y + 1);
-    expect(otto.y + otto.height).toBeLessThanOrEqual(why.y + 1);
-    for (let i = 0; i < 4; i++) {
-      const button = options.nth(i);
-      const b = (await button.boundingBox())!;
-      expect(b.height).toBeGreaterThanOrEqual(44);
-      expect(b.x).toBeGreaterThanOrEqual(0);
-      expect(b.x + b.width).toBeLessThanOrEqual(320);
-      expect(b.y).toBeGreaterThanOrEqual(why.y + why.height - 1);
-      // The number (and the check or cross) stays inside its button.
-      const fits = await button.evaluate(
-        (el) =>
-          (el as unknown as BrowserDoc['document']['documentElement']).scrollWidth <=
-          (el as unknown as BrowserDoc['document']['documentElement']).clientWidth,
-      );
-      expect(fits).toBe(true);
-    }
-    const { scrollWidth, clientWidth } = await page.evaluate(() => {
-      const el = (globalThis as unknown as BrowserDoc).document.documentElement;
-      return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+  }
+});
+
+test.describe('math large text, fixed rounds (BUG-0031)', () => {
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+  test.setTimeout(150_000);
+
+  const cases: { level: number; lang: Lang }[] = [
+    { level: 1, lang: 'en' },
+    { level: 8, lang: 'nb' },
+    { level: 11, lang: 'nb' },
+  ];
+  for (const { level, lang } of cases) {
+    test(`320 px / 200%: level ${level} (${lang}), "How to think", the feedback and the buttons wrap between words`, async ({
+      page,
+      pageErrors,
+    }) => {
+      await newKid(page, `mathww${level}`, lang);
+      if (level > 1) await levelUpTo(page, level);
+      const q = makeRound(level, seededRng(SEED))[0]!;
+      await page.clock.setFixedTime(SEED);
+      await page.goto('/apps/math');
+      await expect(page.getByTestId('m-problem')).toHaveAttribute('data-problem', formatProblem(q));
+      await page.evaluate(() => {
+        (globalThis as unknown as BrowserDoc).document.documentElement.style.fontSize = '200%';
+      });
+      const answer = answerOf(q);
+      const options = page.getByRole('group', { name: TEXT[lang].options }).getByRole('button');
+      await options
+        .filter({ hasText: new RegExp(`^${q.options.find((x) => x !== answer)}$`) })
+        .click();
+      await expect(page.getByTestId('m-why')).toContainText(`= ${answer}`);
+
+      const label = `L${level} ${lang}`;
+      await expectWholeWords(page, `${label} how to think`, '.m-why');
+      await expectWholeWords(page, `${label} feedback`, '.m-feedback');
+      await expectWholeWords(page, `${label} buttons`, '.m-option, .m-button');
+      const why = (await page.getByTestId('m-why').boundingBox())!;
+      expect(why.x).toBeGreaterThanOrEqual(0);
+      expect(why.x + why.width).toBeLessThanOrEqual(320);
+      // The answer buttons: big, inside the screen, apart, and the number (with its check or
+      // cross) inside its button.
+      const boxes: { x: number; y: number; width: number; height: number }[] = [];
+      for (let i = 0; i < 4; i++) {
+        const button = options.nth(i);
+        const b = (await button.boundingBox())!;
+        expect(b.height).toBeGreaterThanOrEqual(44);
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width).toBeLessThanOrEqual(320);
+        expect(b.y).toBeGreaterThanOrEqual(why.y + why.height - 1);
+        const spill = await button.evaluate((el) => {
+          const e = el as unknown as { scrollWidth: number; clientWidth: number };
+          return e.scrollWidth - e.clientWidth;
+        });
+        expect(
+          spill,
+          `${label}: button ${i + 1} content wider than the button`,
+        ).toBeLessThanOrEqual(0);
+        boxes.push(b);
+      }
+      for (let i = 0; i < 4; i++)
+        for (let j = i + 1; j < 4; j++) {
+          const [a, b] = [boxes[i]!, boxes[j]!];
+          const apart =
+            a.x + a.width <= b.x + 0.5 ||
+            b.x + b.width <= a.x + 0.5 ||
+            a.y + a.height <= b.y + 0.5 ||
+            b.y + b.height <= a.y + 0.5;
+          expect(apart, `${label}: buttons ${i + 1} and ${j + 1} overlap`).toBe(true);
+        }
+      const { scrollWidth, clientWidth } = await page.evaluate(() => {
+        const el = (globalThis as unknown as BrowserDoc).document.documentElement;
+        return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+      });
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+      expect(pageErrors).toEqual([]);
     });
-    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
-  });
+  }
 });

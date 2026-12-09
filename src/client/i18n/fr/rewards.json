@@ -29,6 +29,24 @@
     "silver-medal": "Médaille d’argent",
     "sailboat": "Autocollant voilier",
     "treasure-chest": "Autocollant coffre au trésor",
-    "gold-medal": "Médaille d’or"
+    "gold-medal": "Médaille d’or",
+    "scarf": "Écharpe rayée pour Otto",
+    "life-ring": "Bouée pour Otto",
+    "telescope": "Longue-vue pour Otto",
+    "captain-hat": "Chapeau de capitaine pour Otto",
+    "pirate-hat": "Chapeau de pirate pour Otto"
+  },
+  "outfit": {
+    "title": "La tenue d’Otto",
+    "hint": "Débloque des tenues et choisis ce que porte Otto. Il la porte sur la page d’accueil et dans tous les jeux.",
+    "wearing": "Otto porte : {{name}}",
+    "wearingNone": "Otto ne porte pas de tenue.",
+    "none": "Sans tenue",
+    "putOn": "Mettre",
+    "putOnName": "Mettre : {{name}}",
+    "takeOff": "Enlever",
+    "takeOffName": "Enlever : {{name}}",
+    "worn": "Sur Otto en ce moment",
+    "error": "Oups ! Otto n’a pas pu changer de tenue. Réessaie."
   }
 }

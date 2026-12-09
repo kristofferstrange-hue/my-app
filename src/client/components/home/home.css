@@ -8,6 +8,8 @@
   max-width: 64rem;
   margin: 0 auto;
   padding: 4.5rem 1rem 2rem;
+  /* BUG-0021: the side padding no longer grows with large text (same as before at 100%). */
+  padding-inline: min(1rem, 5vw);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -131,7 +133,9 @@
   align-items: start;
   gap: 0.75rem 1rem;
   min-height: 11rem;
-  padding: 1rem 1.25rem;
+  /* BUG-0021: side padding capped by the screen width (no change at 100% text from 320 px), so
+     card titles ("Lær klokka", "Lire l'heure") have room for whole words at 200% text. */
+  padding: 1rem min(1.25rem, 6.25vw);
   border: 3px solid #c7d2fe;
   border-radius: 1.25rem;
   background: #ffffff;
@@ -213,7 +217,10 @@
 }
 
 .app-card__title {
-  font-size: 1.5rem;
+  /* BUG-0019 r3: on a 320 px phone the title column next to the icon is ~154 px; capped by the
+     screen width (6.5vw: no change at 100% text from 370 px up, never below body text) so a
+     long one-word title like "Mønsterjakt" fits whole, like the other app card titles. */
+  font-size: max(1rem, min(1.5rem, 6.5vw));
   font-weight: 800;
   color: #3730a3;
   overflow-wrap: break-word;

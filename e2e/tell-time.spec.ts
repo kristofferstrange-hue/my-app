@@ -2,6 +2,7 @@ import { test, expect, type Page } from './fixtures';
 import { expectNoA11yViolations, waitForAnimationsToFinish } from './helpers/a11y';
 import { loginAsLearner } from './helpers/auth';
 import { isLocalTarget, isProductionTarget } from './helpers/env';
+import { expectWholeWords } from './helpers/words';
 import { deleteLearner, SEEDED_TIMEOUT_MS, seedLearner, type SeededProgress } from './helpers/seed';
 import { timeInWords } from '../src/apps/tell-time/logic/wording';
 
@@ -861,6 +862,86 @@ test.describe('tell the time: "too fast to count" on the result (ENH-0037)', () 
     expect(order).toEqual(['h2', 'game-too-fast', 'game-stars']);
     await expectNoA11yViolations(page);
     await page.screenshot({ path: testInfo.outputPath('enh-0037-too-fast.png'), fullPage: true });
+    expect(pageErrors).toEqual([]);
+  });
+});
+
+test.describe('tell the time on a 320 px phone with 200% text (BUG-0032)', () => {
+  test.skip(!isLocalTarget(), 'sets the level in the local database');
+  // BUG-0014: seeding the local D1 takes 18-27 s in a loaded full run.
+  test.describe.configure({ retries: 2, timeout: SEEDED_TIMEOUT_MS + 60_000 });
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+
+  let kid: { username: string } | undefined;
+  test.afterEach(() => deleteKid(kid));
+
+  test('level 5 (nb): the marked answers, "how to read it" and "practise these again" wrap between words', async ({
+    page,
+    pageErrors,
+  }) => {
+    kid = await seedKid(page, 'tt-ww', {
+      version: 1,
+      xp: 400,
+      level: 5,
+      data: { rounds: 4, best: 9, last: 9, lastPlayedAt: null },
+    });
+    // A fixed round: the app seeds its round with Date.now().
+    await page.clock.setFixedTime(Date.UTC(2026, 11, 8));
+    await page.goto('/apps/tell-time');
+    await expect(page.getByText('Nivå 5', { exact: true })).toBeVisible();
+    await page.evaluate(() => {
+      (
+        globalThis as unknown as { document: { documentElement: { style: { fontSize: string } } } }
+      ).document.documentElement.style.fontSize = '200%';
+    });
+    const options = page.getByRole('group', { name: NB.options }).getByRole('button');
+    const noSideways = async (label: string) => {
+      const { scrollWidth, clientWidth } = await page.evaluate(() => {
+        const el = (globalThis as unknown as BrowserDoc).document.documentElement;
+        return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+      });
+      expect(scrollWidth, `${label}: sideways scroll`).toBeLessThanOrEqual(clientWidth);
+    };
+
+    for (let i = 0; i < 10; i++) {
+      await expect(options).toHaveCount(4);
+      const right = timeInWords(await timeOnClock(page), 'nb');
+      const texts = await options.allTextContents();
+      await page.waitForTimeout(350);
+      if (i === 0) {
+        const wrong = texts.find((t) => t !== right)!;
+        await options.filter({ hasText: new RegExp(`^${wrong}$`) }).click();
+        await expect(page.getByTestId('tt-why')).toBeVisible();
+        await expect(page.locator('.tt-option[data-state]')).toHaveCount(2);
+        // The time in words on the marked buttons (the icon may sit above it), the explanation
+        // with its rule, the feedback line and "Skjønner!".
+        await expectWholeWords(page, 'marked answers', '.tt-option');
+        await expectWholeWords(page, 'how to read it', '.tt-why');
+        await expectWholeWords(page, 'feedback', '.tt-feedback');
+        await expectWholeWords(page, 'got it', '.tt-button');
+        for (let k = 0; k < 4; k++) {
+          const button = options.nth(k);
+          const b = (await button.boundingBox())!;
+          expect(b.height).toBeGreaterThanOrEqual(44);
+          expect(b.x).toBeGreaterThanOrEqual(0);
+          expect(b.x + b.width).toBeLessThanOrEqual(320);
+          const spill = await button.evaluate((el) => {
+            const e = el as unknown as { scrollWidth: number; clientWidth: number };
+            return e.scrollWidth - e.clientWidth;
+          });
+          expect(spill, `button ${k + 1} content wider than the button`).toBeLessThanOrEqual(0);
+        }
+        await noSideways('after a wrong answer');
+        await page.getByRole('button', { name: NB.gotIt }).click();
+      } else {
+        await options.filter({ hasText: new RegExp(`^${right}$`) }).click();
+        await page.getByRole('button', { name: i < 9 ? NB.next : NB.finish }).click();
+      }
+    }
+    await expect(page.getByRole('heading', { level: 2, name: NB.result(9) })).toBeVisible();
+    await expect(page.getByTestId('tt-practise')).toContainText(NB.practise);
+    await expectWholeWords(page, 'practise these again', '.tt-practise');
+    await noSideways('result');
     expect(pageErrors).toEqual([]);
   });
 });

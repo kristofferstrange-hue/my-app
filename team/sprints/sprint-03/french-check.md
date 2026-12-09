@@ -599,6 +599,7 @@ once, on the round that fills today's reward XP; later rounds that day show the 
 |---|---|---|---|---|
 | 1 answer was too fast to count. Look carefully before you tap! | 1 réponse était trop rapide et n’a pas compté. Regarde bien avant de toucher ! | `apps:result.tooFast_one` |  |  |
 | 3 answers were too fast to count. Look carefully before you tap! | 3 réponses étaient trop rapides et n’ont pas compté. Regarde bien avant de toucher ! | `apps:result.tooFast_other` |  |  |
+
 ### Game: Math, within 100 and 1000 (ENH-0039)
 
 Shown after a wrong answer, above a line such as "47 + 28 = 40 + 20 + 7 + 8 = 60 + 15 = 75".
@@ -612,3 +613,67 @@ Shown after a wrong answer, above a line such as "47 + 28 = 40 + 20 + 7 + 8 = 60
 | Add the hundreds, the tens and the ones on their own, then put them together. | Additionne séparément les centaines, les dizaines et les unités, puis ajoute les résultats. | `why.splitAdd3` |  |  |
 | Take away the tens first, then the ones. | Enlève d’abord les dizaines, puis les unités. | `why.splitSub` |  |  |
 | Take away the hundreds first, then the tens, then the ones. | Enlève d’abord les centaines, puis les dizaines, puis les unités. | `why.splitSub3` |  |  |
+
+### Pattern hunt (ENH-0046)
+
+A new game: the kid sees 5 numbers (or shapes) and picks what comes next. After a wrong answer
+"Comment réfléchir" shows the jumps (`+3 +3 +3`), one rule sentence and a sum. Buttons, result
+screen and levels reuse the Maths wording (already checked). Rows marked * are new wording that
+was not in the item's table: please check them first.
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Pattern hunt | Chasse aux suites | `app.pattern-hunt:title` |  |  |
+| Find what comes next in the pattern. | Trouve ce qui vient ensuite dans la suite. | `app.pattern-hunt:description` |  |  |
+| What comes next? | Qu’est-ce qui vient ensuite ? | `app.pattern-hunt:question` |  |  |
+| * The pattern | La suite | `app.pattern-hunt:say.sequence` |  |  |
+| what comes next | ce qui vient ensuite | `app.pattern-hunt:say.next` |  |  |
+| circle | cercle | `app.pattern-hunt:shape.circle` |  |  |
+| square | carré | `app.pattern-hunt:shape.square` |  |  |
+| triangle | triangle | `app.pattern-hunt:shape.triangle` |  |  |
+| star | étoile | `app.pattern-hunt:shape.star` |  |  |
+| Look at the jumps between the numbers! | Regarde les sauts entre les nombres ! | `app.pattern-hunt:otto.jumps` |  |  |
+| * Look for the part that repeats! | Cherche la partie qui se répète ! | `app.pattern-hunt:otto.repeat` |  |  |
+| counting up | les suites qui montent | `app.pattern-hunt:levelName.1` |  |  |
+| up and down | les suites qui montent et qui descendent | `app.pattern-hunt:levelName.2` |  |  |
+| times and squares | les multiplications et les carrés | `app.pattern-hunt:levelName.3` |  |  |
+| changing jumps | les sauts qui changent | `app.pattern-hunt:levelName.4` |  |  |
+| mixed and tricky | les suites mélangées et difficiles | `app.pattern-hunt:levelName.5` |  |  |
+| * The pattern with the jumps between the numbers | La suite avec les sauts entre les nombres | `app.pattern-hunt:why.jumps` |  |  |
+| * The pattern cut into the part that repeats | La suite coupée en morceaux qui se répètent | `app.pattern-hunt:why.blocks` |  |  |
+| Each number is {{d}} more than the one before. | Chaque nombre vaut {{d}} de plus que le précédent. | `app.pattern-hunt:rule.more` |  |  |
+| Each number is {{d}} less than the one before. | Chaque nombre vaut {{d}} de moins que le précédent. | `app.pattern-hunt:rule.less` |  |  |
+| Each number is {{r}} times the one before. | Chaque nombre vaut {{r}} fois le précédent. | `app.pattern-hunt:rule.times` |  |  |
+| Each number is half of the one before. | Chaque nombre vaut la moitié du précédent. | `app.pattern-hunt:rule.half` |  |  |
+| These are square numbers: a number times itself. | Ce sont des nombres carrés : un nombre multiplié par lui-même. | `app.pattern-hunt:rule.square` |  |  |
+| The jumps take turns: +{{a}}, then −{{b}}. | Les sauts alternent : +{{a}}, puis −{{b}}. | `app.pattern-hunt:rule.alt` |  |  |
+| The jump grows by 1 each time. | Le saut augmente de 1 à chaque fois. | `app.pattern-hunt:rule.grow` |  |  |
+| Each number is the two before it added together. | Chaque nombre est la somme des deux précédents. | `app.pattern-hunt:rule.fib` |  |  |
+| Each number is doubled, then 1 is added. | Chaque nombre est doublé, puis on ajoute 1. | `app.pattern-hunt:rule.dbl1` |  |  |
+| The pattern repeats every {{n}} shapes. | Le motif se répète toutes les {{n}} formes. | `app.pattern-hunt:rule.repeats` |  |  |
+| You added {{d}}. Here each number is multiplied. | Tu as ajouté {{d}}. Ici, chaque nombre est multiplié. | `app.pattern-hunt:mistake.added` |  |  |
+| * You did the last jump again. Here the jumps change. | Tu as refait le dernier saut. Ici, les sauts changent. | `app.pattern-hunt:mistake.repeated` |  |  |
+
+### Otto outfits on My rewards (ENH-0040)
+
+Kids unlock outfits for Otto with reward XP and choose one on "Mes récompenses".
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Striped scarf for Otto | Écharpe rayée pour Otto | `rewards:items.scarf` |  |  |
+| Life ring for Otto | Bouée pour Otto | `rewards:items.life-ring` |  |  |
+| Telescope for Otto | Longue-vue pour Otto | `rewards:items.telescope` |  |  |
+| Captain's hat for Otto | Chapeau de capitaine pour Otto | `rewards:items.captain-hat` |  |  |
+| Pirate hat for Otto | Chapeau de pirate pour Otto | `rewards:items.pirate-hat` |  |  |
+| Otto's outfit | La tenue d’Otto | `rewards:outfit.title` |  |  |
+| Unlock outfits on the track and choose what Otto wears. He wears it on the start page and in every game. | Débloque des tenues et choisis ce que porte Otto. Il la porte sur la page d’accueil et dans tous les jeux. | `rewards:outfit.hint` |  |  |
+| Otto is wearing: {{name}} | Otto porte : {{name}} | `rewards:outfit.wearing` |  |  |
+| Otto is wearing no outfit. | Otto ne porte pas de tenue. | `rewards:outfit.wearingNone` |  |  |
+| No outfit | Sans tenue | `rewards:outfit.none` |  |  |
+| Put on | Mettre | `rewards:outfit.putOn` |  |  |
+| Put on: {{name}} | Mettre : {{name}} | `rewards:outfit.putOnName` |  |  |
+| Take off | Enlever | `rewards:outfit.takeOff` |  |  |
+| Take off: {{name}} | Enlever : {{name}} | `rewards:outfit.takeOffName` |  |  |
+| Otto is wearing this | Sur Otto en ce moment | `rewards:outfit.worn` |  |  |
+| Oops! Otto couldn't change his outfit. Try again. | Oups ! Otto n’a pas pu changer de tenue. Réessaie. | `rewards:outfit.error` |  |  |
+| You have not unlocked that yet. Keep playing! | Tu ne l’as pas encore débloqué. Continue à jouer ! | `common:errors.NOT_UNLOCKED` |  |  |

@@ -29,6 +29,24 @@
     "silver-medal": "Sølvmedalje",
     "sailboat": "Seilbåt-klistremerke",
     "treasure-chest": "Skattekiste-klistremerke",
-    "gold-medal": "Gullmedalje"
+    "gold-medal": "Gullmedalje",
+    "scarf": "Stripete skjerf til Otto",
+    "life-ring": "Livbøye til Otto",
+    "telescope": "Kikkert til Otto",
+    "captain-hat": "Kapteinshatt til Otto",
+    "pirate-hat": "Piratlue til Otto"
+  },
+  "outfit": {
+    "title": "Ottos antrekk",
+    "hint": "Lås opp antrekk på premiesporet og velg hva Otto har på seg. Han har det på seg på startsiden og i alle spill.",
+    "wearing": "Otto har på seg: {{name}}",
+    "wearingNone": "Otto har ikke noe antrekk på.",
+    "none": "Uten antrekk",
+    "putOn": "Ta på",
+    "putOnName": "Ta på: {{name}}",
+    "takeOff": "Ta av",
+    "takeOffName": "Ta av: {{name}}",
+    "worn": "Otto har denne på",
+    "error": "Oi! Otto fikk ikke byttet antrekk. Prøv igjen."
   }
 }
