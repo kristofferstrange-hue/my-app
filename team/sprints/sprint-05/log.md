@@ -63,3 +63,11 @@ Tests: lint + prettier OK; typecheck OK; unit 92 files / 1425+ tests pass (patte
 New backlog items: none
 Blockers / needs from human: none. Native French check for the new rows (fill "en contour", "cases" in the row labels). Switch to expectButtonsFit after ENH-0053 merges (TODO in the spec); App.tsx will have a small conflict with ENH-0053's setRoundInProgress effect.
 Retro note: the fixed-seed seedFor/openSeeded helpers made the 3 langs x (shape2 + 9 gap kinds) x wrong/right matrix cheap to write; widening `c` for shape2 kept the "one index" design from the item.
+
+## Handoff — tech-lead — ENH-0047
+Outcome: done (review PASS, squash-merged to main as 2b93d4f onto f43b73d; ENH-0047 → in-test)
+Changed: main — 2b93d4f (branch merged with origin/main first: App.tsx auto-merged keeping ENH-0053's setRoundInProgress effect; App.test.tsx, french-check.md, log.md conflicts kept both sides) + this bookkeeping commit; branch kept. Review edits: e2e/pattern-hunt.spec.ts uses shared `expectButtonsFit` (local wrapper keeps count-4 + whole-words), CHANGELOG line, runbook rollback line (level 6 → 5)
+Tests: lint, typecheck pass; unit 1447/1447 (93 files), scripts 69/69; `git diff --check` clean; e2e (CI=1, CI fonts, 3 projects, trace off) pattern-hunt + back-to-menu + layout + language + a11y 210/210
+New backlog items: none
+Blockers / needs from human: none. Native French check of the 14 new rows in sprint-03/french-check.md still open (non-blocking).
+Retro note: shape2 `c` is widened only in zod; isValidQuestion re-bounds `c` to 0..1000 for every other kind (unit test covers alt c=2000), so the wider schema opens nothing.
