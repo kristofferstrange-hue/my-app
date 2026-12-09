@@ -79,3 +79,12 @@ Tests: scripts 76/76 (69 before + 7 new); mutation check (guard disabled) fails 
 New backlog items: TASK-0059 (private delivery of admin codes in a public repo, tech-lead design), BUG-0038 (S3: slow PIN guessing ~10 days for a 4-digit PIN, unlimited username probing via account requests)
 Blockers / needs from human: (A) tech-lead merges this branch before the switch; (B) remove leftover kid-*/grown-*/e2e-qa-* users on staging (TASK-0024; PINs are in history, grown-* are staging admins); (C) human accepts that their personal email (152 commits) and a Windows login name stay in public history (no rewrite); then GitHub settings steps 1-8 in the report. Licence choice is the human's (MIT recommended for sharing, none for show-only).
 Retro note: the admin-code delivery channel (job summary + artifact) was designed for a private repo; visibility assumptions belong in ADRs so a repo switch triggers a check.
+
+## Handoff — tech-lead — TASK-0058 (review + merge), TASK-0059, BUG-0038 (refined)
+Outcome: done. TASK-0058 PASS, squash-merged as 814447b on main (in-test). Added a 4-line runbook pointer: first admin in a public repo = manual path with `--purpose bootstrap`.
+Review: guard fails closed (unknown/empty/other visibility = public; GITHUB_ACTIONS-only); deploy exits 0 with status=public-repo so the upload step is skipped; recovery fails; REPO_VISIBILITY via `env:` only; 7 new tests meaningful (my mutation check: guard off -> 4 fail). Grep of whole tree: no personal email, real name or user path left; only the public GitHub username in repo URLs.
+Tests (local, on main 56288d4 + TASK-0058, so ENH-0047 included): lint + prettier clean; typecheck clean; vitest 1447/1447; test:scripts 76/76; build OK; e2e CI=1 auth + admin-users + layout x 3 projects: 153 passed / 3 skipped / 0 failed.
+CI: NOT run (GitHub Actions billing block). 56288d4 (ENH-0047) and 814447b were merged on local evidence; CI runs once billing is fixed or the repo is public.
+New backlog items: none. TASK-0059 ready (M, value 3: RSA-OAEP encrypted code artifact, private key in local .env). BUG-0038 ready (M: d:<username> 10/24h, q:<client> 10/h, q:all 100/24h on USERNAME_TAKEN; Unlock clears both).
+Blockers / needs from human: none new (audit steps B and C still stand). TASK-0059 will need the human's go to add one repo variable.
+Retro note: the devops mutation check made the guard review fast; visibility assumptions should live in ADRs.
