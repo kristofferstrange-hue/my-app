@@ -18,7 +18,7 @@ commands, because it bypasses the build's redirected config.
 | Env | Runs as | Database | URL | Deployed by |
 |---|---|---|---|---|
 | local | `npm run dev` | local D1 in `.wrangler/state` | `http://localhost:5173` | developer |
-| staging | Worker `skillquest-staging` | D1 `skillquest-staging-db` | `https://skillquest-staging.<account-subdomain>.workers.dev` | CI on every merge to `main` |
+| staging | Worker `skillquest-staging` | D1 `skillquest-staging-db` | `https://skillquest-staging.<account-subdomain>.workers.dev` | CI on every merge to `main` that changes more than team/docs/`*.md` files |
 | production | Worker `skillquest` | D1 `skillquest-db` | `https://skillquest.<account-subdomain>.workers.dev` | manual workflow or `v*` tag, after the human's "go" |
 
 Worker names come from the product name SkillQuest (the GitHub repo stays `my-app`). The human
@@ -74,7 +74,7 @@ or GitHub: no wrangler, no databases, no pepper, no GitHub environments, no repo
 
 #### What the pipeline then does by itself
 
-On the next push to `main` (or Actions → Deploy staging → Run workflow), `_deploy.yml` runs
+On the next push to `main` that changes code (or Actions → Deploy staging → Run workflow), `_deploy.yml` runs
 `.github/scripts/cf-deploy.mjs`:
 
 1. **Preflight** (read-only): both secrets are set, the token is active, the workers.dev subdomain
@@ -119,14 +119,41 @@ Re-running is always safe: every step is idempotent.
 random one. Every PIN and pending account request in that environment then stops working and must
 be reset, exactly as in [Rotate `PIN_PEPPER`](#rotate-pin_pepper). Sessions survive.
 
+### CI
+
+`ci.yml` runs lint, typecheck, unit tests, build, dependency audit and e2e (desktop, mobile,
+tablet) on every push to any branch and on every PR to `main`, **except** when every changed file
+is on the CI ignore list (TASK-0053). Then neither `ci.yml` nor, on `main`, `deploy-staging.yml`
+runs, to save Actions minutes.
+
+- **Ignore list (prose only):** `team/**`, `docs/**`, `.claude/**`, `**/*.md`. It lives once in
+  `.github/scripts/ci-paths.mjs`; the `paths-ignore` lists in `ci.yml` (push and pull_request) and
+  `deploy-staging.yml` must equal it, and `scripts/release-guard.test.mjs` fails if they drift.
+  Never add code, tests, config, migrations, `package*.json`, assets or `.github/**` to it.
+- **What counts as "changed":** GitHub compares the whole push (before..after; a new branch against
+  its fork point; a PR against `main`). A push that brings any code, including a merge commit that
+  brings code into `main`, runs full CI and deploys staging even if its last commit is team-only.
+  Pushes of more than 1000 commits always run.
+- **Tags never run CI** (`branches: ['**']` excludes tags). CI evidence for a release always comes
+  from the branch push of that commit or of its green ancestor (see [Production](#production)).
+- **Force a full run:** Actions → CI → Run workflow (pick the branch). Deploy staging → Run
+  workflow from `main` redeploys staging at the head of `main`.
+- **No required checks.** `main` has no branch protection or required status checks, so a
+  team/docs-only branch or PR with no CI run blocks nothing: merge it as usual. Do **not** make
+  `ci.yml` jobs required checks in GitHub settings: a PR whose CI was skipped by `paths-ignore`
+  would then wait forever ("Expected — Waiting for status to be reported"). If required checks are
+  ever needed, add a separate always-running no-op job first and file a backlog item.
+
 ### Staging
 
-Every merge to `main` deploys to staging through `deploy-staging.yml` (reusable pipeline
+Every merge to `main` that changes a file outside the [CI ignore list](#ci) deploys to staging
+through `deploy-staging.yml` (reusable pipeline
 `_deploy.yml`). Steps: preflight → lint + unit tests → provision D1 (find or create) → build with
 `CLOUDFLARE_ENV=staging` → D1 migrations → ensure `PIN_PEPPER` (only if absent) →
 `wrangler deploy` → verify pepper → resolve URL → wait until reachable → smoke suite against the
 staging URL, with `EXPECTED_VERSION` set to the deployed SHA. A manual run is only accepted from
-`main`.
+`main`. A team/docs-only push to `main` does not deploy: staging keeps running the code of the
+last code push, which is the same code (only prose changed).
 
 - **See the run:** GitHub → Actions → Deploy staging.
 - **Re-run a failed deploy:** open the run → Re-run failed jobs, or Actions → Deploy staging → Run
@@ -148,21 +175,45 @@ trigger is the tag.
 
 ```bash
 git checkout main && git pull
-# tag the commit that already passed "Deploy staging" (usually the head of main)
+# tag the head of main (or any main commit the guard accepts, see below)
 git tag -a v0.1.0 -m "v0.1.0" && git push origin v0.1.0
 ```
 
 Or Actions → Deploy production → Run workflow → *Use workflow from: main* → tag `v0.1.0`.
 
-The guard job checks: tag format `vX.Y.Z`; the tag exists and points to a commit on `main`; that
-commit has a successful **Deploy staging** run on `main`; a manual run uses the workflow from
-`main`. Then the same pipeline as staging runs against `skillquest` / `skillquest-db` (the first
-run creates the database and the production pepper), and the smoke suite runs read-only
-(`E2E_ENV=production`).
+The guard job checks: tag format `vX.Y.Z`; the tag exists and points to a commit on `main`; a
+manual run uses the workflow from `main`; and CI + staging evidence
+(`.github/scripts/release-guard.mjs`, TASK-0053):
 
-If the guard says the commit has no successful staging deploy: re-run Deploy staging for `main`, or
-delete the tag (`git push origin :refs/tags/v0.1.0`, `git tag -d v0.1.0`) and tag the latest `main`
-commit that passed staging.
+1. **Tagged commit has its own runs:** it needs a successful `ci.yml` run (any branch or event)
+   **and** a successful **Deploy staging** run on `main`. Green CI is required since TASK-0053;
+   before, only staging was checked.
+2. **Tagged commit failed:** if its `ci.yml` run failed, was cancelled or is still running (and
+   none succeeded), or its staging run failed, the guard stops. No fallback.
+3. **Tagged commit has no runs** (a team/docs-only push that `paths-ignore` skipped): the guard
+   walks back along `main`'s first-parent history, at most 50 commits, to the **nearest** commit
+   with both a successful `ci.yml` run and a successful Deploy staging run on `main`. It passes
+   only if `git diff --name-only --no-renames <ancestor> <tag>` lists nothing but ignore-list
+   paths, so production gets exactly the code that passed CI and staging. The log and the job
+   summary name the ancestor SHA used.
+
+**Which commit may be tagged:** the head of `main` is still the normal choice, even when it is a
+team/docs-only commit (as v0.11.0 and v0.11.1 were). It passes as long as no code landed after the
+last commit that passed CI and staging. Before tagging, check Actions: the latest code push to
+`main` must show green **CI** and green **Deploy staging**.
+
+Then the same pipeline as staging runs against `skillquest` / `skillquest-db` (the first run
+creates the database and the production pepper), built from the tag, and the smoke suite runs
+read-only (`E2E_ENV=production`). For a tag on a team-only commit, production `/api/health` shows
+the tag's SHA while staging still shows the ancestor's SHA; the code is identical. Record both in
+[Release history](#release-history) (tag SHA, "guard used ancestor `<sha>`").
+
+If the guard fails it says why, e.g. "Commit X has no green CI; tag the latest main commit that
+passed CI and staging", plus the files outside the ignore list that changed since the nearest green
+ancestor. Fix: wait for (or re-run) CI and Deploy staging on `main`, or delete the tag
+(`git push origin :refs/tags/v0.1.0`, `git tag -d v0.1.0`) and tag the latest `main` commit that
+passed both. To give a team-only head of `main` its own evidence, run Actions → CI → Run workflow
+on `main` and Deploy staging → Run workflow; then re-run Deploy production.
 
 #### Release history
 

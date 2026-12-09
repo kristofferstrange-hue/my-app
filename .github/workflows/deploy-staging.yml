@@ -3,9 +3,18 @@ name: Deploy staging
 # Every merge to main deploys to staging, then runs the smoke suite against the staging URL.
 # Manual runs are allowed only from main, so staging always reflects main.
 # First run on a fresh Cloudflare account creates the D1 database and PIN_PEPPER automatically.
+# A push to main that changes ONLY ignore-list paths does not deploy (TASK-0053): staging keeps
+# running the same code. The release guard then uses the nearest green ancestor as evidence.
 on:
   push:
     branches: [main]
+    # TASK-0053: skip for prose-only changes. Must equal .github/scripts/ci-paths.mjs
+    # (scripts/release-guard.test.mjs checks). Never add code, tests, config or workflows.
+    paths-ignore:
+      - 'team/**'
+      - 'docs/**'
+      - '.claude/**'
+      - '**/*.md'
   workflow_dispatch:
 
 permissions:

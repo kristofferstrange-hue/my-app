@@ -10,7 +10,10 @@ name: Deploy production
 # The release guard below enforces, without any GitHub settings, repo variables or environments:
 #   1. the tag has the form vX.Y.Z and exists;
 #   2. the tag points to a commit that is on main;
-#   3. that exact commit was deployed to staging successfully (Deploy staging run on main);
+#   3. CI + staging evidence (.github/scripts/release-guard.mjs, TASK-0053): the tagged commit has
+#      a successful ci.yml run AND a successful Deploy staging run on main; or, for a commit that
+#      paths-ignore skipped (team/docs/.md only), the nearest first-parent ancestor (within 50)
+#      has both, and only ignore-list paths changed between it and the tag;
 #   4. a manual run uses the workflow definition from main (not from some other branch).
 on:
   push:
@@ -18,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to deploy, e.g. v0.1.0 (must already exist, be on main and be deployed to staging)'
+        description: 'Release tag to deploy, e.g. v0.1.0 (must already exist, be on main and have passed CI and staging)'
         required: true
         type: string
 
@@ -36,7 +39,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      actions: read # to look up the staging deploy of the tagged commit
+      actions: read # to look up the CI and staging runs of the tagged commit (or its ancestor)
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:
@@ -81,19 +84,13 @@ jobs:
             exit 1
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-      - name: Tagged commit must have a successful staging deploy
+      - name: Tagged code must have passed CI and staging
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.tag.outputs.tag }}
           SHA: ${{ steps.commit.outputs.sha }}
-        run: |
-          runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-staging.yml \
-            --branch main --commit "$SHA" --status success --limit 1 --json databaseId --jq 'length')"
-          if [ "$runs" != "1" ]; then
-            echo "::error::Commit ${SHA:0:7} ($TAG) has no successful 'Deploy staging' run on main. Deploy it to staging first (or tag the latest main commit that passed staging)."
-            exit 1
-          fi
-          echo "Deploying $TAG (${SHA:0:7}) to production; staging deploy of this commit succeeded."
+        # Uses only Node built-ins, git and gh (all on the runner), so no npm ci is needed.
+        run: node .github/scripts/release-guard.mjs --tag "$TAG" --sha "$SHA"
 
   production:
     needs: guard
