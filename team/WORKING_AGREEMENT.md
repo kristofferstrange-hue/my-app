@@ -119,3 +119,9 @@ S3 workaround exists or minor feature · S4 cosmetic.
   DejaVu Sans) before merge.
 - In a cloud session, agents never try to push release tags. The Scrum Master gives the human the exact tag
   and SHA in the review message, and the human creates it in GitHub (Releases → new tag on that commit).
+
+## Large text and backlog IDs (retro sprint 04)
+- Every new game or page ships with fixed-seed e2e tests (page clock pinned to a constant) at 320 px / 200 % text that
+  cover every question kind and level, using the shared `expectWholeWords` and button spill/overlap checks.
+- Before filing a backlog item from a branch, check `git ls-tree --name-only <branch> team/backlog/` across all remote
+  branches and take the next free ID.
