@@ -1,17 +1,24 @@
 {
   "title": "World trip",
-  "description": "Travel through Europe: countries and capitals.",
+  "description": "Travel through Europe: countries, capitals and flags.",
   "question": {
     "capitalOf": "What is the capital of {{country}}?",
-    "countryOf": "{{capital}} is the capital of ...?"
+    "countryOf": "{{capital}} is the capital of ...?",
+    "flagToCountry": "Which country has this flag?",
+    "countryToFlag": "Which is the flag of {{country}}?"
   },
   "progress": "Question {{n}} of {{total}}",
   "level": "Level {{level}}",
   "options": "Choose the answer",
+  "flag": {
+    "option": "Flag {{n}}",
+    "toGuess": "The flag to guess"
+  },
   "feedback": {
     "right": "Right!",
     "wrong": "Not quite.",
-    "answer": "The right answer is {{answer}}."
+    "answer": "The right answer is {{answer}}.",
+    "answerFlag": "The right flag is number {{n}}."
   },
   "otto": {
     "wrong": {
@@ -33,6 +40,17 @@
     "S": "Southern Europe",
     "E": "Eastern Europe"
   },
+  "colour": {
+    "red": "red",
+    "darkRed": "dark red",
+    "white": "white",
+    "blue": "blue",
+    "lightBlue": "light blue",
+    "green": "green",
+    "yellow": "yellow",
+    "black": "black",
+    "orange": "orange"
+  },
   "why": {
     "title": "Remember",
     "fact": "{{capital}} is the capital of {{country}}, in {{region}}.",
@@ -40,6 +58,17 @@
     "pickedCountry": "You picked {{country}}: its capital is {{capital}}.",
     "mixUp": "{{a}} and {{b}} are easy to mix up.",
     "card": "Country → Capital",
+    "hint": {
+      "order": "Look at the order of the stripes.",
+      "emblem": "Look at the emblem.",
+      "colours": "Look at the colours.",
+      "direction": "Look at which way the stripes go.",
+      "pattern": "Look at the shapes on the flag."
+    },
+    "flagColours": "{{country}}: {{colours}}.",
+    "flagColoursEmblem": "{{country}}: {{colours}}, with an emblem.",
+    "flagRight": "Right answer:",
+    "flagPicked": "You picked:",
     "gotIt": "Got it"
   },
   "next": "Next",

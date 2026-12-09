@@ -258,6 +258,15 @@
   font-size: min(1em, 100cqi / 7.75);
 }
 
+/* Flag answers (ENH-0050): no names to fit, so always 2 x 2, also at 320 px with 200% text. */
+.wt-options--flags {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.wt-option--flag {
+  padding: min(0.5rem, 2vw);
+}
+
 /* On an answer button the check or cross sits on the corner, so the name keeps the full width. */
 .wt-option > .wt-icon {
   position: absolute;

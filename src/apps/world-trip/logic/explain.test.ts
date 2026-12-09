@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import en from '../i18n/en.json';
 import fr from '../i18n/fr.json';
 import nb from '../i18n/nb.json';
-import { explainWrong, whyParams, type WhyLine } from './explain';
+import {
+  explainWrong,
+  explainWrongFlag,
+  flagColoursParams,
+  flagHint,
+  whyParams,
+  type WhyLine,
+} from './explain';
 
 /** A tiny i18next stand-in: dotted keys and {{name}} placeholders. */
 function translator(catalog: Record<string, unknown>) {
@@ -58,8 +65,59 @@ describe('explainWrong', () => {
   });
 
   it('French questions never put "de la / du / des" before a country', () => {
-    for (const s of [fr.question.capitalOf, fr.question.countryOf, ...Object.values(fr.why)]) {
+    const strings = (o: unknown): string[] =>
+      typeof o === 'string' ? [o] : Object.values(o as object).flatMap(strings);
+    for (const s of [...strings(fr.question), ...strings(fr.why)]) {
       expect(s).not.toMatch(/\b(de la|du|des|de l’|de) \{\{(country|a|b)\}\}/);
     }
+  });
+});
+
+describe('flag explanations (ENH-0050)', () => {
+  it.each([
+    ['RO', 'AD', 'emblem'],
+    ['RO', 'MD', 'emblem'],
+    ['SK', 'SI', 'emblem'],
+    ['RU', 'SK', 'emblem'],
+    ['BE', 'DE', 'direction'],
+    ['FR', 'NL', 'direction'],
+    ['MC', 'PL', 'order'],
+    ['RS', 'RU', 'order'],
+    ['NL', 'RU', 'order'],
+    ['IE', 'IT', 'colours'],
+    ['NL', 'LU', 'colours'],
+    ['AT', 'LV', 'colours'],
+    ['NO', 'IS', 'colours'],
+    ['DK', 'CH', 'pattern'],
+    ['UA', 'SE', 'pattern'],
+  ])('%s vs %s: look at the %s', (right, picked, hint) => {
+    expect(flagHint(right, picked)).toBe(hint);
+  });
+
+  it('names both countries with their colours, in en, nb and fr', () => {
+    const ex = explainWrongFlag({ country: 'IE', chosen: 'IT' });
+    expect(ex.flags.map((f) => f.country)).toEqual(['IE', 'IT']);
+    const line = (cat: Record<string, unknown>, i: number) => {
+      const { lookup } = translator(cat);
+      const f = ex.flags[i]!;
+      const p = flagColoursParams(f, lookup);
+      return lookup(f.emblem ? 'why.flagColoursEmblem' : 'why.flagColours').replace(
+        /\{\{(\w+)\}\}/g,
+        (_, k: string) => p[k]!,
+      );
+    };
+    expect([line(en, 0), line(en, 1)]).toEqual([
+      'Ireland: green, white, orange.',
+      'Italy: green, white, red.',
+    ]);
+    expect(line(nb, 0)).toBe('Irland: grønn, hvit, oransje.');
+    expect(line(fr, 1)).toBe('Italie : vert, blanc, rouge.');
+    expect(translator(en).lookup(`why.hint.${ex.hint}`)).toBe('Look at the colours.');
+  });
+
+  it('mentions the emblem when a flag has one', () => {
+    const ex = explainWrongFlag({ country: 'MD', chosen: 'RO' });
+    expect(ex.flags.map((f) => f.emblem)).toEqual([true, false]);
+    expect(ex.hint).toBe('emblem');
   });
 });

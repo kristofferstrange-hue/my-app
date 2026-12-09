@@ -15,9 +15,16 @@ import {
 import { nextGoal, type LevelNote, type NextGoal } from '../../../shared/game/levels';
 import { currentRun, MAX_STARS, STREAK_FROM } from '../../../shared/game/scoring';
 import type { AppComponentProps, AppProgress } from '../../types';
-import { explainWrong, ottoWrongLine, whyParams } from '../logic/explain';
+import {
+  explainWrong,
+  explainWrongFlag,
+  flagColoursParams,
+  ottoWrongLine,
+  whyParams,
+} from '../logic/explain';
 import {
   clampLevel,
+  isFlagKind,
   makeRound,
   MAX_LEVEL,
   ROUND_LENGTH,
@@ -25,6 +32,7 @@ import {
   type Question,
 } from '../logic/questions';
 import { isRight, type WorldTripAnswer, type WorldTripData, type WorldTripResult } from '../server';
+import { Flag } from './Flag';
 import './world-trip.css';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
@@ -50,14 +58,32 @@ const elapsedSince = (start: number) =>
 const newRound = (progress: AppProgress<WorldTripData>, seed = Date.now()): Question[] =>
   makeRound(clampLevel(progress.level), seededRng(seed));
 
-/** What an option button shows: a capital for "What is the capital of ...?", else a country. */
+/**
+ * What a name option button shows: a capital for "What is the capital of ...?", else a country.
+ * (A `countryToFlag` option shows a flag and is named "Flag 2" instead.)
+ */
 const optionLabel = (tt: T, q: Question, code: string) =>
   tt(q.kind === 'capitalOf' ? `capital.${code}` : `country.${code}`);
 
 function prompt(tt: T, q: Question): string {
-  return q.kind === 'capitalOf'
-    ? tt('question.capitalOf', { country: tt(`country.${q.country}`) })
-    : tt('question.countryOf', { capital: tt(`capital.${q.country}`) });
+  switch (q.kind) {
+    case 'capitalOf':
+      return tt('question.capitalOf', { country: tt(`country.${q.country}`) });
+    case 'countryOf':
+      return tt('question.countryOf', { capital: tt(`capital.${q.country}`) });
+    case 'flagToCountry':
+      return tt('question.flagToCountry');
+    default:
+      return tt('question.countryToFlag', { country: tt(`country.${q.country}`) });
+  }
+}
+
+/** "The right answer is Oslo." or, when the options are flags, "The right flag is number 2." */
+function rightAnswerLine(tt: T, q: Question): string {
+  if (q.kind === 'countryToFlag') {
+    return tt('feedback.answerFlag', { n: q.options.indexOf(q.country) + 1 });
+  }
+  return tt('feedback.answer', { answer: optionLabel(tt, q, q.country) });
 }
 
 function levelLine(tt: T, note: LevelNote | null | undefined, level: number): string | null {
@@ -123,6 +149,59 @@ export function WorldTripExplanation({
           ))}
         </ul>
       </div>
+    </div>
+  );
+}
+
+/**
+ * After a wrong flag answer (ENH-0050): the right flag and the picked one side by side, each
+ * named by its country (the text alternative), one hint on the difference ("Look at the order of
+ * the stripes.") and the colours of both ("Ireland: green, white, orange.").
+ */
+export function WorldTripFlagExplanation({
+  answer,
+  t,
+}: {
+  answer: Pick<WorldTripAnswer, 'country' | 'chosen'>;
+  t: T;
+}) {
+  const { hint, flags } = explainWrongFlag(answer);
+  const lookup = (key: string) => t(key);
+  return (
+    <div className="wt-why" data-testid="wt-why">
+      <p className="wt-why__title">{t('why.title')}</p>
+      <div className="wt-flag-pair" data-testid="wt-flag-pair">
+        {flags.map((f, i) => {
+          const name = t(`country.${f.country}`);
+          const role = t(i === 0 ? 'why.flagRight' : 'why.flagPicked');
+          return (
+            <figure
+              key={f.country}
+              className={`wt-flag-pair__item wt-flag-pair__item--${i === 0 ? 'right' : 'picked'}`}
+            >
+              <Flag code={f.country} label={`${role} ${name}`} className="wt-flag--why" />
+              {/* The flag's text alternative already says this. */}
+              <figcaption className="wt-flag-pair__caption" aria-hidden="true">
+                <FeedbackIcon right={i === 0} />
+                <span className="wt-flag-pair__name">{name}</span>
+              </figcaption>
+            </figure>
+          );
+        })}
+      </div>
+      <ul className="wt-why__lines">
+        <li data-key="hint" data-hint={hint}>
+          {t(`why.hint.${hint}`)}
+        </li>
+        {flags.map((f) => (
+          <li key={f.country} data-key="flagColours">
+            {t(
+              f.emblem ? 'why.flagColoursEmblem' : 'why.flagColours',
+              flagColoursParams(f, lookup),
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -326,7 +405,7 @@ export default function WorldTripApp({
   const ottoLine = wasRight ? otto.line : tt(`otto.wrong.${ottoWrongLine(index)}`);
   let nextLabel = tt(isLast ? 'finish' : 'next');
   if (showWhy) nextLabel = tt('why.gotIt');
-  const answerName = optionLabel(tt, question, question.country);
+  const flagOptions = question.kind === 'countryToFlag';
 
   return (
     <section className="world-trip" data-testid="world-trip" data-locale={locale}>
@@ -340,6 +419,9 @@ export default function WorldTripApp({
         <p className="wt-prompt" data-testid="wt-prompt" data-kind={question.kind}>
           {prompt(tt, question)}
         </p>
+        {question.kind === 'flagToCountry' ? (
+          <Flag code={question.country} label={tt('flag.toGuess')} className="wt-flag--question" />
+        ) : null}
       </div>
       <div className="wt-feedback-slot" role="status" aria-live="polite">
         {picked !== null ? (
@@ -351,21 +433,28 @@ export default function WorldTripApp({
             <span>
               {wasRight
                 ? tt('feedback.right')
-                : `${tt('feedback.wrong')} ${tt('feedback.answer', { answer: answerName })}`}
+                : `${tt('feedback.wrong')} ${rightAnswerLine(tt, question)}`}
             </span>
             {showStreak ? <StreakCounter count={run} label={tt('streak', { n: run })} /> : null}
           </p>
         ) : null}
         {picked !== null ? <GameMascot mood={otto.mood}>{ottoLine}</GameMascot> : null}
-        {showWhy ? (
+        {showWhy && isFlagKind(question.kind) ? (
+          <WorldTripFlagExplanation answer={{ country: question.country, chosen: picked }} t={tt} />
+        ) : null}
+        {showWhy && !isFlagKind(question.kind) ? (
           <WorldTripExplanation
             answer={{ kind: question.kind, country: question.country, chosen: picked }}
             t={tt}
           />
         ) : null}
       </div>
-      <div className="wt-options" role="group" aria-label={tt('options')}>
-        {question.options.map((option) => {
+      <div
+        className={`wt-options${flagOptions ? ' wt-options--flags' : ''}`}
+        role="group"
+        aria-label={tt('options')}
+      >
+        {question.options.map((option, i) => {
           let state = '';
           if (picked !== null && option === question.country) state = 'right';
           else if (option === picked) state = 'wrong';
@@ -373,13 +462,19 @@ export default function WorldTripApp({
             <button
               key={option}
               type="button"
-              className={`wt-option${state ? ` wt-option--${state}` : ''}`}
+              className={`wt-option${flagOptions ? ' wt-option--flag' : ''}${state ? ` wt-option--${state}` : ''}`}
               data-state={state || undefined}
               disabled={picked !== null}
               onClick={() => choose(option)}
+              // A flag is named by its place, never by its country (that would give it away).
+              aria-label={flagOptions ? tt('flag.option', { n: i + 1 }) : undefined}
             >
               {state ? <FeedbackIcon right={state === 'right'} /> : null}
-              <span>{optionLabel(tt, question, option)}</span>
+              {flagOptions ? (
+                <Flag code={option} className="wt-flag--option" />
+              ) : (
+                <span>{optionLabel(tt, question, option)}</span>
+              )}
             </button>
           );
         })}

@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { EUROPE } from '../src/apps/world-trip/data/europe';
 import type en0 from '../src/apps/world-trip/i18n/en.json';
+import { explainWrongFlag } from '../src/apps/world-trip/logic/explain';
 import {
+  flagPoolForLevel,
+  isFlagKind,
   makeRound,
   poolForLevel,
   seededRng,
@@ -32,6 +35,15 @@ import { expectWholeWords } from './helpers/words';
  * (answers, "What to remember", the country -> capital card, Next / Got it / result buttons); on
  * a tablet (820 x 1180) and a desktop (1280 x 900) at 100% the four answers are 2 x 2 with whole
  * names.
+ *
+ * Flags (ENH-0050): half of every round are flag questions ("Which country has this flag?" with
+ * 4 names, "Which is the flag of Norway?" with 4 flags named "Flag 1-4", never by country). A
+ * wrong flag pick shows both flags side by side (named by their countries) with the difference
+ * sentence and their colours. Flag answers are 2 x 2 on every screen, also at 320 px / 200%;
+ * the layout suite covers both flag kinds on every level with a wrong and a right answer.
+ * Since flag prompts do not name the country, every round here runs with the page clock pinned
+ * (the round is seeded from `Date.now()`), and the clock is moved 2 s per answer so the answers
+ * count for XP.
  */
 
 /** Seeds start here (a real date, so nothing in the app sees 1970). */
@@ -73,23 +85,52 @@ const fill = (s: string, params: Record<string, string>) =>
 const countryName = (lang: Lang, code: string) => CATALOG[lang].country[code as Code];
 const capitalName = (lang: Lang, code: string) => CATALOG[lang].capital[code as Code];
 const regionOf = (code: string) => EUROPE.find((c) => c.code === code)!.region;
-/** What an option button shows for `code`. */
+/** The name a text option shows for `code` (a flag option shows a flag; its country here). */
 const optionText = (lang: Lang, kind: QuestionKind, code: string) =>
   kind === 'capitalOf' ? capitalName(lang, code) : countryName(lang, code);
 
-/** The country a prompt asks about (the right answer), from its text. */
-async function askedCountry(page: Page, lang: Lang): Promise<{ kind: QuestionKind; code: string }> {
-  const prompt = page.getByTestId('wt-prompt');
-  const kind = (await prompt.getAttribute('data-kind')) as QuestionKind;
-  const text = await prompt.textContent();
-  const cat = CATALOG[lang];
-  const code = EUROPE.map((c) => c.code).find((c) =>
-    kind === 'capitalOf'
-      ? text === fill(cat.question.capitalOf, { country: countryName(lang, c) })
-      : text === fill(cat.question.countryOf, { capital: capitalName(lang, c) }),
+/** The accessible names of a question's 4 answer buttons: names, or "Flag 1" ... "Flag 4". */
+const optionNames = (lang: Lang, q: Question) =>
+  q.options.map((c, i) =>
+    q.kind === 'countryToFlag'
+      ? fill(CATALOG[lang].flag.option, { n: String(i + 1) })
+      : optionText(lang, q.kind, c),
   );
-  expect(code, `no country for "${text}"`).toBeDefined();
-  return { kind, code: code! };
+
+/** The question text for `q` in `lang`. */
+function promptText(lang: Lang, q: Question): string {
+  const cat = CATALOG[lang].question;
+  const country = countryName(lang, q.country);
+  switch (q.kind) {
+    case 'capitalOf':
+      return fill(cat.capitalOf, { country });
+    case 'countryOf':
+      return fill(cat.countryOf, { capital: capitalName(lang, q.country) });
+    case 'flagToCountry':
+      return cat.flagToCountry;
+    default:
+      return fill(cat.countryToFlag, { country });
+  }
+}
+
+/** The answer buttons show `q`: their accessible names, and flags carry no country name. */
+async function expectOptions(page: Page, lang: Lang, q: Question) {
+  const buttons = page.locator('.wt-option');
+  await expect(buttons).toHaveCount(4);
+  const names = optionNames(lang, q);
+  for (let i = 0; i < 4; i++) await expect(buttons.nth(i)).toHaveAccessibleName(names[i]!);
+  if (q.kind === 'countryToFlag') {
+    await expect(buttons).toHaveText(['', '', '', '']);
+    await expect(buttons.locator('svg.wt-flag')).toHaveCount(4);
+  }
+}
+
+/** The first seed from `from` whose round on `level` starts with a `kind` question. */
+function seedStartingWith(level: number, kind: QuestionKind, from = SEED_BASE): number {
+  for (let seed = from; seed < from + 5_000; seed++) {
+    if (makeRound(level, seededRng(seed))[0]!.kind === kind) return seed;
+  }
+  throw new Error(`no seed for level ${level} ${kind}`);
 }
 
 async function showInLanguage(page: Page, lang: Lang) {
@@ -101,50 +142,65 @@ async function showInLanguage(page: Page, lang: Lang) {
   await expect(page.locator('html')).toHaveAttribute('lang', lang);
 }
 
-/** Plays a full round; question 1 is answered wrong and explained. Ends on the result screen. */
-async function playRound(page: Page, lang: Lang) {
+/**
+ * Plays the full round of `seed` on `level` (the page clock is pinned to `seed`); question 1 is
+ * answered wrong and explained. Ends on the result screen.
+ */
+async function playRound(page: Page, lang: Lang, seed: number, level: number) {
   const cat = CATALOG[lang];
+  const round = makeRound(level, seededRng(seed));
   const options = page.getByRole('group', { name: cat.options }).getByRole('button');
+  let now = seed;
   for (let i = 0; i < 10; i++) {
+    const q = round[i]!;
     await expect(page.getByText(TEXT[lang].progress(i + 1))).toBeVisible();
-    await expect(options).toHaveCount(4);
-    const { kind, code } = await askedCountry(page, lang);
-    const texts = await options.allTextContents();
-    expect(new Set(texts).size).toBe(4);
-    const right = optionText(lang, kind, code);
-    expect(texts.filter((x) => x === right)).toHaveLength(1);
+    await expect(page.getByTestId('wt-prompt')).toHaveText(promptText(lang, q));
+    await expect(page.getByTestId('wt-prompt')).toHaveAttribute('data-kind', q.kind);
+    await expectOptions(page, lang, q);
+    if (q.kind === 'flagToCountry') {
+      // The flag to recognise does not give the country away to a screen reader either.
+      await expect(page.getByRole('img', { name: cat.flag.toGuess })).toBeVisible();
+    }
     // A real think: answers under 300 ms earn no XP.
-    await page.waitForTimeout(350);
+    now += 2000;
+    await page.clock.setFixedTime(now);
     const status = page.getByRole('status');
     if (i === 0) {
-      const wrongText = texts.find((x) => x !== right)!;
-      const wrong = EUROPE.map((c) => c.code).find((c) => optionText(lang, kind, c) === wrongText)!;
-      await options.filter({ hasText: new RegExp(`^${wrongText}$`) }).click();
+      const wrong = q.options.find((c) => c !== q.country)!;
+      await options.nth(q.options.indexOf(wrong)).click();
+      const answerLine =
+        q.kind === 'countryToFlag'
+          ? fill(cat.feedback.answerFlag, { n: String(q.options.indexOf(q.country) + 1) })
+          : fill(cat.feedback.answer, { answer: optionText(lang, q.kind, q.country) });
       await expect(page.getByTestId('wt-feedback')).toHaveText(
-        `${cat.feedback.wrong} ${fill(cat.feedback.answer, { answer: right })}`,
+        `${cat.feedback.wrong} ${answerLine}`,
       );
       const why = status.getByTestId('wt-why');
-      // Both facts: the right one with its region, and what the pick really is.
-      await expect(why).toContainText(
-        fill(cat.why.fact, {
-          capital: capitalName(lang, code),
-          country: countryName(lang, code),
-          region: cat.region[regionOf(code)],
-        }),
-      );
-      await expect(why).toContainText(
-        fill(kind === 'capitalOf' ? cat.why.pickedCapital : cat.why.pickedCountry, {
-          capital: capitalName(lang, wrong),
-          country: countryName(lang, wrong),
-        }),
-      );
-      const card = why.getByTestId('wt-card');
-      await expect(card).toContainText(countryName(lang, code));
-      await expect(card).toContainText(capitalName(lang, wrong));
+      if (isFlagKind(q.kind)) {
+        await expectFlagExplanation(page, lang, q.country, wrong);
+      } else {
+        // Both facts: the right one with its region, and what the pick really is.
+        await expect(why).toContainText(
+          fill(cat.why.fact, {
+            capital: capitalName(lang, q.country),
+            country: countryName(lang, q.country),
+            region: cat.region[regionOf(q.country)],
+          }),
+        );
+        await expect(why).toContainText(
+          fill(q.kind === 'capitalOf' ? cat.why.pickedCapital : cat.why.pickedCountry, {
+            capital: capitalName(lang, wrong),
+            country: countryName(lang, wrong),
+          }),
+        );
+        const card = why.getByTestId('wt-card');
+        await expect(card).toContainText(countryName(lang, q.country));
+        await expect(card).toContainText(capitalName(lang, wrong));
+      }
       await expect(status.getByTestId('game-mascot')).toHaveAttribute('data-mood', 'help');
       await page.getByRole('button', { name: cat.why.gotIt }).click();
     } else {
-      await options.filter({ hasText: new RegExp(`^${right}$`) }).click();
+      await options.nth(q.options.indexOf(q.country)).click();
       await expect(page.getByTestId('wt-feedback')).toContainText(cat.feedback.right);
       await expect(status.getByTestId('game-mascot')).toHaveAttribute('data-mood', 'cheer');
       await expect(status.getByTestId('wt-why')).toHaveCount(0);
@@ -155,6 +211,36 @@ async function playRound(page: Page, lang: Lang) {
   // 9 right in a row after a wrong start: 90 + 7 x 2, 2 stars (same rules as Math).
   await expect(page.getByTestId('wt-xp')).toContainText('+104 XP');
   await expect(page.getByTestId('game-stars')).toBeVisible();
+}
+
+/**
+ * After a wrong flag pick: both flags side by side, named by their countries (right first),
+ * the difference sentence, and each flag's colours.
+ */
+async function expectFlagExplanation(page: Page, lang: Lang, right: string, picked: string) {
+  const cat = CATALOG[lang];
+  const why = page.getByRole('status').getByTestId('wt-why');
+  const pair = why.getByTestId('wt-flag-pair');
+  await expect(pair.getByRole('img')).toHaveCount(2);
+  await expect(pair.getByRole('img').nth(0)).toHaveAccessibleName(
+    `${cat.why.flagRight} ${countryName(lang, right)}`,
+  );
+  await expect(pair.getByRole('img').nth(1)).toHaveAccessibleName(
+    `${cat.why.flagPicked} ${countryName(lang, picked)}`,
+  );
+  await expect(pair.locator('.wt-flag-pair__name')).toHaveText([
+    countryName(lang, right),
+    countryName(lang, picked),
+  ]);
+  const ex = explainWrongFlag({ country: right, chosen: picked });
+  await expect(why.locator('[data-key="hint"]')).toHaveText(cat.why.hint[ex.hint]);
+  const lines = ex.flags.map((f) =>
+    fill(f.emblem ? cat.why.flagColoursEmblem : cat.why.flagColours, {
+      country: countryName(lang, f.country),
+      colours: f.colours.map((c) => cat.colour[c]).join(', '),
+    }),
+  );
+  await expect(why.locator('[data-key="flagColours"]')).toHaveText(lines);
 }
 
 /** Forged rounds the server must refuse with 400 VALIDATION, storing nothing. */
@@ -171,7 +257,14 @@ async function postForgedResults(page: Page) {
     [...good.slice(0, 9), { ...good[9]!, country: 'US', chosen: 'US' }], // not in Europe
     [...good.slice(0, 9), { ...good[9]!, chosen: 'LU' }], // a city-state: no capital question
     [...good.slice(0, 9), { ...good[9]!, chosen: 'Madrid' }], // a name, not a code
-    [...good.slice(0, 9), { ...good[9]!, kind: 'flagOf' }], // not a kind of this slice
+    [...good.slice(0, 9), { ...good[9]!, kind: 'flagOf' }], // not a kind of the game
+    // ENH-0050, flag kinds: still codes from the fixed list only.
+    [...good.slice(0, 9), { ...good[9]!, kind: 'countryToFlag', chosen: 'US' }],
+    [...good.slice(0, 9), { ...good[9]!, kind: 'flagToCountry', chosen: 'Spain' }],
+    [...good.slice(0, 9), { ...good[9]!, kind: 'countryToFlag', chosen: 'Flag 2' }],
+    [...good.slice(0, 9), { ...good[9]!, kind: 'countryToFlag', chosen: 2 }],
+    // A city-state is fine in a flag question but never in a capital question.
+    [...good.slice(0, 9), { kind: 'countryOf', country: 'VA', chosen: 'VA', ms: 2000 }],
   ];
   for (const answers of forged) {
     const res = await postJson(page.request, '/api/apps/world-trip/results', {
@@ -227,6 +320,9 @@ test.describe('world trip (ENH-0045)', () => {
     const progress = await (await page.request.get('/api/apps/world-trip/progress')).json();
     expect(progress).toMatchObject({ progress: { xp: 0, level: 1, data: { rounds: 0 } } });
 
+    // The round below starts with "Which is the flag of ...?" (fixed clock).
+    const seed = seedStartingWith(1, 'countryToFlag');
+    await page.clock.setFixedTime(seed);
     await page.goto('/');
     const card = page.getByRole('link', { name: TEXT.en.card });
     await expect(card).toContainText('New!');
@@ -234,21 +330,44 @@ test.describe('world trip (ENH-0045)', () => {
     await card.click();
     await expect(page).toHaveURL(/\/apps\/world-trip$/);
     await expect(page.getByText('Level 1', { exact: true })).toBeVisible();
-    await playRound(page, 'en');
+    await playRound(page, 'en', seed, 1);
     await page.getByRole('button', { name: en.result.home }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('link', { name: TEXT.en.card })).not.toContainText('New!');
     await expect(page.getByRole('link', { name: TEXT.en.card })).toContainText('104 XP');
+    // A city-state's flag answer is a real answer (ENH-0050): accepted, scored on the server.
+    const flagRound = makeRound(1, seededRng(SEED_BASE + 7)).map((q) => ({
+      kind: q.kind,
+      country: q.country,
+      chosen: q.country,
+      ms: 2000,
+    }));
+    const flagQ = flagRound.findIndex((a) => isFlagKind(a.kind));
+    flagRound[flagQ] = { ...flagRound[flagQ]!, chosen: 'VA' };
+    const accepted = await postJson(page.request, '/api/apps/world-trip/results', {
+      answers: flagRound,
+    });
+    expect(accepted.status()).toBe(200);
+    expect(await accepted.json()).toMatchObject({ progress: { data: { last: 9 } } });
     expect(pageErrors).toEqual([]);
   });
 
   test('a round in nb', async ({ page, pageErrors }) => {
     await loginAsLearner(page);
+    // The shared learner's level is whatever earlier runs left: this seed starts with "Which
+    // country has this flag?" on every level, and the level is read from the game's badge.
+    let seed = SEED_BASE + 50_000;
+    const startsWithFlag = (l: number) =>
+      makeRound(l, seededRng(seed))[0]!.kind === 'flagToCountry';
+    while (![1, 2, 3, 4].every(startsWithFlag)) seed++;
+    await page.clock.setFixedTime(seed);
     await page.goto('/');
     await showInLanguage(page, 'nb');
     await page.getByRole('link', { name: TEXT.nb.card }).click();
     await expect(page).toHaveURL(/\/apps\/world-trip$/);
-    await playRound(page, 'nb');
+    const badge = await page.locator('.wt-badge').textContent();
+    const level = Number(/\d+/.exec(badge ?? '')![0]);
+    await playRound(page, 'nb', seed, level);
     expect(pageErrors).toEqual([]);
   });
 });
@@ -281,13 +400,15 @@ function longestWordOption(lang: Lang, level: number, kind: QuestionKind): strin
         .split(/[\s\-‐]+/)
         .map((w) => w.length),
     );
-  return [...poolForLevel(level)].sort((a, b) => longest(b) - longest(a) || a.localeCompare(b))[0]!;
+  const pool = isFlagKind(kind) ? flagPoolForLevel(level) : poolForLevel(level);
+  return [...pool].sort((a, b) => longest(b) - longest(a) || a.localeCompare(b))[0]!;
 }
 
 type Case = { level: number; kind: QuestionKind; code: string };
 
 /**
- * One fixed question per level x kind (with the level's longest-word option as a wrong answer),
+ * One fixed question per level x kind (with the level's longest-word option as a wrong answer;
+ * for `countryToFlag` the flag of the country with the longest name, shown in the explanation),
  * plus the names QA saw split (BUG-0029, BUG-0037) on level 4. Sorted by level, so one kid can
  * level up through them.
  */
@@ -326,9 +447,7 @@ async function openSeeded(page: Page, lang: Lang, seed: number, q: Question) {
   await page.goto('/apps/world-trip');
   await expect(page.locator('html')).toHaveAttribute('lang', lang);
   await expect(page.getByTestId('wt-prompt')).toHaveAttribute('data-kind', q.kind);
-  await expect(page.locator('.wt-option')).toHaveText(
-    q.options.map((c) => optionText(lang, q.kind, c)),
-  );
+  await expectOptions(page, lang, q);
 }
 
 async function setTextSize(page: Page, size: string) {
@@ -405,9 +524,28 @@ async function expectTwoByTwo(page: Page, label: string) {
   expect(cols.size, `${label}: answer columns`).toBe(2);
 }
 
+/** Flag answers are always 2 x 2 (ENH-0050); name answers stack on a narrow screen. */
+async function expectFlagOptionsLayout(page: Page, label: string, q: Question) {
+  if (q.kind === 'countryToFlag') await expectTwoByTwo(page, `${label} flags`);
+}
+
+/** The right flag and the picked one side by side, the right one first (ENH-0050). */
+async function expectFlagPairSideBySide(page: Page, label: string) {
+  const items = page.locator('.wt-flag-pair__item');
+  await expect(items).toHaveCount(2);
+  const [a, b] = [(await items.nth(0).boundingBox())!, (await items.nth(1).boundingBox())!];
+  expect(Math.abs(a.y - b.y), `${label}: flags side by side`).toBeLessThanOrEqual(1);
+  expect(a.x + a.width, `${label}: right flag first`).toBeLessThanOrEqual(b.x + 0.5);
+}
+
 /** Everything a wrong answer shows: answers, feedback, "What to remember", the card, Got it. */
 async function expectWrongAnswerFits(page: Page, label: string) {
   await expect(page.getByTestId('wt-why')).toBeVisible();
+  if ((await page.getByTestId('wt-flag-pair').count()) > 0) {
+    await expectFlagPairSideBySide(page, label);
+    await expectWholeWords(page, `${label} flag names`, '.wt-flag-pair__name');
+    await expectWholeWords(page, `${label} flag lines`, '.wt-why__lines > li');
+  }
   await expectNoSidewaysScroll(page, label);
   await expectButtonsFit(page, `${label} answers`, '.wt-option');
   await expectButtonsFit(page, `${label} got it`, '.wt-button');
@@ -418,9 +556,36 @@ async function expectWrongAnswerFits(page: Page, label: string) {
   await expectWholeWords(page, `${label} got it`, '.wt-button');
 }
 
+/**
+ * The same fixed flag question answered right (ENH-0050): no sideways scroll, flags 2 x 2, the
+ * answers and Next fit, whole words in the feedback. Keeps the current text size.
+ */
+async function expectRightFlagAnswerFits(
+  page: Page,
+  lang: Lang,
+  seed: number,
+  q: Question,
+  label: string,
+) {
+  const size = await page.evaluate(
+    () => (globalThis as unknown as BrowserDoc).document.documentElement.style.fontSize,
+  );
+  await openSeeded(page, lang, seed, q);
+  if (size) await setTextSize(page, size);
+  await page.locator('.wt-option').nth(q.options.indexOf(q.country)).click();
+  await expect(page.getByTestId('wt-feedback')).toContainText(CATALOG[lang].feedback.right);
+  await expect(page.getByTestId('wt-why')).toHaveCount(0);
+  const right = `${label} right answer`;
+  await expectNoSidewaysScroll(page, right);
+  await expectButtonsFit(page, right, '.wt-option');
+  await expectButtonsFit(page, right, '.wt-button');
+  await expectWholeWords(page, right, '.wt-option, [data-testid="wt-feedback"], .wt-button');
+  await expectFlagOptionsLayout(page, right, q);
+}
+
 test.describe('world trip on a 320 px phone with 200% text, fixed rounds (BUG-0023, BUG-0029)', () => {
   test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
-  test.setTimeout(240_000);
+  test.setTimeout(600_000);
 
   for (const lang of ['en', 'nb', 'fr'] as const) {
     test(`${lang}: every question kind and level, a wrong answer, then the result`, async ({
@@ -441,16 +606,21 @@ test.describe('world trip on a 320 px phone with 200% text, fixed rounds (BUG-00
         await expectButtonsFit(page, `${label} before`, '.wt-option');
         await expectWholeWords(page, `${label} before`, '.wt-option');
         await expectWholeWords(page, `${label} prompt`, '[data-testid="wt-prompt"]');
+        await expectFlagOptionsLayout(page, `${label} before`, q);
         // Pick the long name (it is wrong): the explanation and the card show it too.
         await page.locator('.wt-option').nth(q.options.indexOf(code)).click();
-        await expect(page.getByTestId('wt-card')).toContainText(countryName(lang, code));
+        await expect(page.getByTestId(isFlagKind(kind) ? 'wt-flag-pair' : 'wt-card')).toContainText(
+          countryName(lang, code),
+        );
         await expect(page.getByRole('button', { name: cat.why.gotIt })).toBeVisible();
         await expectWrongAnswerFits(page, label);
+        await expectFlagOptionsLayout(page, `${label} after`, q);
         const prompt = (await page.getByTestId('wt-prompt').boundingBox())!;
         const otto = (await page.getByTestId('game-mascot').boundingBox())!;
         const why = (await page.getByTestId('wt-why').boundingBox())!;
         expect(prompt.y + prompt.height).toBeLessThanOrEqual(otto.y + 1);
         expect(otto.y + otto.height).toBeLessThanOrEqual(why.y + 1);
+        if (isFlagKind(kind)) await expectRightFlagAnswerFits(page, lang, seed, q, label);
         last = { seed, q, level };
       }
 
@@ -460,11 +630,10 @@ test.describe('world trip on a 320 px phone with 200% text, fixed rounds (BUG-00
       for (let i = 1; i < round.length; i++) {
         const q = round[i]!;
         await expect(page.getByTestId('wt-prompt')).toHaveAttribute('data-kind', q.kind);
-        await expect(page.locator('.wt-option')).toHaveText(
-          q.options.map((c) => optionText(lang, q.kind, c)),
-        );
+        await expectOptions(page, lang, q);
         await page.locator('.wt-option').nth(q.options.indexOf(q.country)).click();
         const next = page.getByRole('button', { name: i < 9 ? cat.next : cat.finish });
+        await expectFlagOptionsLayout(page, `${lang} question ${i + 1}`, q);
         await expect(next).toBeVisible();
         if (i === 1 || i === 9) {
           await expectNoSidewaysScroll(page, `${lang} question ${i + 1}`);
@@ -497,7 +666,7 @@ const WIDE: Record<string, { width: number; height: number }> = {
 };
 
 test.describe('world trip on tablet and desktop: 2 x 2 answers, whole names (BUG-0037)', () => {
-  test.setTimeout(240_000);
+  test.setTimeout(600_000);
 
   for (const lang of ['en', 'nb', 'fr'] as const) {
     test(`${lang}: every question kind and level`, async ({ page, pageErrors }, testInfo) => {
@@ -516,6 +685,7 @@ test.describe('world trip on tablet and desktop: 2 x 2 answers, whole names (BUG
         await page.locator('.wt-option').nth(q.options.indexOf(code)).click();
         await expectTwoByTwo(page, `${label} after`);
         await expectWrongAnswerFits(page, label);
+        if (isFlagKind(kind)) await expectRightFlagAnswerFits(page, lang, seed, q, label);
       }
       expect(pageErrors).toEqual([]);
     });

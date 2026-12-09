@@ -13,6 +13,7 @@ One line per done backlog item, ending with its ID.
 
 - Every game has a "Back to menu" button above its title; in the middle of a round it first asks "Leave this round?" (an unfinished round saves nothing, XP and level stay as they were). ENH-0053
 - Pattern hunt level 6 "detective": patterns where shape and colour each repeat on their own rhythm (every colour also has its own fill style, so colour is never the only clue), and number patterns with a missing term in the middle ("What is missing?"). Rolling back clamps a stored level 6 to 5. ENH-0047
+- World trip asks about the flags of Europe: half of every round is "Which country has this flag?" or "Which is the flag of Norway?" (all 45 flags drawn by the game itself, look-alikes as wrong options), and a wrong pick shows both flags side by side with the difference ("Look at the order of the stripes.") and their colours. ENH-0050
 
 ### Security
 
