@@ -15,3 +15,11 @@ Tests: `npm run test:scripts` 69/69 (22 new: YAML-vs-list drift incl. indentatio
 New backlog items: none
 Blockers / needs from human: none. No branch protection / required checks on `main` (checked via API), so skipped CI blocks no merge; runbook says not to add required ci.yml checks without an always-running job.
 Retro note: masking 29fa306's runs showed a team-only commit pushed together with a code merge only gets runs on the push head — the guard correctly refuses, and real pushes of that shape still run CI because paths-ignore looks at the whole push.
+
+## Handoff — tech-lead — TASK-0053
+Outcome: done (review PASS, merged; TASK-0053 → in-test)
+Changed: main — squash a10b7c4 (`TASK-0053: CI: skip full CI ...`) + bookkeeping commit; branch kept
+Tests: test:scripts 69/69, lint, typecheck pass; `git diff --check` clean; guard CLI probed fail-closed (gh error, bad JSON, no runs, bad --sha); drift test fails on mutated YAML
+New backlog items: TASK-0056 (docs/ non-md files skip CI but are prettier-checked; S, value 1)
+Blockers / needs from human: none
+Retro note: pure decideRelease + fake run list made the guard reviewable in minutes.
