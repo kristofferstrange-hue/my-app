@@ -6,6 +6,7 @@ import {
   USERNAME_POLICY,
   clientHash,
   clientKey,
+  dailyUsernameKey,
   usernameKey,
 } from '../auth/rate-limit';
 import { getAttempts, recordFailure } from '../db/loginAttempts';
@@ -213,11 +214,11 @@ describe('per-client lock', () => {
 });
 
 describe('stored keys', () => {
-  it('contain no raw IP: u:<username> and c:<hex hmac(ip + date)>', async () => {
+  it('contain no raw IP: u:<username>, d:<username> and c:<hex hmac(ip + date)>', async () => {
     await failTimes(1);
     const keys = await attemptKeys();
     const expectedClient = await clientKey('c', TEST_PEPPER, IP, T0);
-    expect(keys).toEqual([expectedClient, usernameKey('ola')].sort());
+    expect(keys).toEqual([expectedClient, usernameKey('ola'), dailyUsernameKey('ola')].sort());
     expect(expectedClient).toMatch(/^c:[0-9a-f]{64}$/);
     for (const key of keys) expect(key).not.toContain(IP);
   });
@@ -242,7 +243,7 @@ describe('stored keys', () => {
     const keys = await attemptKeys();
     expect(keys).not.toContain('u:stale');
     expect(keys).not.toContain('c:stale');
-    expect(keys).toHaveLength(2);
+    expect(keys).toHaveLength(3); // u:, d: (BUG-0038) and c: of the new failure
   });
 
   it('without CF-Connecting-IP all requests share one client key', async () => {
