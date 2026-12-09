@@ -47,3 +47,11 @@ Tests: lint, typecheck, build green; unit 1416/1416 + scripts 47/47; e2e 3 proje
 New backlog items: none
 Blockers / needs from human: none
 Retro note: UA max-width of a modal dialog (100% - 2em) ate 64 px at 200% text; the 320/200 whole-words check caught it at once.
+
+## Handoff — tech-lead — ENH-0053
+Outcome: done (review PASS, squash-merged to main as 0813aca onto 00d424d after BUG-0037; ENH-0053 → in-test)
+Changed: main — 0813aca + this bookkeeping commit; branch kept. Log conflict resolved keeping both sides
+Tests: lint, typecheck pass; unit 1416/1416, scripts 69/69; `git diff --check` clean; e2e (CI=1, CI fonts, 3 projects, trace off) 640 passed, 14 skipped, 0 failed
+New backlog items: TASK-0057 (world-trip.spec's local expectButtonsFit has an extra span-spill check; fold into shared helper, then drop the copy; not trivial so left as is)
+Blockers / needs from human: none
+Retro note: the setRoundInProgress seam is documented in types.ts with a copy-paste useEffect; ENH-0044/0050/0047 just add that one effect.
