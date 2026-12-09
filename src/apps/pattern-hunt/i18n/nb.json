@@ -2,9 +2,11 @@
   "title": "Mønsterjakt",
   "description": "Finn det som kommer etter i mønsteret.",
   "question": "Hva kommer etterpå?",
+  "questionMissing": "Hva mangler?",
   "say": {
     "sequence": "Mønsteret",
-    "next": "hva som kommer etterpå"
+    "next": "hva som kommer etterpå",
+    "missing": "hva som mangler"
   },
   "shape": {
     "circle": "sirkel",
@@ -12,6 +14,40 @@
     "triangle": "trekant",
     "star": "stjerne"
   },
+  "colour": {
+    "m": {
+      "red": "rød",
+      "blue": "blå",
+      "green": "grønn",
+      "yellow": "gul"
+    },
+    "f": {
+      "red": "rød",
+      "blue": "blå",
+      "green": "grønn",
+      "yellow": "gul"
+    }
+  },
+  "fill": {
+    "m": {
+      "solid": "fylt",
+      "striped": "stripete",
+      "outline": "hul"
+    },
+    "f": {
+      "solid": "fylt",
+      "striped": "stripete",
+      "outline": "hul"
+    }
+  },
+  "gender": {
+    "circle": "m",
+    "square": "m",
+    "triangle": "m",
+    "star": "m"
+  },
+  "token": "{{colour}} {{fill}} {{shape}}",
+  "look": "{{colour}} {{fill}}",
   "progress": "Oppgave {{n}} av {{total}}",
   "level": "Nivå {{level}}",
   "options": "Velg svaret",
@@ -30,13 +66,18 @@
     "2": "opp og ned",
     "3": "ganging og kvadrattall",
     "4": "hopp som endrer seg",
-    "5": "blandede og lure mønstre"
+    "5": "blandede og lure mønstre",
+    "6": "detektivoppgaver"
   },
   "why": {
     "title": "Slik kan du tenke",
     "jumps": "Mønsteret med hoppene mellom tallene",
     "blocks": "Mønsteret delt opp i biten som gjentar seg",
-    "gotIt": "Skjønner!"
+    "rows": "Mønsteret delt opp i form og farge",
+    "shapeRow": "Formen gjentar seg etter {{n}}",
+    "colourRow": "Fargen gjentar seg etter {{n}}",
+    "gotIt": "Skjønner!",
+    "gap": "Hoppet på begge sider av hullet må passe med regelen."
   },
   "rule": {
     "more": "Hvert tall er {{d}} mer enn tallet før.",
@@ -48,7 +89,8 @@
     "grow": "Hoppet blir 1 større hver gang.",
     "fib": "Hvert tall er de to tallene før lagt sammen.",
     "dbl1": "Hvert tall blir doblet, og så legger vi til 1.",
-    "repeats": "Mønsteret gjentar seg etter {{n}} figurer."
+    "repeats": "Mønsteret gjentar seg etter {{n}} figurer.",
+    "own": "Formen og fargen gjentar seg hver for seg."
   },
   "mistake": {
     "added": "Du la til {{d}}. Her blir hvert tall ganget.",

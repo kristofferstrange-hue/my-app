@@ -17,6 +17,19 @@
  * | `fib`    | first 1..5   | second 1..5      | -        | 2, 3, 5, 8, 13 -> 21          |
  * | `dbl1`   | start 0..30  | 0                | -        | 1, 3, 7, 15, 31 -> 63         |
  * | `shape`  | period 2..4  | block index      | -        | ▲●●▲● -> ●  (shape indexes)   |
+ * | `shape2` | shape period | colour period    | blocks   | ▲● shapes, red blue green ... |
+ *
+ * `shape2` (ENH-0047, level 6 "detective"): the shape repeats every `a` (2..3) and the colour
+ * every `b` (2..4, never `a`), each on its own. `c` picks both blocks at once:
+ * `c = shapeBlock × COLOUR_BLOCKS[b].length + colourBlock`. A term is a token
+ * `shape × COLOURS.length + colour` (0..15). A question uses at most 3 colours and each colour
+ * gets its own fill style (solid, striped, outline, in the order the colours first appear), so
+ * the pattern never depends on colour alone.
+ *
+ * Missing term (ENH-0047): a number kind may carry `gap`, the index (0-based) of the hidden term
+ * among the 6. Without `gap` the hidden term is the last one (index 5, "what comes next?"); the
+ * game asks `gap` 1..3 only (2..3 for `fib`, whose second term is a start value, not made from
+ * the terms before it), so a present `gap` must be one of those.
  *
  * Every number the game shows or accepts is a whole number 0..MAX_TERM. Parameters a kind does
  * not use must be 0 (and `c` absent), so one question has exactly one form: "the same question
@@ -37,6 +50,7 @@ export const KINDS = [
   'fib',
   'dbl1',
   'shape',
+  'shape2',
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -45,7 +59,12 @@ export interface Pattern {
   a: number;
   b: number;
   c?: number;
+  /** Number kinds only: the hidden term (1..3); absent = the next term (index 5). */
+  gap?: number;
 }
+
+/** Kinds whose terms are pictures (shape or token indexes), not numbers. */
+export const isPictureKind = (kind: Kind): boolean => kind === 'shape' || kind === 'shape2';
 
 export interface Question extends Pattern {
   /** 4 different answers, one right: numbers ascending, or the shape indexes 0..3. */
@@ -60,8 +79,10 @@ export const OPTION_COUNT = 4;
 export const SHOWN = 5;
 /** Every number shown or chosen is 0..MAX_TERM (slice 1). */
 export const MAX_TERM = 1000;
-/** Level 5 (mixed and tricky) is the top of slice 1. */
-export const MAX_LEVEL = 5;
+/** Level 6 (detective, ENH-0047) is the top. A release before it clamps a stored 6 to 5. */
+export const MAX_LEVEL = 6;
+/** The hidden term when a question has no `gap`: the next one. */
+export const NEXT_GAP = SHOWN;
 /** The biggest jump of `add` and `sub`. */
 export const MAX_STEP = 25;
 /** The factors of `mul`. */
@@ -79,23 +100,21 @@ export type ShapeName = (typeof SHAPES)[number];
 const repeatBlock = (block: readonly number[], length: number) =>
   Array.from({ length }, (_, i) => block[i % block.length]!);
 
+type BlockTable = Readonly<Record<number, readonly (readonly number[])[]>>;
+
 /**
- * Every allowed repeating block for a period (2..4), in a fixed order; a shape question sends
- * an index into this table, never shapes of its own. A block uses 2 or more shapes, and the
- * 5 shapes the kid sees fit no shorter period, so the next shape is never a matter of opinion
- * (a block such as ▲●▲● is left out: it is really "every 2").
+ * Every repeating block of `values` things for periods 2..4 that uses 2..`maxDifferent` of
+ * them and whose 5 shown terms fit no shorter period, in a fixed order.
  */
-export const SHAPE_BLOCKS: Readonly<Record<number, readonly (readonly number[])[]>> = (() => {
+function blockTable(values: number, maxDifferent: number): BlockTable {
   const table: Record<number, number[][]> = {};
   for (const period of [2, 3, 4]) {
     const blocks: number[][] = [];
-    const total = SHAPES.length ** period;
+    const total = values ** period;
     for (let n = 0; n < total; n++) {
-      const block = Array.from(
-        { length: period },
-        (_, i) => Math.floor(n / SHAPES.length ** i) % SHAPES.length,
-      );
-      if (new Set(block).size < 2) continue;
+      const block = Array.from({ length: period }, (_, i) => Math.floor(n / values ** i) % values);
+      const different = new Set(block).size;
+      if (different < 2 || different > maxDifferent) continue;
       const shown = repeatBlock(block, SHOWN);
       const shorter = Array.from({ length: period - 1 }, (_, i) => i + 1).some((p) =>
         shown.every((s, i) => i < p || s === shown[i - p]),
@@ -105,14 +124,80 @@ export const SHAPE_BLOCKS: Readonly<Record<number, readonly (readonly number[])[
     table[period] = blocks;
   }
   return table;
-})();
+}
+
+/**
+ * Every allowed repeating block for a period (2..4), in a fixed order; a shape question sends
+ * an index into this table, never shapes of its own. A block uses 2 or more shapes, and the
+ * 5 shapes the kid sees fit no shorter period, so the next shape is never a matter of opinion
+ * (a block such as ▲●▲● is left out: it is really "every 2").
+ */
+export const SHAPE_BLOCKS: BlockTable = blockTable(SHAPES.length, SHAPES.length);
+
+// ---- shape and colour (ENH-0047) ----
+
+/** Colour indexes of a `shape2` token. */
+export const COLOURS = ['red', 'blue', 'green', 'yellow'] as const;
+export type ColourName = (typeof COLOURS)[number];
+/** Fill styles: a colour's fill is fixed within one question, so colour is never the only clue. */
+export const FILLS = ['solid', 'striped', 'outline'] as const;
+export type FillName = (typeof FILLS)[number];
+
+/** Colour blocks: like SHAPE_BLOCKS over the 4 colours, but at most 3 colours (one per fill). */
+export const COLOUR_BLOCKS: BlockTable = blockTable(COLOURS.length, FILLS.length);
+
+/** Shape periods and colour periods of `shape2`. */
+export const SHAPE2_SHAPE_PERIODS = [2, 3] as const;
+export const SHAPE2_COLOUR_PERIODS = [2, 3, 4] as const;
+
+/** How many `c` values a `shape2` question with these periods has. */
+export const shape2Count = (shapePeriod: number, colourPeriod: number): number =>
+  (SHAPE_BLOCKS[shapePeriod]?.length ?? 0) * (COLOUR_BLOCKS[colourPeriod]?.length ?? 0);
+
+/** The biggest `c` any question can have (a `shape2` index can be above MAX_TERM). */
+export const MAX_PARAM = Math.max(
+  MAX_TERM,
+  ...SHAPE2_SHAPE_PERIODS.flatMap((p1) =>
+    SHAPE2_COLOUR_PERIODS.map((p2) => shape2Count(p1, p2) - 1),
+  ),
+);
+
+/** A `shape2` token: which shape and which colour. */
+export const tokenOf = (shape: number, colour: number): number => shape * COLOURS.length + colour;
+export const shapeOfToken = (token: number): number => Math.floor(token / COLOURS.length);
+export const colourOfToken = (token: number): number => token % COLOURS.length;
+
+/** The shape block and the colour block of a `shape2` question. */
+export function shape2Blocks(q: Pattern): {
+  shapes: readonly number[];
+  colours: readonly number[];
+} {
+  const colourBlocks = COLOUR_BLOCKS[q.b] ?? [];
+  const c = q.c ?? 0;
+  const n = colourBlocks.length;
+  return {
+    shapes: (n > 0 && SHAPE_BLOCKS[q.a]?.[Math.floor(c / n)]) || [],
+    colours: (n > 0 && colourBlocks[c % n]) || [],
+  };
+}
+
+/**
+ * The fill of each colour in a `shape2` question (index = colour, -1 = colour not used): the
+ * first colour in the block is solid, the second striped, the third outline.
+ */
+export function fillsOf(q: Pattern): number[] {
+  const fills = COLOURS.map(() => -1);
+  let next = 0;
+  for (const colour of shape2Blocks(q).colours) if (fills[colour] === -1) fills[colour] = next++;
+  return fills;
+}
 
 export const MIN_PERIOD = 2;
 export const MAX_PERIOD = 4;
 
 // ---- terms ----
 
-/** The 6 terms of `q`: the 5 shown and the answer. */
+/** The 6 terms of `q`: the 5 shown and the hidden one (the answer, at `gapOf(q)`). */
 export function sequenceOf(q: Pattern): number[] {
   const { a, b } = q;
   const c = q.c ?? 0;
@@ -155,14 +240,28 @@ export function sequenceOf(q: Pattern): number[] {
       break;
     case 'shape':
       return repeatBlock(SHAPE_BLOCKS[a]?.[b] ?? [], n);
+    case 'shape2': {
+      const { shapes, colours } = shape2Blocks(q);
+      if (shapes.length === 0 || colours.length === 0) return [];
+      return Array.from({ length: n }, (_, i) =>
+        tokenOf(shapes[i % shapes.length]!, colours[i % colours.length]!),
+      );
+    }
   }
   return out;
 }
 
-/** The 5 terms the kid sees. */
-export const termsOf = (q: Pattern): number[] => sequenceOf(q).slice(0, SHOWN);
-/** What comes next: the right answer. */
-export const nextOf = (q: Pattern): number => sequenceOf(q)[SHOWN]!;
+/** The index of the hidden term: `gap`, or the next term (5). */
+export const gapOf = (q: Pattern): number => q.gap ?? NEXT_GAP;
+
+/** The 6 places in order, the hidden one as null. */
+export const slotsOf = (q: Pattern): (number | null)[] =>
+  sequenceOf(q).map((t, i) => (i === gapOf(q) ? null : t));
+
+/** The 5 terms the kid sees, in order (without the hidden one). */
+export const termsOf = (q: Pattern): number[] => sequenceOf(q).filter((_, i) => i !== gapOf(q));
+/** The hidden term: the right answer ("what comes next" or "what is missing"). */
+export const nextOf = (q: Pattern): number => sequenceOf(q)[gapOf(q)]!;
 
 const between = (n: unknown, lo: number, hi: number): n is number =>
   typeof n === 'number' && Number.isInteger(n) && n >= lo && n <= hi;
@@ -173,13 +272,30 @@ function unusedAreZero(q: Pattern, usesB: boolean): boolean {
   return usesB || q.b === 0;
 }
 
+/** The hidden terms the game asks for a number kind (besides the next one). */
+export const gapsFor = (kind: Kind): readonly number[] => {
+  if (isPictureKind(kind)) return [];
+  return kind === 'fib' ? [2, 3] : [1, 2, 3];
+};
+
 /**
- * A question the game can ask (slice 1). Bounds every parameter per kind, and every term and
- * the answer to whole numbers 0..MAX_TERM. Shapes: period 2..4 and a block from SHAPE_BLOCKS.
+ * A question the game can ask. Bounds every parameter per kind, and every term and the answer
+ * to whole numbers 0..MAX_TERM. Shapes: period 2..4 and a block from SHAPE_BLOCKS. `shape2`:
+ * periods from SHAPE2_*_PERIODS (different) and `c` below `shape2Count`. `gap`: absent, or
+ * one of `gapsFor(kind)`.
  */
 export function isValidQuestion(q: Pattern): boolean {
   if (!KINDS.includes(q.kind)) return false;
   if (!between(q.a, 0, MAX_TERM) || !between(q.b, 0, MAX_TERM)) return false;
+  if (q.gap !== undefined && !gapsFor(q.kind).includes(q.gap)) return false;
+  if (q.kind === 'shape2') {
+    return (
+      SHAPE2_SHAPE_PERIODS.some((p) => p === q.a) &&
+      SHAPE2_COLOUR_PERIODS.some((p) => p === q.b) &&
+      q.a !== q.b &&
+      between(q.c, 0, shape2Count(q.a, q.b) - 1)
+    );
+  }
   if (q.c !== undefined && !between(q.c, 0, MAX_TERM)) return false;
   let ok: boolean;
   switch (q.kind) {
@@ -220,13 +336,22 @@ export function isValidQuestion(q: Pattern): boolean {
   return ok && sequenceOf(q).every((t) => between(t, 0, MAX_TERM));
 }
 
-/** A valid answer for `q`: a shape index for shapes, else a number 0..MAX_TERM. */
-export const isValidChoice = (q: Pattern, chosen: number): boolean =>
-  between(chosen, 0, q.kind === 'shape' ? SHAPES.length - 1 : MAX_TERM);
+/** The biggest answer per kind: a shape index, a token index, else a number. */
+const maxChoice = (q: Pattern): number => {
+  if (q.kind === 'shape') return SHAPES.length - 1;
+  if (q.kind === 'shape2') return SHAPES.length * COLOURS.length - 1;
+  return MAX_TERM;
+};
 
-/** Identity of a question in a round: no question twice. */
+/** A valid answer for `q`: a shape index, a token index for `shape2`, else 0..MAX_TERM. */
+export const isValidChoice = (q: Pattern, chosen: number): boolean =>
+  between(chosen, 0, maxChoice(q));
+
+/** Identity of a question in a round: no question twice. "add:4:3", "alt:10:5:2@3" (gap 3). */
 export const patternKey = (q: Pattern): string =>
-  `${q.kind}:${q.a}:${q.b}${q.c === undefined ? '' : `:${q.c}`}`;
+  `${q.kind}:${q.a}:${q.b}${q.c === undefined ? '' : `:${q.c}`}${
+    q.gap === undefined ? '' : `@${q.gap}`
+  }`;
 
 /** The jump from term i to term i + 1 (i = 0..4; 4 is the missing jump). */
 export function jumpsOf(q: Pattern): number[] {
@@ -240,6 +365,8 @@ export function jumpsOf(q: Pattern): number[] {
  * - `alt`, `grow`: did the last jump again (−2 again, +4 again).
  */
 export function wrongRuleValue(q: Pattern): { value: number; kind: 'added' | 'repeated' } | null {
+  // Only "what comes next" has a "last jump"; a gap question has none.
+  if (q.gap !== undefined) return null;
   const s = termsOf(q);
   const last = s[SHOWN - 1]!;
   const lastJump = last - s[SHOWN - 2]!;
@@ -311,7 +438,24 @@ const makers = {
   dbl1: (rng) => ({ kind: 'dbl1', a: int(rng, 1, 20), b: 0 }),
   shape23: (rng) => shapeOf(rng, int(rng, 2, 3)),
   shape34: (rng) => shapeOf(rng, int(rng, 3, 4)),
+  /** Level 6: shape every 2..3, colour every 2..4 (another period). */
+  shape2: (rng) => {
+    const a = pick(rng, SHAPE2_SHAPE_PERIODS);
+    const b = pick(
+      rng,
+      SHAPE2_COLOUR_PERIODS.filter((p) => p !== a),
+    );
+    return { kind: 'shape2', a, b, c: int(rng, 0, shape2Count(a, b) - 1) };
+  },
 } satisfies Record<string, Maker>;
+
+/** The same question as `make` gives, with a term in the middle hidden (level 6). */
+const withGap =
+  (make: Maker): Maker =>
+  (rng) => {
+    const q = make(rng);
+    return { ...q, gap: pick(rng, gapsFor(q.kind)) };
+  };
 
 function shapeOf(rng: Rng, period: number): Pattern {
   return { kind: 'shape', a: period, b: int(rng, 0, SHAPE_BLOCKS[period]!.length - 1) };
@@ -319,6 +463,8 @@ function shapeOf(rng: Rng, period: number): Pattern {
 
 /** Shape questions in a level-1 or level-2 round. */
 export const SHAPES_PER_ROUND = 3;
+/** Shape-and-colour questions in a level-6 round. */
+export const SHAPE2_PER_ROUND = 3;
 
 /**
  * Which makers fill a round on each level: `fixed` are asked first (in that number), the rest
@@ -333,6 +479,21 @@ const LEVELS: Record<number, { fixed: Maker[]; mix: Maker[] }> = {
     fixed: [makers.fib, makers.fib, makers.dbl1, makers.dbl1, makers.shape34],
     mix: [makers.up, makers.down, makers.mul, makers.half, makers.square, makers.alt, makers.grow],
   },
+  /** Detective (ENH-0047): shape and colour, and a missing term of every number kind. */
+  6: {
+    fixed: Array(SHAPE2_PER_ROUND).fill(makers.shape2),
+    mix: [
+      makers.up,
+      makers.down,
+      makers.mul,
+      makers.half,
+      makers.square,
+      makers.alt,
+      makers.grow,
+      makers.fib,
+      makers.dbl1,
+    ].map(withGap),
+  },
 };
 
 export function clampPatternLevel(level: number): number {
@@ -341,15 +502,36 @@ export function clampPatternLevel(level: number): number {
 }
 
 /**
- * 4 different answers for `q`, one right. Shapes: all 4 shapes in a fixed order. Numbers,
- * ascending, all 0..MAX_TERM: the wrong-rule value, the last jump off by one, the last term
- * repeated, then near misses (±1, ±2, ±10, ...).
+ * 4 different answers for `q`, one right. Shapes: all 4 shapes in a fixed order. `shape2`, by
+ * token: the answer, the right shape in another colour of the question, the right colour on
+ * another shape of the question, and both wrong (so a kid who watches one row only is caught).
+ * Numbers, ascending, all 0..MAX_TERM: the wrong-rule value, the jump into the hidden term off
+ * by one, the term before it repeated, then near misses (±1, ±2, ±10, ...).
  */
 export function makeOptions(q: Pattern, rng: Rng): number[] {
   if (q.kind === 'shape') return SHAPES.map((_, i) => i);
+  if (q.kind === 'shape2') {
+    const answer = nextOf(q);
+    const { shapes, colours } = shape2Blocks(q);
+    const shape = shapeOfToken(answer);
+    const colour = colourOfToken(answer);
+    const otherShape = pick(
+      rng,
+      [...new Set(shapes)].filter((s) => s !== shape),
+    );
+    const otherColour = pick(
+      rng,
+      [...new Set(colours)].filter((c) => c !== colour),
+    );
+    return [
+      answer,
+      tokenOf(shape, otherColour),
+      tokenOf(otherShape, colour),
+      tokenOf(otherShape, otherColour),
+    ].sort((x, y) => x - y);
+  }
   const answer = nextOf(q);
-  const terms = termsOf(q);
-  const last = terms[SHOWN - 1]!;
+  const last = sequenceOf(q)[gapOf(q) - 1]!;
   const jump = answer - last;
   const wrong = wrongRuleValue(q)?.value;
   const firstPicks = [

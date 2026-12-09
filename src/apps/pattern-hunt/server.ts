@@ -15,7 +15,9 @@ import {
   isValidQuestion,
   KINDS,
   MAX_LEVEL,
+  MAX_PARAM,
   MAX_TERM,
+  SHOWN,
   nextOf,
   patternKey,
   ROUND_LENGTH,
@@ -35,9 +37,14 @@ export const patternAnswer = z.object({
   kind: z.enum(KINDS),
   a: num,
   b: num,
-  /** Only `alt` has a third parameter (the jump down). */
-  c: num.optional(),
-  /** The number picked, or the shape index 0..3 for a shape question. */
+  /**
+   * Only `alt` (the jump down, 0..1000) and `shape2` (the block index, up to MAX_PARAM) have a
+   * third parameter; `isValidQuestion` bounds it per kind.
+   */
+  c: z.number().int().min(0).max(MAX_PARAM).optional(),
+  /** Number kinds on level 6: the hidden term (ENH-0047); `isValidQuestion` allows 1..3. */
+  gap: z.number().int().min(0).max(SHOWN).optional(),
+  /** The number picked, the shape index 0..3, or the token 0..15 for shape and colour. */
   chosen: num,
   /** Time to answer, in milliseconds (capped at 10 minutes). */
   ms: z.number().int().min(0).max(600_000),
@@ -45,8 +52,9 @@ export const patternAnswer = z.object({
 
 /**
  * Exactly 10 answers, each a question the game can ask (`isValidQuestion`: every parameter in
- * its kind's range, every term and the answer 0..1000, shapes from the fixed block table) with
- * a possible answer (a shape index 0..3 for shapes), no question twice. Anything else is not a
+ * its kind's range, every term and the answer 0..1000, shapes from the fixed block tables, a
+ * `gap` only where the game hides a middle term) with a possible answer (a shape index 0..3
+ * for shapes, a token 0..15 for shape and colour), no question twice. Anything else is not a
  * round the game could have asked: `400 VALIDATION`, nothing stored.
  */
 export const patternResult = z
@@ -93,7 +101,7 @@ export interface PatternData {
   bestStreak: number;
 }
 
-/** Right when the pick is the next term (or next shape) the server works out. */
+/** Right when the pick is the hidden term (or shape, or token) the server works out. */
 export const isRight = (a: PatternAnswer): boolean => nextOf(a) === a.chosen;
 
 export function initialData(): PatternData {

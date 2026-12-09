@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import en from '../i18n/en.json';
 import { explain, signed, type Explanation, type NumberExplanation } from './explain';
-import { makeRound, MAX_LEVEL, nextOf, SHAPE_BLOCKS, seededRng, type Pattern } from './patterns';
+import {
+  COLOUR_BLOCKS,
+  makeRound,
+  MAX_LEVEL,
+  nextOf,
+  SHAPE_BLOCKS,
+  seededRng,
+  type Pattern,
+} from './patterns';
 
 const numbers = (e: Explanation): NumberExplanation => {
   if (e.type !== 'numbers') throw new Error('expected numbers');
@@ -47,7 +55,10 @@ describe('explain: jumps, rule and equation per kind', () => {
       for (let seed = 1; seed <= 50; seed++) {
         for (const q of makeRound(level, seededRng(seed))) {
           const e = explain(q);
-          if (e.type === 'numbers') expect(e.eq.endsWith(`= ${nextOf(q)}`)).toBe(true);
+          if (e.type === 'numbers') {
+            expect(e.eq.endsWith(`= ${nextOf(q)}`)).toBe(true);
+            expect(e.terms[e.answerAt]).toBe(nextOf(q));
+          }
           expect(en.rule).toHaveProperty(e.rule.key);
         }
       }
@@ -105,4 +116,65 @@ describe('explain: shapes', () => {
 it('signed writes a real minus sign', () => {
   expect(signed(3)).toBe('+3');
   expect(signed(-2)).toBe('−2');
+});
+
+describe('explain: a missing term (ENH-0047)', () => {
+  const table: [Pattern, string][] = [
+    [{ kind: 'add', a: 4, b: 3, gap: 2 }, '7 + 3 = 10'],
+    [{ kind: 'sub', a: 50, b: 5, gap: 1 }, '50 − 5 = 45'],
+    [{ kind: 'mul', a: 3, b: 2, gap: 3 }, '12 × 2 = 24'],
+    [{ kind: 'half', a: 96, b: 0, gap: 2 }, '48 : 2 = 24'],
+    [{ kind: 'square', a: 2, b: 0, gap: 1 }, '3 × 3 = 9'],
+    [{ kind: 'alt', a: 10, b: 5, c: 2, gap: 1 }, '10 + 5 = 15'],
+    [{ kind: 'alt', a: 10, b: 5, c: 2, gap: 2 }, '15 − 2 = 13'],
+    [{ kind: 'grow', a: 3, b: 1, gap: 3 }, '6 + 3 = 9'],
+    [{ kind: 'fib', a: 2, b: 3, gap: 2 }, '2 + 3 = 5'],
+    [{ kind: 'dbl1', a: 1, b: 0, gap: 3 }, '7 × 2 + 1 = 15'],
+  ];
+  it.each(table)('%o', (q, eq) => {
+    const e = numbers(explain(q, nextOf(q) + 1));
+    expect(e.eq).toBe(eq);
+    expect(e.answerAt).toBe(q.gap);
+    expect(e.terms[q.gap!]).toBe(nextOf(q));
+    // Both jumps next to the gap are highlighted, and the "both sides" line is on.
+    expect(e.missing).toEqual([q.gap! - 1, q.gap!]);
+    expect(e.bothSides).toBe(true);
+    expect(e.mistake).toBeNull();
+  });
+
+  it('"what comes next" keeps one highlighted jump, the last', () => {
+    const e = numbers(explain({ kind: 'add', a: 4, b: 3 }));
+    expect(e.missing).toEqual([4]);
+    expect(e.bothSides).toBe(false);
+    expect(e.answerAt).toBe(5);
+  });
+});
+
+describe('explain: shape and colour (ENH-0047)', () => {
+  it('two rows: shapes boxed every a, colours boxed every b', () => {
+    const shapes = SHAPE_BLOCKS[2]!.findIndex((x) => x.join() === '2,0');
+    const colours = COLOUR_BLOCKS[3]!.findIndex((x) => x.join() === '0,1,2');
+    const e = explain({
+      kind: 'shape2',
+      a: 2,
+      b: 3,
+      c: shapes * COLOUR_BLOCKS[3]!.length + colours,
+    });
+    expect(e).toEqual({
+      type: 'shapes2',
+      shapeBlocks: [
+        [2, 0],
+        [2, 0],
+        [2, 0],
+      ],
+      colourBlocks: [
+        [0, 1, 2],
+        [0, 1, 2],
+      ],
+      fills: [0, 1, 2, -1],
+      shapePeriod: 2,
+      colourPeriod: 3,
+      rule: { key: 'own', params: {} },
+    });
+  });
 });

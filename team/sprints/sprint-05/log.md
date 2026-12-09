@@ -55,3 +55,36 @@ Tests: lint, typecheck pass; unit 1416/1416, scripts 69/69; `git diff --check` c
 New backlog items: TASK-0057 (world-trip.spec's local expectButtonsFit has an extra span-spill check; fold into shared helper, then drop the copy; not trivial so left as is)
 Blockers / needs from human: none
 Retro note: the setRoundInProgress seam is documented in types.ts with a copy-paste useEffect; ENH-0044/0050/0047 just add that one effect.
+
+## Handoff — developer — ENH-0047
+Outcome: done
+Changed: branch feat/ENH-0047-pattern-hunt-detective — src/apps/pattern-hunt/** (logic/patterns.ts, logic/explain.ts, server.ts, manifest.ts, client/App.tsx, client/pattern-hunt.css, i18n en/nb/fr, tests), e2e/pattern-hunt.spec.ts, team/sprints/sprint-03/french-check.md (14 new fr rows), team/backlog/ENH-0047.md
+Tests: lint + prettier OK; typecheck OK; unit 92 files / 1425+ tests pass (pattern-hunt 127), scripts 47 pass; build OK; e2e (CI mode, CI fonts, --trace off, port 4313) pattern-hunt 72/72, layout + language + a11y 102/102 on desktop/mobile/tablet
+New backlog items: none
+Blockers / needs from human: none. Native French check for the new rows (fill "en contour", "cases" in the row labels). Switch to expectButtonsFit after ENH-0053 merges (TODO in the spec); App.tsx will have a small conflict with ENH-0053's setRoundInProgress effect.
+Retro note: the fixed-seed seedFor/openSeeded helpers made the 3 langs x (shape2 + 9 gap kinds) x wrong/right matrix cheap to write; widening `c` for shape2 kept the "one index" design from the item.
+
+## Handoff — tech-lead — ENH-0047
+Outcome: done (review PASS, squash-merged to main as 2b93d4f onto f43b73d; ENH-0047 → in-test)
+Changed: main — 2b93d4f (branch merged with origin/main first: App.tsx auto-merged keeping ENH-0053's setRoundInProgress effect; App.test.tsx, french-check.md, log.md conflicts kept both sides) + this bookkeeping commit; branch kept. Review edits: e2e/pattern-hunt.spec.ts uses shared `expectButtonsFit` (local wrapper keeps count-4 + whole-words), CHANGELOG line, runbook rollback line (level 6 → 5)
+Tests: lint, typecheck pass; unit 1447/1447 (93 files), scripts 69/69; `git diff --check` clean; e2e (CI=1, CI fonts, 3 projects, trace off) pattern-hunt + back-to-menu + layout + language + a11y 210/210
+New backlog items: none
+Blockers / needs from human: none. Native French check of the 14 new rows in sprint-03/french-check.md still open (non-blocking).
+Retro note: shape2 `c` is widened only in zod; isValidQuestion re-bounds `c` to 0..1000 for every other kind (unit test covers alt c=2000), so the wider schema opens nothing.
+
+## Handoff — devops-engineer — TASK-0058
+Outcome: done (audit complete; verdict NO-GO today, GO after steps A-C in team/reports/public-repo-audit.md). Fixes on branch chore/public-repo-readiness (pushed, not merged; GitHub Actions is blocked by billing, so CI will not run on it).
+Changed: branch chore/public-repo-readiness — .github/scripts/cf-deploy.mjs + .github/workflows/_deploy.yml + .github/workflows/admin-access.yml (admin setup/recovery codes are no longer generated while the repo is not private: job summaries and artifacts are public in a public repo; REPO_VISIBILITY from github.event.repository.visibility, fails closed); scripts/admin-code.test.mjs (+7 tests); SECURITY.md (new); docs/runbook.md (public-repo notes + manual recovery fallback); team/SETUP-GUIDE.md and team/sprints/sprint-01/log.md (owner's name and Windows user path scrubbed); team/reports/public-repo-audit.md (findings, licence options, human GitHub steps); backlog TASK-0058, TASK-0059, BUG-0038, note on TASK-0024.
+Tests: scripts 76/76 (69 before + 7 new); mutation check (guard disabled) fails 4 of the new tests as expected; eslint + prettier clean on changed files. Secret scan: detect-secrets 1.5.0 over full patch history of all refs (468 commits) + targeted regex searches: 0 real secrets.
+New backlog items: TASK-0059 (private delivery of admin codes in a public repo, tech-lead design), BUG-0038 (S3: slow PIN guessing ~10 days for a 4-digit PIN, unlimited username probing via account requests)
+Blockers / needs from human: (A) tech-lead merges this branch before the switch; (B) remove leftover kid-*/grown-*/e2e-qa-* users on staging (TASK-0024; PINs are in history, grown-* are staging admins); (C) human accepts that their personal email (152 commits) and a Windows login name stay in public history (no rewrite); then GitHub settings steps 1-8 in the report. Licence choice is the human's (MIT recommended for sharing, none for show-only).
+Retro note: the admin-code delivery channel (job summary + artifact) was designed for a private repo; visibility assumptions belong in ADRs so a repo switch triggers a check.
+
+## Handoff — tech-lead — TASK-0058 (review + merge), TASK-0059, BUG-0038 (refined)
+Outcome: done. TASK-0058 PASS, squash-merged as 814447b on main (in-test). Added a 4-line runbook pointer: first admin in a public repo = manual path with `--purpose bootstrap`.
+Review: guard fails closed (unknown/empty/other visibility = public; GITHUB_ACTIONS-only); deploy exits 0 with status=public-repo so the upload step is skipped; recovery fails; REPO_VISIBILITY via `env:` only; 7 new tests meaningful (my mutation check: guard off -> 4 fail). Grep of whole tree: no personal email, real name or user path left; only the public GitHub username in repo URLs.
+Tests (local, on main 56288d4 + TASK-0058, so ENH-0047 included): lint + prettier clean; typecheck clean; vitest 1447/1447; test:scripts 76/76; build OK; e2e CI=1 auth + admin-users + layout x 3 projects: 153 passed / 3 skipped / 0 failed.
+CI: NOT run (GitHub Actions billing block). 56288d4 (ENH-0047) and 814447b were merged on local evidence; CI runs once billing is fixed or the repo is public.
+New backlog items: none. TASK-0059 ready (M, value 3: RSA-OAEP encrypted code artifact, private key in local .env). BUG-0038 ready (M: d:<username> 10/24h, q:<client> 10/h, q:all 100/24h on USERNAME_TAKEN; Unlock clears both).
+Blockers / needs from human: none new (audit steps B and C still stand). TASK-0059 will need the human's go to add one repo variable.
+Retro note: the devops mutation check made the guard review fast; visibility assumptions should live in ADRs.

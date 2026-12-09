@@ -22,6 +22,13 @@
 //                  unused code. Same masking, summary and artifact as `admin-code`. Only run from
 //                  .github/workflows/admin-access.yml (manual, Scrum Master after the human's go).
 //
+// TASK-0058 public-repo guard: in a PUBLIC repository anyone can read job summaries and any
+// signed-in GitHub user can download artifacts, so both admin-code commands refuse to make a code
+// when they run in GitHub Actions (GITHUB_ACTIONS=true) unless the workflow passes
+// REPO_VISIBILITY=private (or internal) from `github.event.repository.visibility`. Unknown or
+// missing visibility counts as public (fail closed). `admin-code` then skips with exit 0 (a deploy
+// must not fail); `admin-recovery-code` fails. Local runs (no GITHUB_ACTIONS) are not affected.
+//
 // Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the environment. Values of secrets are
 // never printed. CLOUDFLARE_API_BASE_URL (also honoured by wrangler) can point at a mock API.
 import { spawnSync } from 'node:child_process';
@@ -395,10 +402,30 @@ const PURPOSE_TEXT = {
   },
 };
 
+/**
+ * TASK-0058: true when a code written to the job summary or an artifact could be read by the
+ * public. Only a GitHub Actions run with REPO_VISIBILITY private/internal counts as safe.
+ */
+function codeOutputIsPublic(environ = process.env) {
+  if (environ.GITHUB_ACTIONS !== 'true') return false;
+  return !['private', 'internal'].includes(String(environ.REPO_VISIBILITY ?? '').toLowerCase());
+}
+
 async function adminCode(env, purpose = 'bootstrap') {
   credentials();
   const text = PURPOSE_TEXT[purpose];
   if (!text) fail(`Unknown setup code purpose '${purpose}'`);
+  if (codeOutputIsPublic()) {
+    setOutput('status', 'public-repo');
+    const why =
+      `${text.title} (${env}): not generated, because this repository is not private ` +
+      `(REPO_VISIBILITY='${process.env.REPO_VISIBILITY ?? ''}'), so the job summary and ` +
+      'artifacts are public. See docs/runbook.md and team/reports/public-repo-audit.md.';
+    summary(`- ${why}`);
+    if (purpose === 'recovery') fail(why);
+    console.log(`::warning::${why}`);
+    return;
+  }
   const outDir =
     process.env.ADMIN_CODE_DIR ||
     path.join(process.env.RUNNER_TEMP || os.tmpdir(), ADMIN_CODE_ARTIFACT);
