@@ -114,3 +114,13 @@ Tests: lint, typecheck, build OK; vitest 1525/1525, test:scripts 76/76; e2e (CI 
 New backlog items: none (proposed: S4 bug, Otto's speech bubble breaks "Nouvea|u pays" mid-word at 320 px / 200 % in fr; shared mascot, not covered by expectWholeWords).
 Blockers / needs from human: none. QA: screenshot sheet of the 45 flags for the test report.
 Retro note: pinning the page clock and stepping it 2 s per answer made random flag rounds testable and kept XP checks real.
+
+## Handoff — tech-lead — ENH-0050
+Outcome: done. Review PASS, squash-merged to main as 7c21562 onto caf68ca; ENH-0050 → in-test. Branch kept.
+Changed: main — 7c21562 + this bookkeeping commit. Review edit: Vatican key rings swapped to match their keys. Conflicts (french-check.md, log.md) kept both sides.
+Flags: all 45 rendered and checked (colours, stripe order/direction, proportions, Union Jack counterchange, LV vs AT). Emblems recognisable and respectful. Minor and not blocking: HR chequers spill past the shield curve, MD eagle crude, SI stars 5-pointed.
+Checked: server refuses codes outside the list, city-states in capital kinds and bad kinds; flag buttons named "Flag n" with no country in the DOM; flag drawings only in the world-trip chunk (7.69 KB gzip), not in index; CSP untouched. Names of ~14 px under the side-by-side flags at 320/200 accepted, because the colour lines repeat both names at full size.
+Tests: lint, typecheck clean; vitest 1568/1568; test:scripts 76/76; build OK; `git diff --check` clean; e2e (CI=1, CI fonts, 3 projects, trace off) world-trip + back-to-menu + layout + language + a11y + csp: 183 passed, 3 skipped, 0 failed. GitHub Actions not run (billing).
+New backlog items: none (BUG-0017 note: Otto bubble "Nouvea|u" in fr).
+Blockers / needs from human: none.
+Retro note: rendering the sheet larger (emblems at 260 px) caught a mismatch that the 90 px sheet hid: the Vatican key rings.
