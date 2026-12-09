@@ -122,10 +122,14 @@
 }
 
 .game-leave {
-  width: min(32rem, calc(100vw - 2rem));
+  /* Side gap and padding are capped by the screen width, so at 320 px with 200% text the text
+     keeps ~270 px for whole words ("enregistrées."). The UA `max-width` of a modal dialog
+     (100% - 2em) would take 64 px away at 200%, so it is reset. */
+  width: min(32rem, calc(100vw - min(2rem, 5vw)));
+  max-width: 100vw;
   max-height: calc(100dvh - 2rem);
   box-sizing: border-box;
-  padding: 1.25rem;
+  padding: min(1.25rem, 4vw);
   border: 3px solid #4338ca;
   border-radius: 1rem;
   background: #ffffff;

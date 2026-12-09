@@ -9,6 +9,10 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Added
+
+- Every game has a "Back to menu" button above its title; in the middle of a round it first asks "Leave this round?" (an unfinished round saves nothing, XP and level stay as they were). ENH-0053
+
 ## [0.11.1] - 2026-12-09
 
 Released from `29fa306` (Deploy production run 48237927408). No database migrations; rolling back to
