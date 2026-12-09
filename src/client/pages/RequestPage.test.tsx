@@ -150,4 +150,33 @@ describe('RequestPage (ENH-0006)', () => {
     await submit();
     expect($('[role="alert"]')?.textContent).toBe('Too many requests are waiting. Ask a grown-up.');
   });
+
+  it.each([
+    ['en', 3600, 'You have sent many requests. Wait 60 minutes and try again.'],
+    [
+      'en',
+      86400,
+      'The request form is taking a break. Try again tomorrow, or ask a grown-up to make an account for you.',
+    ],
+    [
+      'nb',
+      86400,
+      'Skjemaet tar en pause. Prøv igjen i morgen, eller be en voksen om å lage en konto til deg.',
+    ],
+    [
+      'fr',
+      3601,
+      'Le formulaire fait une pause. Réessaie demain, ou demande à un adulte de te créer un compte.',
+    ],
+  ] as const)(
+    'BUG-0038: 429 in %s after %is: minutes up to an hour, else "tomorrow"',
+    async (lng, seconds, text) => {
+      answer = () =>
+        json(429, { error: { code: 'RATE_LIMITED', details: { retryAfter: seconds } } });
+      await render(lng);
+      fill();
+      await submit();
+      expect($('[role="alert"]')?.textContent).toBe(text);
+    },
+  );
 });

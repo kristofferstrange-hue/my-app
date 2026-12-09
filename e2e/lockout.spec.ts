@@ -52,3 +52,71 @@ for (const [lang, locale] of [
     });
   });
 }
+
+/**
+ * BUG-0038: the daily locks last 24 h, too long to reach in an e2e run. The server's answer is
+ * stubbed here (the limits themselves are covered by src/worker/routes/auth-daily-limit.test.ts
+ * and account-requests-probe.test.ts); this checks what the kid sees and that it fits the screen.
+ */
+const DAILY = {
+  en: {
+    login: 'Too many tries today. Ask a grown-up to unlock your account, or try again tomorrow.',
+    request:
+      'The request form is taking a break. Try again tomorrow, or ask a grown-up to make an account for you.',
+  },
+  nb: {
+    login:
+      'For mange forsøk i dag. Be en voksen om å låse opp kontoen din, eller prøv igjen i morgen.',
+    request:
+      'Skjemaet tar en pause. Prøv igjen i morgen, eller be en voksen om å lage en konto til deg.',
+  },
+};
+
+function rateLimitedForADay(route: import('@playwright/test').Route) {
+  return route.fulfill({
+    status: 429,
+    contentType: 'application/json',
+    headers: { 'Retry-After': '86400' },
+    body: JSON.stringify({ error: { code: 'RATE_LIMITED', details: { retryAfter: 86400 } } }),
+  });
+}
+
+type BrowserDoc = { document: { documentElement: { scrollWidth: number; clientWidth: number } } };
+
+async function expectNoSideScroll(page: Page) {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => {
+    const el = (globalThis as unknown as BrowserDoc).document.documentElement;
+    return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+  });
+  expect(scrollWidth, 'page wider than the screen').toBeLessThanOrEqual(clientWidth);
+}
+
+for (const [lang, locale] of [
+  ['en', 'en-US'],
+  ['nb', 'nb-NO'],
+] as const) {
+  test.describe(`daily lock messages (${lang}, BUG-0038)`, () => {
+    test.use({ locale });
+
+    test('sign-in locked for the day says "ask a grown-up or try tomorrow"', async ({ page }) => {
+      await page.route('**/api/auth/login', rateLimitedForADay);
+      await page.goto('/login');
+      await tryPin(page, uniqueUsername('daily'), '0000');
+      await expect(page.getByRole('alert')).toHaveText(DAILY[lang].login);
+      await expect(page).toHaveURL(/\/login$/);
+      await expectNoSideScroll(page);
+    });
+
+    test('request form locked for the day says "try tomorrow"', async ({ page }) => {
+      await page.route('**/api/auth/requests', rateLimitedForADay);
+      await page.goto('/request');
+      const pin = page.locator('input[name="pin"]');
+      await page.locator('input[name="username"]').fill(uniqueUsername('daily'));
+      await pin.fill('4826');
+      await page.locator('input[name="pinConfirm"]').fill('4826');
+      await page.locator('form button[type="submit"]').click();
+      await expect(page.getByRole('alert')).toHaveText(DAILY[lang].request);
+      await expectNoSideScroll(page);
+    });
+  });
+}

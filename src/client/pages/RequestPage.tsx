@@ -23,7 +23,7 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import '../components/admin/admin.css';
 import { useLanguage, type UiErrorCode } from '../i18n';
 import { LOGIN_PATH } from '../router';
-import { minutesToWait } from './LoginPage';
+import { LONG_WAIT_MINUTES, minutesToWait } from './LoginPage';
 
 type Field = 'username' | 'pin' | 'pinConfirm';
 type FieldProblem = 'invalid' | 'taken' | 'mismatch';
@@ -209,7 +209,9 @@ export function RequestPage() {
 
         {error === 'RATE_LIMITED' && waitMinutes !== null ? (
           <p className="error-message" role="alert">
-            {t('request.tooMany', { count: waitMinutes })}
+            {waitMinutes > LONG_WAIT_MINUTES
+              ? t('request.restingToday')
+              : t('request.tooMany', { count: waitMinutes })}
           </p>
         ) : error ? (
           <ErrorMessage code={error} />

@@ -72,7 +72,7 @@ async function failTimes(n: number, username = 'kari') {
  * unless n is a multiple of 5.
  */
 async function slowFail(n: number, username = 'kari') {
-  for (let done = 0; done < n; ) {
+  for (let done = 0; done < n;) {
     const batch = Math.min(USERNAME_POLICY.limit, n - done);
     await failTimes(batch, username);
     done += batch;
