@@ -447,3 +447,19 @@
   height: 1.5em;
   color: #6d28d9;
 }
+
+/*
+ * Shape and colour (ENH-0047): two rows in "How to think", the shapes boxed every p1 and the
+ * colours (pills with their fill style) boxed every p2. Each row wraps on its own.
+ */
+.ph-rows {
+  max-width: 100%;
+}
+
+.ph-row__label {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+  color: #3730a3;
+}

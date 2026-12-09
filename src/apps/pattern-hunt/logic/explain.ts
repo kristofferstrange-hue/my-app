@@ -1,10 +1,14 @@
 import {
+  colourOfToken,
+  fillsOf,
+  gapOf,
   jumpsOf,
+  NEXT_GAP,
   nextOf,
   SHAPE_BLOCKS,
+  shapeOfToken,
   SHOWN,
   sequenceOf,
-  termsOf,
   wrongRuleValue,
   type Pattern,
 } from './patterns';
@@ -20,6 +24,10 @@ import {
  *   multiplied.");
  * - shapes: the repeating block boxed (`▲●● | ▲●● | ▲?`) and "The pattern repeats every 3
  *   shapes".
+ * - shape and colour (ENH-0047): two rows, the shapes boxed every `a` and the colours (with
+ *   their fills) boxed every `b`, and "Shape and colour each repeat on their own."
+ * - a missing term (ENH-0047): as numbers, with the hidden term in the middle, both jumps next
+ *   to it highlighted, and "The jump on both sides of the gap must fit the rule."
  */
 
 /** The minus sign (U+2212) reads better than a hyphen for kids. */
@@ -34,10 +42,16 @@ export type MistakeKey = 'added' | 'repeated';
 
 export interface NumberExplanation {
   type: 'numbers';
-  /** All 6 terms; the last one is the answer. */
+  /** All 6 terms; the one at `answerAt` is the answer. */
   terms: number[];
-  /** The label under each of the 5 gaps; the last is the missing jump. */
+  /** Index of the answer in `terms` (5 = the next term, 1..3 = a missing term). */
+  answerAt: number;
+  /** The label under each of the 5 gaps between terms. */
   jumps: string[];
+  /** The gaps (0..4) whose jump leads into or out of the answer: highlighted. */
+  missing: number[];
+  /** A missing term: add "The jump on both sides of the gap must fit the rule." */
+  bothSides: boolean;
   rule: { key: RuleKey; params: Record<string, number> };
   /** "14 + 3 = 17": how the answer is made from the terms before it. */
   eq: string;
@@ -51,16 +65,33 @@ export interface ShapeExplanation {
   rule: { key: 'repeats'; params: { n: number } };
 }
 
-export type Explanation = NumberExplanation | ShapeExplanation;
+export interface Shape2Explanation {
+  type: 'shapes2';
+  /** The 6 shape indexes (the last is the answer's shape) cut into blocks of `a`. */
+  shapeBlocks: number[][];
+  /** The 6 colour indexes (the last is the answer's colour) cut into blocks of `b`. */
+  colourBlocks: number[][];
+  /** The fill of each colour (index = colour; -1 = not in this question). */
+  fills: number[];
+  shapePeriod: number;
+  colourPeriod: number;
+  rule: { key: 'own'; params: Record<string, never> };
+}
+
+export type Explanation = NumberExplanation | ShapeExplanation | Shape2Explanation;
 
 /** "+3", "−2" (never "+−2"). */
 export const signed = (n: number) => (n < 0 ? `${MINUS}${-n}` : `+${n}`);
 
-/** The label of every gap and the rule, per kind. */
+/**
+ * The label of every gap, the rule and how the answer is made from the term(s) before it, per
+ * kind. The answer is term `at` (1..5); `fib` is only asked from term 2 on.
+ */
 function ruleOf(q: Pattern): { jumps: string[]; rule: NumberExplanation['rule']; eq: string } {
   const s = sequenceOf(q);
-  const last = s[SHOWN - 1]!;
-  const answer = s[SHOWN]!;
+  const at = gapOf(q);
+  const last = s[at - 1]!;
+  const answer = s[at]!;
   const diffs = jumpsOf(q).map(signed);
   const all = (label: string) => Array.from({ length: SHOWN }, () => label);
   switch (q.kind) {
@@ -89,7 +120,7 @@ function ruleOf(q: Pattern): { jumps: string[]; rule: NumberExplanation['rule'];
         eq: `${last} : 2 = ${answer}`,
       };
     case 'square': {
-      const n = q.a + SHOWN;
+      const n = q.a + at;
       return {
         jumps: diffs,
         rule: { key: 'square', params: {} },
@@ -100,7 +131,11 @@ function ruleOf(q: Pattern): { jumps: string[]; rule: NumberExplanation['rule'];
       return {
         jumps: diffs,
         rule: { key: 'alt', params: { a: q.b, b: q.c ?? 0 } },
-        eq: `${last} + ${q.b} = ${answer}`,
+        // Jumps 0, 2, 4 go up, 1 and 3 go down.
+        eq:
+          (at - 1) % 2 === 0
+            ? `${last} + ${q.b} = ${answer}`
+            : `${last} ${MINUS} ${q.c ?? 0} = ${answer}`,
       };
     case 'grow':
       return {
@@ -112,7 +147,7 @@ function ruleOf(q: Pattern): { jumps: string[]; rule: NumberExplanation['rule'];
       return {
         jumps: diffs,
         rule: { key: 'fib', params: {} },
-        eq: `${s[SHOWN - 2]} + ${last} = ${answer}`,
+        eq: `${s[at - 2]} + ${last} = ${answer}`,
       };
     case 'dbl1':
       return {
@@ -121,8 +156,16 @@ function ruleOf(q: Pattern): { jumps: string[]; rule: NumberExplanation['rule'];
         eq: `${last} ${TIMES} 2 + 1 = ${answer}`,
       };
     case 'shape':
+    case 'shape2':
       throw new Error('shape patterns have no number rule');
   }
+}
+
+/** `items` cut into blocks of `size`. */
+function cut(items: number[], size: number): number[][] {
+  const blocks: number[][] = [];
+  for (let i = 0; i < items.length; i += size) blocks.push(items.slice(i, i + size));
+  return blocks;
 }
 
 /**
@@ -131,20 +174,41 @@ function ruleOf(q: Pattern): { jumps: string[]; rule: NumberExplanation['rule'];
  */
 export function explain(q: Pattern, chosen?: number): Explanation {
   if (q.kind === 'shape') {
-    const s = sequenceOf(q);
-    const blocks: number[][] = [];
-    for (let i = 0; i < s.length; i += q.a) blocks.push(s.slice(i, i + q.a));
+    const blocks = cut(sequenceOf(q), q.a);
     return { type: 'shapes', blocks, rule: { key: 'repeats', params: { n: q.a } } };
+  }
+  if (q.kind === 'shape2') {
+    const s = sequenceOf(q);
+    return {
+      type: 'shapes2',
+      shapeBlocks: cut(s.map(shapeOfToken), q.a),
+      colourBlocks: cut(s.map(colourOfToken), q.b),
+      fills: fillsOf(q),
+      shapePeriod: q.a,
+      colourPeriod: q.b,
+      rule: { key: 'own', params: {} },
+    };
   }
   const { jumps, rule, eq } = ruleOf(q);
   const wrong = wrongRuleValue(q);
-  const terms = termsOf(q);
+  const terms = sequenceOf(q);
+  const at = gapOf(q);
   const lastJump = terms[SHOWN - 1]! - terms[SHOWN - 2]!;
   const mistake =
     wrong && chosen !== undefined && chosen === wrong.value && chosen !== nextOf(q)
       ? { key: wrong.kind, params: { d: Math.abs(lastJump) } }
       : null;
-  return { type: 'numbers', terms: sequenceOf(q), jumps, rule, eq, mistake };
+  return {
+    type: 'numbers',
+    terms,
+    answerAt: at,
+    jumps,
+    missing: at === NEXT_GAP ? [SHOWN - 1] : [at - 1, at],
+    bothSides: at !== NEXT_GAP,
+    rule,
+    eq,
+    mistake,
+  };
 }
 
 /** The repeating block of a shape question (for tests and the boxed drawing). */

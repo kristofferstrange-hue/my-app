@@ -692,3 +692,26 @@ answers of an unfinished round are not saved). Norwegian, for reference: "Tilbak
 | If you go back now, your answers in this round will not be saved. | Si tu retournes au menu maintenant, tes réponses de cette manche ne seront pas enregistrées. | `apps:leave.text` |  |  |
 | Keep playing | Continuer à jouer | `apps:leave.stay` |  |  |
 | Yes, back to menu | Oui, retour au menu | `apps:leave.confirm` |  |  |
+
+### Pattern hunt, level 6 "detective" (ENH-0047)
+
+Shape-and-colour patterns and number patterns with a missing term in the middle. Colour and fill
+words agree with the shape (`étoile` is feminine: `étoile bleue rayée`); the token name is
+`{{shape}} {{colour}} {{fill}}`.
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| What is missing? | Qu’est-ce qui manque ? | `app.pattern-hunt:questionMissing` |  |  |
+| what is missing (screen reader, the "?") | ce qui manque | `app.pattern-hunt:say.missing` |  |  |
+| red / blue / green / yellow (masculine) | rouge / bleu / vert / jaune | `app.pattern-hunt:colour.m.*` |  |  |
+| red / blue / green / yellow (feminine) | rouge / bleue / verte / jaune | `app.pattern-hunt:colour.f.*` |  |  |
+| solid / striped / outline (masculine) | plein / rayé / en contour | `app.pattern-hunt:fill.m.*` |  |  |
+| solid / striped / outline (feminine) | pleine / rayée / en contour | `app.pattern-hunt:fill.f.*` |  |  |
+| red striped circle (example name) | cercle rouge rayé | `app.pattern-hunt:token` |  |  |
+| red striped (colour row swatch) | rouge rayé | `app.pattern-hunt:look` |  |  |
+| detective (level 6 name, in "Let's practise {{what}}") | les énigmes de détective | `app.pattern-hunt:levelName.6` |  |  |
+| The pattern split into shape and colour | La suite découpée en forme et en couleur | `app.pattern-hunt:why.rows` |  |  |
+| The shape repeats every {{n}} | La forme se répète toutes les {{n}} cases | `app.pattern-hunt:why.shapeRow` |  |  |
+| The colour repeats every {{n}} | La couleur se répète toutes les {{n}} cases | `app.pattern-hunt:why.colourRow` |  |  |
+| The jump on both sides of the gap must fit the rule. | Le saut doit suivre la règle des deux côtés du trou. | `app.pattern-hunt:why.gap` |  |  |
+| Shape and colour each repeat on their own. | La forme et la couleur se répètent chacune à leur rythme. | `app.pattern-hunt:rule.own` |  |  |
