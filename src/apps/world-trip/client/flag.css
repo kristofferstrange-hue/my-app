@@ -1,0 +1,73 @@
+/* Flags (ENH-0050). The SVG's width/height attributes give its proportions; the size here is in
+   vw and rem, capped so a flag never makes the page wider, also at 320 px with 200% text. A thin
+   grey frame keeps the white parts of a flag (Poland, Japan-like fields) visible on white. */
+
+.wt-flag {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  width: auto;
+  box-shadow: 0 0 0 1px #6b7280;
+  border-radius: 2px;
+}
+
+/* "Which country has this flag?": the flag under the question. */
+.wt-flag--question {
+  height: min(8rem, 28vw);
+}
+
+/* A flag answer button: four flags in a 2 x 2 grid, also on a phone. */
+.wt-flag--option {
+  height: min(5.5rem, 16vw);
+}
+
+/* The right flag and the picked one side by side after a wrong answer. */
+.wt-flag-pair {
+  margin: 0.25rem 0 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.wt-flag-pair__item {
+  container-type: inline-size;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.wt-flag--why {
+  height: min(5rem, 15vw);
+}
+
+.wt-flag-pair__caption {
+  max-width: 100%;
+  text-align: center;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+/* Long names ("Bosnia and Herzegovina") wrap between words; see world-trip.css (BUG-0029). */
+.wt-flag-pair__name {
+  font-size: 1.125rem;
+  font-size: min(1.125rem, 100cqi / 7.75);
+}
+
+.wt-flag-pair__caption > .wt-icon {
+  width: 1em;
+  height: 1em;
+  margin-right: 0.3em;
+  vertical-align: -0.15em;
+}
+
+.wt-flag-pair__item--right {
+  color: #14532d;
+}
+
+.wt-flag-pair__item--picked {
+  color: #7f1d1d;
+}

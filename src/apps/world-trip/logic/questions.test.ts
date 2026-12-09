@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { CAPITAL_CODES } from '../data/europe';
+import { ALL_CODES, CAPITAL_CODES, isCapitalCode } from '../data/europe';
+import { flagLookalikesOf } from '../data/flagLookalikes';
 import { lookalikesOf } from '../data/lookalikes';
 import {
   clampLevel,
+  FLAG_ONLY_ADDS,
+  flagPoolForLevel,
+  FLAGS_PER_ROUND,
+  isFlagKind,
   LEVEL_ADDS,
+  makeFlagOptions,
   makeOptions,
   makeRound,
   MAX_LEVEL,
@@ -26,7 +32,14 @@ describe('levels', () => {
     expect(poolForLevel(2)).toHaveLength(25);
     expect(poolForLevel(3)).toHaveLength(39);
     expect(poolForLevel(4)).toHaveLength(41);
-    expect(newForLevel(4)).toEqual(['AD', 'LI']);
+    expect(newForLevel(4)).toEqual(['AD', 'LI', 'SM', 'VA']);
+  });
+
+  it('flag pools add the four city-states, so all 45 flags are asked by level 4 (ENH-0050)', () => {
+    expect(Object.values(FLAG_ONLY_ADDS).flat().sort()).toEqual(['LU', 'MC', 'SM', 'VA']);
+    expect(flagPoolForLevel(1)).toContain('LU');
+    expect(flagPoolForLevel(2)).toContain('MC');
+    expect([...flagPoolForLevel(4)].sort()).toEqual([...ALL_CODES].sort());
   });
 
   it('clamp to 1..4', () => {
@@ -38,22 +51,43 @@ describe('levels', () => {
 });
 
 describe('makeRound', () => {
-  it.each([1, 2, 3, 4])('level %i: 10 different countries from the level, both kinds', (level) => {
+  it.each([1, 2, 3, 4])('level %i: 10 different countries, half flags, all four kinds', (level) => {
     for (const seed of SEEDS) {
       const round = makeRound(level, seededRng(seed));
       expect(round).toHaveLength(ROUND_LENGTH);
       expect(new Set(round.map((q) => q.country)).size).toBe(ROUND_LENGTH);
-      expect(round.filter((q) => q.kind === 'capitalOf')).toHaveLength(5);
-      expect(round.filter((q) => q.kind === 'countryOf')).toHaveLength(5);
-      const pool = poolForLevel(level);
+      const count = (k: string) => round.filter((q) => q.kind === k).length;
+      expect(count('capitalOf') + count('countryOf')).toBe(ROUND_LENGTH - FLAGS_PER_ROUND);
+      expect(count('flagToCountry') + count('countryToFlag')).toBe(FLAGS_PER_ROUND);
+      for (const k of ['capitalOf', 'countryOf', 'flagToCountry', 'countryToFlag']) {
+        expect(count(k)).toBeGreaterThanOrEqual(2);
+      }
       for (const q of round) {
-        expect(pool).toContain(q.country);
         expect(q.options).toHaveLength(OPTION_COUNT);
         expect(new Set(q.options).size).toBe(OPTION_COUNT);
         expect(q.options.filter((o) => o === q.country)).toHaveLength(1);
-        for (const o of q.options) expect(CAPITAL_CODES).toContain(o);
+        if (isFlagKind(q.kind)) {
+          expect(flagPoolForLevel(level)).toContain(q.country);
+          for (const o of q.options) expect(ALL_CODES).toContain(o);
+        } else {
+          // A city-state never gets a capital question, nor is a capital option.
+          expect(poolForLevel(level)).toContain(q.country);
+          for (const o of q.options) expect(CAPITAL_CODES).toContain(o);
+        }
       }
     }
+  });
+
+  it('a city-state in the round always gets a flag question', () => {
+    let seen = 0;
+    for (const level of [1, 2, 4])
+      for (const seed of SEEDS)
+        for (const q of makeRound(level, seededRng(seed)))
+          if (!isCapitalCode(q.country)) {
+            seen++;
+            expect(isFlagKind(q.kind)).toBe(true);
+          }
+    expect(seen).toBeGreaterThan(50);
   });
 
   it.each([2, 3])('level %i: at least 6 new countries, the rest review', (level) => {
@@ -66,9 +100,9 @@ describe('makeRound', () => {
 
   it('levels 1-3 take options from the level pool only', () => {
     for (const level of [1, 2, 3]) {
-      const pool = poolForLevel(level);
       for (const seed of SEEDS) {
         for (const q of makeRound(level, seededRng(seed))) {
+          const pool = isFlagKind(q.kind) ? flagPoolForLevel(level) : poolForLevel(level);
           for (const o of q.options) expect(pool).toContain(o);
         }
       }
@@ -102,5 +136,27 @@ describe('makeOptions on level 4 (look-alikes first)', () => {
       expect(al).toHaveLength(4);
       expect(lookalikesOf('AL')).toEqual([]);
     }
+  });
+});
+
+describe('makeFlagOptions (flag look-alikes first, ENH-0050)', () => {
+  it('Romania gets Andorra and Moldova on level 4; Ireland gets Italy on level 1', () => {
+    for (const seed of SEEDS) {
+      expect([...makeFlagOptions('RO', 4, seededRng(seed))].sort()).toEqual(
+        expect.arrayContaining(['AD', 'MD', 'RO']),
+      );
+      expect(makeFlagOptions('IE', 1, seededRng(seed))).toContain('IT');
+      expect(makeFlagOptions('MC', 2, seededRng(seed))).toContain('PL');
+    }
+  });
+
+  it('only look-alikes inside the level pool on levels 1-3', () => {
+    for (const seed of SEEDS) {
+      const ro = makeFlagOptions('RO', 3, seededRng(seed));
+      expect(ro).not.toContain('AD'); // level 4
+      expect(ro).toContain('MD');
+      for (const o of ro) expect(flagPoolForLevel(3)).toContain(o);
+    }
+    expect(flagLookalikesOf('RO')).toEqual(expect.arrayContaining(['AD', 'MD']));
   });
 });

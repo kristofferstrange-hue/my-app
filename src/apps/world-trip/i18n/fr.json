@@ -1,17 +1,24 @@
 {
   "title": "Le tour du monde",
-  "description": "Voyage à travers l’Europe : pays et capitales.",
+  "description": "Voyage à travers l’Europe : pays, capitales et drapeaux.",
   "question": {
     "capitalOf": "{{country}} : quelle est sa capitale ?",
-    "countryOf": "{{capital}} est la capitale de quel pays ?"
+    "countryOf": "{{capital}} est la capitale de quel pays ?",
+    "flagToCountry": "Quel pays a ce drapeau ?",
+    "countryToFlag": "{{country}} : quel est son drapeau ?"
   },
   "progress": "Question {{n}} sur {{total}}",
   "level": "Niveau {{level}}",
   "options": "Choisis la réponse",
+  "flag": {
+    "option": "Drapeau {{n}}",
+    "toGuess": "Le drapeau à deviner"
+  },
   "feedback": {
     "right": "C’est juste !",
     "wrong": "Pas tout à fait.",
-    "answer": "La bonne réponse est {{answer}}."
+    "answer": "La bonne réponse est {{answer}}.",
+    "answerFlag": "Le bon drapeau est le numéro {{n}}."
   },
   "otto": {
     "wrong": {
@@ -33,6 +40,17 @@
     "S": "Europe du Sud",
     "E": "Europe de l’Est"
   },
+  "colour": {
+    "red": "rouge",
+    "darkRed": "rouge foncé",
+    "white": "blanc",
+    "blue": "bleu",
+    "lightBlue": "bleu clair",
+    "green": "vert",
+    "yellow": "jaune",
+    "black": "noir",
+    "orange": "orange"
+  },
   "why": {
     "title": "À retenir",
     "fact": "{{capital}} est la capitale de ce pays : {{country}} ({{region}}).",
@@ -40,6 +58,17 @@
     "pickedCountry": "Tu as choisi {{country}} : sa capitale est {{capital}}.",
     "mixUp": "On confond facilement {{a}} et {{b}}.",
     "card": "Pays → Capitale",
+    "hint": {
+      "order": "Regarde l’ordre des bandes.",
+      "emblem": "Regarde l’emblème.",
+      "colours": "Regarde les couleurs.",
+      "direction": "Regarde dans quel sens vont les bandes.",
+      "pattern": "Regarde les formes sur le drapeau."
+    },
+    "flagColours": "{{country}} : {{colours}}.",
+    "flagColoursEmblem": "{{country}} : {{colours}}, avec un emblème.",
+    "flagRight": "Bonne réponse :",
+    "flagPicked": "Tu as choisi :",
     "gotIt": "J’ai compris"
   },
   "next": "Suivant",

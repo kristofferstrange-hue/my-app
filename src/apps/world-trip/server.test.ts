@@ -47,14 +47,14 @@ describe('worldTripResult (forged results get 400 VALIDATION)', () => {
     a[9] = { ...a[0]! };
     expect(fields({ answers: a })).toEqual(['answers']);
     const b = round('RRRRRRRRRR');
-    b[9] = { ...b[0]!, kind: b[0]!.kind === 'capitalOf' ? 'countryOf' : 'capitalOf' };
+    b[9] = { ...b[0]!, kind: b[0]!.kind === 'flagToCountry' ? 'countryToFlag' : 'flagToCountry' };
     expect(fields({ answers: b })).toEqual(['answers']);
   });
 
   it('refuses codes outside the fixed list, city-states, bad kinds and times', () => {
     const at = (patch: Record<string, unknown>) => {
       const a: Record<string, unknown>[] = round('RRRRRRRRRR');
-      a[3] = { ...a[3]!, ...patch };
+      a[3] = { ...a[3]!, kind: 'capitalOf', ...patch };
       return fields({ answers: a });
     };
     expect(at({ country: 'XK', chosen: 'XK' })).toEqual(['answers.3.country', 'answers.3.chosen']);
@@ -65,6 +65,41 @@ describe('worldTripResult (forged results get 400 VALIDATION)', () => {
     expect(at({ kind: 'flagOf' })).toContain('answers.3.kind');
     expect(at({ ms: -1 })).toContain('answers.3.ms');
     expect(at({ ms: 1.5 })).toContain('answers.3.ms');
+  });
+
+  it('flag kinds (ENH-0050): accept all 45 codes, refuse forged ones', () => {
+    const at = (patch: Record<string, unknown>) => {
+      const a: Record<string, unknown>[] = round('RRRRRRRRRR');
+      a[3] = { ...a[3]!, kind: 'flagToCountry', ...patch };
+      return fields({ answers: a });
+    };
+    // City-states have flags: fine in a flag question, refused in a capital question.
+    expect(at({ country: 'VA', chosen: 'VA' })).toBeNull();
+    expect(at({ kind: 'countryToFlag', country: 'SM', chosen: 'GR' })).toBeNull();
+    expect(at({ kind: 'countryOf', country: 'SM', chosen: 'SM' })).toEqual([
+      'answers.3.country',
+      'answers.3.chosen',
+    ]);
+    expect(at({ chosen: 'US' })).toContain('answers.3.chosen');
+    expect(at({ country: 'XK' })).toContain('answers.3.country');
+    expect(at({ chosen: 'Ireland' })).toContain('answers.3.chosen');
+    expect(at({ chosen: 'Flag 2' })).toContain('answers.3.chosen');
+    expect(at({ chosen: 2 })).toContain('answers.3.chosen');
+    expect(at({ kind: 'flagOf' })).toContain('answers.3.kind');
+  });
+
+  it('scores flag answers by codes only: a forged "right" with another code is wrong', () => {
+    const answers = round('RRRRRRRRRR').map((a) => ({
+      ...a,
+      kind: 'countryToFlag' as const,
+    }));
+    answers[0] = { ...answers[0]!, chosen: answers[1]!.country };
+    const { next } = worldTripServer.applyResult(
+      worldTripServer.initialProgress(),
+      worldTripResult.parse({ answers }),
+      NOW,
+    );
+    expect(next.data.last).toBe(9);
   });
 });
 

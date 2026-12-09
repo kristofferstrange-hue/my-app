@@ -1,17 +1,24 @@
 {
   "title": "Jorden rundt",
-  "description": "Reis gjennom Europa: land og hovedsteder.",
+  "description": "Reis gjennom Europa: land, hovedsteder og flagg.",
   "question": {
     "capitalOf": "Hva er hovedstaden i {{country}}?",
-    "countryOf": "{{capital}} er hovedstaden i ...?"
+    "countryOf": "{{capital}} er hovedstaden i ...?",
+    "flagToCountry": "Hvilket land har dette flagget?",
+    "countryToFlag": "Hvilket flagg har {{country}}?"
   },
   "progress": "Oppgave {{n}} av {{total}}",
   "level": "Nivå {{level}}",
   "options": "Velg svaret",
+  "flag": {
+    "option": "Flagg {{n}}",
+    "toGuess": "Flagget du skal gjette"
+  },
   "feedback": {
     "right": "Riktig!",
     "wrong": "Ikke helt.",
-    "answer": "Riktig svar er {{answer}}."
+    "answer": "Riktig svar er {{answer}}.",
+    "answerFlag": "Riktig flagg er nummer {{n}}."
   },
   "otto": {
     "wrong": {
@@ -33,6 +40,17 @@
     "S": "Sør-Europa",
     "E": "Øst-Europa"
   },
+  "colour": {
+    "red": "rød",
+    "darkRed": "mørkerød",
+    "white": "hvit",
+    "blue": "blå",
+    "lightBlue": "lyseblå",
+    "green": "grønn",
+    "yellow": "gul",
+    "black": "svart",
+    "orange": "oransje"
+  },
   "why": {
     "title": "Husk",
     "fact": "{{capital}} er hovedstaden i {{country}}, i {{region}}.",
@@ -40,6 +58,17 @@
     "pickedCountry": "Du valgte {{country}}: hovedstaden der er {{capital}}.",
     "mixUp": "{{a}} og {{b}} er lette å blande sammen.",
     "card": "Land → Hovedstad",
+    "hint": {
+      "order": "Se på rekkefølgen på stripene.",
+      "emblem": "Se på merket.",
+      "colours": "Se på fargene.",
+      "direction": "Se hvilken vei stripene går.",
+      "pattern": "Se på formene på flagget."
+    },
+    "flagColours": "{{country}}: {{colours}}.",
+    "flagColoursEmblem": "{{country}}: {{colours}}, med et merke.",
+    "flagRight": "Riktig svar:",
+    "flagPicked": "Du valgte:",
     "gotIt": "Skjønner!"
   },
   "next": "Neste",

@@ -9,9 +9,10 @@ import {
 } from '../../shared/game/levels';
 import { MAX_ROUND_XP, MAX_STARS, scoreRound, type Stars } from '../../shared/game/scoring';
 import type { AppProgress, AppServer } from '../types';
-import { CAPITAL_CODES } from './data/europe';
+import { ALL_CODES, isCapitalCode } from './data/europe';
 import {
   clampLevel,
+  isFlagKind,
   MAX_LEVEL,
   type QuestionKind,
   questionKey,
@@ -19,21 +20,37 @@ import {
 } from './logic/questions';
 
 /**
- * Server part of "World trip" (ENH-0045). The client reports `{kind, country, chosen, ms}` per
- * question, with country codes from the fixed list of 41 only; the server decides what was right
- * (`chosen === country`), the XP, streak bonus and stars (`src/shared/game/scoring.ts`) and the
- * level (`src/shared/game/levels.ts`), exactly as for Math. A claimed score is never read.
+ * Server part of "World trip" (ENH-0045, flags ENH-0050). The client reports
+ * `{kind, country, chosen, ms}` per question, with country codes from the fixed list only (the
+ * 41 with a capital for capital questions, all 45 for flag questions); the server decides what
+ * was right (`chosen === country`), the XP, streak bonus and stars (`src/shared/game/scoring.ts`)
+ * and the level (`src/shared/game/levels.ts`), exactly as for Math. A claimed score is never read.
  */
 
-const code = z.enum(CAPITAL_CODES as [string, ...string[]]);
+const code = z.enum(ALL_CODES as [string, ...string[]]);
 
-export const worldTripAnswer = z.object({
-  kind: z.enum(['capitalOf', 'countryOf'] as const satisfies readonly QuestionKind[]),
-  country: code,
-  chosen: code,
-  /** Time to answer, in milliseconds (capped at 10 minutes). */
-  ms: z.number().int().min(0).max(600_000),
-});
+export const worldTripAnswer = z
+  .object({
+    kind: z.enum([
+      'capitalOf',
+      'countryOf',
+      'flagToCountry',
+      'countryToFlag',
+    ] as const satisfies readonly QuestionKind[]),
+    country: code,
+    chosen: code,
+    /** Time to answer, in milliseconds (capped at 10 minutes). */
+    ms: z.number().int().min(0).max(600_000),
+  })
+  .superRefine((a, ctx) => {
+    // A city-state has no capital: never asked about or offered in a capital question.
+    if (isFlagKind(a.kind)) return;
+    for (const field of ['country', 'chosen'] as const) {
+      if (!isCapitalCode(a[field])) {
+        ctx.addIssue({ code: 'custom', path: [field], message: 'no capital question' });
+      }
+    }
+  });
 
 /**
  * Exactly 10 answers about 10 different countries. Anything else is not a round the game could
@@ -53,7 +70,8 @@ export type WorldTripAnswer = WorldTripResult['answers'][number];
 /**
  * Shape version of `WorldTripData` (the manifest `version`): the same shape as Math's version 1.
  * Later slices (flags, ENH-0050) add question kinds and levels only, never fields, so a rollback
- * just clamps the level. No migration.
+ * just clamps the level. No migration. (After a rollback to before ENH-0050 the server refuses
+ * flag answers from a still-open old tab: one lost round, nothing stored wrong.)
  */
 export const WORLD_TRIP_DATA_VERSION = 1;
 

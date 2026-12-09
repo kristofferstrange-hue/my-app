@@ -37,12 +37,19 @@ const options = () => [...container.querySelectorAll<HTMLButtonElement>('.wt-opt
 
 const CATALOGS = { en, nb } as const;
 type Lang = keyof typeof CATALOGS;
+/** An option's accessible name: a capital, a country, or "Flag 2" for a flag (never the country). */
 const label = (lang: Lang, q: Question, code: string) => {
   const cat = CATALOGS[lang];
+  if (q.kind === 'countryToFlag') {
+    return cat.flag.option.replace('{{n}}', String(q.options.indexOf(code) + 1));
+  }
   return q.kind === 'capitalOf'
     ? cat.capital[code as keyof typeof cat.capital]
     : cat.country[code as keyof typeof cat.country];
 };
+const nameOf = (b: HTMLButtonElement) => b.getAttribute('aria-label') ?? b.textContent;
+const country = (code: string) => en.country[code as 'NO'];
+const capital = (code: string) => en.capital[code as 'NO'];
 
 async function settle() {
   await act(async () => {
@@ -85,7 +92,7 @@ function render(locale: Lang, level = 1) {
 function pick(lang: Lang, q: Question, code: string) {
   act(() =>
     options()
-      .find((b) => b.textContent === label(lang, q, code))!
+      .find((b) => nameOf(b) === label(lang, q, code))!
       .click(),
   );
 }
@@ -95,23 +102,25 @@ describe('WorldTripApp (ENH-0045)', () => {
     const { submit, questions } = render('en');
     for (const [i, q] of questions.entries()) {
       const prompt = $('[data-testid="wt-prompt"]')!.textContent;
-      if (q.kind === 'capitalOf') {
-        expect(prompt).toBe(`What is the capital of ${en.country[q.country as 'NO']}?`);
-      } else {
-        expect(prompt).toBe(`${en.capital[q.country as 'NO']} is the capital of ...?`);
-      }
-      expect(options().map((b) => b.textContent)).toEqual(q.options.map((o) => label('en', q, o)));
+      expect(prompt).toBe(
+        {
+          capitalOf: `What is the capital of ${country(q.country)}?`,
+          countryOf: `${capital(q.country)} is the capital of ...?`,
+          flagToCountry: 'Which country has this flag?',
+          countryToFlag: `Which is the flag of ${country(q.country)}?`,
+        }[q.kind],
+      );
+      expect(options().map(nameOf)).toEqual(q.options.map((o) => label('en', q, o)));
       now += 2000;
       const wrong = q.options.find((o) => o !== q.country)!;
       pick('en', q, i === 0 ? wrong : q.country);
       if (i === 0) {
+        expect(['capitalOf', 'countryOf']).toContain(q.kind); // this seed; flags: see below
         expect($('[data-testid="wt-feedback"]')!.textContent).toBe(
           `Not quite. The right answer is ${label('en', q, q.country)}.`,
         );
         const why = $('[data-testid="wt-why"]')!.textContent!;
-        expect(why).toContain(
-          `${en.capital[q.country as 'NO']} is the capital of ${en.country[q.country as 'NO']}`,
-        );
+        expect(why).toContain(`${capital(q.country)} is the capital of ${country(q.country)}`);
         expect(why).toContain(`You picked ${label('en', q, wrong)}`);
         expect($('[data-testid="wt-card"]')!.querySelectorAll('li')).toHaveLength(2);
         act(() => ($('.wt-next') as HTMLButtonElement).click());
@@ -142,7 +151,7 @@ describe('WorldTripApp (ENH-0045)', () => {
   it('shows nb names (our own, e.g. Helsingfors)', () => {
     const { questions } = render('nb');
     const q = questions[0]!;
-    expect(options().map((b) => b.textContent)).toEqual(q.options.map((o) => label('nb', q, o)));
+    expect(options().map(nameOf)).toEqual(q.options.map((o) => label('nb', q, o)));
     expect($('.wt-badge')!.textContent).toBe('Nivå 1');
   });
 });
@@ -173,5 +182,69 @@ describe('WorldTripApp: round in progress for "Back to menu" (ENH-0053)', () => 
     await settle();
     expect($('[role="alert"]')).not.toBeNull();
     expect(lastRound()).toBe(true);
+  });
+});
+
+describe('WorldTripApp: flags (ENH-0050)', () => {
+  /** Plays right answers up to the first question of `kind`, then returns it. */
+  function upTo(questions: Question[], kind: Question['kind']): Question {
+    for (const q of questions) {
+      if (q.kind === kind) return q;
+      now += 2000;
+      pick('en', q, q.country);
+      act(() => ($('.wt-next') as HTMLButtonElement).click());
+    }
+    throw new Error(`no ${kind} question`);
+  }
+
+  it('half of every round are flag questions, both directions, on every level', () => {
+    for (const level of [1, 2, 3, 4]) {
+      const kinds = makeRound(level, seededRng(SEED)).map((q) => q.kind);
+      expect(kinds.filter((k) => k === 'flagToCountry' || k === 'countryToFlag')).toHaveLength(5);
+      expect(kinds).toContain('flagToCountry');
+      expect(kinds).toContain('countryToFlag');
+    }
+  });
+
+  it('countryToFlag: 4 flag buttons named "Flag n" only; a wrong pick shows both flags', () => {
+    const { questions } = render('en');
+    const q = upTo(questions, 'countryToFlag');
+    const buttons = options();
+    expect(buttons.map(nameOf)).toEqual(['Flag 1', 'Flag 2', 'Flag 3', 'Flag 4']);
+    for (const b of buttons) {
+      expect(b.textContent).toBe('');
+      expect(b.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
+      // Nothing in the button may say which country it is.
+      for (const code of q.options) expect(b.outerHTML).not.toContain(country(code));
+    }
+    expect($('.wt-options')!.classList).toContain('wt-options--flags');
+    const wrong = q.options.find((o) => o !== q.country)!;
+    now += 2000;
+    pick('en', q, wrong);
+    expect($('[data-testid="wt-feedback"]')!.textContent).toBe(
+      `Not quite. The right flag is number ${q.options.indexOf(q.country) + 1}.`,
+    );
+    const right = buttons[q.options.indexOf(q.country)]!;
+    expect(right.dataset.state).toBe('right');
+    expect(right.querySelectorAll('.wt-icon')).toHaveLength(1);
+    const pair = $('[data-testid="wt-flag-pair"]')!;
+    const imgs = [...pair.querySelectorAll('svg[role="img"]')].map((s) =>
+      s.getAttribute('aria-label'),
+    );
+    expect(imgs).toEqual([`Right answer: ${country(q.country)}`, `You picked: ${country(wrong)}`]);
+    const why = $('[data-testid="wt-why"]')!;
+    expect(why.querySelector('[data-key="hint"]')!.textContent).toMatch(/^Look at /);
+    expect(why.textContent).toContain(`${country(q.country)}: `);
+    expect(why.textContent).toContain(`${country(wrong)}: `);
+  });
+
+  it('flagToCountry: the flag under the question does not name the country', () => {
+    const { questions } = render('en');
+    const q = upTo(questions, 'flagToCountry');
+    const flag = $('.wt-question svg')!;
+    expect(flag.getAttribute('role')).toBe('img');
+    expect(flag.getAttribute('aria-label')).toBe('The flag to guess');
+    expect($('.wt-question')!.textContent).not.toContain(country(q.country));
+    expect(options().map(nameOf)).toEqual(q.options.map((o) => country(o)));
   });
 });
