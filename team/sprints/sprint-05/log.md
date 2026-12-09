@@ -96,3 +96,11 @@ Tests: lint + prettier clean; typecheck clean; vitest 1487/1487 (new: auth-daily
 New backlog items: none (proposed: admin list shows "Locked (1440 min)" for a daily lock; hours would read better, S4).
 Blockers / needs from human: none. Risk for tech-lead: q:all is global, so 100 taken-name probes pause the request form for every kid for 24 h (accepted in the refinement; grown-ups can still add accounts).
 Retro note: the existing generic login_attempts + policy design made this a no-migration change.
+
+## Handoff — tech-lead — BUG-0038
+Outcome: done. Approved and squash-merged to main as f5a21e0; item in-test.
+Changed in review: dropped global `q:all` (one person could pause the request form for every kid for 24 h; little gain since login answers the same for unknown names and `d:` caps 10 guesses/day). Kept `q:<client>` 10/h. Added insert-conflict route test (mutation-checked). S4 applied: admin list shows locks over 60 min in hours ("Locked (24 h)", en/nb/fr). Runbook, CHANGELOG, admin guide, french-check updated.
+Tests: lint + typecheck clean; vitest 1490/1490; test:scripts 76/76; build OK; e2e CI=1, CI fonts, --trace off, auth + account-requests + admin-users + lockout + layout + language x 3 projects: 220 passed / 5 skipped / 0 failed. CI not run (Actions billing block).
+New backlog items: none. Note: `request.restingToday` is kept but unreachable today (no request lock is longer than 60 min).
+Blockers / needs from human: none.
+Retro note: questioning a refinement-time global limit at review time was cheap because the dev flagged the risk in the handoff.
