@@ -9,8 +9,16 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
-- Games on phones with large text: Pattern hunt answers (also 1 and 2 digits) get one button per row so the check or cross never covers the number; Math's "How to think" and Tell the time's marked answers, "How to read it" and "Let's practise these again" wrap only between words instead of every 1-2 letters. BUG-0028, BUG-0031, BUG-0032
+## [0.11.1] - 2026-12-09
+
+Released from `29fa306` (Deploy production run 48237927408). No database migrations; rolling back to
+v0.11.0 is safe (see the runbook).
+
+### Fixed
+
+- Games on phones with large text: Pattern hunt answers (also 1 and 2 digits) get one button per row so the check or cross never covers the number; Math's "How to think" and Tell the time's marked answers, "How to read it" and "Let's practise these again" wrap only between words instead of every 1-2 letters; Tell the time's "How to read it" hand lines no longer make the page scroll sideways. BUG-0013, BUG-0028, BUG-0031, BUG-0032
 - Math on phones with large text: answers with 1 or 2 digits on levels 9-11 now also get one button per row, so the number and its check or cross stay inside the button. BUG-0036
+- Tests: the admin "Progress" browser test no longer times out at random on desktop in CI. TASK-0055
 
 ## [0.11.0] - 2026-12-08
 

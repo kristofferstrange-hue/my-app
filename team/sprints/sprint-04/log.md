@@ -297,3 +297,11 @@ Tests: local CI=1 build of 29fa306, CI fonts: lint, typecheck OK; npm test 1394 
 New backlog items: BUG-0037 (S4, World trip 3+1 answers and mid-word splits on tablet/desktop, pre-existing)
 Blockers / needs from human: none
 Retro note: Reusing the RC whole-word probe plus a per-button spill/overlap/grid check made the 4-game x 3-language x 3-size sweep a 4-minute run.
+
+## Handoff — devops-engineer — v0.11.1 production release (BUG-0013, BUG-0028, BUG-0031, BUG-0032, BUG-0036, TASK-0055)
+Outcome: done
+Changed: production Worker `skillquest` (https://skillquest.eikeli.workers.dev) now runs `29fa306` (tag v0.11.1, Deploy production run 48237927408, Worker version `bb163b7c-38da-42f9-9603-67a9804ea726`, deployed 05:44:33 UTC). Release guard passed (tag on main, staging deploy of `29fa306` green). D1: "No migrations to apply"; restore point if ever needed 2026-12-09T05:44:23Z. `PIN_PEPPER` kept; 1 admin, no setup code. On main: merged `qa/sprint-04-closing` (closing test report, backlog statuses, BUG-0037), CHANGELOG `[0.11.1] - 2026-12-09` with an empty [Unreleased], runbook release-history row v0.11.1, "Released to production in v0.11.1" notes on the 6 items. Staging: https://skillquest-staging.eikeli.workers.dev (unchanged).
+Tests: production smoke 11/11 in the `mcr.microsoft.com/playwright:v1.65.1-noble` container (job 148078908465, about 1.2 min) incl. `/api/health` = `29fa306` via EXPECTED_VERSION; deploy job's lint/unit/script tests green. Main CI after the bookkeeping push: see Scrum Master handoff.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: Tag-push deploy with the guard and the Playwright container ran end to end in 4.5 min with no manual steps; the sandbox proxy blocks workers.dev, so the live checks rely on the CI smoke job.
