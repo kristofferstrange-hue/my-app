@@ -132,3 +132,11 @@ Tests: lint, typecheck and build OK; unit 1491/1491 + scripts 76/76; full e2e on
 New backlog items: none
 Blockers / needs from human: none. Deviations from the item (tech-lead to accept): half and compare have 3 answers, not 4; compare is drawn as bars only; "44 x 44" means each picture, not each slice. See the item note.
 Retro note: the shared layout helpers and a fixed-seed case table made the "every kind x level" rule cheap to meet. Running each viewport in one project kept e2e time down.
+
+## Handoff — tech-lead — ENH-0044
+Outcome: done. Approved and squash-merged to main as e4a9698 (onto c0e9ff3, after ENH-0050); item in-test.
+Decisions: all 5 developer deviations accepted (3 answers for half/compare; compare as bars only; 44x44 per picture; extra "both exactly half" compare type; each viewport in one project). Verified server recomputes answers (integer cross-multiplication) and 400s forged/duplicate/out-of-range rounds before any write; setRoundInProgress effect; Otto/sounds/reward XP; text alternatives + stripes/outline; en/nb/fr parity; fixed-seed 320/200, 820, 1280 per kind x shape x level; fraction maths and explanations correct.
+Tests (local, on the merge): lint + prettier clean; typecheck clean; vitest 1612/1612; test:scripts 76/76; build OK; full e2e CI=1, CI fonts, --trace off, 3 projects: 682 passed / 32 skipped / 0 failed. CI not run (Actions billing block). Conflicts (CHANGELOG, french-check, log) kept both sides.
+New backlog items: BUG-0039 (S4: server accepts a compare question twice in reverse order).
+Blockers / needs from human: none.
+Retro note: the fixed-seed case table made "every kind x level" quick to verify; waiting for ENH-0050 cost one aborted e2e run.
