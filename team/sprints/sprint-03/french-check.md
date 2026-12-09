@@ -677,3 +677,18 @@ Kids unlock outfits for Otto with reward XP and choose one on "Mes récompenses"
 | Otto is wearing this | Sur Otto en ce moment | `rewards:outfit.worn` |  |  |
 | Oops! Otto couldn't change his outfit. Try again. | Oups ! Otto n’a pas pu changer de tenue. Réessaie. | `rewards:outfit.error` |  |  |
 | You have not unlocked that yet. Keep playing! | Tu ne l’as pas encore débloqué. Continue à jouer ! | `common:errors.NOT_UNLOCKED` |  |  |
+
+### Back to menu (ENH-0053)
+
+A "Back to menu" button above every game's title. Mid-round it first asks whether to leave (the
+answers of an unfinished round are not saved). Norwegian, for reference: "Tilbake til menyen",
+"Vil du avslutte runden?", "Hvis du går tilbake nå, blir ikke svarene i denne runden lagret.",
+"Spill videre", "Ja, tilbake til menyen".
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Back to menu | Retour au menu | `apps:leave.button` |  |  |
+| Leave this round? | Quitter cette manche ? | `apps:leave.title` |  |  |
+| If you go back now, your answers in this round will not be saved. | Si tu retournes au menu maintenant, tes réponses de cette manche ne seront pas enregistrées. | `apps:leave.text` |  |  |
+| Keep playing | Continuer à jouer | `apps:leave.stay` |  |  |
+| Yes, back to menu | Oui, retour au menu | `apps:leave.confirm` |  |  |

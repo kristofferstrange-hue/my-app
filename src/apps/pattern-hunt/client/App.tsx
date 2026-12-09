@@ -205,6 +205,7 @@ export default function PatternHuntApp({
   progress,
   submitResult,
   exit,
+  setRoundInProgress,
 }: AppComponentProps<PatternData>) {
   const { t } = useTranslation('app.pattern-hunt' as never);
   const tt = t as unknown as T;
@@ -243,6 +244,10 @@ export default function PatternHuntApp({
   useEffect(() => {
     if (phase.name === 'done') resultRef.current?.focus();
   }, [phase.name]);
+  // ENH-0053: the host's "Back to menu" asks first while answers would be lost.
+  useEffect(() => {
+    setRoundInProgress(answers.length > 0 && (phase.name === 'play' || phase.name === 'error'));
+  }, [answers.length, phase.name, setRoundInProgress]);
 
   function choose(option: number) {
     if (picked !== null) return;

@@ -123,6 +123,7 @@ export default function MathApp({
   progress,
   submitResult,
   exit,
+  setRoundInProgress,
 }: AppComponentProps<MathData>) {
   const { t } = useTranslation('app.math' as never);
   const tt = t as unknown as T;
@@ -161,6 +162,10 @@ export default function MathApp({
   useEffect(() => {
     if (phase.name === 'done') resultRef.current?.focus();
   }, [phase.name]);
+  // ENH-0053: the host's "Back to menu" asks first while answers would be lost.
+  useEffect(() => {
+    setRoundInProgress(answers.length > 0 && (phase.name === 'play' || phase.name === 'error'));
+  }, [answers.length, phase.name, setRoundInProgress]);
 
   function choose(option: number) {
     if (picked !== null) return;

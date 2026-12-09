@@ -140,6 +140,7 @@ export default function TellTimeApp({
   progress,
   submitResult,
   exit,
+  setRoundInProgress,
 }: AppComponentProps<TellTimeData>) {
   const { t } = useTranslation('app.tell-time' as never);
   const tt = t as unknown as (key: string, options?: Record<string, unknown>) => string;
@@ -192,6 +193,10 @@ export default function TellTimeApp({
   useEffect(() => {
     if (phase.name === 'done') resultRef.current?.focus();
   }, [phase.name]);
+  // ENH-0053: the host's "Back to menu" asks first while answers would be lost.
+  useEffect(() => {
+    setRoundInProgress(answers.length > 0 && (phase.name === 'play' || phase.name === 'error'));
+  }, [answers.length, phase.name, setRoundInProgress]);
 
   function choose(option: ClockTime) {
     if (picked) return;

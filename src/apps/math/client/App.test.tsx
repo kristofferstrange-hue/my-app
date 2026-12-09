@@ -46,7 +46,12 @@ async function settle() {
   });
 }
 
+/** ENH-0053: what the game last told the host about a round in progress. */
+let roundInProgress = vi.fn<(active: boolean) => void>();
+const lastRound = () => roundInProgress.mock.calls.at(-1)?.[0];
+
 function render(locale: 'en' | 'nb' | 'fr', level = 3) {
+  roundInProgress = vi.fn<(active: boolean) => void>();
   const start: AppProgress<MathData> = { ...mathServer.initialProgress(), level };
   const submit = vi.fn(async (body: unknown): Promise<SubmitResultResponse<MathData>> => {
     const { next, xpAwarded } = mathServer.applyResult(start, mathResult.parse(body), new Date());
@@ -56,7 +61,13 @@ function render(locale: 'en' | 'nb' | 'fr', level = 3) {
   act(() =>
     root.render(
       <I18nextProvider i18n={i18n}>
-        <MathApp locale={locale} progress={start} submitResult={submit} exit={vi.fn()} />
+        <MathApp
+          locale={locale}
+          progress={start}
+          submitResult={submit}
+          exit={vi.fn()}
+          setRoundInProgress={roundInProgress}
+        />
       </I18nextProvider>,
     ),
   );
@@ -270,5 +281,33 @@ describe('MathApp: "too fast to count" line (ENH-0037)', () => {
     const { questions } = render('fr');
     await playFast(questions, 0);
     expect($('[data-testid="game-too-fast"]')).toBeNull();
+  });
+});
+
+describe('MathApp: round in progress for "Back to menu" (ENH-0053)', () => {
+  it('false before the first answer, true after it, false on the result screen', async () => {
+    const { questions } = render('en');
+    expect(lastRound()).toBe(false);
+    const q = questions[0]!;
+    act(() =>
+      options()
+        .find((b) => b.textContent === String(answerOf(q)))!
+        .click(),
+    );
+    expect(lastRound()).toBe(true);
+    act(() => button('Next').click());
+    await play(questions.slice(1), [], 'Next');
+    expect($('h2')!.textContent).toBe('You got 10 of 10');
+    expect(lastRound()).toBe(false);
+    act(() => button('Play again').click());
+    expect(lastRound()).toBe(false);
+  });
+
+  it('true on the "could not save" screen (those answers are not saved yet)', async () => {
+    const { submit, questions } = render('en');
+    submit.mockRejectedValueOnce(new Error('offline'));
+    await play(questions, [], 'Next');
+    expect($('[role="alert"]')).not.toBeNull();
+    expect(lastRound()).toBe(true);
   });
 });

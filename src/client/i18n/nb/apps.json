@@ -6,5 +6,12 @@
   "result": {
     "tooFast_one": "{{count}} svar gikk for fort og telte ikke. Se nøye før du trykker!",
     "tooFast_other": "{{count}} svar gikk for fort og telte ikke. Se nøye før du trykker!"
+  },
+  "leave": {
+    "button": "Tilbake til menyen",
+    "title": "Vil du avslutte runden?",
+    "text": "Hvis du går tilbake nå, blir ikke svarene i denne runden lagret.",
+    "stay": "Spill videre",
+    "confirm": "Ja, tilbake til menyen"
   }
 }

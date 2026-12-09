@@ -63,12 +63,17 @@ async function settle() {
   });
 }
 
+/** ENH-0053: what the game last told the host about a round in progress. */
+let roundInProgress = vi.fn<(active: boolean) => void>();
+const lastRound = () => roundInProgress.mock.calls.at(-1)?.[0];
+
 function render(
   locale: 'en' | 'nb' | 'fr',
   submitResult: (r: unknown) => Promise<SubmitResultResponse<TellTimeData>>,
   exit = vi.fn(),
   progress: AppProgress<TellTimeData> = START,
 ) {
+  roundInProgress = vi.fn<(active: boolean) => void>();
   const i18n = createI18n({ lng: locale, apps: [tellTime] });
   act(() =>
     root.render(
@@ -78,6 +83,7 @@ function render(
           progress={progress}
           submitResult={submitResult as never}
           exit={exit}
+          setRoundInProgress={roundInProgress}
         />
       </I18nextProvider>,
     ),
@@ -379,6 +385,29 @@ describe('TellTimeApp', () => {
 
     act(() => buttonByText('Play again').click());
     expect($('[data-testid="tt-progress"]')!.textContent).toBe('Question 1 of 10');
+  });
+
+  it('ENH-0053: tells the host when a round is in progress (also on the error screen)', async () => {
+    const submit = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ xpAwarded: 100, progress: { ...START, xp: 100 } });
+    render('en', submit);
+    expect(lastRound()).toBe(false);
+    for (let i = 0; i < 10; i++) {
+      act(() => buttonByText(timeInWords(round[i]!.time, 'en')).click());
+      if (i === 0) expect(lastRound()).toBe(true);
+      act(() => buttonByText(i < 9 ? 'Next' : 'See my result').click());
+    }
+    await settle();
+    expect($('[role="alert"]')).not.toBeNull();
+    expect(lastRound()).toBe(true);
+    act(() => buttonByText('Try again').click());
+    await settle();
+    expect($('h2')!.textContent).toBe('You got 10 of 10');
+    expect(lastRound()).toBe(false);
+    act(() => buttonByText('Play again').click());
+    expect(lastRound()).toBe(false);
   });
 
   it('wrong answer in en: explanation, "Got it" by keyboard focus, then the next question', () => {

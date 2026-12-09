@@ -50,7 +50,12 @@ async function settle() {
   });
 }
 
+/** ENH-0053: what the game last told the host about a round in progress. */
+let roundInProgress = vi.fn<(active: boolean) => void>();
+const lastRound = () => roundInProgress.mock.calls.at(-1)?.[0];
+
 function render(locale: Lang, level = 1) {
+  roundInProgress = vi.fn<(active: boolean) => void>();
   const start: AppProgress<WorldTripData> = { ...worldTripServer.initialProgress(), level };
   const submit = vi.fn(async (body: unknown): Promise<SubmitResultResponse<WorldTripData>> => {
     const { next, xpAwarded } = worldTripServer.applyResult(
@@ -64,7 +69,13 @@ function render(locale: Lang, level = 1) {
   act(() =>
     root.render(
       <I18nextProvider i18n={i18n}>
-        <WorldTripApp locale={locale} progress={start} submitResult={submit} exit={vi.fn()} />
+        <WorldTripApp
+          locale={locale}
+          progress={start}
+          submitResult={submit}
+          exit={vi.fn()}
+          setRoundInProgress={roundInProgress}
+        />
       </I18nextProvider>,
     ),
   );
@@ -133,5 +144,34 @@ describe('WorldTripApp (ENH-0045)', () => {
     const q = questions[0]!;
     expect(options().map((b) => b.textContent)).toEqual(q.options.map((o) => label('nb', q, o)));
     expect($('.wt-badge')!.textContent).toBe('Nivå 1');
+  });
+});
+
+describe('WorldTripApp: round in progress for "Back to menu" (ENH-0053)', () => {
+  it('false before the first answer, true after it, false on the result screen', async () => {
+    const { questions } = render('en');
+    expect(lastRound()).toBe(false);
+    for (const [i, q] of questions.entries()) {
+      now += 2000;
+      pick('en', q, q.country);
+      if (i === 0) expect(lastRound()).toBe(true);
+      act(() => ($('.wt-next') as HTMLButtonElement).click());
+    }
+    await settle();
+    expect($('h2')!.textContent).toBe('You got 10 of 10');
+    expect(lastRound()).toBe(false);
+  });
+
+  it('true on the "could not save" screen', async () => {
+    const { submit, questions } = render('en');
+    submit.mockRejectedValueOnce(new Error('offline'));
+    for (const q of questions) {
+      now += 2000;
+      pick('en', q, q.country);
+      act(() => ($('.wt-next') as HTMLButtonElement).click());
+    }
+    await settle();
+    expect($('[role="alert"]')).not.toBeNull();
+    expect(lastRound()).toBe(true);
   });
 });

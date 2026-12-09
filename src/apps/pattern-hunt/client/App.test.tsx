@@ -42,7 +42,12 @@ async function settle() {
   });
 }
 
+/** ENH-0053: what the game last told the host about a round in progress. */
+let roundInProgress = vi.fn<(active: boolean) => void>();
+const lastRound = () => roundInProgress.mock.calls.at(-1)?.[0];
+
 function render(locale: 'en' | 'nb' | 'fr', level = 1) {
+  roundInProgress = vi.fn<(active: boolean) => void>();
   const start: AppProgress<PatternData> = { ...patternServer.initialProgress(), level };
   const submit = vi.fn(async (body: unknown): Promise<SubmitResultResponse<PatternData>> => {
     const { next, xpAwarded } = patternServer.applyResult(
@@ -56,7 +61,13 @@ function render(locale: 'en' | 'nb' | 'fr', level = 1) {
   act(() =>
     root.render(
       <I18nextProvider i18n={i18n}>
-        <PatternHuntApp locale={locale} progress={start} submitResult={submit} exit={vi.fn()} />
+        <PatternHuntApp
+          locale={locale}
+          progress={start}
+          submitResult={submit}
+          exit={vi.fn()}
+          setRoundInProgress={roundInProgress}
+        />
       </I18nextProvider>,
     ),
   );
@@ -213,5 +224,27 @@ describe('PatternHuntApp: "too fast to count" line (ENH-0037)', () => {
     const { questions } = render('fr');
     await playFast(questions, 0);
     expect($('[data-testid="game-too-fast"]')).toBeNull();
+  });
+});
+
+describe('PatternHuntApp: round in progress for "Back to menu" (ENH-0053)', () => {
+  it('false before the first answer, true after it, false on the result screen', async () => {
+    const { questions } = render('en');
+    expect(lastRound()).toBe(false);
+    now += 2000;
+    pick(nextOf(questions[0]!));
+    expect(lastRound()).toBe(true);
+    act(() => ($('.ph-next') as HTMLButtonElement).click());
+    await play(questions, [], 1);
+    expect($('h2')!.textContent).toBe('You got 10 of 10');
+    expect(lastRound()).toBe(false);
+  });
+
+  it('true on the "could not save" screen', async () => {
+    const { submit, questions } = render('en');
+    submit.mockRejectedValueOnce(new Error('offline'));
+    await play(questions, []);
+    expect($('[role="alert"]')).not.toBeNull();
+    expect(lastRound()).toBe(true);
   });
 });

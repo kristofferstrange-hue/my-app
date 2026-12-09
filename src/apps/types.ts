@@ -69,6 +69,20 @@ export interface AppComponentProps<Data> {
   submitResult: (result: unknown) => Promise<SubmitResultResponse<Data>>;
   /** Back to the landing page. */
   exit: () => void;
+  /**
+   * ENH-0053: tells the host whether a round is in progress, so its shared "Back to menu" button
+   * asks "Leave this round?" before leaving. Always passed; calling it is optional (a game that
+   * never calls it still gets the button, without the question). Call it from one `useEffect`:
+   *
+   *   useEffect(() => {
+   *     setRoundInProgress(answers.length > 0 && (phase.name === 'play' || phase.name === 'error'));
+   *   }, [answers.length, phase.name, setRoundInProgress]);
+   *
+   * In progress = at least one answer given and the round not sent yet (including the "could
+   * not save, try again" screen). Saving and the result screen are not in progress: leaving then
+   * loses nothing. The host resets it to `false` when the game is left or changed.
+   */
+  setRoundInProgress: (active: boolean) => void;
 }
 
 /**
