@@ -31,3 +31,11 @@ Tests: lint, typecheck green; unit 1394 + scripts 47 pass; build ok; e2e (CI=1, 
 New backlog items: none (suggested below, not filed: only SM/TL file in sprint 05)
 Blockers / needs from human: none. Suggest a bug: shared Otto line (.game-mascot__line, src/client/components/mascot/mascot.css) splits words at 320/200 ("Nouvea|u pays" in fr World trip), outside this item's files.
 Retro note: probing word em-widths in CI fonts first turned "make it fit" into one rule (font cap = box / longest word).
+
+## Handoff — tech-lead — BUG-0037, BUG-0029
+Outcome: done (review PASS, squash-merged to main as 380baf4; both → in-test)
+Changed: main — 380baf4 (world-trip.css, e2e/world-trip.spec.ts; CSS comment on where the font cap bites corrected in review) + this bookkeeping commit; BUG-0017 note (Otto line split also in World trip); branch kept
+Tests: lint, typecheck pass; unit 1394/1394, scripts 69/69; `git diff --check` clean; e2e (CI=1, CI fonts, desktop/mobile/tablet-chromium) world-trip + layout + language + a11y 123 passed / 3 skipped (wide suite skips on mobile by design). Font-cap probe 320-1280 px x 100/150/200%: caps 40→32.3 px at 320/200, and 20→17.2-19.3 px at 390-430 px / 100% (two narrow columns). CI + Deploy staging checked after push (see SM report).
+New backlog items: none
+Blockers / needs from human: none. WebKit not available here: World trip 320/200 belongs in the manual WebKit regression pass (cqi needs Safari 16+; older browsers fall back to normal size + break-word).
+Retro note: a viewport x text-size probe of computed font sizes took two minutes and corrected a "only at 200%" claim in the CSS comment.
