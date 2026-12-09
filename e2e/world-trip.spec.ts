@@ -1,12 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { EUROPE } from '../src/apps/world-trip/data/europe';
 import type en0 from '../src/apps/world-trip/i18n/en.json';
-import { makeRound, seededRng, type QuestionKind } from '../src/apps/world-trip/logic/questions';
+import {
+  makeRound,
+  poolForLevel,
+  seededRng,
+  QUESTION_KINDS,
+  type Question,
+  type QuestionKind,
+} from '../src/apps/world-trip/logic/questions';
 import { test, expect, type Page } from './fixtures';
 import { errorCode, postJson } from './helpers/api';
 import { loginAsLearner, loginViaApi, logout } from './helpers/auth';
 import { isProductionTarget, uniqueUsername } from './helpers/env';
 import { signInAsAdmin } from './helpers/seed';
+import { expectWholeWords } from './helpers/words';
 
 /**
  * "World trip" slice 1 (ENH-0045): a new kid sees the World trip card with "New!", plays a round
@@ -17,8 +25,17 @@ import { signInAsAdmin } from './helpers/seed';
  * inside their buttons. Plays rounds (writes progress), so it skips on production.
  *
  * The questions are random: the spec finds the country from the prompt text and the app's own
- * catalogs. The 320 px test fixes the clock, so the round (seeded from `Date.now()`) is known.
+ * catalogs. The layout tests fix the page clock, so the round (seeded from `Date.now()`) is known.
+ *
+ * Layout (BUG-0023, BUG-0029, BUG-0037), fixed seeds for every question kind and level in en, nb
+ * and fr: at 320 px with 200% text nothing scrolls sideways and words wrap only between words
+ * (answers, "What to remember", the country -> capital card, Next / Got it / result buttons); on
+ * a tablet (820 x 1180) and a desktop (1280 x 900) at 100% the four answers are 2 x 2 with whole
+ * names.
  */
+
+/** Seeds start here (a real date, so nothing in the app sees 1970). */
+const SEED_BASE = Date.UTC(2026, 11, 9);
 
 test.skip(isProductionTarget(), 'plays rounds (writes progress)');
 
@@ -182,9 +199,10 @@ async function newKid(page: Page, prefix: string, language: Lang) {
 
 /** Perfect rounds through the API (scored by the server as usual) until the kid is on `target`. */
 async function levelUpTo(page: Page, target: number) {
-  let level = 1;
+  const res0 = await page.request.get('/api/apps/world-trip/progress');
+  let level = ((await res0.json()) as { progress: { level: number } }).progress.level;
   for (let i = 0; i < 20 && level < target; i++) {
-    const answers = makeRound(level, seededRng(Date.now() + i)).map((q) => ({
+    const answers = makeRound(level, seededRng(SEED_BASE + 100_000 + i)).map((q) => ({
       kind: q.kind,
       country: q.country,
       chosen: q.country,
@@ -241,74 +259,265 @@ type BrowserDoc = {
   };
 };
 
-/** A time near now whose level-4 round starts with `kind` and has `code` among the options. */
-function seedFor(kind: QuestionKind, code: string): number {
-  const start = Date.now();
-  for (let s = start; s < start + 200_000; s++) {
-    const q = makeRound(4, seededRng(s))[0]!;
-    if (q.kind === kind && q.country !== code && q.options.includes(code)) return s;
+type Box = { x: number; y: number; width: number; height: number };
+
+/**
+ * The first fixed seed from SEED_BASE whose round on `level` starts with a `kind` question that
+ * has `code` among its wrong options. Deterministic, so every run gets the same round.
+ */
+function seedFor(level: number, kind: QuestionKind, code: string): { seed: number; q: Question } {
+  for (let seed = SEED_BASE; seed < SEED_BASE + 20_000; seed++) {
+    const q = makeRound(level, seededRng(seed))[0]!;
+    if (q.kind === kind && q.country !== code && q.options.includes(code)) return { seed, q };
   }
-  throw new Error(`no seed for ${kind} ${code}`);
+  throw new Error(`no seed for level ${level} ${kind} ${code}`);
 }
 
-test.describe('world trip on a 320 px phone with 200% text', () => {
+/** The option of a level's pool with the longest single word in `lang` (the hardest to fit). */
+function longestWordOption(lang: Lang, level: number, kind: QuestionKind): string {
+  const longest = (code: string) =>
+    Math.max(
+      ...optionText(lang, kind, code)
+        .split(/[\s\-‐]+/)
+        .map((w) => w.length),
+    );
+  return [...poolForLevel(level)].sort((a, b) => longest(b) - longest(a) || a.localeCompare(b))[0]!;
+}
+
+type Case = { level: number; kind: QuestionKind; code: string };
+
+/**
+ * One fixed question per level x kind (with the level's longest-word option as a wrong answer),
+ * plus the names QA saw split (BUG-0029, BUG-0037) on level 4. Sorted by level, so one kid can
+ * level up through them.
+ */
+const EXTRA: Record<Lang, { kind: QuestionKind; code: string }[]> = {
+  en: [
+    { kind: 'countryOf', code: 'LI' }, // Liechtenstein
+    { kind: 'countryOf', code: 'NL' }, // Netherlands
+    { kind: 'countryOf', code: 'BA' }, // Bosnia and Herzegovina
+    { kind: 'capitalOf', code: 'DK' }, // Copenhagen
+  ],
+  nb: [
+    { kind: 'countryOf', code: 'GB' }, // Storbritannia
+    { kind: 'countryOf', code: 'MK' }, // Nord-Makedonia
+    { kind: 'capitalOf', code: 'ME' }, // Podgorica
+  ],
+  fr: [
+    { kind: 'capitalOf', code: 'DK' }, // Copenhague
+    { kind: 'countryOf', code: 'ME' }, // Monténégro
+    { kind: 'countryOf', code: 'BA' }, // Bosnie-Herzégovine
+    { kind: 'capitalOf', code: 'AD' }, // Andorre-la-Vieille
+    { kind: 'countryOf', code: 'LI' }, // Liechtenstein
+  ],
+};
+function casesFor(lang: Lang): Case[] {
+  const out: Case[] = [];
+  for (let level = 1; level <= 4; level++)
+    for (const kind of QUESTION_KINDS)
+      out.push({ level, kind, code: longestWordOption(lang, level, kind) });
+  for (const x of EXTRA[lang]) out.push({ level: 4, ...x });
+  return out;
+}
+
+/** Opens World trip with the page clock fixed to `seed` and checks the first question is `q`. */
+async function openSeeded(page: Page, lang: Lang, seed: number, q: Question) {
+  await page.clock.setFixedTime(seed);
+  await page.goto('/apps/world-trip');
+  await expect(page.locator('html')).toHaveAttribute('lang', lang);
+  await expect(page.getByTestId('wt-prompt')).toHaveAttribute('data-kind', q.kind);
+  await expect(page.locator('.wt-option')).toHaveText(
+    q.options.map((c) => optionText(lang, q.kind, c)),
+  );
+}
+
+async function setTextSize(page: Page, size: string) {
+  await page.evaluate((s) => {
+    (globalThis as unknown as BrowserDoc).document.documentElement.style.fontSize = s;
+  }, size);
+}
+
+async function expectNoSidewaysScroll(page: Page, label: string) {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => {
+    const el = (globalThis as unknown as BrowserDoc).document.documentElement;
+    return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+  });
+  expect(scrollWidth, `${label}: sideways scroll`).toBeLessThanOrEqual(clientWidth);
+}
+
+/**
+ * Every button in `selector` is at least 44 px high and wide, inside the screen, its content
+ * does not spill, and no two overlap.
+ * TODO(ENH-0053): use `expectButtonsFit` from e2e/helpers/layout.ts once it is on main.
+ */
+async function expectButtonsFit(page: Page, label: string, selector: string) {
+  const width = page.viewportSize()!.width;
+  const buttons = page.locator(selector);
+  const n = await buttons.count();
+  expect(n, `${label}: no buttons for ${selector}`).toBeGreaterThan(0);
+  const boxes: Box[] = [];
+  for (let i = 0; i < n; i++) {
+    const button = buttons.nth(i);
+    const b = (await button.boundingBox())!;
+    const name = `${label}: button "${(await button.textContent())?.trim()}"`;
+    expect(b.height, `${name} height`).toBeGreaterThanOrEqual(44);
+    expect(b.width, `${name} width`).toBeGreaterThanOrEqual(44);
+    expect(b.x, `${name} left edge`).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width, `${name} right edge`).toBeLessThanOrEqual(width);
+    const spill = await button.evaluate((el) => {
+      const e = el as unknown as {
+        scrollWidth: number;
+        clientWidth: number;
+        getBoundingClientRect(): { left: number; right: number };
+        querySelectorAll(s: string): ArrayLike<{
+          getBoundingClientRect(): { left: number; right: number; width: number };
+        }>;
+      };
+      const box = e.getBoundingClientRect();
+      const out = Array.from(e.querySelectorAll('span'))
+        .map((c) => c.getBoundingClientRect())
+        .filter((r) => r.width > 1)
+        .some((r) => r.left < box.left - 0.5 || r.right > box.right + 0.5);
+      return e.scrollWidth > e.clientWidth || out;
+    });
+    expect(spill, `${name} content spills`).toBe(false);
+    boxes.push(b);
+  }
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++) {
+      const [a, b] = [boxes[i]!, boxes[j]!];
+      const apart =
+        a.x + a.width <= b.x + 0.5 ||
+        b.x + b.width <= a.x + 0.5 ||
+        a.y + a.height <= b.y + 0.5 ||
+        b.y + b.height <= a.y + 0.5;
+      expect(apart, `${label}: buttons ${i + 1} and ${j + 1} overlap`).toBe(true);
+    }
+}
+
+/** The four answers in two rows of two (BUG-0037), like Math and Pattern hunt. */
+async function expectTwoByTwo(page: Page, label: string) {
+  const boxes: Box[] = [];
+  for (let i = 0; i < 4; i++) boxes.push((await page.locator('.wt-option').nth(i).boundingBox())!);
+  const rows = new Set(boxes.map((b) => Math.round(b.y)));
+  const cols = new Set(boxes.map((b) => Math.round(b.x)));
+  expect(rows.size, `${label}: answer rows`).toBe(2);
+  expect(cols.size, `${label}: answer columns`).toBe(2);
+}
+
+/** Everything a wrong answer shows: answers, feedback, "What to remember", the card, Got it. */
+async function expectWrongAnswerFits(page: Page, label: string) {
+  await expect(page.getByTestId('wt-why')).toBeVisible();
+  await expectNoSidewaysScroll(page, label);
+  await expectButtonsFit(page, `${label} answers`, '.wt-option');
+  await expectButtonsFit(page, `${label} got it`, '.wt-button');
+  await expectWholeWords(page, `${label} answers`, '.wt-option');
+  await expectWholeWords(page, `${label} feedback`, '[data-testid="wt-feedback"]');
+  await expectWholeWords(page, `${label} what to remember`, '[data-testid="wt-why"]');
+  await expectWholeWords(page, `${label} card rows`, '.wt-card__row');
+  await expectWholeWords(page, `${label} got it`, '.wt-button');
+}
+
+test.describe('world trip on a 320 px phone with 200% text, fixed rounds (BUG-0023, BUG-0029)', () => {
   test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
 
-  const CASES = [
-    { lang: 'en', kind: 'countryOf', code: 'BA' }, // Bosnia and Herzegovina
-    { lang: 'fr', kind: 'capitalOf', code: 'AD' }, // Andorre-la-Vieille
-  ] as const;
-
-  for (const { lang, kind, code } of CASES) {
-    test(`long names wrap inside their buttons (${lang} ${optionText(lang, kind, code)})`, async ({
+  for (const lang of ['en', 'nb', 'fr'] as const) {
+    test(`${lang}: every question kind and level, a wrong answer, then the result`, async ({
       page,
+      pageErrors,
     }) => {
       await newKid(page, `trip320${lang}`, lang);
-      await levelUpTo(page, 4);
-      await page.clock.setFixedTime(seedFor(kind, code));
-      await page.goto('/apps/world-trip');
-      await expect(page.locator('html')).toHaveAttribute('lang', lang);
       const cat = CATALOG[lang];
-      const options = page.getByRole('group', { name: cat.options }).getByRole('button');
-      await expect(options).toHaveCount(4);
-      await page.evaluate(() => {
-        (globalThis as unknown as BrowserDoc).document.documentElement.style.fontSize = '200%';
-      });
-      const long = options.filter({ hasText: optionText(lang, kind, code) });
-      await expect(long).toHaveCount(1);
-      // Pick the long name (it is wrong): the explanation and the card show it too.
-      await long.click();
-      await expect(page.getByTestId('wt-why')).toBeVisible();
-
-      for (let i = 0; i < 4; i++) {
-        const fits = await options.nth(i).evaluate((el) => {
-          const b = el as unknown as {
-            scrollWidth: number;
-            clientWidth: number;
-            getBoundingClientRect(): { left: number; right: number };
-            querySelector(s: string): { getBoundingClientRect(): { left: number; right: number } };
-          };
-          const box = b.getBoundingClientRect();
-          const text = b.querySelector('span:last-child').getBoundingClientRect();
-          return b.scrollWidth <= b.clientWidth && text.left >= box.left && text.right <= box.right;
-        });
-        expect(fits).toBe(true);
-        const box = (await options.nth(i).boundingBox())!;
-        expect(box.height).toBeGreaterThanOrEqual(44);
-        expect(box.x).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.width).toBeLessThanOrEqual(320);
+      const cases = casesFor(lang);
+      let last: { seed: number; q: Question; level: number } | undefined;
+      for (const { level, kind, code } of cases) {
+        if (level > 1) await levelUpTo(page, level);
+        const { seed, q } = seedFor(level, kind, code);
+        const label = `${lang} L${level} ${kind} ${optionText(lang, kind, code)}`;
+        await openSeeded(page, lang, seed, q);
+        await setTextSize(page, '200%');
+        await expectNoSidewaysScroll(page, `${label} before`);
+        await expectButtonsFit(page, `${label} before`, '.wt-option');
+        await expectWholeWords(page, `${label} before`, '.wt-option');
+        await expectWholeWords(page, `${label} prompt`, '[data-testid="wt-prompt"]');
+        // Pick the long name (it is wrong): the explanation and the card show it too.
+        await page.locator('.wt-option').nth(q.options.indexOf(code)).click();
+        await expect(page.getByTestId('wt-card')).toContainText(countryName(lang, code));
+        await expect(page.getByRole('button', { name: cat.why.gotIt })).toBeVisible();
+        await expectWrongAnswerFits(page, label);
+        const prompt = (await page.getByTestId('wt-prompt').boundingBox())!;
+        const otto = (await page.getByTestId('game-mascot').boundingBox())!;
+        const why = (await page.getByTestId('wt-why').boundingBox())!;
+        expect(prompt.y + prompt.height).toBeLessThanOrEqual(otto.y + 1);
+        expect(otto.y + otto.height).toBeLessThanOrEqual(why.y + 1);
+        last = { seed, q, level };
       }
-      const prompt = (await page.getByTestId('wt-prompt').boundingBox())!;
-      const otto = (await page.getByTestId('game-mascot').boundingBox())!;
-      const why = (await page.getByTestId('wt-why').boundingBox())!;
-      expect(prompt.y + prompt.height).toBeLessThanOrEqual(otto.y + 1);
-      expect(otto.y + otto.height).toBeLessThanOrEqual(why.y + 1);
-      const { scrollWidth, clientWidth } = await page.evaluate(() => {
-        const el = (globalThis as unknown as BrowserDoc).document.documentElement;
-        return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
-      });
-      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+
+      // Finish the last round (its questions are known from the seed) and check the result.
+      const round = makeRound(last!.level, seededRng(last!.seed));
+      await page.getByRole('button', { name: cat.why.gotIt }).click();
+      for (let i = 1; i < round.length; i++) {
+        const q = round[i]!;
+        await expect(page.getByTestId('wt-prompt')).toHaveAttribute('data-kind', q.kind);
+        await expect(page.locator('.wt-option')).toHaveText(
+          q.options.map((c) => optionText(lang, q.kind, c)),
+        );
+        await page.locator('.wt-option').nth(q.options.indexOf(q.country)).click();
+        const next = page.getByRole('button', { name: i < 9 ? cat.next : cat.finish });
+        await expect(next).toBeVisible();
+        if (i === 1 || i === 9) {
+          await expectNoSidewaysScroll(page, `${lang} question ${i + 1}`);
+          await expectButtonsFit(page, `${lang} question ${i + 1} next`, '.wt-button');
+          await expectWholeWords(page, `${lang} question ${i + 1} next`, '.wt-button');
+          await expectWholeWords(page, `${lang} question ${i + 1} feedback`, '.wt-feedback');
+        }
+        await next.click();
+      }
+      await expect(
+        page.getByRole('heading', { level: 2, name: TEXT[lang].result(9) }),
+      ).toBeVisible();
+      await expectNoSidewaysScroll(page, `${lang} result`);
+      await expectButtonsFit(page, `${lang} result`, '.wt-button');
+      await expectWholeWords(page, `${lang} result buttons`, '.wt-button');
+      await expectWholeWords(
+        page,
+        `${lang} result text`,
+        '.wt-result__title, .wt-result__otto, .wt-result__xp, .wt-result__level, .wt-result__goal',
+      );
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});
+
+/** Tablet and desktop at 100% text (BUG-0037): one per device project, the phone has its own. */
+const WIDE: Record<string, { width: number; height: number }> = {
+  'tablet-chromium': { width: 820, height: 1180 },
+  'desktop-chromium': { width: 1280, height: 900 },
+};
+
+test.describe('world trip on tablet and desktop: 2 x 2 answers, whole names (BUG-0037)', () => {
+  test.setTimeout(240_000);
+
+  for (const lang of ['en', 'nb', 'fr'] as const) {
+    test(`${lang}: every question kind and level`, async ({ page, pageErrors }, testInfo) => {
+      const size = WIDE[testInfo.project.name];
+      test.skip(!size, 'tablet and desktop projects only (320 px is covered above)');
+      await page.setViewportSize(size!);
+      await newKid(page, `tripwide${lang}`, lang);
+      for (const { level, kind, code } of casesFor(lang)) {
+        if (level > 1) await levelUpTo(page, level);
+        const { seed, q } = seedFor(level, kind, code);
+        const label = `${lang} ${size!.width}px L${level} ${kind} ${optionText(lang, kind, code)}`;
+        await openSeeded(page, lang, seed, q);
+        await expectTwoByTwo(page, `${label} before`);
+        await expectButtonsFit(page, `${label} before`, '.wt-option');
+        await expectWholeWords(page, `${label} before`, '.wt-option');
+        await page.locator('.wt-option').nth(q.options.indexOf(code)).click();
+        await expectTwoByTwo(page, `${label} after`);
+        await expectWrongAnswerFits(page, label);
+      }
+      expect(pageErrors).toEqual([]);
     });
   }
 });
