@@ -88,3 +88,13 @@ CI: NOT run (GitHub Actions billing block). 56288d4 (ENH-0047) and 814447b were 
 New backlog items: none. TASK-0059 ready (M, value 3: RSA-OAEP encrypted code artifact, private key in local .env). BUG-0038 ready (M: d:<username> 10/24h, q:<client> 10/h, q:all 100/24h on USERNAME_TAKEN; Unlock clears both).
 Blockers / needs from human: none new (audit steps B and C still stand). TASK-0059 will need the human's go to add one repo variable.
 Retro note: the devops mutation check made the guard review fast; visibility assumptions should live in ADRs.
+
+## Handoff — developer — ENH-0050
+Outcome: done (in-review), branch `feat/ENH-0050-world-trip-flags` (main c570a78 merged in).
+Changed: new `src/apps/world-trip/data/flags.ts` (45 flags as shapes, 18 simplified emblems), `data/flagLookalikes.ts`, `client/Flag.tsx`, `client/flag.css`; App, logic (questions, explain), server, i18n en/nb/fr, `world-trip.css` (flag option variant only), `e2e/world-trip.spec.ts` (local `expectButtonsFit` kept), CHANGELOG, sprint-03 french-check.
+Behaviour: 5 of 10 questions per round are flag questions (both kinds, at least 2 each); LU (L1), MC (L2), SM/VA (L4) get flag questions only; look-alike flags come first among the wrong options. Server: flag kinds accept the 45 codes, capital kinds the 41; anything else gets 400. Flag buttons are named "Flag n"; a wrong pick shows both flags (named by country), a hint and the colours.
+Bundle: game chunk +4.65 KB gzip (2936 -> 7587 B); main bundle +25 B (drawings kept out of the registry path). CSP unchanged.
+Tests: lint, typecheck, build OK; vitest 1525/1525, test:scripts 76/76; e2e (CI fonts, 3 projects) world-trip + layout + language + a11y + back-to-menu: all passed (desktop 54, mobile 54 + 26, tablet 75; 3 skipped by design), 0 failed. CI not run (Actions billing).
+New backlog items: none (proposed: S4 bug, Otto's speech bubble breaks "Nouvea|u pays" mid-word at 320 px / 200 % in fr; shared mascot, not covered by expectWholeWords).
+Blockers / needs from human: none. QA: screenshot sheet of the 45 flags for the test report.
+Retro note: pinning the page clock and stepping it 2 s per answer made random flag rounds testable and kept XP checks real.
