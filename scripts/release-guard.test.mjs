@@ -70,6 +70,29 @@ describe('CI paths-ignore list', () => {
     assert.match(read('.github/workflows/ci.yml'), /^\s{2}workflow_dispatch:/m);
   });
 
+  // TASK-0061: e2e is sharded inside ci.yml, so each commit keeps exactly one ci.yml run and the
+  // release guard's "ci.yml run conclusion" still covers the whole e2e suite.
+  test('ci.yml runs e2e in 3 shards plus one E2E aggregate job in the same workflow', () => {
+    const yaml = read('.github/workflows/ci.yml');
+    assert.match(yaml, /^\s+fail-fast: false$/m);
+    assert.match(yaml, /^\s+shard: \[1, 2, 3\]$/m);
+    assert.match(yaml, /npm run test:e2e -- --shard=\$\{\{ matrix\.shard \}\}\/3/);
+    assert.match(yaml, /name: playwright-report-e2e-shard-\$\{\{ matrix\.shard \}\}/);
+    assert.match(yaml, /^ {2}e2e:\n {4}name: E2E\n {4}needs: e2e-shard\n {4}if: always\(\)$/m);
+    for (const f of [
+      'deploy-staging.yml',
+      'deploy-production.yml',
+      '_deploy.yml',
+      'admin-access.yml',
+    ]) {
+      assert.doesNotMatch(
+        read(`.github/workflows/${f}`),
+        /test:e2e/,
+        `${f} must not run the e2e suite`,
+      );
+    }
+  });
+
   test('ignores prose', () => {
     for (const p of [
       'team/backlog/TASK-0053.md',

@@ -57,10 +57,20 @@ jobs:
       - name: Dependency audit
         run: npm audit --audit-level=high
 
-  e2e:
-    name: E2E (Playwright, headless)
+  # TASK-0061: the e2e suite runs in 3 Playwright shards in parallel (one job each, 20 min each),
+  # inside this same workflow, so every commit still has exactly one ci.yml run and the release
+  # guard (.github/scripts/release-guard.mjs reads the run conclusion) is unchanged. Never move e2e
+  # into another workflow file. Every shard has its own runner and local D1, and runs the
+  # `local-d1` setup and `zero-admin` teardown projects itself (Playwright does not shard them).
+  # The `E2E` job below is the single check to look at: green only if all shards are green.
+  e2e-shard:
+    name: E2E shard ${{ matrix.shard }}/3 (Playwright, headless)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -85,13 +95,33 @@ jobs:
             echo "::notice::No Playwright specs in e2e/ yet (QA harness TASK-0003). Skipping."
             echo "present=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Run e2e (local preview of the build, desktop + mobile)
+      - name: Run e2e shard ${{ matrix.shard }}/3 (local preview of the build, desktop + mobile + tablet)
         if: steps.specs.outputs.present == 'true'
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
+      # One artifact per shard (unique name), so shards never overwrite each other's report.
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-e2e
+          name: playwright-report-e2e-shard-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
+
+  # Aggregate check for the shards (TASK-0061). Fails if any shard failed, timed out or was
+  # cancelled, so "E2E" stays one green/red signal per commit.
+  e2e:
+    name: E2E
+    needs: e2e-shard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: All e2e shards passed
+        env:
+          SHARDS_RESULT: ${{ needs.e2e-shard.result }}
+        run: |
+          echo "e2e shards: $SHARDS_RESULT"
+          if [ "$SHARDS_RESULT" != "success" ]; then
+            echo "::error::At least one e2e shard did not pass ($SHARDS_RESULT). Open the failed 'E2E shard n/3' job and its playwright-report-e2e-shard-n artifact."
+            exit 1
+          fi
