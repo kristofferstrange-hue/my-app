@@ -7,3 +7,11 @@ Tests: none (team/ files only; paths-ignore skips CI).
 New backlog items: none
 Blockers / needs from human: none. Risk for SM: staging has 0 admins; devops must bootstrap a staging admin + test kid before QA.
 Retro note: Re-refining old items (ENH-0011) against current main caught missing fr, rollback and setRoundInProgress gaps.
+
+## Handoff — developer — BUG-0039
+Outcome: done
+Changed: branch `fix/BUG-0039-compare-dup` (server.ts, logic/fractions.ts exports `roundKey`, server.test.ts, CHANGELOG).
+Tests: new server tests red before the fix, green after; lint, typecheck, unit (1634) and build green on the ENH-0048 branch that contains it. E2E: see ENH-0048.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: The client already had the right key; exporting it was the whole fix.
