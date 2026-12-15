@@ -6,7 +6,9 @@ import { createI18n } from '../../../client/i18n';
 import type { AppProgress, SubmitResultResponse } from '../../types';
 import {
   choiceKey,
+  gcd,
   isRightChoice,
+  sameValue,
   makeRound,
   seededRng,
   type AskedQuestion,
@@ -228,6 +230,102 @@ describe('FractionBakeryApp (ENH-0044)', () => {
     expect($('[data-testid="fb-why"]')).toBeNull();
     expect(text('fb-feedback')).toBe('Right!');
     expect($$('.fb-option').every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
+  });
+});
+
+describe('FractionBakeryApp: equal fractions and simplest form (ENH-0048)', () => {
+  it('"2/4 = ?/8" (en): a missing-number box, number answers, a miss shows both pictures cut', async () => {
+    const { submit, questions } = render('en', 4);
+    const q = skipTo(questions, (x) => x.blank === 'n');
+    const k = q.k!;
+    expect(text('fb-question')).toContain('Fill in the missing number.');
+    const parts = $$('[data-testid="fb-equation-question"] .fb-frac');
+    expect(parts.map((f) => f.getAttribute('aria-label'))).toEqual([
+      `${q.n} of ${q.d}`,
+      `? of ${q.d * k}`,
+    ]);
+    expect($$('[data-testid="fb-blank"]')).toHaveLength(1);
+    expect($$('.fb-option').map((b) => b.textContent)).toEqual(
+      q.options.map((o) => typeof o !== 'string' && String(o.n)),
+    );
+    pick(wrongOf(q));
+    expect(text('fb-feedback')).toBe(`Not quite. The right answer is ${q.n * k}${q.d * k}.`);
+    const pics = $$('[data-testid="fb-cut-pic"] svg');
+    expect(pics.map((p) => [p.getAttribute('data-n'), p.getAttribute('data-d')])).toEqual([
+      [String(q.n), String(q.d)],
+      [String(q.n * k), String(q.d * k)],
+    ]);
+    // Same coloured area: the finer picture is the coarse one plus thin cut lines.
+    expect(pics[1]!.querySelectorAll('[data-coloured="true"]')).toHaveLength(q.n);
+    expect(pics[1]!.querySelectorAll('[data-testid="fb-cut-line"]')).toHaveLength(q.d * (k - 1));
+    expect(pics[0]!.querySelectorAll('[data-testid="fb-cut-line"]')).toHaveLength(0);
+    expect($('[data-testid="fb-equation"]')!.getAttribute('aria-label')).toBe(
+      `${q.n} of ${q.d} is the same as ${q.n * k} of ${q.d * k}`,
+    );
+    expect($('[data-testid="fb-equation"]')!.textContent).toBe(
+      `${q.n}${q.d}=${q.n} × ${k}${q.d} × ${k}=${q.n * k}${q.d * k}`,
+    );
+    expect(text('fb-why-line')).toBe(
+      `Cut every piece into ${k}: there are ${k} times as many pieces, and ${k} times as many coloured ones. The amount stays the same.`,
+    );
+    nextButton();
+    const rest = questions.slice(questions.indexOf(q) + 1);
+    for (const x of rest) {
+      now += 2000;
+      pick(rightOf(x));
+      nextButton();
+    }
+    await settle();
+    const sent = (submit.mock.calls[0]![0] as { answers: Record<string, unknown>[] }).answers;
+    expect(sent.every((a) => a.kind === 'equiv' && typeof a.k === 'number' && a.blank)).toBe(true);
+    expect(sent.some((a) => 'options' in a)).toBe(false);
+  });
+
+  it('"3/? = 9/12" (fr): the bottom is missing, number answers, the equation multiplies', () => {
+    const { questions } = render('fr', 4);
+    const q = skipTo(questions, (x) => x.blank === 'd');
+    expect(text('fb-question')).toContain('Trouve le nombre qui manque.');
+    expect(
+      $$('[data-testid="fb-equation-question"] .fb-frac').map((f) => f.getAttribute('aria-label')),
+    ).toEqual([`${q.n} sur ?`, `${q.n * q.k!} sur ${q.d * q.k!}`]);
+    expect($$('.fb-option').map((b) => b.textContent)).toEqual(
+      q.options.map((o) => typeof o !== 'string' && String(o.d)),
+    );
+    pick(wrongOf(q));
+    expect(text('fb-equation')).toContain(`${q.n} × ${q.k}`);
+  });
+
+  it('the picture question (nb): the fraction and its picture, 4 named pictures', () => {
+    const { questions } = render('nb', 4);
+    const p = skipTo(questions, (x) => x.blank === 'pic');
+    expect(text('fb-question')).toContain('Hvilket bilde viser like mye?');
+    expect($('.fb-question svg')!.getAttribute('aria-label')).toBe(
+      `${p.n} av ${p.d} like store biter er farget.`,
+    );
+    expect($$('.fb-option svg').map((s) => s.getAttribute('aria-label'))).toEqual(
+      p.options.map((o) => typeof o !== 'string' && `${o.n} av ${o.d} like store biter er farget.`),
+    );
+    pick(wrongOf(p));
+    expect($$('[data-testid="fb-cut-pic"]')).toHaveLength(2);
+    expect(text('fb-equation')).toContain(`${p.n} · ${p.k}`);
+  });
+
+  it('simplest form (fr): a not-simplest pick says "you can still divide by"', () => {
+    const { questions } = render('fr', 5);
+    const q = skipTo(questions, (x) => x.kind === 'simplify');
+    expect(text('fb-question')).toContain('Écris-la sous sa forme la plus simple.');
+    const trap = wrongOf(q, (o) => typeof o !== 'string' && sameValue(o, q));
+    if (typeof trap === 'string') throw new Error('no trap');
+    pick(trap);
+    const g = gcd(q.n, q.d);
+    const lines = $$('[data-testid="fb-why-line"]').map((l) => l.textContent);
+    expect(lines).toEqual([
+      `Divise le nombre du haut et celui du bas par ${g}.`,
+      `Tu peux encore diviser par ${gcd(trap.n, trap.d)}.`,
+    ]);
+    expect(text('fb-equation')).toContain(`${q.n} : ${g}`);
+    const pics = $$('[data-testid="fb-cut-pic"] svg');
+    expect(pics[0]!.getAttribute('data-cut')).toBe(String(g));
   });
 });
 

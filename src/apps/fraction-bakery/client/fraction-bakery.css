@@ -1,6 +1,7 @@
 /*
  * "Fraction bakery" (ENH-0044). Mobile first: fits 320 px, also with 200% text, no horizontal
- * scroll. Built from Pattern hunt's layout. Nothing here animates (prefers-reduced-motion).
+ * scroll. Built from Pattern hunt's layout. Only the thin cut lines of ENH-0048 animate, and not
+ * with prefers-reduced-motion.
  */
 
 .fb {
@@ -318,7 +319,8 @@
   min-height: 2.75rem;
 }
 
-.fb-options--pick .fb-option {
+.fb-options--pick .fb-option,
+.fb-options--equiv-pic .fb-option {
   flex-wrap: nowrap;
   flex-direction: column;
   gap: 0.25rem;
@@ -444,4 +446,147 @@
 .fb-options--half .fb-option,
 .fb-options--compare .fb-option {
   padding-inline: min(0.5rem, 2vw);
+}
+
+/* ---- ENH-0048: equal fractions and simplest form ---- */
+
+/* "2/4 = ?/8" and the equation line `2/4 = (2 × 2)/(4 × 2) = 4/8`; wraps between parts only. */
+.fb-equation {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.fb-equation__sign {
+  font-weight: 800;
+  font-size: 1.25rem;
+}
+
+.fb-equation__sign--big {
+  font-size: clamp(1.75rem, 8vw, 2.25rem);
+}
+
+.fb-equation--why {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+/* The missing number: a dashed box, so "?" is not read as a digit. */
+.fb-frac__blank {
+  color: #b45309;
+  border: 0.08em dashed currentColor;
+  border-radius: 0.2em;
+  padding: 0 0.2em;
+}
+
+.fb-frac__n.fb-frac__blank {
+  border-bottom: 0.12em solid #1e1b4b;
+}
+
+.fb-frac--work {
+  color: #0f766e;
+}
+
+/* "Which picture shows the same amount?": the fraction next to its picture. */
+.fb-question__same {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+}
+
+.fb-question__same .fb-bar.fb-pic--question {
+  width: min(16rem, 100%);
+}
+
+/* A number on an answer button ("4" for "2/4 = ?/8"). */
+.fb-option__number {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The two pictures of the same amount: pizzas side by side, bars one above the other. */
+.fb-cut-pics {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem 0.75rem;
+}
+
+.fb-cut-pics--pizza {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fb-cut-pics__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.fb-cut-pics--bar .fb-cut-pics__item {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.fb-pizza.fb-pic--cut {
+  width: min(9rem, 100%);
+}
+
+.fb-bar.fb-pic--cut {
+  width: 100%;
+}
+
+/* The cut lines draw in one after another (about a second in all). */
+.fb-cut {
+  animation: fb-cut-in 0.35s ease-out both;
+}
+
+.fb-cut--1 {
+  animation-delay: 0.08s;
+}
+.fb-cut--2 {
+  animation-delay: 0.16s;
+}
+.fb-cut--3 {
+  animation-delay: 0.24s;
+}
+.fb-cut--4 {
+  animation-delay: 0.32s;
+}
+.fb-cut--5 {
+  animation-delay: 0.4s;
+}
+.fb-cut--6 {
+  animation-delay: 0.48s;
+}
+.fb-cut--7 {
+  animation-delay: 0.56s;
+}
+.fb-cut--8 {
+  animation-delay: 0.64s;
+}
+.fb-cut--9 {
+  animation-delay: 0.72s;
+}
+
+@keyframes fb-cut-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fb-cut {
+    animation: none;
+  }
 }
