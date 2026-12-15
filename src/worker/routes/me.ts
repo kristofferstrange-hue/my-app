@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import type { MeResponse } from '../../shared/auth';
+import { viewFor, type DailyGoalResponse } from '../../shared/daily-goal';
 import { validateUpdateMe } from '../../shared/me';
 import {
   DAILY_REWARD_XP_CAP,
@@ -10,6 +11,7 @@ import {
   type EquipResponse,
   type MyRewardsResponse,
 } from '../../shared/rewards';
+import { getDailyGoalState } from '../db/daily-goal';
 import { getEquipped, getRewardState, setEquipped } from '../db/rewards';
 import { toPublicUser, updateUserLanguage } from '../db/users';
 import { apiError } from '../http/errors';
@@ -31,6 +33,8 @@ import type { AppEnv } from '../types';
  *   outfit the user's reward XP has unlocked: otherwise `409 NOT_UNLOCKED` and nothing changes
  *   (also without any reward XP yet). `400 VALIDATION {fields: ['equipped']}` for a missing
  *   key, an id that is not an outfit, or a body that is not JSON. Nothing is spent.
+ * - `GET /daily-goal` (ENH-0020) -> `200 {dailyGoal: {goal, today, metToday, daysInRow}}` for
+ *   the signed-in user's current Europe/Oslo day. Read-only; rounds write it.
  */
 export const me = new Hono<AppEnv>();
 
@@ -60,6 +64,11 @@ me.get('/rewards', async (c) => {
       equipped,
     },
   });
+});
+
+me.get('/daily-goal', async (c) => {
+  const state = await getDailyGoalState(c.env.DB, c.var.user!.id);
+  return c.json<DailyGoalResponse>({ dailyGoal: viewFor(state, rewardDay(c.var.now())) });
 });
 
 me.patch('/rewards', async (c) => {

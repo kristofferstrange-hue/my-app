@@ -93,6 +93,11 @@ describe('POST /api/apps/:appId/results', () => {
       progress: { xp: 30, level: 1, data: { rounds: 1, best: 3, lastPlayedAt: T0.toISOString() } },
       xpAwarded: 30,
       reward: { xpAdded: 30, capped: false, capReachedNow: false, unlocked: [] },
+      // ENH-0020: a round with XP counts towards the daily goal.
+      dailyGoal: {
+        view: { goal: 3, today: 1, metToday: false, daysInRow: 0 },
+        justMet: false,
+      },
     });
 
     const second = await submit({ total: 10, correct: 10 });
