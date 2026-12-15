@@ -9,6 +9,11 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-15
+
+Released from `6f29b22` (Deploy production run 49567946607). No database migrations; rolling back to
+v0.11.1 is safe (see the runbook).
+
 ### Added
 
 - Every game has a "Back to menu" button above its title; in the middle of a round it first asks "Leave this round?" (an unfinished round saves nothing, XP and level stay as they were). ENH-0053

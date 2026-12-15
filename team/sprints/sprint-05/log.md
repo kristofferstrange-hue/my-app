@@ -172,3 +172,11 @@ Tests: local: npm ci, test:scripts 82/82, lint + prettier, typecheck, vitest 161
 New backlog items: TASK-0061 (e2e job at the 20-min timeout limit). TASK-0060 → done (verified from the run log).
 Blockers / needs from human: none. Staging now has no admin, so QA needs the runbook's local bootstrap path to get an admin.
 Retro note: the e2e suite is at 18-19 of its 20 minutes, so the next spec added will turn CI red. Fix this before adding more specs.
+
+## Handoff — devops-engineer — v0.12.0 production release + bookkeeping
+Outcome: done. Deploy production run 49567946607 (tag v0.12.0 → `6f29b22`) green. Release guard used the commit's own runs (CI on `6f29b22` green on attempt 2 + staging green; no ancestor). D1 "No migrations to apply" (14:52:34 UTC); restore point 2026-12-15T14:52:33Z. Worker `skillquest` version `f6f9237b-32ac-4dc1-bee1-a332eddefdc2` deployed 14:52:44 UTC; PIN_PEPPER kept. Live visibility step printed 'public'; admin-code step generated no code and no artifact. Production URL: https://skillquest.eikeli.workers.dev. Staging URL unchanged (skillquest-staging).
+Changed: main fast-forwarded to 280c45e (chore/sprint-05-tl-bookkeeping), then one bookkeeping commit: CHANGELOG [Unreleased] → [0.12.0] - 2026-12-15, runbook Release history row v0.12.0, "Released to production in v0.12.0" notes on ENH-0053, ENH-0044, ENH-0050, ENH-0047, BUG-0037, BUG-0029, BUG-0038, TASK-0053, TASK-0058, TASK-0060, this entry.
+Tests: smoke 11/11 in mcr.microsoft.com/playwright:v1.65.1-noble (job 152627080924) incl. /api/health = 6f29b22 (EXPECTED_VERSION). Unit/script tests in the deploy job green.
+New backlog items: none.
+Blockers / needs from human: none.
+Retro note: the CHANGELOG [0.12.0] section has no lines for BUG-0037, BUG-0029, TASK-0053, TASK-0058, TASK-0060 (only ENH-0053/0044/0050/0047 and BUG-0038); the tech writer should add them when they work on v0.12.0 release notes.
