@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from '../../../client/i18n';
 import type { AppProgress, SubmitResultResponse } from '../../types';
 import { handAngles, sameTime } from '../logic/clock';
+import { digitalTime, faceTime, is24Hour } from '../logic/digital';
+import { makeMatchRound } from '../logic/match';
 import { makeRound, seededRng, type Question } from '../logic/questions';
 import { timeInWords } from '../logic/wording';
 import { tellTime } from '../manifest';
@@ -997,5 +999,217 @@ describe('Otto reacts in the game (ENH-0027)', () => {
     );
     expect(container.textContent).not.toContain('Every round makes you better');
     expect(container.querySelectorAll('[data-testid="tt-encourage"]')).toHaveLength(1);
+  });
+});
+
+describe('Mode picker and "Match the clock" (ENH-0011)', () => {
+  const LEVEL4: AppProgress<TellTimeData> = { xp: 300, level: 4, data: initialData() };
+  const round = makeMatchRound(4, seededRng(SEED));
+  const late = round.findIndex((q) => is24Hour(q.time));
+  const early = round.findIndex((q) => !is24Hour(q.time));
+  const clocks = () => [...container.querySelectorAll<HTMLButtonElement>('.tt-clock-option')];
+  const rightClock = (q: Question) =>
+    clocks().find((b) => {
+      const svg = b.querySelector('svg.tt-clock')!;
+      return (
+        Number(svg.getAttribute('data-minute-angle')) === q.time.m * 6 &&
+        Number(svg.getAttribute('data-hour-angle')) ===
+          (faceTime(q.time).h % 12) * 30 + q.time.m * 0.5
+      );
+    })!;
+  const wrongClock = (q: Question) => clocks().find((b) => b !== rightClock(q))!;
+  const next = () => container.querySelector<HTMLButtonElement>('.tt-next')!;
+
+  /** Answers question `i` right or wrong (and moves on unless `stay`). */
+  function answer(i: number, right: boolean, stay = false) {
+    const q = round[i]!;
+    act(() => (right ? rightClock(q) : wrongClock(q)).click());
+    if (!stay) act(() => next().click());
+  }
+
+  it('starts on the picker: two big mode buttons and my level; no round in progress', () => {
+    render('en', vi.fn(), vi.fn(), LEVEL4, null);
+    const modes = [...container.querySelectorAll<HTMLButtonElement>('.tt-mode')];
+    // The text is the name; the small picture next to it is aria-hidden.
+    expect(modes.map((b) => b.querySelector('span')!.textContent)).toEqual([
+      'Read the clock',
+      'Match the clock',
+    ]);
+    expect(modes.every((b) => b.querySelector('svg')!.getAttribute('aria-hidden') === 'true')).toBe(
+      true,
+    );
+    expect(modes.every((b) => b.type === 'button')).toBe(true);
+    expect($('[data-testid="tt-level"]')!.textContent).toBe('Level 4');
+    expect($('h2')!.textContent).toBe('How do you want to play?');
+    expect($('svg.tt-clock')).toBeNull();
+    expect(lastRound()).toBe(false);
+  });
+
+  it.each([
+    ['nb', 'Hvordan vil du spille?', ['Les klokka', 'Finn riktig klokke']],
+    ['fr', 'Comment veux-tu jouer\u202f?', ['Lire l’horloge', 'Trouver la bonne horloge']],
+  ] as const)('picker in %s', (locale, title, names) => {
+    render(locale, vi.fn(), vi.fn(), LEVEL4, null);
+    expect($('h2')!.textContent).toBe(title);
+    expect([...container.querySelectorAll('.tt-mode > span')].map((b) => b.textContent)).toEqual(
+      names,
+    );
+  });
+
+  it('a 24-hour time at level 4 exists in the seeded round (test precondition)', () => {
+    expect(late).toBeGreaterThanOrEqual(0);
+    expect(early).toBeGreaterThanOrEqual(0);
+  });
+
+  it('shows the digital time and 4 clock buttons named Clock 1-4, the time never in a name', () => {
+    render('en', vi.fn(), vi.fn(), LEVEL4, 'match-clock');
+    expect(document.activeElement).toBe($('.tt-question'));
+    expect($('.tt-question')!.textContent).toBe('Which clock shows this time?');
+    expect($('[data-testid="tt-digital"]')!.textContent).toBe(digitalTime(round[0]!.time));
+    const group = $('.tt-clocks')!;
+    expect(group.getAttribute('role')).toBe('group');
+    expect(group.getAttribute('aria-label')).toBe('Choose the clock');
+    expect(clocks()).toHaveLength(4);
+    clocks().forEach((b, n) => {
+      expect(b.querySelector('.tt-clock-option__name')!.textContent).toBe(`Clock ${n + 1}`);
+      // The picture is hidden from assistive tech: the button's only name is "Clock N".
+      const svg = b.querySelector('svg')!;
+      expect(svg.getAttribute('aria-hidden')).toBe('true');
+      expect(svg.getAttribute('role')).toBeNull();
+      expect(svg.getAttribute('aria-label')).toBeNull();
+      expect(b.getAttribute('aria-label')).toBeNull();
+    });
+    expect(container.querySelectorAll('[role="img"]')).toHaveLength(0);
+    expect(lastRound()).toBe(false);
+  });
+
+  it('wrong on a 24-hour time: icon + text tags, the time in words with the part of day, the explanation and the 15 - 12 line', () => {
+    render('en', vi.fn(), vi.fn(), LEVEL4, 'match-clock');
+    for (let i = 0; i < late; i++) answer(i, true);
+    const q = round[late]!;
+    const face = faceTime(q.time);
+    const wrong = wrongClock(q);
+    act(() => wrong.click());
+    expect(lastRound()).toBe(true);
+    const words = `${timeInWords(face, 'en')} ${q.time.h <= 17 ? 'in the afternoon' : q.time.h <= 21 ? 'in the evening' : 'at night'}`;
+    expect($('[data-testid="tt-feedback"]')!.textContent).toBe(
+      `Not quite. ${digitalTime(q.time)} is ${words}.`,
+    );
+    // Not colour alone: a cross + "Not this one" on the pick, a check + "Right answer" on the
+    // right clock, whose hands are labelled for the explanation.
+    expect(wrong.dataset.state).toBe('wrong');
+    expect(wrong.querySelector('[data-testid="tt-clock-tag"]')!.textContent).toBe('Not this one');
+    expect(wrong.querySelector('.tt-icon')).not.toBeNull();
+    const right = rightClock(q);
+    expect(right.dataset.state).toBe('right');
+    expect(right.querySelector('[data-testid="tt-clock-tag"]')!.textContent).toBe('Right answer');
+    expect(right.querySelector('svg.tt-clock')!.getAttribute('data-highlight')).toBe('true');
+    expect(wrong.querySelector('svg.tt-clock')!.getAttribute('data-highlight')).toBeNull();
+    expect(clocks().every((b) => b.disabled)).toBe(true);
+    // ENH-0013 explanation for the clock face, then the 24-hour line, in the live region.
+    const status = $('[role="status"]')!;
+    expect(status.querySelector('[data-testid="tt-why-rule"]')!.textContent).toMatch(
+      new RegExp(` ${timeInWords(face, 'en')}\\.$`),
+    );
+    const part =
+      q.time.h <= 17 ? 'in the afternoon' : q.time.h <= 21 ? 'in the evening' : 'at night';
+    expect(status.querySelector('[data-testid="tt-hour24"]')!.textContent).toBe(
+      `${q.time.h} is ${face.h} ${part} (${q.time.h} - 12 = ${face.h})`,
+    );
+    // Otto helps, in the same live region (shared feedback path: his sound plays from there).
+    expect(status.querySelector('[data-testid="game-mascot"]')!.getAttribute('data-mood')).toBe(
+      'help',
+    );
+    expect(next().textContent).toBe('Got it');
+    expect(document.activeElement).toBe(next());
+  });
+
+  it('right on a 12-hour time: the words without the part of day, no explanation', () => {
+    render('en', vi.fn(), vi.fn(), LEVEL4, 'match-clock');
+    for (let i = 0; i < early; i++) answer(i, true);
+    const q = round[early]!;
+    answer(early, true, true);
+    expect($('[data-testid="tt-feedback"]')!.textContent).toBe(
+      `Right! ${digitalTime(q.time)} is ${timeInWords(q.time, 'en')}.`,
+    );
+    expect(rightClock(q).querySelector('[data-testid="tt-clock-tag"]')!.textContent).toBe(
+      'Right answer',
+    );
+    expect($('[data-testid="tt-why"]')).toBeNull();
+    expect($('[data-testid="tt-hour24"]')).toBeNull();
+    expect($('[role="status"] [data-testid="game-mascot"]')!.getAttribute('data-mood')).toBe(
+      'cheer',
+    );
+  });
+
+  it.each([
+    ['nb', 'Ikke helt.', ' er', 'Riktig svar', 'Ikke denne'],
+    ['fr', 'Pas tout à fait.', ', c’est', 'Bonne réponse', 'Pas celle-ci'],
+  ] as const)(
+    '%s: feedback, tags and the 24-hour line',
+    (locale, wrongText, is, rightTag, wrongTag) => {
+      render(locale, vi.fn(), vi.fn(), LEVEL4, 'match-clock');
+      for (let i = 0; i < late; i++) answer(i, true);
+      const q = round[late]!;
+      const face = faceTime(q.time);
+      act(() => wrongClock(q).click());
+      const feedback = $('[data-testid="tt-feedback"]')!.textContent!;
+      expect(
+        feedback.startsWith(
+          `${wrongText} ${digitalTime(q.time)}${is} ${timeInWords(face, locale)} `,
+        ),
+      ).toBe(true);
+      expect(rightClock(q).textContent).toContain(rightTag);
+      expect(wrongClock(q).textContent).toContain(wrongTag);
+      const line = $('[data-testid="tt-hour24"]')!.textContent!;
+      if (locale === 'nb')
+        expect(line).toMatch(
+          new RegExp(`^${q.time.h} er ${face.h} om \\S+ \\(${q.time.h} - 12 = ${face.h}\\)$`),
+        );
+      else
+        expect(line).toMatch(
+          new RegExp(
+            `^${q.time.h}\u00a0h, c’est ${face.h}\u00a0h (de l’après-midi|du soir) \\(${q.time.h} - 12 = ${face.h}\\)$`,
+          ),
+        );
+    },
+  );
+
+  it('sends mode "match-clock" with the digital hours; the server scores it; Play again keeps the mode', async () => {
+    const submit = realServer(LEVEL4);
+    render('en', submit, vi.fn(), LEVEL4, 'match-clock');
+    for (let i = 0; i < 10; i++) answer(i, i !== late);
+    await settle();
+    expect(submit).toHaveBeenCalledTimes(1);
+    const sent = submit.mock.calls[0]![0] as TellTimeResult;
+    expect(sent.mode).toBe('match-clock');
+    expect(sent.answers.map((a) => a.h)).toEqual(round.map((q) => q.time.h));
+    expect(sent.answers.some((a) => a.h >= 13)).toBe(true);
+    expect(tellTimeResult.safeParse(sent).success).toBe(true);
+    expect($('h2')!.textContent).toBe('You got 9 of 10');
+    // The wrong 24-hour time comes back as its clock face under "Let's practise these again".
+    const face = faceTime(round[late]!.time);
+    expect($('[data-testid="tt-practise"]')!.textContent).toContain(
+      `${face.h}:${String(face.m).padStart(2, '0')}`,
+    );
+    expect(lastRound()).toBe(false);
+    act(() => buttonByText('Play again').click());
+    expect($('[data-testid="tt-digital"]')).not.toBeNull();
+    expect(clocks()).toHaveLength(4);
+    expect($('[data-testid="tt-progress"]')!.textContent).toBe('Question 1 of 10');
+  });
+
+  it('Read the clock from the picker plays the existing game and sends mode "read-clock"', async () => {
+    const submit = realServer(START);
+    render('en', submit, vi.fn(), START, 'read-clock');
+    expect($('[data-testid="tt-digital"]')).toBeNull();
+    expect(clock().getAttribute('aria-label')).toBe('Analog clock');
+    for (const q of makeRound(2, seededRng(SEED))) {
+      act(() => buttonByText(timeInWords(q.time, 'en')).click());
+      act(() => next().click());
+    }
+    await settle();
+    expect((submit.mock.calls[0]![0] as TellTimeResult).mode).toBe('read-clock');
+    expect($('h2')!.textContent).toBe('You got 10 of 10');
   });
 });
