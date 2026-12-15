@@ -91,12 +91,16 @@ const cross = (w: number, h: number, cx: number, cy: number, bw: number, f: stri
   rect(0, cy - bw / 2, w, bw, f),
 ];
 
-/** A 5-pointed star path. */
-export function star(cx: number, cy: number, r: number): string {
+/**
+ * A star path with `points` points, one pointing up. 5 by default; Slovenia's stars have 6
+ * (BUG-0040), drawn as a hexagram (inner radius r / sqrt 3).
+ */
+export function star(cx: number, cy: number, r: number, points = 5): string {
+  const inner = points === 6 ? r / Math.sqrt(3) : r * 0.4;
   const pts: string[] = [];
-  for (let i = 0; i < 10; i++) {
-    const rad = i % 2 === 0 ? r : r * 0.4;
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+  for (let i = 0; i < points * 2; i++) {
+    const rad = i % 2 === 0 ? r : inner;
+    const a = -Math.PI / 2 + (i * Math.PI) / points;
     pts.push(`${r1(cx + rad * Math.cos(a))},${r1(cy + rad * Math.sin(a))}`);
   }
   return `M${pts.join('L')}Z`;
@@ -133,6 +137,63 @@ function eagle(cx: number, cy: number, size: number, f: string): FlagShape[] {
 /** A simple shield outline: flat top, round point at the bottom. */
 const shield = (x: number, y: number, w: number, h: number) =>
   `M${x},${y}L${r1(x + w)},${y}L${r1(x + w)},${r1(y + h * 0.6)}Q${r1(x + w)},${r1(y + h)} ${r1(x + w / 2)},${r1(y + h)}Q${x},${r1(y + h)} ${x},${r1(y + h * 0.6)}Z`;
+
+type Pt = readonly [number, number];
+
+/**
+ * The `shield` outline as a convex polygon, each curve in `n` straight pieces (chords lie inside
+ * the curve, so whatever is clipped to the polygon stays inside the drawn shield).
+ */
+export function shieldPolygon(x: number, y: number, w: number, h: number, n = 12): Pt[] {
+  const quad = (p0: Pt, c: Pt, p2: Pt): Pt[] =>
+    Array.from({ length: n }, (_, i) => {
+      const t = (i + 1) / n;
+      const u = 1 - t;
+      return [
+        u * u * p0[0] + 2 * u * t * c[0] + t * t * p2[0],
+        u * u * p0[1] + 2 * u * t * c[1] + t * t * p2[1],
+      ] as const;
+    });
+  const side = y + h * 0.6;
+  return [
+    [x, y],
+    [x + w, y],
+    [x + w, side],
+    ...quad([x + w, side], [x + w, y + h], [x + w / 2, y + h]),
+    ...quad([x + w / 2, y + h], [x, y + h], [x, side]),
+  ];
+}
+
+/**
+ * The part of polygon `poly` inside the convex polygon `clip` (clockwise on screen), as a path
+ * ('' if nothing is left). Sutherland-Hodgman, so the shapes stay plain paths: no `clipPath`,
+ * no SVG ids to keep unique when 4 flags are on screen (BUG-0040).
+ */
+export function clipToConvex(poly: readonly Pt[], clip: readonly Pt[]): string {
+  let out: Pt[] = [...poly];
+  for (let i = 0; i < clip.length && out.length > 0; i++) {
+    const a = clip[i]!;
+    const b = clip[(i + 1) % clip.length]!;
+    const inside = (p: Pt) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+    const input = out;
+    out = [];
+    for (let j = 0; j < input.length; j++) {
+      const p = input[j]!;
+      const q = input[(j + 1) % input.length]!;
+      const sp = inside(p);
+      const sq = inside(q);
+      if (sp >= 0) out.push(p);
+      if (sp >= 0 !== sq >= 0) {
+        const t = sp / (sp - sq);
+        out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
+      }
+    }
+  }
+  const pts = out
+    .map(([px, py]) => `${r1(px)},${r1(py)}`)
+    .filter((pt, i, all) => pt !== all[(i + 1) % all.length]);
+  return pts.length < 3 ? '' : `M${pts.join('L')}Z`;
+}
 
 /** A small three-pointed crown. */
 const crown = (x: number, y: number, w: number, h: number) =>
@@ -266,17 +327,37 @@ const BY: FlagSpec = flag(
   true,
 );
 
-/** Croatia: red-white-blue with the red and white chequered shield. */
+/**
+ * Croatia: red-white-blue with the red and white chequered shield. BUG-0040: the 5 x 5 chequer
+ * fills the shield, its bottom row running down into the round point, and every red field is
+ * clipped to the shield outline (one path), then the outline is drawn on top.
+ */
 function croatia(): FlagSpec {
   const shapes = stripes('h', 40, 20, ['#ff0000', W, '#171796']);
   const s = 1.4;
   const x0 = 20 - 2.5 * s;
   const y0 = 6;
-  shapes.push(path(shield(x0, y0, 5 * s, 8.6), W, { s: '#ff0000', sw: 0.3 }));
+  const h = 8.6;
+  const outline = shieldPolygon(x0, y0, 5 * s, h);
+  let red = '';
   for (let row = 0; row < 5; row++)
     for (let col = 0; col < 5; col++)
-      if ((row + col) % 2 === 0)
-        shapes.push(rect(r1(x0 + col * s), r1(y0 + row * s), s, s, '#ff0000'));
+      if ((row + col) % 2 === 0) {
+        const [x, y] = [x0 + col * s, y0 + row * s];
+        const bottom = row === 4 ? y0 + h : y + s;
+        red += clipToConvex(
+          [
+            [x, y],
+            [x + s, y],
+            [x + s, bottom],
+            [x, bottom],
+          ],
+          outline,
+        );
+      }
+  shapes.push(path(shield(x0, y0, 5 * s, h), W));
+  shapes.push(path(red, '#ff0000'));
+  shapes.push(path(shield(x0, y0, 5 * s, h), 'none', { s: '#ff0000', sw: 0.3 }));
   for (let i = 0; i < 5; i++)
     shapes.push(rect(r1(x0 + i * s + 0.1), 4.6, 1.2, 1.3, i % 2 === 0 ? '#0093dd' : '#171796'));
   return flag(40, 20, 'h', ['red', 'white', 'blue'], shapes, true);
@@ -349,7 +430,13 @@ const MT: FlagSpec = flag(
   true,
 );
 
-/** Moldova: blue-yellow-red with a brown eagle holding a red and blue shield. */
+/**
+ * Moldova: blue-yellow-red with the brown eagle (BUG-0040): spread wings with feather tips, a
+ * fanned tail, the head turned to the pole side with a gold cross in its beak, and the red and
+ * blue shield (yellow aurochs head) on its chest. Wings, body and tail are drawn mirrored.
+ */
+const MD_BROWN = '#b07e55';
+const MD_LINE = { s: '#5c3a1e', sw: 0.18 } as const;
 const MD: FlagSpec = flag(
   40,
   20,
@@ -357,13 +444,33 @@ const MD: FlagSpec = flag(
   ['blue', 'yellow', 'red'],
   [
     ...stripes('v', 40, 20, ['#0046ae', '#ffd200', '#cc092f']),
-    path('M20,4.5L17.5,7L13.6,5.2L14.4,8.6L13.8,11L16.6,11.6L17.6,14.6L20,16Z', '#b07e55', {
+    // left wing, raised, with four feather tips (mirrored: right wing)
+    path(
+      'M18.8,6.6L17,5.4L14.4,2.8L13.6,5L14.9,5.5L13.7,7.2L15.2,7.5L14.3,9.2L15.9,9.3L15.5,11.1L17.4,10.5L18.8,10.6Z',
+      MD_BROWN,
+      { ...MD_LINE, m: 20 },
+    ),
+    // fanned tail and talons
+    path('M20,13L18.8,13.1L17.9,15.8L18.9,15.4L19.3,16.4L20,15.8Z', MD_BROWN, {
+      ...MD_LINE,
       m: 20,
     }),
-    circle(20, 4.2, 1.1, '#b07e55'),
-    path(shield(18, 8, 4, 5.4), '#cc092f'),
-    path('M18,10.7L22,10.7L22,11.24Q22,13.4 20,13.4Q18,13.4 18,11.24Z', '#0046ae'),
-    circle(20, 10, 0.9, '#ffd200'),
+    path('M18.8,12.2L17.4,13.4L17.7,14L18.9,13.2Z', MD_BROWN, { ...MD_LINE, m: 20 }),
+    // body
+    path('M20,6L18.6,6.5L18.1,9.2L18.6,12.6L20,13.6Z', MD_BROWN, { m: 20 }),
+    // neck and head, beak and the cross it holds (not mirrored: the head looks to the pole)
+    path('M19.1,6.8L19.2,5Q19.5,3.5 20.6,3.5Q21.5,3.7 21.3,5L20.9,6.8Z', MD_BROWN, MD_LINE),
+    path('M19.4,4.1L18.3,4.2Q17.9,4.5 18.3,4.9L18.5,4.6L19.4,4.9Z', '#e8a33d', MD_LINE),
+    path(
+      'M17.75,1.8L18.25,1.8L18.25,2.7L18.9,2.7L18.9,3.2L18.25,3.2L18.25,5.8L17.75,5.8L17.75,3.2L17.1,3.2L17.1,2.7L17.75,2.7Z',
+      '#ffd200',
+      { s: '#5c3a1e', sw: 0.12 },
+    ),
+    circle(20.1, 4.3, 0.22, '#2b1a0e'),
+    // the shield on its chest: red over blue, the aurochs head as a yellow disc
+    path(shield(18.4, 7.8, 3.2, 4.6), '#cc092f', { s: '#5c3a1e', sw: 0.15 }),
+    path('M18.4,10.1L21.6,10.1L21.6,10.56Q21.6,12.4 20,12.4Q18.4,12.4 18.4,10.56Z', '#0046ae'),
+    circle(20, 9.6, 0.7, '#ffd200'),
   ],
   true,
 );
@@ -439,7 +546,7 @@ const SI: FlagSpec = flag(
     ...stripes('h', 40, 20, [W, '#005da4', '#ed1c24']),
     path(shield(8.2, 3.4, 5, 6.2), '#005da4', { s: '#ed1c24', sw: 0.35 }),
     path('M8.4,7.4L9.6,5.9L10.2,6.6L10.7,5L11.2,6.6L11.8,5.9L13,7.4L13,8L8.4,8Z', W),
-    path(star(9.6, 4.3, 0.45) + star(11.8, 4.3, 0.45) + star(10.7, 4.8, 0.45), '#ffdd00'),
+    path(star(9.6, 4.3, 0.45, 6) + star(11.8, 4.3, 0.45, 6) + star(10.7, 4.8, 0.45, 6), '#ffdd00'),
   ],
   true,
 );
