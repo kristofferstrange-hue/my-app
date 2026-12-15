@@ -35,7 +35,8 @@ const SETTINGS_TITLE: Record<Lang, string> = {
 const KID_WORDS = 'h1, .sound-toggle, .language-switcher button';
 const PAGE_WORDS = {
   signedOut: 'h1, h2, .language-switcher button, .field label, .button',
-  home: `${KID_WORDS}, .home__rewards-link, .home__footer .button, .app-card__title, .app-card__description`,
+  // ENH-0020: plus the daily goal card.
+  home: `${KID_WORDS}, .home__rewards-link, .home__footer .button, .app-card__title, .app-card__description, .daily-goal__title, .daily-goal p`,
   settings: `${KID_WORDS}, .settings__back, .language-picker legend, .language-picker__option`,
   // ENH-0040: plus "Otto's outfit", "No outfit" and the Put on / Unlocks at buttons.
   rewards: `${KID_WORDS}, .rewards__back, .reward__name, .rewards__outfit h2, .rewards__outfit .button, .reward__wear`,
@@ -196,6 +197,8 @@ test.describe('phone layout and large text', () => {
       await loginViaApi(page, requireCredentials('learner'));
       await page.goto('/');
       await showInLanguage(page, lang);
+      // ENH-0020: the daily goal card has loaded, so its text is checked too.
+      await expect(page.getByTestId('daily-goal-text')).toBeVisible();
       await checkPage(page, testInfo, 'home', lang, { wholeWords: PAGE_WORDS.home });
 
       // Links keep the language without saving it on the shared account. TASK-0050: opened with

@@ -5,6 +5,7 @@ import { expectNoA11yViolations } from './helpers/a11y';
 import { errorCode, patchJson, postJson } from './helpers/api';
 import { LABELS, loginViaApi, loginViaUi, requireCredentials } from './helpers/auth';
 import { isProductionTarget, uniqueUsername, type TestCredentials } from './helpers/env';
+import { expectWholeWords } from './helpers/words';
 
 /**
  * "I can choose my language and the app remembers it" (ENH-0005, docs/testing.md section 2.4).
@@ -409,6 +410,34 @@ test.describe('French (ENH-0036)', () => {
         return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
       });
       expect(scrollWidth, `${path}: page scrolls sideways`).toBeLessThanOrEqual(clientWidth);
+      // ENH-0020: the daily goal card on home, in French, words whole.
+      if (path === '/') {
+        await expect(page.getByTestId('daily-goal-text')).toHaveText('0 partie sur 3 aujourd’hui');
+        await expectWholeWords(
+          page,
+          'home daily goal (fr, 320 px, 200%)',
+          '.daily-goal__title, .daily-goal p',
+        );
+      }
     }
   });
+
+  for (const [lang, title, progress] of [
+    ['en', "Today's goal: 3 rounds", '0 of 3 rounds today'],
+    ['nb', 'Dagens mål: 3 runder', '0 av 3 runder i dag'],
+    ['fr', 'Objectif du jour\u00a0: 3 parties', '0 partie sur 3 aujourd’hui'],
+  ] as const) {
+    test(`ENH-0020: the daily goal card on home is in the kid's language (${lang})`, async ({
+      page,
+      request,
+    }) => {
+      const kid = await createKid(request, lang);
+      await loginViaApi(page, kid);
+      await page.goto('/');
+      await expectLanguage(page, lang);
+      const card = page.getByTestId('daily-goal');
+      await expect(card.getByRole('heading', { level: 2 })).toHaveText(title);
+      await expect(page.getByTestId('daily-goal-text')).toHaveText(progress);
+    });
+  }
 });
