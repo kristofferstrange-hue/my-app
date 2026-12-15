@@ -2,9 +2,13 @@ import {
   answerOf,
   compareTypeOf,
   firstOf,
+  gcd,
   HALF,
   isSwapped,
+  sameValue,
+  scaledOf,
   secondOf,
+  simplest,
   type Choice,
   type Fraction,
   type Question,
@@ -23,7 +27,11 @@ import {
  *   slices" (whole numbers, also for an odd cut);
  * - compare: both fractions as bars of the same length, one above the other, and the rule
  *   (same bottom: same size slices; same top: more slices means smaller slices; 1/8 vs 1/4:
- *   8 is bigger, but the pieces are smaller).
+ *   8 is bigger, but the pieces are smaller);
+ * - equiv and simplify (ENH-0048): the two pictures side by side, the finer one made by cutting
+ *   every slice of the other into k (thin cut lines), so the coloured area is visibly the same,
+ *   and the equation line `2/4 = (2 × 2)/(4 × 2) = 4/8` or `6/8 = (6 : 2)/(8 : 2) = 3/4`.
+ *   Simplify also says "You can still divide by 4." when the kid picked 12/16 for 6/8.
  */
 
 export interface Line {
@@ -31,9 +39,25 @@ export interface Line {
   params: Record<string, number>;
 }
 
+/** `from = (from.n op k)/(from.d op k) = to`. */
+export interface Equation {
+  from: Fraction;
+  op: 'times' | 'divide';
+  k: number;
+  to: Fraction;
+}
+
 export type Explanation =
   | { type: 'slices'; shape: Shape; fraction: Fraction; lines: Line[] }
-  | { type: 'bars'; bars: [Fraction, Fraction]; lines: Line[] };
+  | { type: 'bars'; bars: [Fraction, Fraction]; lines: Line[] }
+  | {
+      type: 'cut';
+      shape: Shape;
+      /** The two pictures in the order shown; `cut` is the finer one, cut into `k`. */
+      pictures: [{ fraction: Fraction; cut: number }, { fraction: Fraction; cut: number }];
+      equation: Equation;
+      lines: Line[];
+    };
 
 const HALF_KEY: Record<Relation, string> = { gt: 'more', lt: 'less', eq: 'exactly' };
 
@@ -73,6 +97,40 @@ export function explain(q: Question, chosen?: Choice): Explanation {
         }
       }
       return { type: 'bars', bars: [f, b], lines };
+    }
+    case 'equiv': {
+      const k = q.k ?? 1;
+      const big = scaledOf(q);
+      return {
+        type: 'cut',
+        shape: q.shape,
+        pictures: [
+          { fraction: f, cut: 1 },
+          { fraction: big, cut: k },
+        ],
+        equation: { from: f, op: 'times', k, to: big },
+        lines: [{ key: 'cutEvery', params: { k } }],
+      };
+    }
+    case 'simplify': {
+      const g = gcd(f.n, f.d);
+      const small = simplest(f);
+      const lines: Line[] = [{ key: 'divide', params: { g } }];
+      // 12/16 for 6/8: the right size, but not simplest yet.
+      if (chosen !== undefined && typeof chosen !== 'string' && sameValue(chosen, f)) {
+        const left = gcd(chosen.n, chosen.d);
+        if (left > 1) lines.push({ key: 'still', params: { g: left } });
+      }
+      return {
+        type: 'cut',
+        shape: q.shape,
+        pictures: [
+          { fraction: f, cut: g },
+          { fraction: small, cut: 1 },
+        ],
+        equation: { from: f, op: 'divide', k: g, to: small },
+        lines,
+      };
     }
   }
 }

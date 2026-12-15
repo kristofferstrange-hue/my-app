@@ -10,15 +10,25 @@
  * | `pick`    | the fraction n/d                 | 4 pictures (fractions)         | exactly n/d    |
  * | `half`    | a pizza/bar, n of d coloured     | more / less / exactly half     | n/d vs 1/2     |
  * | `compare` | n/d and n2/d2                    | the first / the second / same  | n/d vs n2/d2   |
+ * | `equiv`   | n/d = nk/dk, one number hidden,  | 4 numbers (as the fraction     | nk/dk (n), n/d |
+ * |           | or n/d and 4 pictures            | they complete) or 4 pictures   | (d), nk/dk     |
+ * | `simplify`| the fraction n/d (gcd > 1)       | 4 fractions                    | n/d in lowest  |
+ * |           |                                  |                                | terms          |
+ *
+ * `equiv` (ENH-0048) has a factor `k` (2..4) and `blank`: `'n'` hides the top of the right
+ * fraction ("2/4 = ?/8"), `'d'` the bottom of the left one ("3/? = 9/12"), `'pic'` hides nothing
+ * and asks "Which picture shows the same amount?" (4 pictures). The chosen answer is always a
+ * fraction: the hidden side completed with the number on the button, or the picture.
  *
  * A half or compare answer is `'gt' | 'lt' | 'eq'`: `gt` = more than half / the first is bigger,
  * `lt` = less than half / the second is bigger, `eq` = exactly half / they are the same.
  *
  * Fractions are compared with whole numbers only (cross-multiplication), never floats.
- * "Name it" needs the exact n/d: 2 of 4 slices is 2/4, not 1/2 (equivalence is ENH-0048).
+ * "Name it" needs the exact n/d: 2 of 4 slices is 2/4, not 1/2. "Simplest form" needs a fraction
+ * of the same size (cross-multiplication) whose top and bottom share no factor (gcd = 1).
  */
 
-export const KINDS = ['name', 'pick', 'half', 'compare'] as const;
+export const KINDS = ['name', 'pick', 'half', 'compare', 'equiv', 'simplify'] as const;
 export type Kind = (typeof KINDS)[number];
 
 export const SHAPES = ['pizza', 'bar'] as const;
@@ -30,6 +40,14 @@ export const DENOMS = [2, 3, 4, 5, 6, 8, 10, 12] as const;
 export const SMALL_DENOMS = [2, 3, 4, 5, 6] as const;
 /** The biggest number in any fraction the game shows (a swapped 12/1 included). */
 export const MAX_PART = 12;
+/** The biggest number in a chosen answer (a "12/16" or "24/32" trap on simplify). */
+export const MAX_CHOICE = 48;
+/** An equivalent-fraction question cuts every slice into 2, 3 or 4. */
+export const MIN_FACTOR = 2;
+export const MAX_FACTOR = 4;
+
+export const BLANKS = ['n', 'd', 'pic'] as const;
+export type Blank = (typeof BLANKS)[number];
 
 export const RELATIONS = ['gt', 'lt', 'eq'] as const;
 export type Relation = (typeof RELATIONS)[number];
@@ -39,7 +57,7 @@ export interface Fraction {
   d: number;
 }
 
-/** The parameters of one question. `n2`/`d2` only for `compare`. */
+/** The parameters of one question. `n2`/`d2` only for `compare`, `k`/`blank` only for `equiv`. */
 export interface Question {
   kind: Kind;
   shape: Shape;
@@ -47,12 +65,17 @@ export interface Question {
   d: number;
   n2?: number;
   d2?: number;
+  k?: number;
+  blank?: Blank;
 }
 
 export type Choice = Fraction | Relation;
 
 export interface AskedQuestion extends Question {
-  /** name/pick: 4 different fractions; half/compare: the 3 relations in a fixed order. */
+  /**
+   * name/pick/equiv/simplify: 4 different fractions; half/compare: the 3 relations in a fixed
+   * order.
+   */
   options: Choice[];
 }
 
@@ -60,8 +83,8 @@ export interface AskedQuestion extends Question {
 export const ROUND_LENGTH = 10;
 /** Answer buttons on a name or pick question. */
 export const OPTION_COUNT = 4;
-/** Level 3 (compare) is the top of slice 1; ENH-0048/0049 add levels 4-7. */
-export const MAX_LEVEL = 3;
+/** Level 4 (equal fractions) and 5 (simplest form) are ENH-0048; ENH-0049 adds levels 6-7. */
+export const MAX_LEVEL = 5;
 
 // ---- whole-number fraction maths ----
 
@@ -96,12 +119,33 @@ export const firstOf = (q: Question): Fraction => ({ n: q.n, d: q.d });
 /** The second fraction of a compare question. */
 export const secondOf = (q: Question): Fraction => ({ n: q.n2 ?? 0, d: q.d2 ?? 1 });
 
+/** Greatest common divisor of two positive whole numbers. */
+export function gcd(a: number, b: number): number {
+  let [x, y] = [Math.abs(a), Math.abs(b)];
+  while (y) [x, y] = [y, x % y];
+  return x;
+}
+
+/** `f` in its simplest form (6/8 -> 3/4). */
+export function simplest(f: Fraction): Fraction {
+  const g = gcd(f.n, f.d);
+  return { n: f.n / g, d: f.d / g };
+}
+
+/** The bigger fraction of an equiv question: every slice of n/d cut into k (2/4 -> 4/8). */
+export const scaledOf = (q: Question): Fraction => ({ n: q.n * (q.k ?? 1), d: q.d * (q.k ?? 1) });
+
 /** The right answer of `q`. */
 export function answerOf(q: Question): Choice {
   switch (q.kind) {
     case 'name':
     case 'pick':
       return firstOf(q);
+    case 'equiv':
+      // "3/? = 9/12" completes the left fraction; "2/4 = ?/8" and the picture the right one.
+      return q.blank === 'd' ? firstOf(q) : scaledOf(q);
+    case 'simplify':
+      return simplest(firstOf(q));
     case 'half':
       return compareFractions(firstOf(q), HALF);
     case 'compare':
@@ -109,8 +153,17 @@ export function answerOf(q: Question): Choice {
   }
 }
 
-/** Is `chosen` the right answer of `q`? Exact n/d for name and pick. */
+/**
+ * Is `chosen` the right answer of `q`? Exact n/d for name, pick and equiv (the other number of
+ * the completed fraction is fixed, so exact = same size there); simplest form: the same size by
+ * cross-multiplication and nothing left to divide by (gcd = 1).
+ */
 export function isRightChoice(q: Question, chosen: Choice): boolean {
+  if (q.kind === 'simplify') {
+    return (
+      typeof chosen !== 'string' && sameValue(chosen, firstOf(q)) && gcd(chosen.n, chosen.d) === 1
+    );
+  }
   const answer = answerOf(q);
   if (typeof answer === 'string' || typeof chosen === 'string') return answer === chosen;
   return sameFraction(answer, chosen);
@@ -144,6 +197,21 @@ export function isValidQuestion(q: Question): boolean {
   if (!(KINDS as readonly string[]).includes(q.kind)) return false;
   if (!(SHAPES as readonly string[]).includes(q.shape)) return false;
   if (!isDrawable(firstOf(q))) return false;
+  if (q.kind === 'equiv') {
+    // Both fractions drawable (d * k is a cut we draw, so at most 12), a known blank.
+    return (
+      q.n2 === undefined &&
+      q.d2 === undefined &&
+      between(q.k, MIN_FACTOR, MAX_FACTOR) &&
+      (BLANKS as readonly string[]).includes(q.blank as string) &&
+      isDrawable(scaledOf(q))
+    );
+  }
+  if (q.k !== undefined || q.blank !== undefined) return false;
+  // Simplest form: there must be something to divide by (6/8, not 3/4).
+  if (q.kind === 'simplify') {
+    return q.n2 === undefined && q.d2 === undefined && gcd(q.n, q.d) > 1;
+  }
   if (q.kind !== 'compare') return q.n2 === undefined && q.d2 === undefined;
   if (q.shape !== 'bar') return false;
   const b = { n: q.n2 as number, d: q.d2 as number };
@@ -160,12 +228,26 @@ export function isValidChoice(q: Question, chosen: unknown): chosen is Choice {
   if (!chosen || typeof chosen !== 'object') return false;
   const f = chosen as Fraction;
   if (q.kind === 'pick') return isDrawable(f);
+  if (q.kind === 'equiv') {
+    // A picture, or the hidden side completed: only the hidden number may differ.
+    if (q.blank === 'pic') return isDrawable(f);
+    if (q.blank === 'n') return between(f.n, 1, MAX_CHOICE) && f.d === scaledOf(q).d;
+    return f.n === q.n && between(f.d, 1, MAX_CHOICE);
+  }
+  if (q.kind === 'simplify') return between(f.n, 1, MAX_CHOICE) && between(f.d, 1, MAX_CHOICE);
   return between(f.n, 1, MAX_PART) && between(f.d, 1, MAX_PART);
 }
 
-/** Identity of a question in a round: no question twice. */
-export const questionKey = (q: Question): string =>
-  `${q.kind}:${q.shape}:${q.n}/${q.d}${q.kind === 'compare' ? `:${q.n2}/${q.d2}` : ''}`;
+/**
+ * Identity of a question on screen (`data-question`): `compare:bar:3/8:5/8`,
+ * `equiv:pizza:2/4:k2:n`, `simplify:bar:6/8`.
+ */
+export function questionKey(q: Question): string {
+  const base = `${q.kind}:${q.shape}:${q.n}/${q.d}`;
+  if (q.kind === 'compare') return `${base}:${q.n2}/${q.d2}`;
+  if (q.kind === 'equiv') return `${base}:k${q.k}:${q.blank}`;
+  return base;
+}
 
 /** Identity of an option (a fraction or a relation). */
 export const choiceKey = (c: Choice): string => (typeof c === 'string' ? c : `${c.n}/${c.d}`);
@@ -276,11 +358,90 @@ function fill(
   return shuffle(out, rng);
 }
 
+/** The right one and up to 3 different wrong numbers (1..MAX_CHOICE), shuffled. */
+function numberOptions(right: number, traps: number[], extras: number[], rng: Rng): number[] {
+  const out = [right];
+  for (const x of [...traps, ...shuffle(extras, rng)]) {
+    if (out.length === OPTION_COUNT) break;
+    if (between(x, 1, MAX_CHOICE) && !out.includes(x)) out.push(x);
+  }
+  return shuffle(out, rng);
+}
+
+/**
+ * 4 answers for an equivalent-fraction question, exactly one right, each the hidden fraction
+ * completed with a number (or a picture):
+ * - "2/4 = ?/8": 4 (right), 6 (added 4 to the top as to the bottom), 2 (kept the top), 3, 5 ...;
+ * - "3/? = 9/12": 4 (right), 6 (took 6 from the bottom as from the top), 12 (kept the bottom) ...;
+ * - picture for 2/3: 4/6 (right), 2/6 (same top, finer cut), one slice more or less, the
+ *   uncoloured slices, then any other drawable picture; none the same size as another.
+ */
+export function equivOptions(q: Question, rng: Rng): Fraction[] {
+  const k = q.k ?? 1;
+  const big = scaledOf(q);
+  if (q.blank === 'n') {
+    const xs = numberOptions(
+      big.n,
+      [q.n + (big.d - q.d), q.n],
+      [big.n + 1, big.n - 1, big.n + k, big.d - big.n, q.n * (k + 1), big.n + 2],
+      rng,
+    );
+    return xs.map((n) => ({ n, d: big.d }));
+  }
+  if (q.blank === 'd') {
+    const xs = numberOptions(
+      q.d,
+      [big.d - (big.n - q.n), big.d],
+      [q.d + 1, q.d - 1, q.d + 2, q.d * (k + 1), big.d - q.d],
+      rng,
+    );
+    return xs.map((d) => ({ n: q.n, d }));
+  }
+  const candidates: Fraction[] = [
+    { n: q.n, d: big.d },
+    ...shuffle(
+      [
+        { n: big.n + 1, d: big.d },
+        { n: big.n - 1, d: big.d },
+        { n: big.d - big.n, d: big.d },
+      ],
+      rng,
+    ),
+    ...shuffle(
+      DENOMS.flatMap((d) => Array.from({ length: d - 1 }, (_, i) => ({ n: i + 1, d }))),
+      rng,
+    ),
+  ];
+  return fill(big, candidates, rng, isDrawable);
+}
+
+/**
+ * 4 answers for "Write 6/8 in its simplest form": 3/4 (right), a non-simplest equivalent (12/16,
+ * or 4/6 for 8/12: divided, but not far enough), "divided only the top" (3/8) and "divided only
+ * the bottom" (6/4). Always 4 different fractions, exactly one in its simplest form and the
+ * same size.
+ */
+export function simplifyOptions(f: Fraction, rng: Rng): Fraction[] {
+  const g = gcd(f.n, f.d);
+  const part = Array.from({ length: g - 2 }, (_, i) => i + 2).find((p) => g % p === 0);
+  return shuffle(
+    [
+      simplest(f),
+      part ? { n: f.n / part, d: f.d / part } : { n: f.n * 2, d: f.d * 2 },
+      { n: f.n / g, d: f.d },
+      { n: f.n, d: f.d / g },
+    ],
+    rng,
+  );
+}
+
 /** The options of `q` as the game shows them. */
 export function makeOptions(q: Question, rng: Rng, denoms: readonly number[] = DENOMS): Choice[] {
   if (q.kind === 'half') return ['gt', 'lt', 'eq'];
   if (q.kind === 'compare') return ['gt', 'lt', 'eq'];
   if (q.kind === 'name') return nameOptions(firstOf(q), rng);
+  if (q.kind === 'equiv') return equivOptions(q, rng);
+  if (q.kind === 'simplify') return simplifyOptions(firstOf(q), rng);
   return pickOptions(firstOf(q), denoms, rng);
 }
 
@@ -335,6 +496,26 @@ const compareMakers: Record<CompareType, Maker> = {
   },
 };
 
+/** Every n/d and k the game asks on equiv: both n/d and nk/dk drawable (2/4 = 4/8, 5/6 = 10/12). */
+export const EQUIV_BASES: readonly { n: number; d: number; k: number }[] = DENOMS.flatMap((d) =>
+  Array.from({ length: MAX_FACTOR - MIN_FACTOR + 1 }, (_, i) => i + MIN_FACTOR)
+    .filter((k) => (DENOMS as readonly number[]).includes(d * k))
+    .flatMap((k) => Array.from({ length: d - 1 }, (_, i) => ({ n: i + 1, d, k }))),
+);
+
+/** Every drawable fraction that is not yet in its simplest form (2/4, 6/8, 9/12 ...). */
+export const SIMPLIFIABLE: readonly Fraction[] = DENOMS.flatMap((d) =>
+  Array.from({ length: d - 1 }, (_, i) => ({ n: i + 1, d })),
+).filter((f) => gcd(f.n, f.d) > 1);
+
+const equiv =
+  (blank: Blank, shape: Shape): Maker =>
+  (rng) => ({ kind: 'equiv', shape, ...pick(rng, EQUIV_BASES), blank });
+
+const simplify =
+  (shape: Shape): Maker =>
+  (rng) => ({ kind: 'simplify', shape, ...pick(rng, SIMPLIFIABLE) });
+
 /** Which makers fill a round on each level (10 each), and the cuts its pictures use. */
 const LEVELS: Record<number, { makers: Maker[]; denoms: readonly number[] }> = {
   1: {
@@ -367,6 +548,25 @@ const LEVELS: Record<number, { makers: Maker[]; denoms: readonly number[] }> = {
       compareMakers.halves,
     ],
   },
+  // ENH-0048: equal fractions, both ways to fill in and the picture.
+  4: {
+    denoms: DENOMS,
+    makers: [
+      ...Array.from({ length: 4 }, (_, i) => equiv('n', shapeAt(i))),
+      ...Array.from({ length: 3 }, (_, i) => equiv('d', shapeAt(i + 1))),
+      ...Array.from({ length: 3 }, (_, i) => equiv('pic', shapeAt(i))),
+    ],
+  },
+  // ENH-0048: simplest form, plus one of each equal-fraction question to keep them fresh.
+  5: {
+    denoms: DENOMS,
+    makers: [
+      ...Array.from({ length: 7 }, (_, i) => simplify(shapeAt(i))),
+      equiv('n', 'bar'),
+      equiv('d', 'pizza'),
+      equiv('pic', 'bar'),
+    ],
+  },
 };
 
 export function clampFractionLevel(level: number): number {
@@ -376,9 +576,13 @@ export function clampFractionLevel(level: number): number {
 
 /**
  * Identity of a question in a round, used by `makeRound` and by the server's duplicate check
- * (BUG-0039): a compare question and its mirror (5/8 vs 3/8) count as the same question.
+ * (BUG-0039): a compare question and its mirror (5/8 vs 3/8) count as the same question, and
+ * so do the forms of one equal-fraction pair (ENH-0048).
  */
 export const roundKey = (q: Question): string => {
+  // ENH-0048: "2/4 = ?/8", "?/4 = 4/8" and the picture for 2/4 (any shape) are one question.
+  if (q.kind === 'equiv') return `equiv:${q.n}/${q.d}:${q.k}`;
+  if (q.kind === 'simplify') return `simplify:${q.n}/${q.d}`;
   if (q.kind !== 'compare') return questionKey(q);
   const [a, b] = [`${q.n}/${q.d}`, `${q.n2}/${q.d2}`].sort();
   return `compare:${a}:${b}`;
