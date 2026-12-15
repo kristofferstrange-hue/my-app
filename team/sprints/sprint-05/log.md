@@ -140,3 +140,12 @@ Tests (local, on the merge): lint + prettier clean; typecheck clean; vitest 1612
 New backlog items: BUG-0039 (S4: server accepts a compare question twice in reverse order).
 Blockers / needs from human: none.
 Retro note: the fixed-seed case table made "every kind x level" quick to verify; waiting for ENH-0050 cost one aborted e2e run.
+
+## Handoff — devops-engineer — first CI on public repo (TASK-0058 check), TASK-0060
+Outcome: done (verification); one gap found and documented.
+Changed: main — docs/runbook.md ("Do not re-run old runs" note under Create the first admin), team/backlog TASK-0060. Prose only, so no CI/deploy run.
+Tests: CI 48420906598 on a8ae581 green (lint/typecheck/unit/build/audit; e2e 682 passed, 32 skipped, 0 failed). Deploy staging 48420906661 green: deploy OK, smoke 11/11 incl. /api/health version == a8ae581 (EXPECTED_VERSION check). Dependabot #10 minimatch (ac17d52) CI green on push + PR.
+Finding: the staging run was a re-run (attempt 2) of a pre-public push, so the admin-code step logged REPO_VISIBILITY: private; the public guard was NOT exercised. Staging has 2 admins, so no code was made, no artifact. Re-runs reuse the old event payload: filed TASK-0060 (read live visibility). Until fixed, start new runs, never re-run pre-2026-12-15 deploy/admin-access runs.
+New backlog items: TASK-0060.
+Blockers / needs from human: none.
+Retro note: "re-run" is not the same as "new run" for anything that reads github.event; verify the env block in logs, not just the green tick.

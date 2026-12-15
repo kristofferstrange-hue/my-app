@@ -436,6 +436,14 @@ admin)" in `_deploy.yml` checks the database:
 path in [Reset a forgotten PIN](#reset-a-forgotten-pin) (public-repo note) with
 `--purpose bootstrap` instead of `--purpose recovery`, then send the code as below.
 
+> **Do not re-run old runs (TASK-0060).** The guard reads the visibility from the run's event
+> payload, and a re-run ("Re-run jobs") reuses the payload from when the run was first started. A
+> re-run of a deploy or `admin-access.yml` run started while the repo was private (before
+> 2026-12-15) reports `REPO_VISIBILITY: private` and would make a code into a public summary if
+> the environment has no admin (seen in Deploy staging run 48420906661, attempt 2; staging had
+> admins, so nothing was made). Start a new run instead (push or `gh workflow run`) until
+> TASK-0060 makes the guard read the live visibility.
+
 A live recovery code counts too, so a deploy never replaces a recovery code that was just sent
 to the parent.
 
