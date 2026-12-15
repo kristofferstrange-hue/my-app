@@ -14,6 +14,7 @@ import {
   tellTimeResult,
   tellTimeServer,
   type TellTimeData,
+  type TellTimeMode,
   type TellTimeResult,
 } from '../server';
 import { AnalogClock, hourLabelSide } from './AnalogClock';
@@ -72,6 +73,8 @@ function render(
   submitResult: (r: unknown) => Promise<SubmitResultResponse<TellTimeData>>,
   exit = vi.fn(),
   progress: AppProgress<TellTimeData> = START,
+  /** ENH-0011: the mode to pick on the start screen; `null` stays on the picker. */
+  mode: TellTimeMode | null = 'read-clock',
 ) {
   roundInProgress = vi.fn<(active: boolean) => void>();
   const i18n = createI18n({ lng: locale, apps: [tellTime] });
@@ -88,6 +91,12 @@ function render(
       </I18nextProvider>,
     ),
   );
+  if (mode)
+    act(() =>
+      $(`[data-testid="tt-mode-${mode}"]`)!.dispatchEvent(
+        new MouseEvent('click', { bubbles: true }),
+      ),
+    );
   return { exit };
 }
 
@@ -356,7 +365,9 @@ describe('TellTimeApp', () => {
       chosen: round[0]!.time,
       ms: 0,
     });
-    expect(Object.keys(sent)).toEqual(['answers']);
+    // What happened only, never a score. ENH-0011: plus the mode, so the server knows the range.
+    expect(Object.keys(sent)).toEqual(['mode', 'answers']);
+    expect(sent.mode).toBe('read-clock');
 
     expect($('h2')!.textContent).toBe('Du fikk 9 av 10');
     expect(container.textContent).toContain('+90 XP');

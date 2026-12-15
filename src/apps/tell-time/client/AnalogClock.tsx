@@ -83,23 +83,32 @@ export function hourLabelSide(hourAngle: number, minuteAngle: number): number {
  *
  * `highlight` (ENH-0013, after a wrong answer only): both hands get a glow and their word
  * ("hour", "minutes") written on them, so the hands are told apart by label as well as colour.
+ *
+ * Without `label` (ENH-0011, a clock inside an answer button) the picture is hidden from
+ * assistive tech: the button carries the name ("Clock 1"), so there is no second, clashing name.
  */
 export function AnalogClock({
   time,
   label,
   highlight,
+  className = '',
 }: {
   time: ClockTime;
-  label: string;
+  /** The accessible name, e.g. "Analog clock". Leave out when the clock sits inside a button. */
+  label?: string;
   highlight?: HandLabels;
+  className?: string;
 }) {
   const { hour, minute } = handAngles(time);
+  const a11y =
+    label === undefined
+      ? ({ 'aria-hidden': true, focusable: false } as const)
+      : ({ role: 'img', 'aria-label': label } as const);
   return (
     <svg
-      className={`tt-clock${highlight ? ' tt-clock--highlight' : ''}`}
+      className={`tt-clock${highlight ? ' tt-clock--highlight' : ''}${className ? ` ${className}` : ''}`}
       viewBox="0 0 200 200"
-      role="img"
-      aria-label={label}
+      {...a11y}
       data-hour-angle={hour}
       data-minute-angle={minute}
       data-highlight={highlight ? 'true' : undefined}

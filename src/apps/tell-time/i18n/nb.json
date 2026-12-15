@@ -85,5 +85,19 @@
     "top": "Høyeste nivå!",
     "oneMore": "Én runde til med {{good}} av 10, så når du nivå {{level}}",
     "rounds": "Få {{good}} av 10 to runder på rad for å nå nivå {{level}}"
+  },
+  "mode": {
+    "title": "Hvordan vil du spille?",
+    "readClock": "Les klokka",
+    "matchClock": "Finn riktig klokke"
+  },
+  "match": {
+    "question": "Hvilken klokke viser denne tiden?",
+    "options": "Velg klokka",
+    "clockName": "Klokke {{n}}",
+    "rightTag": "Riktig svar",
+    "wrongTag": "Ikke denne",
+    "says": "{{digits}} er {{time}}.",
+    "hour24": "{{h24}} er {{h12}} {{part}} ({{h24}} - 12 = {{h12}})"
   }
 }

@@ -15,12 +15,19 @@ import {
 import type { AppComponentProps, AppProgress } from '../../types';
 import { sameTime, toMinuteOfHalfDay, type ClockTime } from '../logic/clock';
 import { isRushed, type LevelNote } from '../logic/levels';
+import { digitalInWords, digitalTime, faceTime, partOfDay } from '../logic/digital';
+import { makeMatchRound } from '../logic/match';
 import { clampLevel, makeRound, ROUND_LENGTH, seededRng, type Question } from '../logic/questions';
 import { currentRun, MAX_STARS, STREAK_FROM } from '../logic/scoring';
 import { nextGoal, type NextGoal } from '../logic/summary';
 import type { TrickyTime } from '../logic/tricky';
 import { timeInWords } from '../logic/wording';
-import type { TellTimeData, TellTimeResult } from '../server';
+import {
+  TELL_TIME_MODES,
+  type TellTimeData,
+  type TellTimeMode,
+  type TellTimeResult,
+} from '../server';
 import { AnalogClock } from './AnalogClock';
 import { Explanation } from './Explanation';
 import './tell-time.css';
@@ -39,6 +46,8 @@ export function resultMood(correct: number, stars: number | null): MascotMood {
 type Answer = TellTimeResult['answers'][number];
 
 type Phase =
+  /** ENH-0011: choose "Read the clock" or "Match the clock". No round is in progress here. */
+  | { name: 'pick' }
   | { name: 'play' }
   | { name: 'saving' }
   | { name: 'error' }
@@ -66,15 +75,21 @@ function trickyOf(data: Partial<TellTimeData> | null | undefined): TrickyTime[] 
   return Array.isArray(data?.tricky) ? data.tricky : [];
 }
 
-function newRound(progress: AppProgress<TellTimeData>, seed = Date.now()): Question[] {
+function newRound(
+  progress: AppProgress<TellTimeData>,
+  mode: TellTimeMode,
+  seed = Date.now(),
+): Question[] {
   const rounds = typeof progress.data?.rounds === 'number' ? progress.data.rounds : 0;
-  return makeRound(
-    clampLevel(progress.level),
-    seededRng(seed),
-    trickyOf(progress.data),
-    rounds + 1,
-  );
+  const make = mode === 'match-clock' ? makeMatchRound : makeRound;
+  return make(clampLevel(progress.level), seededRng(seed), trickyOf(progress.data), rounds + 1);
 }
+
+/** i18n key part for each mode (`mode.readClock`, `mode.matchClock`). */
+const MODE_KEY: Record<TellTimeMode, string> = {
+  'read-clock': 'readClock',
+  'match-clock': 'matchClock',
+};
 
 /** "3:05": the digital time next to the words on the result screen. */
 const digits = (t: ClockTime) => `${t.h}:${String(t.m).padStart(2, '0')}`;
@@ -129,6 +144,12 @@ function levelLine(
  * ENH-0012: "3 in a row!" next to the feedback; the result screen shows the server's stars,
  * the XP with the streak bonus, the level badge with total XP and "what's next".
  *
+ * ENH-0011: the game starts on a mode picker, "Read the clock" (above) or "Match the clock": a
+ * digital time (15:45 from level 4) and 4 analog clocks, named "Clock 1".."Clock 4", to pick
+ * from. Feedback, Otto, sounds, the explanation and the result are the same in both modes; a
+ * 24-hour time adds the part of the day and one "15 is 3 in the afternoon" line. "Play again"
+ * keeps the mode.
+ *
  * ENH-0027: Otto reacts to every answer with a small picture and a short line inside the live
  * region, under the feedback line: "cheer" when right, a gentle "help" when not. After a wrong
  * answer he sits in that row above "How to read it" rather than in `Explanation`'s mascot slot,
@@ -148,11 +169,12 @@ export default function TellTimeApp({
 
   // The latest progress: the prop, then what the server sent back after each round.
   const [current, setCurrent] = useState(progress);
-  const [questions, setQuestions] = useState(() => newRound(progress));
+  const [mode, setMode] = useState<TellTimeMode>('read-clock');
+  const [questions, setQuestions] = useState<Question[]>([]);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [picked, setPicked] = useState<ClockTime | null>(null);
-  const [phase, setPhase] = useState<Phase>({ name: 'play' });
+  const [phase, setPhase] = useState<Phase>({ name: 'pick' });
   /** The question that shows the "Take your time" nudge (the 2nd rushed wrong answer). */
   const [nudgeAt, setNudgeAt] = useState<number | null>(null);
   const shownAt = useRef(0);
@@ -162,10 +184,11 @@ export default function TellTimeApp({
   const resultRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
 
-  const question = questions[index]!;
+  // Undefined only on the mode picker, before the first round.
+  const question = questions[index] as Question | undefined;
   const level = clampLevel(current.level);
   const isLast = index === questions.length - 1;
-  const pickedWrong = picked !== null && !sameTime(picked, question.time);
+  const pickedWrong = picked !== null && question !== undefined && !sameTime(picked, question.time);
   // ENH-0027: Otto's mood and line for this answer (the line varies with the question).
   const otto = useMascotReaction(!pickedWrong, index);
 
@@ -199,7 +222,7 @@ export default function TellTimeApp({
   }, [answers.length, phase.name, setRoundInProgress]);
 
   function choose(option: ClockTime) {
-    if (picked) return;
+    if (picked || !question) return;
     const ms = elapsedSince(shownAt.current);
     const answer = { h: question.time.h, m: question.time.m, chosen: option, ms };
     const all = [...answers, answer];
@@ -212,7 +235,7 @@ export default function TellTimeApp({
   async function send(all: Answer[]) {
     setPhase({ name: 'saving' });
     try {
-      const res = await submitResult({ answers: all } satisfies TellTimeResult);
+      const res = await submitResult({ mode, answers: all } satisfies TellTimeResult);
       const correct = all.filter((a) => sameTime(a, a.chosen)).length;
       setPhase({
         name: 'done',
@@ -237,13 +260,42 @@ export default function TellTimeApp({
     setIndex((i) => i + 1);
   }
 
-  function playAgain() {
-    setQuestions(newRound(current));
+  /** Starts a round of `chosen` (the picker, and "Play again" with the same mode). */
+  function start(chosen: TellTimeMode) {
+    setMode(chosen);
+    setQuestions(newRound(current, chosen));
     setIndex(0);
     setAnswers([]);
     setPicked(null);
     setNudgeAt(null);
     setPhase({ name: 'play' });
+  }
+
+  if (phase.name === 'pick' || !question) {
+    return (
+      <section className="tell-time tt-pick" data-testid="tell-time" data-locale={locale}>
+        <div className="tt-meta">
+          <span className="tt-badge" data-testid="tt-level">
+            {tt('level', { level })}
+          </span>
+        </div>
+        <h2 className="tt-pick__title">{tt('mode.title')}</h2>
+        <div className="tt-modes">
+          {TELL_TIME_MODES.map((m) => (
+            <button
+              key={m}
+              type="button"
+              className="tt-mode"
+              data-testid={`tt-mode-${m}`}
+              onClick={() => start(m)}
+            >
+              <ModeIcon mode={m} />
+              <span>{tt(`mode.${MODE_KEY[m]}`)}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+    );
   }
 
   if (phase.name === 'saving') {
@@ -363,7 +415,11 @@ export default function TellTimeApp({
           <button type="button" className="tt-button" onClick={exit}>
             {tt('result.home')}
           </button>
-          <button type="button" className="tt-button tt-button--secondary" onClick={playAgain}>
+          <button
+            type="button"
+            className="tt-button tt-button--secondary"
+            onClick={() => start(mode)}
+          >
             {tt('result.again')}
           </button>
         </div>
@@ -372,7 +428,12 @@ export default function TellTimeApp({
   }
 
   const wasRight = picked ? sameTime(picked, question.time) : false;
-  const correctWords = timeInWords(question.time, locale);
+  const match = mode === 'match-clock';
+  // Read the clock: the time in words. Match the clock: the digital time in words, with the part
+  // of the day for a 24-hour time ("quarter to four in the afternoon"), ENH-0011.
+  const correctWords = match
+    ? digitalInWords(question.time, locale)
+    : timeInWords(question.time, locale);
   // ENH-0012: "3 in a row!" from the 3rd right answer in a row (same rule as the server's bonus).
   const run = picked ? currentRun(answers) : 0;
   const showStreak = wasRight && run >= STREAK_FROM;
@@ -380,9 +441,63 @@ export default function TellTimeApp({
   const showWhy = picked !== null && !wasRight;
   let nextLabel = tt(isLast ? 'finish' : 'next');
   if (showWhy) nextLabel = tt('why.gotIt');
+  const handLabels = { hour: tt('clock.hourHand'), minute: tt('clock.minuteHand') };
+  const face = faceTime(question.time);
+
+  let feedbackText: string;
+  if (match) {
+    const says = tt('match.says', { digits: digitalTime(question.time), time: correctWords });
+    feedbackText = `${tt(wasRight ? 'feedback.right' : 'feedback.wrong')} ${says}`;
+  } else {
+    feedbackText = wasRight
+      ? tt('feedback.right')
+      : `${tt('feedback.wrong')} ${tt('feedback.answer', { time: correctWords })}`;
+  }
+
+  // The live region: feedback, Otto, the nudge and "How to read it". The same for both modes, so
+  // Otto (ENH-0027) and his sounds (ENH-0030) work in "Match the clock" too.
+  const feedback = (
+    <div className="tt-feedback-slot" role="status" aria-live="polite">
+      {picked ? (
+        <p
+          className={`tt-feedback tt-feedback--${wasRight ? 'right' : 'wrong'}`}
+          data-testid="tt-feedback"
+        >
+          <FeedbackIcon right={wasRight} />
+          <span>{feedbackText}</span>
+          {showStreak ? (
+            <StreakCounter className="tt-streak" count={run} label={tt('streak', { n: run })} />
+          ) : null}
+        </p>
+      ) : null}
+      {/* ENH-0027: Otto cheers or helps, his line read once with the feedback above. */}
+      {picked ? <GameMascot mood={otto.mood}>{otto.line}</GameMascot> : null}
+      {picked && nudgeAt === index ? (
+        <p className="tt-nudge" data-testid="tt-nudge">
+          {tt('feedback.nudge')}
+        </p>
+      ) : null}
+      {showWhy ? <Explanation time={face} locale={locale} t={tt} /> : null}
+      {/* ENH-0011: "15 is 3 in the afternoon (15 - 12 = 3)" after a wrong 24-hour time. */}
+      {showWhy && match && question.time.h >= 13 ? (
+        <p className="tt-why__hour24" data-testid="tt-hour24">
+          {tt('match.hour24', {
+            h24: question.time.h,
+            h12: face.h,
+            part: partOfDay(question.time.h, locale),
+          })}
+        </p>
+      ) : null}
+    </div>
+  );
 
   return (
-    <section className="tell-time" data-testid="tell-time" data-locale={locale}>
+    <section
+      className={`tell-time${match ? ' tt-match' : ''}`}
+      data-testid="tell-time"
+      data-locale={locale}
+      data-mode={mode}
+    >
       <div className="tt-meta">
         <span className="tt-badge">{tt('level', { level })}</span>
         <span data-testid="tt-progress">
@@ -390,7 +505,7 @@ export default function TellTimeApp({
         </span>
       </div>
       <p className="tt-question" ref={questionRef} tabIndex={-1}>
-        {tt('question')}
+        {tt(match ? 'match.question' : 'question')}
       </p>
       {question.retry ? (
         <p className="tt-retry" data-testid="tt-retry">
@@ -398,68 +513,84 @@ export default function TellTimeApp({
           <span>{tt('retry')}</span>
         </p>
       ) : null}
-      <div className="tt-clock-wrap" ref={clockRef}>
-        <AnalogClock
-          time={question.time}
-          label={tt('clock.label')}
-          highlight={
-            showWhy ? { hour: tt('clock.hourHand'), minute: tt('clock.minuteHand') } : undefined
-          }
-        />
-      </div>
-      {/* Right under the clock (BUG-0012): the explanation sits next to the hands it explains. */}
-      <div className="tt-feedback-slot" role="status" aria-live="polite">
-        {picked ? (
-          <p
-            className={`tt-feedback tt-feedback--${wasRight ? 'right' : 'wrong'}`}
-            data-testid="tt-feedback"
-          >
-            <FeedbackIcon right={wasRight} />
-            <span>
-              {wasRight ? (
-                tt('feedback.right')
-              ) : (
-                <>
-                  {tt('feedback.wrong')} {tt('feedback.answer', { time: correctWords })}
-                </>
-              )}
-            </span>
-            {showStreak ? (
-              <StreakCounter className="tt-streak" count={run} label={tt('streak', { n: run })} />
-            ) : null}
+      {match ? (
+        <>
+          <p className="tt-digital" data-testid="tt-digital">
+            {digitalTime(question.time)}
           </p>
-        ) : null}
-        {/* ENH-0027: Otto cheers or helps, his line read once with the feedback above. */}
-        {picked ? <GameMascot mood={otto.mood}>{otto.line}</GameMascot> : null}
-        {picked && nudgeAt === index ? (
-          <p className="tt-nudge" data-testid="tt-nudge">
-            {tt('feedback.nudge')}
-          </p>
-        ) : null}
-        {showWhy ? <Explanation time={question.time} locale={locale} t={tt} /> : null}
-      </div>
-      <div className="tt-options" role="group" aria-label={tt('options')}>
-        {question.options.map((option) => {
-          const isCorrect = sameTime(option, question.time);
-          const isPicked = picked !== null && sameTime(option, picked);
-          let state = '';
-          if (picked && isCorrect) state = 'right';
-          else if (isPicked) state = 'wrong';
-          return (
-            <button
-              key={toMinuteOfHalfDay(option)}
-              type="button"
-              className={`tt-option${state ? ` tt-option--${state}` : ''}`}
-              data-state={state || undefined}
-              disabled={picked !== null}
-              onClick={() => choose(option)}
-            >
-              {state ? <FeedbackIcon right={state === 'right'} /> : null}
-              <span>{timeInWords(option, locale)}</span>
-            </button>
-          );
-        })}
-      </div>
+          {/* After a wrong pick the 4 clocks are scrolled into view (BUG-0012), the right one
+              with its hands labelled, and the explanation follows right under them. */}
+          <div className="tt-clocks" role="group" aria-label={tt('match.options')} ref={clockRef}>
+            {question.options.map((option, n) => {
+              const isCorrect = sameTime(option, question.time);
+              const isPicked = picked !== null && sameTime(option, picked);
+              let state = '';
+              if (picked && isCorrect) state = 'right';
+              else if (isPicked) state = 'wrong';
+              return (
+                <button
+                  key={toMinuteOfHalfDay(option)}
+                  type="button"
+                  className={`tt-clock-option${state ? ` tt-clock-option--${state}` : ''}`}
+                  data-state={state || undefined}
+                  disabled={picked !== null}
+                  onClick={() => choose(option)}
+                >
+                  <AnalogClock
+                    time={option}
+                    className="tt-clock--small"
+                    highlight={showWhy && isCorrect ? handLabels : undefined}
+                  />
+                  <span className="tt-clock-option__name">
+                    {tt('match.clockName', { n: n + 1 })}
+                  </span>
+                  {state ? (
+                    <span className="tt-clock-option__tag" data-testid="tt-clock-tag">
+                      <FeedbackIcon right={state === 'right'} />
+                      <span>{tt(state === 'right' ? 'match.rightTag' : 'match.wrongTag')}</span>
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+          {feedback}
+        </>
+      ) : (
+        <>
+          <div className="tt-clock-wrap" ref={clockRef}>
+            <AnalogClock
+              time={question.time}
+              label={tt('clock.label')}
+              highlight={showWhy ? handLabels : undefined}
+            />
+          </div>
+          {/* Right under the clock (BUG-0012): the explanation sits next to the hands it explains. */}
+          {feedback}
+          <div className="tt-options" role="group" aria-label={tt('options')}>
+            {question.options.map((option) => {
+              const isCorrect = sameTime(option, question.time);
+              const isPicked = picked !== null && sameTime(option, picked);
+              let state = '';
+              if (picked && isCorrect) state = 'right';
+              else if (isPicked) state = 'wrong';
+              return (
+                <button
+                  key={toMinuteOfHalfDay(option)}
+                  type="button"
+                  className={`tt-option${state ? ` tt-option--${state}` : ''}`}
+                  data-state={state || undefined}
+                  disabled={picked !== null}
+                  onClick={() => choose(option)}
+                >
+                  {state ? <FeedbackIcon right={state === 'right'} /> : null}
+                  <span>{timeInWords(option, locale)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
       {picked ? (
         <button
           type="button"
@@ -471,6 +602,41 @@ export default function TellTimeApp({
         </button>
       ) : null}
     </section>
+  );
+}
+
+/** A small picture on each mode button: an analog face, or digits. Decorative. */
+function ModeIcon({ mode }: { mode: TellTimeMode }) {
+  return (
+    <svg className="tt-mode__icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      {mode === 'read-clock' ? (
+        <>
+          <circle cx="24" cy="24" r="21" fill="#fffbeb" stroke="#f59e0b" strokeWidth="4" />
+          <path
+            d="M24 24V12M24 24l8 5"
+            fill="none"
+            stroke="#4338ca"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+        </>
+      ) : (
+        <>
+          <rect x="3" y="11" width="42" height="26" rx="6" fill="#1e293b" />
+          <text
+            x="24"
+            y="25"
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize="15"
+            fontWeight="700"
+            fill="#fde047"
+          >
+            15:45
+          </text>
+        </>
+      )}
+    </svg>
   );
 }
 

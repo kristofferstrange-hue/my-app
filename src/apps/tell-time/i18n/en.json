@@ -85,5 +85,19 @@
     "top": "Top level!",
     "oneMore": "One more round with {{good}} of 10 to reach level {{level}}",
     "rounds": "Get {{good}} of 10 two rounds in a row to reach level {{level}}"
+  },
+  "mode": {
+    "title": "How do you want to play?",
+    "readClock": "Read the clock",
+    "matchClock": "Match the clock"
+  },
+  "match": {
+    "question": "Which clock shows this time?",
+    "options": "Choose the clock",
+    "clockName": "Clock {{n}}",
+    "rightTag": "Right answer",
+    "wrongTag": "Not this one",
+    "says": "{{digits}} is {{time}}.",
+    "hour24": "{{h24}} is {{h12}} {{part}} ({{h24}} - 12 = {{h12}})"
   }
 }
