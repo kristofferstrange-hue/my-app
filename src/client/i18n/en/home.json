@@ -18,5 +18,13 @@
     "body": "Oops! We couldn't load your games.",
     "network": "We can't reach SkillQuest. Check your internet connection.",
     "retry": "Try again"
+  },
+  "dailyGoal": {
+    "title": "Today's goal: {{goal}} rounds",
+    "progress_one": "{{count}} of {{goal}} rounds today",
+    "progress_other": "{{count}} of {{goal}} rounds today",
+    "met": "Today's goal reached! Well done!",
+    "reached": "Today's goal reached!",
+    "daysInRow": "{{count}} days in a row"
   }
 }

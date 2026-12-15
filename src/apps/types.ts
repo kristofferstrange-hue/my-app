@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { ZodType } from '../shared/zod';
 import type { AppCatalogs, Locale } from '../shared/i18n/locales';
+import type { RoundDailyGoal } from '../shared/daily-goal';
 import type { RoundReward } from '../shared/rewards';
 
 /**
@@ -144,6 +145,11 @@ export interface SubmitResultResponse<Data = unknown> {
   xpAwarded: number;
   /** ENH-0035: what the round added to the reward track (server-computed). */
   reward?: RoundReward;
+  /**
+   * ENH-0020: the daily goal after this round. Only present when the round counted
+   * (xpAwarded > 0). Games ignore it; the host shows a notice when `justMet`.
+   */
+  dailyGoal?: RoundDailyGoal;
 }
 
 /** `GET /api/apps`: installed apps with the user's summary (progress `data` is left out). */

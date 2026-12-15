@@ -9,6 +9,10 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Added
+
+- A daily goal across all games (3 rounds with XP per Oslo day) on the home page, with a gentle "days in a row" count and a one-time "Today's goal reached!" notice in the game; migration 0007 adds the `user_daily_goal` table (additive, rollback-safe). ENH-0020
+
 ## [0.12.0] - 2026-12-15
 
 Released from `6f29b22` (Deploy production run 49567946607). No database migrations; rolling back to

@@ -7,6 +7,7 @@ import type {
   SubmitResultResponse,
 } from '../../apps/types';
 import { rewardDay } from '../../shared/rewards';
+import { dailyGoalStatement, roundDailyGoalFrom } from '../db/daily-goal';
 import { getProgress, listProgressForUser, saveResult } from '../db/progress';
 import { rewardStatements, roundRewardFrom } from '../db/rewards';
 import { apiError } from '../http/errors';
@@ -30,7 +31,8 @@ import {
  * - `GET  /api/apps/:appId/progress`  `{progress}`; `initialProgress()` until the first result
  * - `POST /api/apps/:appId/results`   validate with `resultSchema`, run `applyResult`, store the
  *                                     progress + the result + reward XP (ENH-0035) in one batch:
- *                                     `{progress, xpAwarded, reward}`
+ *                                     `{progress, xpAwarded, reward, dailyGoal?}`; a round with
+ *                                     xpAwarded > 0 also counts towards the daily goal (ENH-0020)
  *
  * Signed-in users only (`401 AUTH_REQUIRED`). An app id that is not installed is
  * `404 APP_NOT_FOUND` on every `/api/apps/:appId/*` path. A body that fails `resultSchema` is
@@ -104,12 +106,19 @@ export function createAppsRoutes(
     const { next, xpAwarded } = applyAppResult(app, prev, parsed.data, now);
     // ENH-0035: every game's XP also climbs the reward track (daily cap), in the same batch,
     // from the server's xpAwarded only. Nothing in the body is read for this.
+    const today = rewardDay(now);
     const rewardStmts = rewardStatements(c.env.DB, {
       userId,
       xpAwarded,
-      day: rewardDay(now),
+      day: today,
       ts: now.toISOString(),
     });
+    // ENH-0020: a round with XP counts towards today's goal, atomically in the same batch. Only
+    // the server's xpAwarded decides; a 0 XP round writes nothing here.
+    const counts = xpAwarded > 0;
+    const goalStmts = counts
+      ? [dailyGoalStatement(c.env.DB, { userId, today, ts: now.toISOString() })]
+      : [];
     // Stores the parsed result (unknown keys stripped by the schema), not the raw body.
     const saved = await saveResult(
       c.env.DB,
@@ -122,11 +131,13 @@ export function createAppsRoutes(
         xpAwarded,
       },
       now,
-      rewardStmts,
+      [...rewardStmts, ...goalStmts],
     );
     const { reward } = roundRewardFrom(saved.extra[0], saved.extra[1]);
     const { xp, level, data } = saved.progress;
-    return c.json<SubmitResultResponse>({ progress: { xp, level, data }, xpAwarded, reward });
+    const answer: SubmitResultResponse = { progress: { xp, level, data }, xpAwarded, reward };
+    if (counts) answer.dailyGoal = roundDailyGoalFrom(saved.extra[2], today).dailyGoal;
+    return c.json<SubmitResultResponse>(answer);
   });
 
   return routes;

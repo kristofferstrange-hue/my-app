@@ -5,6 +5,7 @@ import type { AnyAppManifest } from '../../apps/types';
 import type { MeUser } from '../../shared/auth';
 import { PageTop } from '../components/sound';
 import { AdminLink } from '../components/admin/AdminLink';
+import { DailyGoal } from '../components/home/DailyGoal';
 import { GameList } from '../components/home/GameList';
 import { SettingsLink } from '../components/language/SettingsLink';
 import { MascotGreeting } from '../components/mascot';
@@ -22,6 +23,8 @@ import { useSession } from '../session';
  * line. Layout: `home__hero` is a two-column grid on wider screens; Otto sits with his line in
  * the first column (`MascotGreeting` wraps the line below him with large text), so the second
  * column stays empty and collapses.
+ *
+ * ENH-0020: the daily goal card sits under the greeting, before the game list.
  *
  * `apps` is injectable for tests (the fixture app); the default is the real registry.
  */
@@ -51,6 +54,7 @@ export function HomePage({
           </Link>
         </div>
       </header>
+      <DailyGoal />
       <GameList apps={apps} />
       <footer className="home__footer">
         <SettingsLink />

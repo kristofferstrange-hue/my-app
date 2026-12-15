@@ -18,5 +18,13 @@
     "body": "Oi! Vi fikk ikke lastet spillene dine.",
     "network": "Vi får ikke kontakt med SkillQuest. Sjekk internettet.",
     "retry": "Prøv igjen"
+  },
+  "dailyGoal": {
+    "title": "Dagens mål: {{goal}} runder",
+    "progress_one": "{{count}} av {{goal}} runder i dag",
+    "progress_other": "{{count}} av {{goal}} runder i dag",
+    "met": "Dagens mål er nådd! Bra jobba!",
+    "reached": "Dagens mål er nådd!",
+    "daysInRow": "{{count}} dager på rad"
   }
 }

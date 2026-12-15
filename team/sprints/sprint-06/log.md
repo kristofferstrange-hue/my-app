@@ -25,3 +25,11 @@ Review: aggregate uses needs.e2e-shard.result != success (covers failure/cancell
 New backlog items: none
 Blockers / needs from human: none
 Retro note: Devops' handoff with per-shard times and test counts made the review a 10-minute job.
+
+## Handoff — developer — ENH-0020
+Outcome: done (in-review)
+Changed: branch `feat/ENH-0020-daily-goal` (from origin/main 5bfa450): new `migrations/0007_user_daily_goal.sql`, `src/shared/daily-goal.ts`, `src/worker/db/daily-goal.ts`, `GET /api/me/daily-goal`, `dailyGoal?` on the results answer (`src/apps/types.ts`), home card `DailyGoal.tsx` + host `DailyGoalNotice.tsx`, home.css, en/nb/fr `home.json`, `e2e/daily-goal.spec.ts`, home lines in layout/language specs, runbook migration + rollback, CHANGELOG, fr rows in sprint-03 french-check. No game code touched.
+Tests: lint, typecheck, build OK; vitest 1685/1685 (105 files); test:scripts 82/82; e2e daily-goal 45/45 on 3 projects; e2e home, home-new, rewards, back-to-menu, layout, language, a11y + all 5 game specs on 3 projects with CI fonts: 375 passed, 21 skipped, 0 failed.
+New backlog items: none
+Blockers / needs from human: none. For SM/tech-lead: AC1 wants "0 of 3 rounds today" while the description says "no number 0 shown"; I followed the AC (0 is never shown for days in a row). Added key `dailyGoal.reached` (notice text) and fr `progress_one` ("1 partie"), both in the french-check.
+Retro note: Two exact-shape route tests (apps, apps-preview) needed the new `dailyGoal` field added; the 320/200 e2e caught "reached!" breaking mid-word in the notice before review.

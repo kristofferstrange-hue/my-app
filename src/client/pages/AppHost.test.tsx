@@ -40,6 +40,8 @@ interface Fake {
   resultStatus: number;
   /** ENH-0035: the reward part of the results answer. */
   reward?: unknown;
+  /** ENH-0020: the daily goal part of the results answer (one per round, in order). */
+  dailyGoals?: unknown[];
 }
 
 function installFakeApi(fake: Fake) {
@@ -65,6 +67,7 @@ function installFakeApi(fake: Fake) {
           progress: { xp, level: 1, data: { ...START.data, rounds: 5 } },
           xpAwarded: correct * 10,
           ...(fake.reward ? { reward: fake.reward } : {}),
+          ...(fake.dailyGoals?.length ? { dailyGoal: fake.dailyGoals.shift() } : {}),
         });
       }
       return json(404, { error: { code: 'NOT_FOUND' } });
@@ -211,6 +214,50 @@ describe('AppHost (/apps/:appId)', () => {
     expect(text()).toContain('You got 30 XP');
     expect(seen?.progress.xp).toBe(70);
     expect(text()).toContain('XP 70, level 1, rounds 5');
+  });
+
+  describe('daily goal notice (ENH-0020)', () => {
+    const goal = (today: number, justMet: boolean, daysInRow: number) => ({
+      view: { goal: 3, today, metToday: today >= 3, daysInRow },
+      justMet,
+    });
+    const notice = () => container.querySelector('[data-testid="daily-goal-notice"]');
+
+    it('shows once, on the round that reaches the goal; not before, not on the next round', async () => {
+      fake.dailyGoals = [goal(2, false, 0), goal(3, true, 4), goal(3, false, 4)];
+      await render('/apps/demo-counter');
+      await act(async () => button('Play a round').click());
+      await settle();
+      expect(notice()).toBeNull();
+      await act(async () => {
+        await seen?.submitResult({ total: 4, correct: 3 });
+      });
+      await settle();
+      expect(notice()?.getAttribute('role')).toBe('status');
+      expect(notice()?.textContent).toBe("Today's goal reached! 4 days in a row");
+      await act(async () => {
+        await seen?.submitResult({ total: 4, correct: 3 });
+      });
+      await settle();
+      expect(notice()).toBeNull();
+    });
+
+    it('sits next to the reward notice when both have news (translated)', async () => {
+      fake.reward = { xpAdded: 30, capped: false, capReachedNow: false, unlocked: ['anchor'] };
+      fake.dailyGoals = [goal(3, true, 1)];
+      await render('/apps/demo-counter', 'nb');
+      await act(async () => button('Spill en runde').click());
+      await settle();
+      expect(container.querySelector('[data-testid="reward-notice"]')).not.toBeNull();
+      expect(notice()?.textContent).toBe('Dagens mål er nådd!');
+    });
+
+    it('shows nothing for a round without dailyGoal (0 XP)', async () => {
+      await render('/apps/demo-counter');
+      await act(async () => button('Play a round').click());
+      await settle();
+      expect(notice()).toBeNull();
+    });
   });
 
   describe('reward notice (ENH-0035)', () => {

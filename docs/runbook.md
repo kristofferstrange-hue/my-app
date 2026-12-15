@@ -350,6 +350,7 @@ Math: rolling back below ENH-0038 lowers math levels 6-8 to 5 on the next round 
 Math: rolling back below ENH-0039 lowers math levels 9-11 to 8 on the next round (no `500`, XP kept; the kid has to level up again after the roll-forward).
 Pattern hunt: rolling back below ENH-0047 lowers Pattern hunt level 6 ("detective") to 5 on the next round (no `500`, XP kept, data version unchanged). A level-6 round already open in a tab when the rollback lands is refused with `400 VALIDATION` ("could not save"); the next round works.
 Otto outfits: rolling back below ENH-0040 is safe. Migration 0006 only adds `user_rewards.equipped` (nullable); older builds ignore it, so Otto shows no outfit and the outfits drop off My rewards until the roll-forward (no `500`, reward XP and the choice kept). Never drop the column by hand.
+Daily goal: rolling back below ENH-0020 (to v0.12.x) is safe. Migration 0007 only adds the new table `user_daily_goal`; older builds never read or write it, so the home card and the goal notice are gone until the roll-forward, and rounds played on the old build do not count towards the goal (no `500`; the stored count and days in a row are kept and simply go on from where they were). Never drop the table by hand.
 
 What to do instead:
 
@@ -409,6 +410,11 @@ What to do instead:
   and record the row counts of `users`, `sessions`, `app_progress`, `app_results`, `user_rewards`,
   `account_requests`, `login_attempts`, `admin_setup_codes` before and after (same counts expected). Do the same on
   staging first. Older Workers still run on the new schema (a `fr` user just shows in English).
+- **`0007_user_daily_goal` (ENH-0020)** adds one new table, `user_daily_goal` (one row per kid,
+  `ON DELETE CASCADE` from `users`). Additive: no existing table is changed or rebuilt, no backfill,
+  so no row counts need taking. Rows are written only by the Worker, in the same D1 batch as a saved
+  round with XP. Rollback: see [Roll back](#roll-back) (older builds ignore the table). Any later
+  migration that rebuilds `users` must keep this table's rows too (ADR-0005).
 
 ## D1 backups and restore
 

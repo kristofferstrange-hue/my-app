@@ -164,6 +164,11 @@ describe('tell-time is released (ENH-0010)', () => {
         xpAwarded: 92,
         // ENH-0035: the same XP climbs the reward track.
         reward: { xpAdded: 92, capped: false, capReachedNow: false, unlocked: [] },
+        // ENH-0020: a round with XP counts towards the daily goal.
+        dailyGoal: {
+          view: { goal: 3, today: 1, metToday: false, daysInRow: 0 },
+          justMet: false,
+        },
         progress: {
           xp: 92,
           level: 1,

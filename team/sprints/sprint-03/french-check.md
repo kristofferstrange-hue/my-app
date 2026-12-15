@@ -808,3 +808,21 @@ dénominateur" or "le nombre du haut / du bas" for kids 10-14? (2) Does a teache
 | * {{big}} is bigger than {{small}}, but the pieces are smaller. | {{big}} est plus grand que {{small}}, mais les parts sont plus petites. | `app.fraction-bakery:why.rule.unit` |  |  |
 | * Both are exactly half, so they are the same. | Les deux sont exactement la moitié, donc elles sont égales. | `app.fraction-bakery:why.rule.halves` |  |  |
 | * Got it | J’ai compris | `app.fraction-bakery:why.gotIt` |  |  |
+
+### Daily goal and days in a row (ENH-0020)
+
+A small card on the home page, "Today's goal: 3 rounds", with three round markers, and a notice
+in the game on the round that reaches the goal. It never scolds: no countdown, no "you lost your
+streak", and "days in a row" only shows from 2 days on. Rows marked * are new wording that was not
+in the item's table: please check them first. "Round" is "manche", the same word
+the games use ("Quitter cette manche ?", Otto's "Quelle manche !"). "0 manche" / "1 manche" are
+singular (French counts 0 and 1 as singular).
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Today's goal: {{goal}} rounds | Objectif du jour : {{goal}} manches | `home:dailyGoal.title` |  |  |
+| * {{count}} of {{goal}} rounds today (0 or 1) | {{count}} manche sur {{goal}} aujourd’hui | `home:dailyGoal.progress_one` |  |  |
+| {{count}} of {{goal}} rounds today (2 and more) | {{count}} manches sur {{goal}} aujourd’hui | `home:dailyGoal.progress_other` |  |  |
+| Today's goal reached! Well done! | Objectif du jour atteint ! Bravo ! | `home:dailyGoal.met` |  |  |
+| * Today's goal reached! (the notice in the game) | Objectif du jour atteint ! | `home:dailyGoal.reached` |  |  |
+| {{count}} days in a row | {{count}} jours de suite | `home:dailyGoal.daysInRow` |  |  |

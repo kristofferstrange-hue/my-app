@@ -18,5 +18,13 @@
     "body": "Oups ! Nous n’avons pas pu charger tes jeux.",
     "network": "Impossible de joindre SkillQuest. Vérifie ta connexion Internet.",
     "retry": "Réessayer"
+  },
+  "dailyGoal": {
+    "title": "Objectif du jour : {{goal}} manches",
+    "progress_one": "{{count}} manche sur {{goal}} aujourd’hui",
+    "progress_other": "{{count}} manches sur {{goal}} aujourd’hui",
+    "met": "Objectif du jour atteint ! Bravo !",
+    "reached": "Objectif du jour atteint !",
+    "daysInRow": "{{count}} jours de suite"
   }
 }
