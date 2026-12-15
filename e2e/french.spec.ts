@@ -198,6 +198,7 @@ test.describe('French kid plays the games (ENH-0041)', () => {
     await page.getByRole('link', { name: FR.ttCard }).click();
     await expect(page).toHaveURL(/\/apps\/tell-time$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(FR.ttCard);
+    await page.getByTestId('tt-mode-read-clock').click(); // ENH-0011: the mode picker
     await playTellTime(page);
     await expectNoA11yViolations(page);
     await page.getByRole('button', { name: FR.home }).click();
@@ -228,6 +229,7 @@ test.describe('French games on a 320 px phone with 200% text (ENH-0041)', () => 
       });
 
     await page.goto('/apps/tell-time');
+    await page.getByTestId('tt-mode-read-clock').click(); // ENH-0011: the mode picker
     await expect(page.getByRole('img', { name: FR.clock })).toBeVisible();
     await bigText();
     await playTellTime(page, async (label) => {

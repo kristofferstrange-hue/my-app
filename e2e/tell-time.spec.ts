@@ -133,11 +133,18 @@ async function timeOnClock(page: Page, name = NB.clock): Promise<{ h: number; m:
   return { h: Math.floor(hour / 30) || 12, m: minute / 6 };
 }
 
+/** ENH-0011: the game opens on the mode picker; start "Read the clock" (or "Match the clock"). */
+async function pickMode(page: Page, mode: 'read-clock' | 'match-clock' = 'read-clock') {
+  await page.getByTestId(`tt-mode-${mode}`).click();
+  await expect(page.getByTestId('tt-progress')).toBeVisible();
+}
+
 async function openGame(page: Page) {
   await page.goto('/');
   await showInNorwegian(page);
   await page.getByRole('link', { name: NB.card }).click();
   await expect(page).toHaveURL(/\/apps\/tell-time$/);
+  await pickMode(page);
   await expect(page.getByRole('img', { name: NB.clock })).toBeVisible();
 }
 
@@ -389,6 +396,7 @@ test.describe('tell the time: level 5 wordings on a 375 px phone (ENH-0031)', ()
     });
     await page.goto('/');
     await page.getByRole('link', { name: NB.card }).click();
+    await pickMode(page);
     await expect(page.getByText('Nivå 5', { exact: true })).toBeVisible();
     const options = page.getByRole('group', { name: NB.options }).getByRole('button');
     await expect(options).toHaveCount(4);
@@ -480,6 +488,7 @@ test.describe('tell the time: level 4 to 5 (ENH-0031)', () => {
     const card = page.getByRole('link', { name: NB.card });
     await expect(card).toContainText('Nivå 4');
     await card.click();
+    await pickMode(page);
     await expect(page.getByText('Nivå 4', { exact: true })).toBeVisible();
 
     const options = page.getByRole('group', { name: NB.options }).getByRole('button');
@@ -570,6 +579,7 @@ test.describe('tell the time adapts: drop back and tricky times (ENH-0032)', () 
     await expect(card).toContainText('Nivå 2');
     await expect(card).toContainText('300 XP');
     await card.click();
+    await pickMode(page);
     await expect(page.getByText('Nivå 2', { exact: true })).toBeVisible();
 
     // Round 1: all wrong and fast. The 2nd rushed wrong answer shows the nudge once.
@@ -662,6 +672,7 @@ test.describe('tell the time: points, streak and stars on a 375 px phone (ENH-00
       await page.goto('/');
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
       await page.getByRole('link', { name: L.card }).click();
+      await pickMode(page);
       const options = page.getByRole('group', { name: L.options }).getByRole('button');
 
       for (let i = 0; i < 10; i++) {
@@ -734,6 +745,7 @@ test.describe('tell the time: Otto cheers and helps on a 375 px phone (ENH-0027)
       await page.goto('/');
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
       await page.getByRole('link', { name: L.card }).click();
+      await pickMode(page);
       const options = page.getByRole('group', { name: L.options }).getByRole('button');
       const status = page.getByRole('status');
       const otto = status.getByTestId('game-mascot');
@@ -840,6 +852,7 @@ test.describe('tell the time: "too fast to count" on the result (ENH-0037)', () 
     await page.clock.setFixedTime(new Date('2026-11-29T10:00:00.000Z'));
     await page.goto('/');
     await page.getByRole('link', { name: NB.card }).click();
+    await pickMode(page);
     const options = page.getByRole('group', { name: NB.options }).getByRole('button');
     for (let i = 0; i < 10; i++) {
       await expect(page.getByText(`Spørsmål ${i + 1} av 10`)).toBeVisible();
@@ -888,6 +901,7 @@ test.describe('tell the time on a 320 px phone with 200% text (BUG-0032)', () =>
     // A fixed round: the app seeds its round with Date.now().
     await page.clock.setFixedTime(Date.UTC(2026, 11, 8));
     await page.goto('/apps/tell-time');
+    await pickMode(page);
     await expect(page.getByText('Nivå 5', { exact: true })).toBeVisible();
     await page.evaluate(() => {
       (
