@@ -9,6 +9,10 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Added
+
+- Tell the time has a second game, "Match the clock": the kid sees a digital time (from level 4 also 24-hour times like 15:45) and picks the matching clock out of 4; a mode picker comes first. Same XP and level as "Read the clock"; stored progress keeps clock-face times, so rolling back to v0.12.x is safe. ENH-0011
+
 ## [0.12.0] - 2026-12-15
 
 Released from `6f29b22` (Deploy production run 49567946607). No database migrations; rolling back to

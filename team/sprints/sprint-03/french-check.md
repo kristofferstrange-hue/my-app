@@ -808,3 +808,28 @@ dénominateur" or "le nombre du haut / du bas" for kids 10-14? (2) Does a teache
 | * {{big}} is bigger than {{small}}, but the pieces are smaller. | {{big}} est plus grand que {{small}}, mais les parts sont plus petites. | `app.fraction-bakery:why.rule.unit` |  |  |
 | * Both are exactly half, so they are the same. | Les deux sont exactement la moitié, donc elles sont égales. | `app.fraction-bakery:why.rule.halves` |  |  |
 | * Got it | J’ai compris | `app.fraction-bakery:why.gotIt` |  |  |
+
+### Tell the time: Match the clock (ENH-0011, sprint 06)
+
+A second way to play Tell the time: the child sees a digital time such as 15:45 and picks the matching
+clock out of 4. For 24-hour times the game adds the part of the day after the time in words, e.g.
+"quatre heures moins le quart de l’après-midi". Checker questions: (1) Is "Horloge" right for a clock
+with hands here, or "Pendule"? (2) Are "du matin" (00-11), "de l’après-midi" (12-17) and "du soir"
+(18-23) natural? Would you say "de la nuit" for 00-04? Norwegian, for reference: "Les klokka",
+"Finn riktig klokke", "15 er 3 om ettermiddagen (15 - 12 = 3)".
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| How do you want to play? | Comment veux-tu jouer ? | `app.tell-time:mode.title` |  |  |
+| Read the clock | Lire l’horloge | `app.tell-time:mode.readClock` |  |  |
+| Match the clock | Trouver la bonne horloge | `app.tell-time:mode.matchClock` |  |  |
+| Which clock shows this time? | Quelle horloge montre cette heure ? | `app.tell-time:match.question` |  |  |
+| Choose the clock | Choisis l’horloge | `app.tell-time:match.options` |  |  |
+| Clock {{n}} | Horloge {{n}} | `app.tell-time:match.clockName` |  |  |
+| Right answer | Bonne réponse | `app.tell-time:match.rightTag` |  |  |
+| Not this one | Pas celle-ci | `app.tell-time:match.wrongTag` |  |  |
+| {{digits}} is {{time}}. (e.g. 15:45 is quarter to four in the afternoon.) | {{digits}}, c’est {{time}}. (ex. 15:45, c’est quatre heures moins le quart de l’après-midi.) | `app.tell-time:match.says` |  |  |
+| {{h24}} is {{h12}} {{part}} ({{h24}} - 12 = {{h12}}) (e.g. 15 is 3 in the afternoon) | {{h24}} h, c’est {{h12}} h {{part}} ({{h24}} - 12 = {{h12}}) (ex. 15 h, c’est 3 h de l’après-midi) | `app.tell-time:match.hour24` |  |  |
+| in the morning / at night (00-11) | du matin | part of day, in code: logic/digital.ts |  |  |
+| in the afternoon (12-17) | de l’après-midi | part of day, in code: logic/digital.ts |  |  |
+| in the evening (18-23) | du soir | part of day, in code: logic/digital.ts |  |  |
