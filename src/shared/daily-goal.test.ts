@@ -136,6 +136,7 @@ describe('the day switches at 00:00 Europe/Oslo (via rewardDay), including DST d
     // 21:59 UTC on 29 Mar is 23:59 CEST: still 29 Mar. 22:00 UTC is 30 Mar.
     expect(rewardDay(new Date('2026-03-29T21:59:59.000Z'))).toBe('2026-03-29');
     ({ s, met } = playAt(s, '2026-03-29T22:00:00.000Z', 3));
+    expect(met).toBe(true);
     expect(s).toEqual(S('2026-03-30', 3, 3, '2026-03-30'));
     expect(viewFor(s, '2026-03-30').daysInRow).toBe(3);
   });

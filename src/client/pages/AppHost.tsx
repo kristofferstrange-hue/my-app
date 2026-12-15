@@ -21,9 +21,11 @@ import {
   type SubmitResultResponse,
 } from '../../apps/types';
 import { api } from '../api';
+import type { DailyGoalView } from '../../shared/daily-goal';
 import type { RoundReward } from '../../shared/rewards';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { BackToMenu } from '../components/game';
+import { DailyGoalNotice } from '../components/home/DailyGoalNotice';
 import { RewardNotice, hasRewardNews } from '../components/rewards/RewardNotice';
 import { PageTop } from '../components/sound';
 import { appNamespace, useLanguage, type UiErrorCode } from '../i18n';
@@ -37,6 +39,9 @@ import { HOME_PATH } from '../router';
  *
  * ENH-0053: a shared "Back to menu" button sits above every game's title. The game says whether a
  * round is in progress (`setRoundInProgress`); if so, the button asks "Leave this round?" first.
+ *
+ * ENH-0020: on the round that reaches today's goal (`dailyGoal.justMet` from the server) a small
+ * notice shows next to the reward notice. Games do not change for it.
  *
  * `apps` is injectable for tests (the fixture app); the default is the real registry.
  */
@@ -81,6 +86,8 @@ function AppRunner({ manifest }: { manifest: AnyAppManifest }) {
   const [state, setState] = useState<ProgressState>({ status: 'loading' });
   // ENH-0035: what the last round did on the reward track, shown above the game's result.
   const [reward, setReward] = useState<{ reward: RoundReward; xpAwarded: number } | null>(null);
+  // ENH-0020: the daily goal after the round that reached it; cleared by the next round.
+  const [goalMet, setGoalMet] = useState<DailyGoalView | null>(null);
   // ENH-0053: set by the game; starts `false` and is fresh per game (`AppRunner` is keyed by id).
   const [roundInProgress, setRoundInProgressState] = useState(false);
   const setRoundInProgress = useCallback((active: boolean) => {
@@ -115,6 +122,7 @@ function AppRunner({ manifest }: { manifest: AnyAppManifest }) {
       setState({ status: 'ready', progress: res.data.progress });
       const { reward: news, xpAwarded } = res.data;
       setReward(hasRewardNews(news, xpAwarded) ? { reward: news, xpAwarded } : null);
+      setGoalMet(res.data.dailyGoal?.justMet ? res.data.dailyGoal.view : null);
       return res.data;
     },
     [base],
@@ -140,6 +148,7 @@ function AppRunner({ manifest }: { manifest: AnyAppManifest }) {
           onClose={() => setReward(null)}
         />
       )}
+      {goalMet && <DailyGoalNotice view={goalMet} />}
       {state.status === 'loading' ? (
         loading
       ) : (

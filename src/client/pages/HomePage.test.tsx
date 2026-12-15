@@ -44,6 +44,8 @@ interface Fake {
   xp: number;
   /** Who `GET /api/me` says is signed in. Their stored language wins (ENH-0005). */
   me: MeUser;
+  /** ENH-0020: counted rounds today (each POST with XP adds one); undefined = 404. */
+  goalToday?: number;
 }
 
 function installFakeApi(fake: Fake) {
@@ -54,6 +56,12 @@ function installFakeApi(fake: Fake) {
       const method = init.method ?? 'GET';
       fake.calls.push(`${method} ${path}`);
       if (path === '/api/me') return json(200, { user: fake.me });
+      if (path === '/api/me/daily-goal' && fake.goalToday !== undefined) {
+        const today = Math.min(fake.goalToday, 3);
+        return json(200, {
+          dailyGoal: { goal: 3, today, metToday: today === 3, daysInRow: 0 },
+        });
+      }
       if (path === '/api/apps') {
         if (fake.apps === 'network') throw new TypeError('Failed to fetch');
         if (typeof fake.apps === 'number') {
@@ -68,6 +76,7 @@ function installFakeApi(fake: Fake) {
       }
       if (path === '/api/apps/demo-counter/results' && method === 'POST') {
         fake.xp += 30;
+        if (fake.goalToday !== undefined) fake.goalToday += 1;
         fake.apps = [{ id: 'demo-counter', version: 2, xp: fake.xp, level: 1, ...PLAYED }];
         return json(200, {
           progress: { xp: fake.xp, level: 1, data: { rounds: 1, best: 3, lastPlayedAt: null } },
@@ -311,5 +320,30 @@ describe('HomePage (ENH-0004)', () => {
     expect(card()?.textContent).toContain('Level 1');
     expect(card()?.textContent).toContain('30 XP');
     expect(card()?.textContent).not.toContain('New!');
+  });
+  it('ENH-0020: the daily goal card sits under the greeting, before the games, and counts up', async () => {
+    fake.goalToday = 1;
+    await render();
+    await waitUntil(() => !!$('[data-testid="daily-goal-text"]'));
+    const goal = $('[data-testid="daily-goal"]');
+    const main = $('main.home');
+    expect([...(main?.children ?? [])].map((el) => el.className)).toEqual([
+      'page-top',
+      'home__hero',
+      'daily-goal',
+      'games',
+      'home__footer',
+    ]);
+    expect(goal?.querySelector('h2')?.textContent).toBe("Today's goal: 3 rounds");
+    expect($('[data-testid="daily-goal-text"]')?.textContent).toBe('1 of 3 rounds today');
+
+    await act(async () => card()?.click());
+    await waitUntil(() => !!$('[data-testid="demo-counter"]'));
+    await act(async () => button('Play a round').click());
+    await settle();
+    await act(async () => button('Done').click());
+    await waitUntil(() => !!$('[data-testid="daily-goal-text"]'));
+    expect($('[data-testid="daily-goal-text"]')?.textContent).toBe('2 of 3 rounds today');
+    expect(fake.calls.filter((c) => c === 'GET /api/me/daily-goal')).toHaveLength(2);
   });
 });
