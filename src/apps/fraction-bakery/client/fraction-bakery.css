@@ -528,11 +528,13 @@
   gap: 0.25rem;
 }
 
+/* Bars: the fraction above each bar, so both bars get the full width (same length). */
 .fb-cut-pics--bar .fb-cut-pics__item {
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  align-items: center;
-  gap: 0.625rem;
+  align-items: stretch;
+}
+
+.fb-cut-pics--bar .fb-frac {
+  align-self: center;
 }
 
 .fb-pizza.fb-pic--cut {

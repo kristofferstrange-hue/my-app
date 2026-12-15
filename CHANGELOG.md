@@ -9,6 +9,10 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Added
+
+- Fraction bakery levels 4-5: equal fractions ("2/4 = ?/8", "3/? = 9/12", "Which picture shows the same amount?") and simplest form; a wrong answer shows both pictures with the same coloured area, the thin cut lines and the equation line. Rolling back clamps a stored level 4-5 to 3. ENH-0048
+
 ### Fixed
 
 - Fraction bakery: the server now refuses a round that asks the same compare question twice in reverse order (3/8 vs 5/8 and 5/8 vs 3/8). BUG-0039

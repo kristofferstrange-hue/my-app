@@ -808,3 +808,24 @@ dénominateur" or "le nombre du haut / du bas" for kids 10-14? (2) Does a teache
 | * {{big}} is bigger than {{small}}, but the pieces are smaller. | {{big}} est plus grand que {{small}}, mais les parts sont plus petites. | `app.fraction-bakery:why.rule.unit` |  |  |
 | * Both are exactly half, so they are the same. | Les deux sont exactement la moitié, donc elles sont égales. | `app.fraction-bakery:why.rule.halves` |  |  |
 | * Got it | J’ai compris | `app.fraction-bakery:why.gotIt` |  |  |
+
+### Fraction bakery levels 4-5: equal fractions, simplest form (ENH-0048)
+
+Level 4 asks "2/4 = ?/8", "3/? = 9/12" and "which picture shows the same amount"; level 5 asks for
+the simplest form. A wrong answer draws both pictures (the finer one cut by thin lines) and an
+equation line such as `6/8 = (6 : 2)/(8 : 2) = 3/4`. Rows marked * were not in the item's table.
+Note: the item's "parts colorées" is used as written; elsewhere the game says "coloriées".
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Fill in the missing number. | Trouve le nombre qui manque. | `app.fraction-bakery:question.missing` |  |  |
+| Which picture shows the same amount? | Quelle image montre la même quantité ? | `app.fraction-bakery:question.same` |  |  |
+| Write it in its simplest form. | Écris-la sous sa forme la plus simple. | `app.fraction-bakery:question.simplify` |  |  |
+| Cut every piece into {{k}}: there are {{k}} times as many pieces, and {{k}} times as many coloured ones. The amount stays the same. | Coupe chaque part en {{k}} : il y a {{k}} fois plus de parts, et {{k}} fois plus de parts colorées. La quantité ne change pas. | `app.fraction-bakery:why.cutEvery` |  |  |
+| Divide the top and the bottom by {{g}}. | Divise le nombre du haut et celui du bas par {{g}}. | `app.fraction-bakery:why.divide` |  |  |
+| You can still divide by {{g}}. | Tu peux encore diviser par {{g}}. | `app.fraction-bakery:why.still` |  |  |
+| equal fractions | les fractions égales | `app.fraction-bakery:levelName.4` |  |  |
+| the simplest form | la forme la plus simple | `app.fraction-bakery:levelName.5` |  |  |
+| * The same amount, cut two ways | La même quantité, coupée de deux façons | `app.fraction-bakery:why.pictures` |  |  |
+| * {{a}} is the same as {{b}} (spoken name of the equation line) | {{a}}, c’est la même quantité que {{b}} | `app.fraction-bakery:say.equation` |  |  |
+| * × / ÷ (signs in the equation line) | × / : | `app.fraction-bakery:sign.times / sign.divide` |  |  |
