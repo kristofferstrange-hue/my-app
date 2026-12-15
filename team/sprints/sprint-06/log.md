@@ -25,3 +25,11 @@ Review: aggregate uses needs.e2e-shard.result != success (covers failure/cancell
 New backlog items: none
 Blockers / needs from human: none
 Retro note: Devops' handoff with per-shard times and test counts made the review a 10-minute job.
+
+## Handoff — developer — BUG-0040
+Outcome: done (in-review)
+Changed: `fix/BUG-0040-flag-emblems` (from main 7154fe1): `src/apps/world-trip/data/flags.ts` (+ `flags.test.ts`), CHANGELOG. `Flag.tsx` untouched; HR is clipped in data (plain paths, no clipPath/ids), CSP unchanged.
+Tests: lint, typecheck OK; unit 1617/1617 + scripts 83/83; build OK; e2e world-trip, a11y, layout, language, rewards, csp on 3 projects with CI fonts: 132 passed, 3 skipped, 0 failed. Other 42 flags byte-identical; world-trip chunk 8.2 KB gzip (was 7.6, budget 15). Before/after sheet checked against the real SI/HR/MD arms.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: a data-side polygon clip avoided touching Flag.tsx and the unique-id problem entirely.
