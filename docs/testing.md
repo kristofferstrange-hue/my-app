@@ -407,7 +407,8 @@ any URL.
 - **Every bug fix ships with a test** at the lowest level that reproduces it, named with the bug ID
   (e.g. `it('BUG-0012: halv ett at 12:30', ...)`). QA does not verify a fix without it.
 - **On every PR (CI):** lint, all Vitest suites, the full Playwright e2e suite against the local app
-  on all projects. Must be green to merge.
+  on all projects, split into 3 parallel shards (`E2E shard n/3`, aggregated by the `E2E` check;
+  TASK-0061). Must be green to merge.
 - **On every merge to `main`:** deploy to staging, then smoke. QA verifies the `in-test` items on
   staging against their acceptance criteria.
 - **Before each production release (sprint regression):** full e2e against staging

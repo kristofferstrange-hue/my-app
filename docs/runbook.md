@@ -138,6 +138,13 @@ runs, to save Actions minutes.
   from the branch push of that commit or of its green ancestor (see [Production](#production)).
 - **Force a full run:** Actions → CI → Run workflow (pick the branch). Deploy staging → Run
   workflow from `main` redeploys staging at the head of `main`.
+- **E2E in 3 shards (TASK-0061):** jobs `E2E shard 1/3`..`3/3` run Playwright `--shard=n/3` in
+  parallel (20 min each, `fail-fast: false`), each on its own runner and local D1; the `E2E` job
+  is green only if all three are. Still one `ci.yml` run per commit, so the release guard is
+  unchanged. A failed shard uploads `playwright-report-e2e-shard-<n>`. Re-run only the failed
+  shard with "Re-run failed jobs". If a shard nears 20 min, raise the shard count in `ci.yml`
+  (matrix + `/3`) and the check in `scripts/release-guard.test.mjs`; never move e2e to another
+  workflow file.
 - **No required checks.** `main` has no branch protection or required status checks, so a
   team/docs-only branch or PR with no CI run blocks nothing: merge it as usual. Do **not** make
   `ci.yml` jobs required checks in GitHub settings: a PR whose CI was skipped by `paths-ignore`
