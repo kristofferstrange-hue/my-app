@@ -157,3 +157,11 @@ Tests: test:scripts 82/82 (admin-code 53/53, incl. new: live public + event priv
 New backlog items: none.
 Blockers / needs from human: none.
 Retro note: putting the API call in its own step keeps the job token out of the step that holds Cloudflare secrets, and a value whitelist removes any GITHUB_OUTPUT injection risk.
+
+## Handoff — qa-engineer — RC v0.12.0 (a8ae581): ENH-0053, ENH-0044, ENH-0050, ENH-0047, BUG-0037, BUG-0029, BUG-0038, TASK-0053, TASK-0058
+Outcome: done. Verdict **GO** for `a8ae581` as v0.12.0 (no open S1/S2). All 9 in-test items pass and are done. Report: team/test-reports/2026-12-09-sprint-05-rc.md (with the 45-flag sheet). Deploy precondition: the release guard fails closed on a8ae581 until CI + Deploy staging run green on it (Actions still billing-blocked on 2026-12-15, repo still private).
+Changed: branch `qa/sprint-05-rc`: test report + 2 flag sheet PNGs (team/test-reports/assets/), backlog notes/status, this log entry. No code changed.
+Tests: local CI=1 build of a8ae581, CI fonts. Lint, typecheck, vitest 1612/1612, test:scripts 76/76, backlog unittest OK, build OK; e2e 3 projects (+local-d1, zero-admin) 682 passed / 32 skipped / 0 failed / 0 flaky in 16.7 min. QA probes (not committed): sweep of 5 games x 5 sizes x en/nb/fr, back-to-menu in 5 games x 3 languages, BUG-0038 limits on the real stack, overlap check, rollback A (a8ae581) / B (v0.11.1 over the same D1): all green. No new migrations; rollback safe.
+New backlog items: BUG-0040 (S4 flag emblems), BUG-0041 (S3 reward notice sideways scroll at 320-375/200, pre-existing), ENH-0054 (v2 error-screen back button asks first). Notes on BUG-0017, BUG-0022, BUG-0030.
+Blockers / needs from human: GitHub Actions billing (or making the repo public) so CI + staging can run on a8ae581 before the v0.12.0 tag can deploy.
+Retro note: a scan that names BOTH overlapping buttons would have shown at once that all overlaps were the sticky Got it button; and probes in e2e/ break an older release's tsc -b, so keep them outside until needed.
