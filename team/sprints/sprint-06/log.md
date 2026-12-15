@@ -33,3 +33,12 @@ Tests: lint, typecheck, build OK; vitest 1685/1685 (105 files); test:scripts 82/
 New backlog items: none
 Blockers / needs from human: none. For SM/tech-lead: AC1 wants "0 of 3 rounds today" while the description says "no number 0 shown"; I followed the AC (0 is never shown for days in a row). Added key `dailyGoal.reached` (notice text) and fr `progress_one` ("1 partie"), both in the french-check.
 Retro note: Two exact-shape route tests (apps, apps-preview) needed the new `dailyGoal` field added; the 320/200 e2e caught "reached!" breaking mid-word in the notice before review.
+
+## Handoff — tech-lead — ENH-0020 (review + merge)
+Outcome: done (approved, squash-merged to main as 979b51d, item in-test)
+Changed: squash of feat/ENH-0020-daily-goal on 7154fe1, plus review fixes: fr "round" = "manche" (home.json, DailyGoal.test, daily-goal/language e2e, french-check rows); item description + Strings table aligned (AC1 "0 of 3" kept; never "0/1 days in a row"; keys `reached`, `progress_one/_other` approved).
+Tests: lint, typecheck, build OK; vitest 1685/1685; test:scripts 83/83; e2e daily-goal, home, home-new, layout, language, a11y on 3 projects, CI fonts: 165 passed, 0 failed. Main CI + Deploy staging (migration 0007): in the SM handoff (main pushed once).
+Review: server counts only its own xpAwarded; upsert atomic in the round batch (2 at once both count); new table only, so v0.12.0 rollback ignores it; ON DELETE CASCADE tested; GET /api/me/daily-goal is per signed-in user, 401 signed out.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: The developer flagging the AC/description clash and the new keys up front made the decisions quick.
