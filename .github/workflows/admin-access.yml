@@ -74,6 +74,24 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node .github/scripts/cf-deploy.mjs d1-existing --env "$TARGET_ENV"
 
+      # TASK-0060: ask the API for the repository's visibility NOW. The event payload
+      # (github.event.repository.visibility) is frozen when the run started, so a re-run of an
+      # old run would still say 'private' after the repo went public. Any API error or
+      # unexpected value gives '' (treated as public by the script). Needs only the metadata
+      # read access every GITHUB_TOKEN has (contents: read is plenty, also for a private repo).
+      - name: Read live repository visibility
+        id: repo_visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          visibility="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.visibility // ""' 2>/dev/null || true)"
+          case "$visibility" in
+            public | private | internal) ;;
+            *) visibility="" ;;
+          esac
+          echo "visibility=${visibility}" >> "$GITHUB_OUTPUT"
+          echo "Live repository visibility: '${visibility:-unknown}'"
+
       # Only the code's sha256 reaches D1 and the wrangler command line. The code is masked
       # before any output and goes only to the job summary and the artifact directory.
       - name: Admin recovery code
@@ -82,8 +100,9 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ADMIN_CODE_DIR: ${{ runner.temp }}/admin-setup-code
-          # TASK-0058: summaries and artifacts are public in a public repo; the script
-          # refuses to make a code unless this is 'private' (or 'internal').
+          # TASK-0058/0060: summaries and artifacts are public in a public repo; the script
+          # refuses to make a code unless BOTH values are 'private' (or 'internal').
+          REPO_VISIBILITY_LIVE: ${{ steps.repo_visibility.outputs.visibility }}
           REPO_VISIBILITY: ${{ github.event.repository.visibility }}
         run: node .github/scripts/cf-deploy.mjs admin-recovery-code --env "$TARGET_ENV"
 
