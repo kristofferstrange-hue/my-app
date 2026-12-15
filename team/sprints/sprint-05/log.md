@@ -165,3 +165,10 @@ Tests: local CI=1 build of a8ae581, CI fonts. Lint, typecheck, vitest 1612/1612,
 New backlog items: BUG-0040 (S4 flag emblems), BUG-0041 (S3 reward notice sideways scroll at 320-375/200, pre-existing), ENH-0054 (v2 error-screen back button asks first). Notes on BUG-0017, BUG-0022, BUG-0030.
 Blockers / needs from human: GitHub Actions billing (or making the repo public) so CI + staging can run on a8ae581 before the v0.12.0 tag can deploy.
 Retro note: a scan that names BOTH overlapping buttons would have shown at once that all overlaps were the sticky Got it button; and probes in e2e/ break an older release's tsc -b, so keep them outside until needed.
+
+## Handoff — tech-lead — TASK-0060, qa/sprint-05-rc, Dependabot #10
+Outcome: done. main d714096 → 6f29b22 in one push: 633e8d2 TASK-0060 squash (review passed), e8b8dc7 merge qa/sprint-05-rc (log conflict: kept both; RC report addendum added), 6f29b22 minimatch 11.0.9 → 11.0.13 (cherry-pick of ac17d52).
+Tests: local: npm ci, test:scripts 82/82, lint + prettier, typecheck, vitest 1612/1612, build, `git diff --check` clean. Deploy staging 49537109371 green (smoke 11/11; live visibility 'public'; admin code not generated; 0 artifacts). CI 49537109420: attempt 1 E2E cancelled at the 20-min job timeout with 682 passed/0 failed; attempt 2 green (682 passed).
+New backlog items: TASK-0061 (e2e job at the 20-min timeout limit). TASK-0060 → done (verified from the run log).
+Blockers / needs from human: none. Staging now has no admin, so QA needs the runbook's local bootstrap path to get an admin.
+Retro note: the e2e suite is at 18-19 of its 20 minutes, so the next spec added will turn CI red. Fix this before adding more specs.
