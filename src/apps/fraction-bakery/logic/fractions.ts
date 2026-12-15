@@ -374,8 +374,11 @@ export function clampFractionLevel(level: number): number {
   return Math.min(MAX_LEVEL, Math.max(1, Math.floor(level)));
 }
 
-/** A compare question and its mirror (5/8 vs 3/8) count as the same question in a round. */
-const roundKey = (q: Question): string => {
+/**
+ * Identity of a question in a round, used by `makeRound` and by the server's duplicate check
+ * (BUG-0039): a compare question and its mirror (5/8 vs 3/8) count as the same question.
+ */
+export const roundKey = (q: Question): string => {
   if (q.kind !== 'compare') return questionKey(q);
   const [a, b] = [`${q.n}/${q.d}`, `${q.n2}/${q.d2}`].sort();
   return `compare:${a}:${b}`;

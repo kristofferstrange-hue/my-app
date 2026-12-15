@@ -54,6 +54,26 @@ describe('fractionResult (forged results get 400 VALIDATION)', () => {
     expect(fields({ answers: a })).toEqual(['answers']);
   });
 
+  it('refuses a compare question asked twice in reverse order (BUG-0039)', () => {
+    const a = round('RRRRRRRRRR');
+    const at = (i: number, q: Question, chosen: Choice) => {
+      a[i] = { ...q, chosen, ms: 2500 } as FractionAnswer;
+    };
+    at(0, { kind: 'compare', shape: 'bar', n: 3, d: 8, n2: 5, d2: 8 }, 'lt');
+    at(1, { kind: 'compare', shape: 'bar', n: 5, d: 8, n2: 3, d2: 8 }, 'gt');
+    // Make sure the other 8 are not compare questions that could clash by chance.
+    expect(a.slice(2).every((x) => x.kind !== 'compare')).toBe(true);
+    expect(fields({ answers: a })).toEqual(['answers']);
+  });
+
+  it('never sees a false duplicate in 200 seeded rounds per level', () => {
+    for (let level = 1; level <= 3; level++) {
+      for (let seed = 0; seed < 200; seed++) {
+        expect(fields({ answers: round('RWRRWRRRRW', level, seed) })).toBeNull();
+      }
+    }
+  });
+
   it('refuses questions and answers the game cannot ask', () => {
     const at = (patch: Partial<FractionAnswer> & Record<string, unknown>) => {
       const a = round('RRRRRRRRRR', 2);

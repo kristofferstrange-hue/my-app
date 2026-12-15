@@ -17,8 +17,8 @@ import {
   KINDS,
   MAX_LEVEL,
   MAX_PART,
-  questionKey,
   RELATIONS,
+  roundKey,
   ROUND_LENGTH,
   SHAPES,
 } from './logic/fractions';
@@ -50,7 +50,8 @@ export const fractionAnswer = z.object({
 /**
  * Exactly 10 answers, each a question the game can ask (`isValidQuestion`: a shape, d from
  * 2, 3, 4, 5, 6, 8, 10, 12, 1 to d - 1 coloured, compare pairs of a known type) with a possible
- * answer of the right type, no question twice. Anything else is not a round the game could have
+ * answer of the right type, no question twice (`roundKey`: 3/8 vs 5/8 and 5/8 vs 3/8 are one
+ * question). Anything else is not a round the game could have
  * asked: `400 VALIDATION`, nothing stored.
  */
 export const fractionResult = z
@@ -61,7 +62,7 @@ export const fractionResult = z
         ctx.addIssue({ code: 'custom', path: ['answers', i], message: 'not a question we ask' });
       }
     });
-    if (new Set(result.answers.map(questionKey)).size !== result.answers.length) {
+    if (new Set(result.answers.map(roundKey)).size !== result.answers.length) {
       ctx.addIssue({ code: 'custom', path: ['answers'], message: 'a question is asked twice' });
     }
   });

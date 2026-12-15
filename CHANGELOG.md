@@ -9,6 +9,10 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Fixed
+
+- Fraction bakery: the server now refuses a round that asks the same compare question twice in reverse order (3/8 vs 5/8 and 5/8 vs 3/8). BUG-0039
+
 ## [0.12.0] - 2026-12-15
 
 Released from `6f29b22` (Deploy production run 49567946607). No database migrations; rolling back to
