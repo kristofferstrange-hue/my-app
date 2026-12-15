@@ -436,13 +436,20 @@ admin)" in `_deploy.yml` checks the database:
 path in [Reset a forgotten PIN](#reset-a-forgotten-pin) (public-repo note) with
 `--purpose bootstrap` instead of `--purpose recovery`, then send the code as below.
 
-> **Do not re-run old runs (TASK-0060).** The guard reads the visibility from the run's event
-> payload, and a re-run ("Re-run jobs") reuses the payload from when the run was first started. A
-> re-run of a deploy or `admin-access.yml` run started while the repo was private (before
-> 2026-12-15) reports `REPO_VISIBILITY: private` and would make a code into a public summary if
-> the environment has no admin (seen in Deploy staging run 48420906661, attempt 2; staging had
-> admins, so nothing was made). Start a new run instead (push or `gh workflow run`) until
-> TASK-0060 makes the guard read the live visibility.
+> **How the guard reads the visibility (TASK-0058, TASK-0060).** Before the code step, the step
+> "Read live repository visibility" asks the GitHub API (`GET /repos/{owner}/{repo}`, with the
+> job's own `GITHUB_TOKEN`; `permissions: contents: read` is enough, also for a private repo) and
+> passes the answer as `REPO_VISIBILITY_LIVE`. The event payload value is passed as
+> `REPO_VISIBILITY`. A code is made only if **both** say `private` (or `internal`). An API error,
+> an empty or unexpected answer counts as public, so the step skips (deploy) or fails
+> (`admin-access.yml`). The step log prints `Live repository visibility: '<value>'`, and the
+> summary note shows both values.
+>
+> **Still: prefer a new run over re-running an old one.** A re-run ("Re-run jobs") reuses the event
+> payload from when the run was first started, so its `REPO_VISIBILITY` can be stale (seen in
+> Deploy staging run 48420906661, attempt 2, which reported `private` after the repo went public
+> on 2026-12-15). The live check now catches that, but as defence in depth start a new run (push
+> or `gh workflow run`) instead of re-running a run started before a visibility change.
 
 A live recovery code counts too, so a deploy never replaces a recovery code that was just sent
 to the parent.

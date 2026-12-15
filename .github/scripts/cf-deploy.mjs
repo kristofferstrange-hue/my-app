@@ -24,9 +24,12 @@
 //
 // TASK-0058 public-repo guard: in a PUBLIC repository anyone can read job summaries and any
 // signed-in GitHub user can download artifacts, so both admin-code commands refuse to make a code
-// when they run in GitHub Actions (GITHUB_ACTIONS=true) unless the workflow passes
-// REPO_VISIBILITY=private (or internal) from `github.event.repository.visibility`. Unknown or
-// missing visibility counts as public (fail closed). `admin-code` then skips with exit 0 (a deploy
+// when they run in GitHub Actions (GITHUB_ACTIONS=true) unless BOTH of these say private (or
+// internal):
+//   REPO_VISIBILITY       from `github.event.repository.visibility` (frozen when the run started;
+//                         a re-run of an old run keeps the old value)
+//   REPO_VISIBILITY_LIVE  from `GET /repos/{owner}/{repo}` at step time (TASK-0060)
+// Unknown, missing or empty values (also an API error) count as public (fail closed). `admin-code` then skips with exit 0 (a deploy
 // must not fail); `admin-recovery-code` fails. Local runs (no GITHUB_ACTIONS) are not affected.
 //
 // Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the environment. Values of secrets are
@@ -402,13 +405,24 @@ const PURPOSE_TEXT = {
   },
 };
 
+const NON_PUBLIC_VISIBILITIES = ['private', 'internal'];
+
+function isNonPublic(value) {
+  return NON_PUBLIC_VISIBILITIES.includes(
+    String(value ?? '')
+      .trim()
+      .toLowerCase(),
+  );
+}
+
 /**
- * TASK-0058: true when a code written to the job summary or an artifact could be read by the
- * public. Only a GitHub Actions run with REPO_VISIBILITY private/internal counts as safe.
+ * TASK-0058 / TASK-0060: true when a code written to the job summary or an artifact could be
+ * read by the public. A GitHub Actions run counts as safe only when BOTH the live API value
+ * (REPO_VISIBILITY_LIVE) and the event value (REPO_VISIBILITY) are private/internal.
  */
 function codeOutputIsPublic(environ = process.env) {
   if (environ.GITHUB_ACTIONS !== 'true') return false;
-  return !['private', 'internal'].includes(String(environ.REPO_VISIBILITY ?? '').toLowerCase());
+  return !(isNonPublic(environ.REPO_VISIBILITY_LIVE) && isNonPublic(environ.REPO_VISIBILITY));
 }
 
 async function adminCode(env, purpose = 'bootstrap') {
@@ -419,7 +433,8 @@ async function adminCode(env, purpose = 'bootstrap') {
     setOutput('status', 'public-repo');
     const why =
       `${text.title} (${env}): not generated, because this repository is not private ` +
-      `(REPO_VISIBILITY='${process.env.REPO_VISIBILITY ?? ''}'), so the job summary and ` +
+      `(live API visibility='${process.env.REPO_VISIBILITY_LIVE ?? ''}', ` +
+      `event visibility='${process.env.REPO_VISIBILITY ?? ''}'), so the job summary and ` +
       'artifacts are public. See docs/runbook.md and team/reports/public-repo-audit.md.';
     summary(`- ${why}`);
     if (purpose === 'recovery') fail(why);

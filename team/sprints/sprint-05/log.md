@@ -149,3 +149,11 @@ Finding: the staging run was a re-run (attempt 2) of a pre-public push, so the a
 New backlog items: TASK-0060.
 Blockers / needs from human: none.
 Retro note: "re-run" is not the same as "new run" for anything that reads github.event; verify the env block in logs, not just the green tick.
+
+## Handoff — devops-engineer — TASK-0060
+Outcome: done (in-review on branch chore/TASK-0060-live-visibility; not merged).
+Changed: .github/workflows/_deploy.yml and admin-access.yml (new step "Read live repository visibility": `gh api repos/$GITHUB_REPOSITORY --jq .visibility` with GH_TOKEN = job token, value whitelisted to public|private|internal else '', passed as REPO_VISIBILITY_LIVE; no `${{ }}` in run scripts; permissions unchanged, `contents: read`); .github/scripts/cf-deploy.mjs (code only if REPO_VISIBILITY_LIVE AND REPO_VISIBILITY are private/internal; summary shows both); scripts/admin-code.test.mjs; docs/runbook.md (guard explained; "prefer a new run" kept as defence in depth); team/backlog TASK-0060.
+Tests: test:scripts 82/82 (admin-code 53/53, incl. new: live public + event private, live missing/empty, recovery with live public, live private + event public, both private → created, static step check). Mutation: old cf-deploy.mjs → 3 fail; old workflows → 2 fail. lint + prettier clean, typecheck clean. Workflow not exercised in Actions yet (no run started).
+New backlog items: none.
+Blockers / needs from human: none.
+Retro note: putting the API call in its own step keeps the job token out of the step that holds Cloudflare secrets, and a value whitelist removes any GITHUB_OUTPUT injection risk.

@@ -427,7 +427,11 @@ describe('cf-deploy.mjs admin-code (CI step, fake wrangler binary)', () => {
     // results do not depend on whether the test itself runs in CI. Tests override `extra`.
     const run = (
       command = 'admin-code',
-      extra = { GITHUB_ACTIONS: 'true', REPO_VISIBILITY: 'private' },
+      extra = {
+        GITHUB_ACTIONS: 'true',
+        REPO_VISIBILITY: 'private',
+        REPO_VISIBILITY_LIVE: 'private',
+      },
     ) =>
       spawnSync(process.execPath, [CF_DEPLOY, command, '--env', 'staging'], {
         cwd: dir,
@@ -444,6 +448,7 @@ describe('cf-deploy.mjs admin-code (CI step, fake wrangler binary)', () => {
           FAKE_D1_DB: db,
           GITHUB_ACTIONS: '',
           REPO_VISIBILITY: '',
+          REPO_VISIBILITY_LIVE: '',
           ...extra,
         },
       });
@@ -609,6 +614,7 @@ describe('cf-deploy.mjs admin codes in a public repo (TASK-0058)', () => {
           FAKE_D1_DB: db,
           GITHUB_ACTIONS: '',
           REPO_VISIBILITY: '',
+          REPO_VISIBILITY_LIVE: '',
           ...extra,
         },
       });
@@ -618,7 +624,11 @@ describe('cf-deploy.mjs admin codes in a public repo (TASK-0058)', () => {
   for (const visibility of ['public', '', 'something-else']) {
     test(`admin-code with visibility '${visibility}': no code stored, no artifact, exit 0`, () => {
       const s = setup();
-      const res = s.run('admin-code', { GITHUB_ACTIONS: 'true', REPO_VISIBILITY: visibility });
+      const res = s.run('admin-code', {
+        GITHUB_ACTIONS: 'true',
+        REPO_VISIBILITY: visibility,
+        REPO_VISIBILITY_LIVE: visibility,
+      });
       assert.equal(res.status, 0, res.stdout + res.stderr);
       assert.match(readFileSync(s.files.output, 'utf8'), /^status=public-repo$/m);
       assert.match(
@@ -638,7 +648,11 @@ describe('cf-deploy.mjs admin codes in a public repo (TASK-0058)', () => {
   test('admin-recovery-code in a public repo: fails, no code stored, no artifact', () => {
     const s = setup();
     addAdmin(s.db);
-    const res = s.run('admin-recovery-code', { GITHUB_ACTIONS: 'true', REPO_VISIBILITY: 'public' });
+    const res = s.run('admin-recovery-code', {
+      GITHUB_ACTIONS: 'true',
+      REPO_VISIBILITY: 'public',
+      REPO_VISIBILITY_LIVE: 'public',
+    });
     assert.equal(res.status, 1);
     assert.match(res.stdout, /::error::Admin recovery code \(staging\): not generated/);
     assert.match(readFileSync(s.files.output, 'utf8'), /^status=public-repo$/m);
@@ -649,7 +663,11 @@ describe('cf-deploy.mjs admin codes in a public repo (TASK-0058)', () => {
   test('internal visibility (and PRIVATE in any case) still makes a code', () => {
     for (const visibility of ['internal', 'PRIVATE']) {
       const s = setup();
-      const res = s.run('admin-code', { GITHUB_ACTIONS: 'true', REPO_VISIBILITY: visibility });
+      const res = s.run('admin-code', {
+        GITHUB_ACTIONS: 'true',
+        REPO_VISIBILITY: visibility,
+        REPO_VISIBILITY_LIVE: visibility,
+      });
       assert.equal(res.status, 0, res.stdout + res.stderr);
       assert.match(readFileSync(s.files.output, 'utf8'), /^status=created$/m);
     }
@@ -662,14 +680,96 @@ describe('cf-deploy.mjs admin codes in a public repo (TASK-0058)', () => {
     assert.match(readFileSync(s.files.output, 'utf8'), /^status=created$/m);
   });
 
-  test('both workflows pass the repository visibility to the admin-code step', () => {
+  test('both workflows pass the event and the live visibility to the admin-code step', () => {
     for (const name of ['_deploy.yml', 'admin-access.yml']) {
       const yml = readFileSync(join(ROOT, '.github', 'workflows', name), 'utf8');
       assert.match(
         yml,
-        /REPO_VISIBILITY: \$\{\{ github\.event\.repository\.visibility \}\}\n\s+run: node \.github\/scripts\/cf-deploy\.mjs admin-(recovery-)?code /,
+        /REPO_VISIBILITY_LIVE: \$\{\{ steps\.repo_visibility\.outputs\.visibility \}\}\n\s+REPO_VISIBILITY: \$\{\{ github\.event\.repository\.visibility \}\}\n\s+run: node \.github\/scripts\/cf-deploy\.mjs admin-(recovery-)?code /,
         name,
       );
+    }
+  });
+
+  // TASK-0060: a re-run of an old run reuses its old event payload, so REPO_VISIBILITY can still
+  // say 'private' after the repository went public. The live API value must agree.
+  test('live visibility public + event visibility private (re-run of an old run): no code', () => {
+    const s = setup();
+    const res = s.run('admin-code', {
+      GITHUB_ACTIONS: 'true',
+      REPO_VISIBILITY: 'private',
+      REPO_VISIBILITY_LIVE: 'public',
+    });
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    assert.match(readFileSync(s.files.output, 'utf8'), /^status=public-repo$/m);
+    assert.match(readFileSync(s.files.summary, 'utf8'), /live API visibility='public'/);
+    assert.equal(codes(s.db).length, 0);
+    assert.ok(!existsSync(join(s.files.codeDir, 'admin-setup-code.txt')));
+  });
+
+  test('live visibility missing (API error gives empty) + event private: no code', () => {
+    for (const live of ['', undefined]) {
+      const s = setup();
+      const extra = { GITHUB_ACTIONS: 'true', REPO_VISIBILITY: 'private' };
+      if (live !== undefined) extra.REPO_VISIBILITY_LIVE = live;
+      const res = s.run('admin-code', extra);
+      assert.equal(res.status, 0, res.stdout + res.stderr);
+      assert.match(readFileSync(s.files.output, 'utf8'), /^status=public-repo$/m);
+      assert.equal(codes(s.db).length, 0);
+      assert.ok(!existsSync(join(s.files.codeDir, 'admin-setup-code.txt')));
+    }
+  });
+
+  test('admin-recovery-code with live public + event private: fails, no code', () => {
+    const s = setup();
+    addAdmin(s.db);
+    const res = s.run('admin-recovery-code', {
+      GITHUB_ACTIONS: 'true',
+      REPO_VISIBILITY: 'private',
+      REPO_VISIBILITY_LIVE: 'public',
+    });
+    assert.equal(res.status, 1);
+    assert.match(res.stdout, /::error::Admin recovery code \(staging\): not generated/);
+    assert.equal(codes(s.db).length, 0);
+  });
+
+  test('live private + event public (event wins as the stricter value): no code', () => {
+    const s = setup();
+    const res = s.run('admin-code', {
+      GITHUB_ACTIONS: 'true',
+      REPO_VISIBILITY: 'public',
+      REPO_VISIBILITY_LIVE: 'private',
+    });
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    assert.match(readFileSync(s.files.output, 'utf8'), /^status=public-repo$/m);
+    assert.equal(codes(s.db).length, 0);
+  });
+
+  test('both live and event visibility private: a code is made', () => {
+    const s = setup();
+    const res = s.run('admin-code', {
+      GITHUB_ACTIONS: 'true',
+      REPO_VISIBILITY: 'private',
+      REPO_VISIBILITY_LIVE: 'private',
+    });
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    assert.match(readFileSync(s.files.output, 'utf8'), /^status=created$/m);
+    assert.equal(codes(s.db).length, 1);
+  });
+
+  test('the live-visibility step uses only the job token, no ${{ }} in its script', () => {
+    for (const name of ['_deploy.yml', 'admin-access.yml']) {
+      const yml = readFileSync(join(ROOT, '.github', 'workflows', name), 'utf8');
+      const step = yml.match(/- name: Read live repository visibility\n[\s\S]*?(?=\n\n)/);
+      assert.ok(step, name);
+      assert.match(step[0], /id: repo_visibility/, name);
+      assert.match(step[0], /GH_TOKEN: \$\{\{ github\.token \}\}/, name);
+      assert.doesNotMatch(step[0], /secrets\./, name);
+      const script = step[0].slice(step[0].indexOf('run: |'));
+      assert.doesNotMatch(script, /\$\{\{/, name);
+      assert.match(script, /public \| private \| internal\) ;;/, name);
+      // Least privilege: the token needs only metadata read, so permissions stay contents: read.
+      assert.match(yml, /^permissions:\n {2}contents: read\n\n/m, name);
     }
   });
 });
