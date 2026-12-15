@@ -162,10 +162,12 @@
   width: min(100%, 32rem);
   box-sizing: border-box;
   margin: 0.5rem auto;
-  padding: 1rem;
+  /* BUG-0041: a thinner side padding on a narrow phone (no change from about 530 px up). */
+  padding: 1rem min(1rem, 3vw);
   border: 3px solid #b45309;
   border-radius: 1rem;
   background: #fffbeb;
+  overflow-wrap: break-word;
 }
 
 .reward-notice__new {
@@ -174,8 +176,12 @@
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
+  max-width: 100%;
 }
 
+/* BUG-0041: the list, its items and the title may be narrower than their content, so on a
+   narrow phone with large text the picture goes above the title and the title wraps between
+   words (after the hyphen in "Skjell-klistremerke") instead of running out of the card. */
 .reward-notice__list {
   list-style: none;
   margin: 0;
@@ -183,16 +189,25 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .reward-notice__item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 0.75rem;
 }
 
 .reward-notice .reward-notice__title {
-  font-size: 1.375rem;
+  flex: 1 1 8rem;
+  min-width: 0;
+  /* BUG-0041: capped by the screen width (no change at 100% text from 320 px up), so the
+     longest word ("klistremerke!", "récompense") fits inside the card at 200% text. No
+     `overflow-wrap: anywhere`: it splits words that would fit (BUG-0023). */
+  font-size: min(1.375rem, 8vw);
   font-weight: 700;
   color: #78350f;
 }

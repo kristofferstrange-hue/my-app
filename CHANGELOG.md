@@ -9,6 +9,10 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Fixed
+
+- The "New reward" notice on a game's result screen now fits a small phone with large text: the picture goes above the title and the words stay inside the card (no sideways scroll). BUG-0041
+
 ## [0.12.0] - 2026-12-15
 
 Released from `6f29b22` (Deploy production run 49567946607). No database migrations; rolling back to
