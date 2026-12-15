@@ -595,3 +595,17 @@
   text-align: left;
   overflow-wrap: break-word;
 }
+
+/*
+ * ENH-0011: on a 320 px phone with 200% text a word such as "ettermiddagen." in "17:07 er sju
+ * minutter over fem om ettermiddagen." is wider than its box. These lines then use a slightly
+ * smaller size so the words stay whole; with normal text (16 px) nothing changes.
+ */
+.tt-match .tt-feedback,
+.tt-why__hour24 {
+  font-size: min(1em, 7.5vw);
+}
+
+.tt-match .tt-feedback {
+  padding-inline: min(0.75rem, 2.5vw);
+}
