@@ -125,3 +125,9 @@ S3 workaround exists or minor feature · S4 cosmetic.
   cover every question kind and level, using the shared `expectWholeWords` and button spill/overlap checks.
 - Before filing a backlog item from a branch, check `git ls-tree --name-only <branch> team/backlog/` across all remote
   branches and take the next free ID.
+
+## Housekeeping and workflow trust (retro sprint 05)
+- Every agent removes its scratchpad worktree (or at least `node_modules` and build output) when its handoff is
+  done; the reviewer removes the developer's worktree after merging. Disk is shared and limited.
+- Security-relevant workflow logic never trusts `github.event.*` alone (re-runs reuse old event data); read live
+  state via the API and fail closed. Assumptions about repo visibility or environments are recorded in an ADR.
