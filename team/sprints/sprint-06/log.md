@@ -75,3 +75,11 @@ Review: server recomputes every answer (equiv exact with the shown number fixed,
 New backlog items: none (Otto's squeezed bubble in Fraction bakery noted on BUG-0017)
 Blockers / needs from human: none
 Retro note: Stacked branches squash-merge cleanly only by applying the delta on top of the first squash; plan that up front.
+
+## Handoff — tech-lead — ENH-0011 (review + merge)
+Outcome: done (in-test). Review passed; squash-merged as e33f6cc on main d1ee2cf (after ENH-0020 and BUG-0039+ENH-0048).
+Changed: main e33f6cc (ENH-0011), plus this bookkeeping commit; BUG-0042 filed; BUG-0017 note.
+Tests: lint, typecheck, build green; unit 1834/1834 + scripts 83/83; e2e tell-time, back-to-menu, french, sounds, layout, language, a11y, mascot, daily-goal on 3 projects with CI fonts: 303 passed, 0 failed, 0 flaky.
+New backlog items: BUG-0042 (S4, fr 0-star result line overflows at 320/200)
+Blockers / needs from human: none
+Retro note: the merge queue stalled overnight with main red; a blocked queue needs one owner watching main.
