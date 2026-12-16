@@ -37,7 +37,7 @@ Retro note: Two exact-shape route tests (apps, apps-preview) needed the new `dai
 ## Handoff — tech-lead — ENH-0020 (review + merge)
 Outcome: done (approved, squash-merged to main as 979b51d, item in-test)
 Changed: squash of feat/ENH-0020-daily-goal on 7154fe1, plus review fixes: fr "round" = "manche" (home.json, DailyGoal.test, daily-goal/language e2e, french-check rows); item description + Strings table aligned (AC1 "0 of 3" kept; never "0/1 days in a row"; keys `reached`, `progress_one/_other` approved).
-Tests: lint, typecheck, build OK; vitest 1685/1685; test:scripts 83/83; e2e daily-goal, home, home-new, layout, language, a11y on 3 projects, CI fonts: 165 passed, 0 failed. Main CI + Deploy staging (migration 0007): in the SM handoff (main pushed once).
+Tests: lint, typecheck, build OK; vitest 1685/1685; test:scripts 83/83; e2e daily-goal, home, home-new, layout, language, a11y on 3 projects, CI fonts: 165 passed, 0 failed. Main CI 49668110461 on 77a2f08 RED: e2e/mascot.spec.ts used an unnamed `heading level 2` on home, which now also matches the daily-goal card title (3 tests x 3 shards). Fixed forward: mascot spec aims at `#games-title` and adds the card to its 200 % overlap check; mascot/daily-goal/home/home-new/layout/language/a11y 192/192 on 3 projects. Deploy staging 77a2f08 green.
 Review: server counts only its own xpAwarded; upsert atomic in the round batch (2 at once both count); new table only, so v0.12.0 rollback ignores it; ON DELETE CASCADE tested; GET /api/me/daily-goal is per signed-in user, 401 signed out.
 New backlog items: none
 Blockers / needs from human: none

@@ -93,7 +93,8 @@ for (const [lang, locale] of [
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
       await expect(ottoLine(page)).toHaveText(TEXT[lang].home(creds.username));
       await expect(otto(page)).toHaveAttribute('aria-hidden', 'true');
-      const games = await box(page.getByRole('heading', { level: 2 }));
+      // ENH-0020: the daily goal card has its own h2 above the games; aim at the games title.
+      const games = await box(page.locator('#games-title'));
       expect((await box(ottoLine(page))).y).toBeLessThan(games.y);
       await expectNoA11yViolations(page);
     });
@@ -165,7 +166,8 @@ test.describe('Otto with 200% text on a 375 px phone', () => {
     await expectOutOfTheWay(page, [
       page.getByRole('heading', { level: 1 }),
       page.getByRole('group').first(),
-      page.getByRole('heading', { level: 2 }),
+      page.getByTestId('daily-goal'),
+      page.locator('#games-title'),
     ]);
   });
 });
