@@ -126,3 +126,11 @@ Container queries: Chrome 105+, Safari 16+, Firefox 110+, already used in home.c
 New backlog items: ENH-0055 (`.hello p` overrides game `p` rules, S4, value 2, effort S).
 Blockers / needs from human: none
 Retro note: screenshot diffs need two runs of one side to tell noise from change.
+
+## Handoff — developer — ENH-0054
+Outcome: done (in-review)
+Changed: branch `feat/ENH-0054-error-leave` on main 1d9b7e1: error branch of the 5 `src/apps/*/client/App.tsx` (own "Back to the start page" removed there; `result.home` kept for the result screen), the 5 App tests, `e2e/back-to-menu.spec.ts` (new per-game "could not save" case, Fraction bakery included), CHANGELOG.
+Tests: lint, typecheck, build green; unit 1839/1839 + scripts 83/83 (after rebase); e2e on 3 projects, CI fonts: 5 game specs + back-to-menu + layout + a11y + mascot + daily-goal 297 passed / 21 skipped / 0 failed (on 7f5c687), back-to-menu + world-trip again after the rebase 114 passed / 0 failed.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: The host's existing confirm made this a pure removal; the e2e retry path (route 500, then continue) is reusable.

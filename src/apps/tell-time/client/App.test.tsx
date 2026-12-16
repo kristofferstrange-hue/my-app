@@ -390,6 +390,10 @@ describe('TellTimeApp', () => {
     }
     await settle();
     expect($('[role="alert"]')!.textContent).toBe("We couldn't save your result.");
+    // ENH-0054: "Try again" is the game's only button here; the host's "Back to menu" leaves.
+    expect(Array.from(container.querySelectorAll('button'), (b) => b.textContent)).toEqual([
+      'Try again',
+    ]);
     act(() => buttonByText('Try again').click());
     await settle();
     expect(submit).toHaveBeenCalledTimes(2);

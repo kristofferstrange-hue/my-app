@@ -63,6 +63,9 @@ const GAMES = [
   { id: 'pattern-hunt', p: 'ph' },
 ] as const;
 type Game = (typeof GAMES)[number];
+/** Any game, Fraction bakery included (ENH-0054 checks the error screen in all 5). */
+type AnyGame = { readonly id: string; readonly p: string };
+const ALL_GAMES: readonly AnyGame[] = [...GAMES, { id: 'fraction-bakery', p: 'fb' }];
 
 /** A fresh kid (admin API) whose account language is `language`, signed in on `page`. */
 async function newKid(page: Page, prefix: string, language: Lang) {
@@ -87,14 +90,14 @@ function watchResults(page: Page): Request[] {
   return sent;
 }
 
-async function progressOf(page: Page, game: Game) {
+async function progressOf(page: Page, game: AnyGame) {
   const res = await page.request.get(`/api/apps/${game.id}/progress`);
   expect(res.status()).toBe(200);
   return ((await res.json()) as { progress: unknown }).progress;
 }
 
 /** Opens the game on the pinned round and waits for question 1. */
-async function openGame(page: Page, game: Game, lang: Lang = 'en') {
+async function openGame(page: Page, game: AnyGame, lang: Lang = 'en') {
   await page.clock.setFixedTime(SEED);
   await page.goto(`/apps/${game.id}`);
   // ENH-0011: Tell the time opens on its mode picker; its own spec covers leaving from there.
@@ -107,12 +110,12 @@ const back = (page: Page, lang: Lang = 'en') =>
   page.getByRole('button', { name: TEXT[lang].back, exact: true });
 const dialog = (page: Page, lang: Lang = 'en') =>
   page.getByRole('dialog', { name: TEXT[lang].title });
-const option = (page: Page, game: Game) => page.locator(`.${game.p}-option`).first();
-const next = (page: Page, game: Game) => page.locator(`.${game.p}-next`);
+const option = (page: Page, game: AnyGame) => page.locator(`.${game.p}-option`).first();
+const next = (page: Page, game: AnyGame) => page.locator(`.${game.p}-next`);
 const onMenu = (page: Page) => expect(page).toHaveURL((url) => url.pathname === '/');
 
 /** Answers all 10 questions with the first option. */
-async function playRound(page: Page, game: Game) {
+async function playRound(page: Page, game: AnyGame) {
   for (let i = 1; i <= 10; i++) {
     await expect(page.getByTestId(`${game.p}-progress`)).toHaveText(questionNo(i));
     await option(page, game).click();
@@ -234,6 +237,68 @@ test.describe('Back to menu: "could not save" screen (ENH-0053)', () => {
     await onMenu(page);
   });
 });
+
+/**
+ * ENH-0054: the "could not save" screen has ONE leave button, the host's "Back to menu" (it asks
+ * first). The game's own "Back to the start page" is gone there; the result screen keeps it.
+ */
+for (const game of ALL_GAMES) {
+  test.describe(`One leave button on "could not save": ${game.id} (ENH-0054)`, () => {
+    test('only "Try again" + "Back to menu"; Keep playing keeps the answers; Try again saves', async ({
+      page,
+      pageErrors,
+    }) => {
+      await newKid(page, `bme${game.p}`, 'en');
+      const before = await progressOf(page, game);
+      const results = `**/api/apps/${game.id}/results`;
+      let fail = true;
+      await page.route(results, (route) =>
+        fail
+          ? route.fulfill({
+              status: 500,
+              contentType: 'application/json',
+              body: JSON.stringify({ error: { code: 'INTERNAL' } }),
+            })
+          : route.continue(),
+      );
+      const sent = watchResults(page);
+      await openGame(page, game);
+      await playRound(page, game);
+      await expect(page.getByRole('alert')).toBeVisible();
+      expect(sent).toHaveLength(1);
+      // The game shows only "Try again"; the one way out is the host's button.
+      await expect(page.getByTestId(game.id).getByRole('button')).toHaveText(['Try again']);
+      await expect(page.getByRole('button', { name: 'Back to the start page' })).toHaveCount(0);
+      await expect(back(page)).toBeVisible();
+
+      await back(page).click();
+      await expect(dialog(page)).toBeVisible();
+      await dialog(page).getByRole('button', { name: TEXT.en.stay }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByRole('alert')).toBeVisible();
+      expect(await progressOf(page, game)).toEqual(before);
+
+      // Server back: "Try again" sends the same answers and the round is saved.
+      fail = false;
+      await page.getByTestId(game.id).getByRole('button', { name: 'Try again' }).click();
+      await expect(
+        page.getByRole('heading', { level: 2, name: /^You got \d+ of 10$/ }),
+      ).toBeVisible();
+      expect(sent).toHaveLength(2);
+      expect(sent[1]!.postData()).toBe(sent[0]!.postData());
+      expect(await progressOf(page, game)).not.toEqual(before);
+
+      // The result screen keeps both buttons, and its own leave button asks nothing.
+      const home = page.getByRole('button', { name: 'Back to the start page' });
+      await expect(home).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible();
+      await home.click();
+      await onMenu(page);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      expect(pageErrors).toEqual([]);
+    });
+  });
+}
 
 test.describe('Back to menu: keyboard, screen reader, motion (ENH-0053)', () => {
   test('Tab reaches it, Enter opens, focus stays in the dialog, Escape closes; axe is clean', async ({
