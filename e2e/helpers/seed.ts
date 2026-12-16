@@ -71,7 +71,7 @@ export async function seedLearner(
     rewardTodayXp = 0,
     pin = '2468',
   }: {
-    language?: 'nb' | 'en';
+    language?: 'nb' | 'en' | 'fr';
     progress?: SeededProgress | SeededProgress[];
     /** Reward XP on the reward track (a `user_rewards` row with no XP earned today). */
     rewardXp?: number;
