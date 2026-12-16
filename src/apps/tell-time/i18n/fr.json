@@ -85,5 +85,19 @@
     "top": "Plus haut niveau !",
     "oneMore": "Encore une manche avec {{good}} sur 10 pour atteindre le niveau {{level}}",
     "rounds": "Obtiens {{good}} sur 10 deux manches d’affilée pour atteindre le niveau {{level}}"
+  },
+  "mode": {
+    "title": "Comment veux-tu jouer ?",
+    "readClock": "Lire l’horloge",
+    "matchClock": "Trouver la bonne horloge"
+  },
+  "match": {
+    "question": "Quelle horloge montre cette heure ?",
+    "options": "Choisis l’horloge",
+    "clockName": "Horloge {{n}}",
+    "rightTag": "Bonne réponse",
+    "wrongTag": "Pas celle-ci",
+    "says": "{{digits}}, c’est {{time}}.",
+    "hour24": "{{h24}} h, c’est {{h12}} h {{part}} ({{h24}} - 12 = {{h12}})"
   }
 }

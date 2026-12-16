@@ -5,6 +5,20 @@ import { isLocalTarget, isProductionTarget } from './helpers/env';
 import { expectWholeWords } from './helpers/words';
 import { deleteLearner, SEEDED_TIMEOUT_MS, seedLearner, type SeededProgress } from './helpers/seed';
 import { timeInWords } from '../src/apps/tell-time/logic/wording';
+import { postJson } from './helpers/api';
+import { loginViaApi, logout } from './helpers/auth';
+import { uniqueUsername } from './helpers/env';
+import { expectButtonsFit } from './helpers/layout';
+import { signInAsAdmin } from './helpers/seed';
+import {
+  digitalInWords,
+  digitalTime,
+  faceTime,
+  is24Hour,
+  partOfDay,
+} from '../src/apps/tell-time/logic/digital';
+import { makeMatchRound } from '../src/apps/tell-time/logic/match';
+import { seededRng, type Question } from '../src/apps/tell-time/logic/questions';
 
 /**
  * "Tell the time" (ENH-0010): home card -> a full round of 10 in nb -> "Du fikk N av 10" ->
@@ -133,11 +147,18 @@ async function timeOnClock(page: Page, name = NB.clock): Promise<{ h: number; m:
   return { h: Math.floor(hour / 30) || 12, m: minute / 6 };
 }
 
+/** ENH-0011: the game opens on the mode picker; start "Read the clock" (or "Match the clock"). */
+async function pickMode(page: Page, mode: 'read-clock' | 'match-clock' = 'read-clock') {
+  await page.getByTestId(`tt-mode-${mode}`).click();
+  await expect(page.getByTestId('tt-progress')).toBeVisible();
+}
+
 async function openGame(page: Page) {
   await page.goto('/');
   await showInNorwegian(page);
   await page.getByRole('link', { name: NB.card }).click();
   await expect(page).toHaveURL(/\/apps\/tell-time$/);
+  await pickMode(page);
   await expect(page.getByRole('img', { name: NB.clock })).toBeVisible();
 }
 
@@ -389,6 +410,7 @@ test.describe('tell the time: level 5 wordings on a 375 px phone (ENH-0031)', ()
     });
     await page.goto('/');
     await page.getByRole('link', { name: NB.card }).click();
+    await pickMode(page);
     await expect(page.getByText('Nivå 5', { exact: true })).toBeVisible();
     const options = page.getByRole('group', { name: NB.options }).getByRole('button');
     await expect(options).toHaveCount(4);
@@ -480,6 +502,7 @@ test.describe('tell the time: level 4 to 5 (ENH-0031)', () => {
     const card = page.getByRole('link', { name: NB.card });
     await expect(card).toContainText('Nivå 4');
     await card.click();
+    await pickMode(page);
     await expect(page.getByText('Nivå 4', { exact: true })).toBeVisible();
 
     const options = page.getByRole('group', { name: NB.options }).getByRole('button');
@@ -570,6 +593,7 @@ test.describe('tell the time adapts: drop back and tricky times (ENH-0032)', () 
     await expect(card).toContainText('Nivå 2');
     await expect(card).toContainText('300 XP');
     await card.click();
+    await pickMode(page);
     await expect(page.getByText('Nivå 2', { exact: true })).toBeVisible();
 
     // Round 1: all wrong and fast. The 2nd rushed wrong answer shows the nudge once.
@@ -662,6 +686,7 @@ test.describe('tell the time: points, streak and stars on a 375 px phone (ENH-00
       await page.goto('/');
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
       await page.getByRole('link', { name: L.card }).click();
+      await pickMode(page);
       const options = page.getByRole('group', { name: L.options }).getByRole('button');
 
       for (let i = 0; i < 10; i++) {
@@ -734,6 +759,7 @@ test.describe('tell the time: Otto cheers and helps on a 375 px phone (ENH-0027)
       await page.goto('/');
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
       await page.getByRole('link', { name: L.card }).click();
+      await pickMode(page);
       const options = page.getByRole('group', { name: L.options }).getByRole('button');
       const status = page.getByRole('status');
       const otto = status.getByTestId('game-mascot');
@@ -840,6 +866,7 @@ test.describe('tell the time: "too fast to count" on the result (ENH-0037)', () 
     await page.clock.setFixedTime(new Date('2026-11-29T10:00:00.000Z'));
     await page.goto('/');
     await page.getByRole('link', { name: NB.card }).click();
+    await pickMode(page);
     const options = page.getByRole('group', { name: NB.options }).getByRole('button');
     for (let i = 0; i < 10; i++) {
       await expect(page.getByText(`Spørsmål ${i + 1} av 10`)).toBeVisible();
@@ -888,6 +915,7 @@ test.describe('tell the time on a 320 px phone with 200% text (BUG-0032)', () =>
     // A fixed round: the app seeds its round with Date.now().
     await page.clock.setFixedTime(Date.UTC(2026, 11, 8));
     await page.goto('/apps/tell-time');
+    await pickMode(page);
     await expect(page.getByText('Nivå 5', { exact: true })).toBeVisible();
     await page.evaluate(() => {
       (
@@ -944,4 +972,479 @@ test.describe('tell the time on a 320 px phone with 200% text (BUG-0032)', () =>
     await noSideways('result');
     expect(pageErrors).toEqual([]);
   });
+});
+
+// ---------------------------------------------------------------------------------------------
+// ENH-0011: the mode picker and "Match the clock".
+// ---------------------------------------------------------------------------------------------
+
+type Lang = 'en' | 'nb' | 'fr';
+const NNBSP = '\u202f';
+const NBSP = '\u00a0';
+
+/** ENH-0011 texts per language. */
+const MATCH = {
+  en: {
+    pick: 'How do you want to play?',
+    read: 'Read the clock',
+    match: 'Match the clock',
+    level: (n: number) => `Level ${n}`,
+    question: 'Which clock shows this time?',
+    group: 'Choose the clock',
+    clock: (n: number) => `Clock ${n}`,
+    rightTag: 'Right answer',
+    wrongTag: 'Not this one',
+    right: 'Right!',
+    wrong: 'Not quite.',
+    says: (d: string, w: string) => `${d} is ${w}.`,
+    hour24: (h: number, f: number, p: string) => `${h} is ${f} ${p} (${h} - 12 = ${f})`,
+    why: 'How to read it',
+    gotIt: 'Got it',
+    next: 'Next',
+    finish: 'See my result',
+    result: (n: number) => `You got ${n} of 10`,
+    again: 'Play again',
+    back: 'Back to menu',
+    leaveTitle: 'Leave this round?',
+    stay: 'Keep playing',
+  },
+  nb: {
+    pick: 'Hvordan vil du spille?',
+    read: 'Les klokka',
+    match: 'Finn riktig klokke',
+    level: (n: number) => `Nivå ${n}`,
+    question: 'Hvilken klokke viser denne tiden?',
+    group: 'Velg klokka',
+    clock: (n: number) => `Klokke ${n}`,
+    rightTag: 'Riktig svar',
+    wrongTag: 'Ikke denne',
+    right: 'Riktig!',
+    wrong: 'Ikke helt.',
+    says: (d: string, w: string) => `${d} er ${w}.`,
+    hour24: (h: number, f: number, p: string) => `${h} er ${f} ${p} (${h} - 12 = ${f})`,
+    why: 'Slik leser du klokka',
+    gotIt: 'Skjønner!',
+    next: 'Neste',
+    finish: 'Se resultatet',
+    result: (n: number) => `Du fikk ${n} av 10`,
+    again: 'Spill igjen',
+    back: 'Tilbake til menyen',
+    leaveTitle: 'Vil du avslutte runden?',
+    stay: 'Spill videre',
+  },
+  fr: {
+    pick: `Comment veux-tu jouer${NNBSP}?`,
+    read: 'Lire l’horloge',
+    match: 'Trouver la bonne horloge',
+    level: (n: number) => `Niveau ${n}`,
+    question: `Quelle horloge montre cette heure${NNBSP}?`,
+    group: 'Choisis l’horloge',
+    clock: (n: number) => `Horloge ${n}`,
+    rightTag: 'Bonne réponse',
+    wrongTag: 'Pas celle-ci',
+    right: `C’est juste${NNBSP}!`,
+    wrong: 'Pas tout à fait.',
+    says: (d: string, w: string) => `${d}, c’est ${w}.`,
+    hour24: (h: number, f: number, p: string) =>
+      `${h}${NBSP}h, c’est ${f}${NBSP}h ${p} (${h} - 12 = ${f})`,
+    why: 'Comment lire l’heure',
+    gotIt: 'J’ai compris',
+    next: 'Suivant',
+    finish: 'Voir mon résultat',
+    result: (n: number) => `Tu as ${n} sur 10`,
+    again: 'Rejouer',
+    back: 'Retour au menu',
+    leaveTitle: `Quitter cette manche${NNBSP}?`,
+    stay: 'Continuer à jouer',
+  },
+} as const;
+
+/** A fresh kid in `language` (admin API), signed in on `page`. Delete with `deleteKid`. */
+async function newKid(page: Page, prefix: string, language: Lang) {
+  const kid = { username: uniqueUsername(prefix), pin: '2468' };
+  await signInAsAdmin(page);
+  const created = await postJson(page.request, '/api/admin/users', {
+    ...kid,
+    role: 'learner',
+    language,
+  });
+  expect(created.status()).toBe(201);
+  await logout(page);
+  await loginViaApi(page, kid);
+  return kid;
+}
+
+/** A perfect read-the-clock round (10 different times, a real look at each). */
+const PERFECT = {
+  answers: Array.from({ length: 10 }, (_, i) => ({
+    h: i + 1,
+    m: 0,
+    chosen: { h: i + 1, m: 0 },
+    ms: 2500,
+  })),
+};
+
+/** Levels the signed-in kid up from `from` to `to` through the real API (2 good rounds a level). */
+async function levelUp(page: Page, from: number, to: number) {
+  for (let level = from; level < to; level++) {
+    for (let r = 0; r < 2; r++) {
+      const res = await postJson(page.request, '/api/apps/tell-time/results', PERFECT);
+      expect(res.status()).toBe(200);
+    }
+  }
+  const res = await page.request.get('/api/apps/tell-time/progress');
+  expect(((await res.json()) as { progress: { level: number } }).progress.level).toBe(to);
+}
+
+const MATCH_SEED_BASE = Date.UTC(2026, 11, 15, 9);
+
+/**
+ * The first fixed seed (the page clock; the app seeds its round with Date.now()) whose match
+ * round on `level` passes `want`. Deterministic, so every run plays the same round.
+ */
+function matchSeed(level: number, want: (round: Question[]) => boolean) {
+  for (let seed = MATCH_SEED_BASE; seed < MATCH_SEED_BASE + 5000; seed++) {
+    const round = makeMatchRound(level, seededRng(seed));
+    if (want(round)) return { seed, round };
+  }
+  throw new Error(`no match seed for level ${level}`);
+}
+
+const clockButtons = (page: Page, L: (typeof MATCH)[Lang]) =>
+  page.getByRole('group', { name: L.group }).getByRole('button');
+
+/** The clock picture that shows `t`, by its hand angles. */
+function handsSelector(t: { h: number; m: number }) {
+  const f = faceTime(t);
+  return `svg[data-hour-angle="${(f.h % 12) * 30 + f.m * 0.5}"][data-minute-angle="${f.m * 6}"]`;
+}
+
+/** The button of the clock that shows `t`. */
+const clockFor = (page: Page, t: { h: number; m: number }) =>
+  page.locator('.tt-clock-option').filter({ has: page.locator(handsSelector(t)) });
+
+/** Opens the game with the page clock at `seed`, checks the picker, starts "Match the clock". */
+async function openMatch(page: Page, L: (typeof MATCH)[Lang], seed: number, level: number) {
+  await page.clock.setFixedTime(seed);
+  await page.goto('/apps/tell-time');
+  await expect(page.getByRole('heading', { level: 2, name: L.pick })).toBeVisible();
+  await expect(page.getByTestId('tt-level')).toHaveText(L.level(level));
+  await page.getByRole('button', { name: L.match, exact: true }).click();
+  await expect(page.getByText(L.question)).toBeVisible();
+}
+
+const bigText = (page: Page) =>
+  page.evaluate(() => {
+    (
+      globalThis as unknown as { document: { documentElement: { style: { fontSize: string } } } }
+    ).document.documentElement.style.fontSize = '200%';
+  });
+
+async function noSidewaysScroll(page: Page, label: string) {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => {
+    const el = (globalThis as unknown as BrowserDoc).document.documentElement;
+    return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+  });
+  expect(scrollWidth, `${label}: sideways scroll`).toBeLessThanOrEqual(clientWidth);
+}
+
+/** Every clock picture is at least `min` px wide and high. */
+async function expectClocksAtLeast(page: Page, label: string, min: number) {
+  const boxes = await page.locator('.tt-clock-option svg.tt-clock').evaluateAll((els) =>
+    els.map((e) => {
+      const r = (
+        e as unknown as { getBoundingClientRect(): { width: number; height: number } }
+      ).getBoundingClientRect();
+      return Math.min(r.width, r.height);
+    }),
+  );
+  expect(boxes).toHaveLength(4);
+  for (const size of boxes) expect(size, `${label}: clock size`).toBeGreaterThanOrEqual(min);
+}
+
+test.describe('tell the time: mode picker (ENH-0011)', () => {
+  test.skip(!isLocalTarget(), 'creates a kid in the local database');
+  test.describe.configure({ timeout: SEEDED_TIMEOUT_MS });
+  test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+
+  let kid: { username: string } | undefined;
+  test.afterEach(() => deleteKid(kid));
+
+  test('two big mode buttons and my level; keyboard starts a mode; Back to menu leaves at once', async ({
+    page,
+    pageErrors,
+  }) => {
+    const L = MATCH.en;
+    kid = await newKid(page, 'tt-pick', 'en');
+    await page.goto('/apps/tell-time');
+    await expect(page.getByRole('heading', { level: 2, name: L.pick })).toBeVisible();
+    await expect(page.getByTestId('tt-level')).toHaveText(L.level(1));
+    const modes = page.locator('.tt-mode');
+    await expect(modes).toHaveCount(2);
+    await expect(page.getByRole('button', { name: L.read, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: L.match, exact: true })).toBeVisible();
+    await expectButtonsFit(page, 'picker 375', '.tt-mode', 375);
+    await expectNoA11yViolations(page);
+
+    // No round in progress on the picker: Back to menu leaves without asking.
+    await page.getByRole('button', { name: L.back, exact: true }).click();
+    await expect(page).toHaveURL((url) => url.pathname === '/');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    // Keyboard: focus "Match the clock", Enter starts it; the question gets focus.
+    await page.goto('/apps/tell-time');
+    await page.getByRole('button', { name: L.match, exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText(L.question)).toBeFocused();
+    await expect(clockButtons(page, L)).toHaveCount(4);
+    // Not yet answered: still no question when leaving.
+    await page.getByRole('button', { name: L.back, exact: true }).click();
+    await expect(page).toHaveURL((url) => url.pathname === '/');
+
+    // After the first answer the round is in progress: Back to menu asks first.
+    await page.goto('/apps/tell-time');
+    await page.getByRole('button', { name: L.match, exact: true }).click();
+    await clockButtons(page, L).first().click();
+    await page.getByRole('button', { name: L.back, exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: L.leaveTitle });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: L.stay }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('.tt-next')).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
+});
+
+test.describe('tell the time: a Match the clock round in en at 375 px (ENH-0011)', () => {
+  test.skip(!isLocalTarget(), 'creates a kid in the local database');
+  test.describe.configure({ timeout: SEEDED_TIMEOUT_MS });
+  test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+
+  let kid: { username: string } | undefined;
+  test.afterEach(() => deleteKid(kid));
+
+  test('2 x 2 clocks >= 120 px, Clock 1-4, a wrong 24-hour time explained, result, Play again', async ({
+    page,
+    pageErrors,
+  }, testInfo) => {
+    const L = MATCH.en;
+    kid = await newKid(page, 'tt-match', 'en');
+    await levelUp(page, 1, 4);
+    // A round whose first question is a 24-hour time.
+    const { seed, round } = matchSeed(4, (r) => is24Hour(r[0]!.time));
+    const sent: unknown[] = [];
+    page.on('request', (req) => {
+      if (req.method() === 'POST' && req.url().endsWith('/api/apps/tell-time/results'))
+        sent.push(req.postDataJSON());
+    });
+    await openMatch(page, L, seed, 4);
+
+    for (let i = 0; i < 10; i++) {
+      const q = round[i]!;
+      await expect(page.getByTestId('tt-progress')).toHaveText(`Question ${i + 1} of 10`);
+      await expect(page.getByTestId('tt-digital')).toHaveText(digitalTime(q.time));
+      const clocks = clockButtons(page, L);
+      await expect(clocks).toHaveCount(4);
+      if (i === 0) {
+        // Named Clock 1..4 only; the pictures are hidden, so nothing gives the time away.
+        for (let n = 0; n < 4; n++)
+          await expect(clocks.nth(n)).toHaveAccessibleName(L.clock(n + 1));
+        await expect(page.getByRole('img', { name: 'Analog clock' })).toHaveCount(0);
+        // 2 x 2 on a 375 px phone: two clocks side by side, two rows.
+        const boxes = await Promise.all(
+          [0, 1, 2, 3].map(async (n) => (await clocks.nth(n).boundingBox())!),
+        );
+        expect(Math.abs(boxes[0]!.y - boxes[1]!.y)).toBeLessThan(1);
+        expect(boxes[2]!.y).toBeGreaterThan(boxes[0]!.y + boxes[0]!.height - 1);
+        await expectClocksAtLeast(page, '375', 120);
+        await expectButtonsFit(page, 'clocks 375', '.tt-clock-option', 375);
+        await expectNoA11yViolations(page);
+      }
+      // A real look at the clocks: the page clock moves 1 s per answer (ENH-0012 300 ms rule).
+      await page.clock.setFixedTime(seed + (2 * i + 1) * 1000);
+      const right = clockFor(page, q.time);
+      if (i === 0) {
+        // Pick the first clock that is not the right one.
+        const index = await clocks.evaluateAll(
+          (els, sel) =>
+            els.findIndex(
+              (el) => !(el as unknown as { querySelector(s: string): unknown }).querySelector(sel),
+            ),
+          handsSelector(q.time),
+        );
+        await clocks.nth(index).click();
+        const face = faceTime(q.time);
+        await expect(page.getByTestId('tt-feedback')).toHaveText(
+          `${L.wrong} ${L.says(digitalTime(q.time), digitalInWords(q.time, 'en'))}`,
+        );
+        await expect(clocks.nth(index)).toHaveAttribute('data-state', 'wrong');
+        await expect(clocks.nth(index).getByTestId('tt-clock-tag')).toHaveText(L.wrongTag);
+        await expect(right).toHaveAttribute('data-state', 'right');
+        await expect(right.getByTestId('tt-clock-tag')).toHaveText(L.rightTag);
+        await expect(right.locator('svg.tt-clock')).toHaveAttribute('data-highlight', 'true');
+        const status = page.getByRole('status');
+        await expect(status.getByTestId('tt-why')).toContainText(L.why);
+        await expect(status.getByTestId('tt-hour24')).toHaveText(
+          L.hour24(q.time.h, face.h, partOfDay(q.time.h, 'en')),
+        );
+        await expect(status.getByTestId('game-mascot')).toHaveAttribute('data-mood', 'help');
+        const gotIt = page.getByRole('button', { name: L.gotIt });
+        await expect(gotIt).toBeFocused();
+        await expect(gotIt).toBeInViewport();
+        await noSidewaysScroll(page, 'after a wrong answer');
+        await expectNoA11yViolations(page);
+        await page.screenshot({ path: testInfo.outputPath('enh-0011-match-wrong-en.png') });
+      } else {
+        await right.click();
+        await expect(page.getByTestId('tt-feedback')).toContainText(
+          `${L.right} ${L.says(digitalTime(q.time), digitalInWords(q.time, 'en'))}`,
+        );
+        await expect(page.getByRole('status').getByTestId('game-mascot')).toHaveAttribute(
+          'data-mood',
+          'cheer',
+        );
+      }
+      await page.clock.setFixedTime(seed + (2 * i + 2) * 1000);
+      await page.locator('.tt-next').click();
+    }
+
+    // 9 right in a row after a wrong start: the same scoring as Read the clock (ENH-0012).
+    await expect(page.getByRole('heading', { level: 2, name: L.result(9) })).toBeVisible();
+    await expect(page.getByTestId('tt-xp')).toHaveText('+104 XP, including +14 streak bonus');
+    const body = sent[0] as { mode: string; answers: { h: number }[] };
+    expect(body.mode).toBe('match-clock');
+    expect(body.answers.map((a) => a.h)).toEqual(round.map((q) => q.time.h));
+    await noSidewaysScroll(page, 'result');
+    await waitForAnimationsToFinish(page);
+    await expectNoA11yViolations(page);
+
+    // Play again keeps the mode.
+    await page.getByRole('button', { name: L.again }).click();
+    await expect(page.getByTestId('tt-digital')).toBeVisible();
+    await expect(clockButtons(page, L)).toHaveCount(4);
+    expect(pageErrors).toEqual([]);
+  });
+});
+
+test.describe('tell the time: Match the clock at 320 px / 200% text, fixed rounds (ENH-0011)', () => {
+  test.skip(!isLocalTarget(), 'creates a kid in the local database');
+  test.describe.configure({ timeout: SEEDED_TIMEOUT_MS + 60_000 });
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+
+  let kid: { username: string } | undefined;
+  test.afterEach(() => deleteKid(kid));
+
+  /** The question screen: clocks fit (2 x 2, or 1 column rather than < 120 px), whole words. */
+  async function checkQuestion(page: Page, label: string) {
+    await expect(page.locator('.tt-clock-option')).toHaveCount(4);
+    await expectButtonsFit(page, label, '.tt-clock-option', 320);
+    await expectClocksAtLeast(page, label, 120);
+    await expectWholeWords(page, `${label} question`, '.tt-question');
+    await expectWholeWords(page, `${label} meta`, '.tt-meta');
+    await expectWholeWords(page, `${label} clock names`, '.tt-clock-option__name');
+    await noSidewaysScroll(page, label);
+  }
+
+  for (const lang of ['en', 'nb', 'fr'] as const) {
+    const L = MATCH[lang];
+
+    test(`${lang}: picker, levels 1-5 (12 h and 24 h), the 24-hour explanation and the result`, async ({
+      page,
+      pageErrors,
+    }, testInfo) => {
+      kid = await newKid(page, `tt-m320${lang}`, lang);
+
+      // The mode picker.
+      await page.clock.setFixedTime(MATCH_SEED_BASE);
+      await page.goto('/apps/tell-time');
+      await expect(page.getByRole('heading', { level: 2, name: L.pick })).toBeVisible();
+      await bigText(page);
+      await expectButtonsFit(page, `${lang} picker`, '.tt-mode', 320);
+      await expectWholeWords(page, `${lang} picker`, '.tt-mode > span, .tt-pick__title, .tt-meta');
+      await noSidewaysScroll(page, `${lang} picker`);
+
+      for (let level = 1; level <= 5; level++) {
+        if (level > 1) await levelUp(page, level - 1, level);
+        // Levels 4-5: question 1 is a 24-hour time and question 2 a 12-hour time.
+        const { seed, round } = matchSeed(level, (r) =>
+          level < 4 ? true : is24Hour(r[0]!.time) && !is24Hour(r[1]!.time),
+        );
+        await openMatch(page, L, seed, level);
+        await bigText(page);
+        const label = `${lang} level ${level}`;
+        await expect(page.getByTestId('tt-digital')).toHaveText(digitalTime(round[0]!.time));
+        await checkQuestion(page, `${label} q1 (${is24Hour(round[0]!.time) ? '24 h' : '12 h'})`);
+        if (level < 4) continue;
+
+        const q = round[0]!;
+        const face = faceTime(q.time);
+        if (level === 4) {
+          // A wrong pick on the 24-hour time: tags, explanation and the "15 - 12" line fit.
+          const index = await clockButtons(page, L).evaluateAll(
+            (els, sel) =>
+              els.findIndex(
+                (el) =>
+                  !(el as unknown as { querySelector(s: string): unknown }).querySelector(sel),
+              ),
+            handsSelector(q.time),
+          );
+          await clockButtons(page, L).nth(index).click();
+          const status = page.getByRole('status');
+          await expect(status.getByTestId('tt-why')).toContainText(L.why);
+          await expect(status.getByTestId('tt-hour24')).toHaveText(
+            L.hour24(q.time.h, face.h, partOfDay(q.time.h, lang)),
+          );
+          await expect(page.getByTestId('tt-feedback')).toHaveText(
+            `${L.wrong} ${L.says(digitalTime(q.time), digitalInWords(q.time, lang))}`,
+          );
+          await expectButtonsFit(page, `${label} after wrong`, '.tt-clock-option', 320);
+          await expectWholeWords(page, `${label} tags`, '.tt-clock-option__tag');
+          await expectWholeWords(page, `${label} feedback`, '.tt-feedback');
+          await expectWholeWords(page, `${label} how to read it`, '.tt-why');
+          await expectWholeWords(page, `${label} 24-hour line`, '.tt-why__hour24');
+          await expectWholeWords(page, `${label} got it`, '.tt-next');
+          await expectButtonsFit(page, `${label} got it`, '.tt-next', 320);
+          await noSidewaysScroll(page, `${label} after wrong`);
+          await page.screenshot({
+            path: testInfo.outputPath(`enh-0011-320-why-${lang}.png`),
+            fullPage: true,
+          });
+          await page.getByRole('button', { name: L.gotIt }).click();
+        } else {
+          // A real look at each clock from here on (1 s per answer), as a kid plays.
+          await page.clock.setFixedTime(seed + 1000);
+          await clockFor(page, q.time).click();
+          await expect(page.getByTestId('tt-feedback')).toContainText(L.right);
+          await expectWholeWords(page, `${label} feedback`, '.tt-feedback');
+          await expectWholeWords(page, `${label} tags`, '.tt-clock-option__tag');
+          await page.clock.setFixedTime(seed + 2000);
+          await page.getByRole('button', { name: L.next }).click();
+        }
+        await expect(page.getByTestId('tt-digital')).toHaveText(digitalTime(round[1]!.time));
+        await checkQuestion(page, `${label} q2 (12 h)`);
+
+        if (level === 5) {
+          // Play to the result screen: all right, 1 s each, so a perfect round with 3 stars.
+          for (let i = 1; i < 10; i++) {
+            await expect(page.getByTestId('tt-digital')).toHaveText(digitalTime(round[i]!.time));
+            await page.clock.setFixedTime(seed + (2 * i + 1) * 1000);
+            await clockFor(page, round[i]!.time).click();
+            await page.clock.setFixedTime(seed + (2 * i + 2) * 1000);
+            await page.getByRole('button', { name: i < 9 ? L.next : L.finish }).click();
+          }
+          await expect(page.getByRole('heading', { level: 2, name: L.result(10) })).toBeVisible();
+          await expect(page.getByTestId('tt-xp')).toContainText('116');
+          await waitForAnimationsToFinish(page);
+          await expectWholeWords(page, `${lang} result`, '.tt-result');
+          await expectButtonsFit(page, `${lang} result`, '.tt-actions .tt-button', 320);
+          await noSidewaysScroll(page, `${lang} result`);
+          await page.screenshot({
+            path: testInfo.outputPath(`enh-0011-320-result-${lang}.png`),
+            fullPage: true,
+          });
+        }
+      }
+      expect(pageErrors).toEqual([]);
+    });
+  }
 });

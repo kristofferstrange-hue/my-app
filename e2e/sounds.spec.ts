@@ -219,12 +219,14 @@ test.describe('sounds and music (ENH-0030)', () => {
     const options = page
       .getByRole('group', { name: /^(choose the time|velg tiden|choisis l’heure)$/i })
       .getByRole('button');
-    await expect(options.first()).toBeVisible();
     await expect(page.getByRole('group', { name: SOUND_GROUP })).toBeVisible();
 
-    // Sounds off: the answer is shown, but no note is played.
+    // Sounds off: the answer is shown, but no note is played. ENH-0011: the game opens on its
+    // mode picker; that tap comes after Sounds off, so it plays no click either.
     await soundsButton(page).click();
     await expect(soundsButton(page)).toHaveAttribute('aria-pressed', 'false');
+    await page.getByTestId('tt-mode-read-clock').click();
+    await expect(options.first()).toBeVisible();
     await options.first().click();
     await expect(page.getByTestId('game-mascot')).toBeVisible();
     expect((await audioState(page)).notes).toBe(0);

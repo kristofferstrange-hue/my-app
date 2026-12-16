@@ -1,6 +1,6 @@
 import { z } from '../../shared/zod';
 import type { AppProgress, AppServer } from '../types';
-import { sameTime, type ClockTime } from './logic/clock';
+import { normalizeHour, sameTime, toMinuteOfHalfDay, type ClockTime } from './logic/clock';
 import {
   clampLevel,
   MAX_LEVEL as LEVELS_MAX,
@@ -25,26 +25,45 @@ const hour = z.number().int().min(1).max(12);
 const minute = z.number().int().min(0).max(59);
 const clockTime = z.object({ h: hour, m: minute });
 
+/** The two ways to play (ENH-0011). A result without `mode` is "read-clock" (older clients). */
+export const TELL_TIME_MODES = ['read-clock', 'match-clock'] as const;
+export type TellTimeMode = (typeof TELL_TIME_MODES)[number];
+
 export const tellTimeAnswer = z.object({
-  h: hour,
+  /**
+   * The time asked. "read-clock": the clock face, 1..12. "match-clock" (ENH-0011): the digital
+   * time, 0..23 (15:45). The mode-specific range is checked on the whole result below.
+   */
+  h: z.number().int().min(0).max(23),
   m: minute,
+  /** The time (read-clock) or the clock (match-clock) the kid picked: always a face, 1..12. */
   chosen: clockTime,
   /** Time to answer, in milliseconds (capped at 10 minutes). */
   ms: z.number().int().min(0).max(600_000),
 });
 
-const timeKey = (t: ClockTime) => t.h * 60 + t.m;
-
 /**
  * Exactly 10 answers, no time asked twice (a round never repeats a time, ENH-0012): a round
- * with a repeated time is not plausible and gets `400 VALIDATION` on `answers`.
+ * with a repeated time is not plausible and gets `400 VALIDATION` on `answers`. In
+ * "match-clock" 3:45 and 15:45 are the same clock, so they count as the same time.
+ *
+ * Forged or impossible rounds are refused, never scored: a "read-clock" answer asks a face time
+ * (h 1..12), and a mode other than the two known ones is a bad shape. The client never sends a
+ * score or which answers were right; the server works that out (`applyResult`).
  */
 export const tellTimeResult = z
   .object({
+    mode: z.enum(TELL_TIME_MODES).optional(),
     answers: z.array(tellTimeAnswer).length(ROUND_LENGTH),
   })
   .superRefine((result, ctx) => {
-    const asked = new Set(result.answers.map(timeKey));
+    const match = result.mode === 'match-clock';
+    result.answers.forEach((a, i) => {
+      if (!match && (a.h < 1 || a.h > 12)) {
+        ctx.addIssue({ code: 'custom', path: ['answers', i, 'h'], message: 'h is 1-12' });
+      }
+    });
+    const asked = new Set(result.answers.map(toMinuteOfHalfDay));
     if (asked.size !== result.answers.length) {
       ctx.addIssue({ code: 'custom', path: ['answers'], message: 'a time is asked twice' });
     }
@@ -99,6 +118,7 @@ export { XP_PER_CORRECT } from './logic/scoring';
 export const MAX_LEVEL = LEVELS_MAX;
 
 export function countCorrect(result: TellTimeResult): number {
+  // sameTime compares clock positions, so 15:45 matches the 3:45 clock (ENH-0011).
   return result.answers.filter((a) => sameTime(a, a.chosen)).length;
 }
 
@@ -182,9 +202,13 @@ export const tellTimeServer: AppServer<TellTimeResult, TellTimeData> = {
   initialProgress: () => ({ xp: 0, level: 1, data: initialData() }),
   applyResult(prev: AppProgress<TellTimeData>, result: TellTimeResult, now: Date) {
     const data = normalizeData(prev.data);
+    // ENH-0011: a match-clock answer asks a digital time (15:45); it is right when the kid picked
+    // the 3:45 clock. From here on every answer is a clock-face time (h 1..12), so the stored
+    // tricky and wrong times stay 1..12 and an older build (v0.12.x, rollback) still reads them.
+    const answers = result.answers.map((a) => ({ ...a, h: normalizeHour(a.h) }));
     // ENH-0012: 10 XP per right answer that counts (>= MIN_PLAUSIBLE_MS) plus the streak
     // bonus, at most MAX_ROUND_XP per round. XP is never taken away.
-    const score = scoreRound(result.answers);
+    const score = scoreRound(answers);
     const correct = score.correct;
     const xpAwarded = score.xp;
     const roundNo = data.rounds + 1;
@@ -192,10 +216,8 @@ export const tellTimeServer: AppServer<TellTimeResult, TellTimeData> = {
       { level: clampLevel(prev.level), goodRounds: data.goodRounds, hardRounds: data.hardRounds },
       score.counted,
     );
-    const tricky = updateTricky(data.tricky, result.answers, roundNo);
-    const lastWrong = result.answers
-      .filter((a) => !sameTime(a, a.chosen))
-      .map(({ h, m }) => ({ h, m }));
+    const tricky = updateTricky(data.tricky, answers, roundNo);
+    const lastWrong = answers.filter((a) => !sameTime(a, a.chosen)).map(({ h, m }) => ({ h, m }));
     return {
       xpAwarded,
       next: {

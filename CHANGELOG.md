@@ -11,6 +11,7 @@ One line per done backlog item, ending with its ID.
 
 ### Added
 
+- Tell the time has a second game, "Match the clock": the kid sees a digital time (from level 4 also 24-hour times like 15:45) and picks the matching clock out of 4; a mode picker comes first. Same XP and level as "Read the clock"; stored progress keeps clock-face times, so rolling back to v0.12.x is safe. ENH-0011
 - A daily goal across all games (3 rounds with XP per Oslo day) on the home page, with a gentle "days in a row" count and a one-time "Today's goal reached!" notice in the game; migration 0007 adds the `user_daily_goal` table (additive, rollback-safe). ENH-0020
 - Fraction bakery levels 4-5: equal fractions ("2/4 = ?/8", "3/? = 9/12", "Which picture shows the same amount?") and simplest form; a wrong answer shows both pictures with the same coloured area, the thin cut lines and the equation line. Rolling back clamps a stored level 4-5 to 3. ENH-0048
 

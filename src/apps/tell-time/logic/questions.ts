@@ -56,7 +56,7 @@ export function timesForLevel(level: number): ClockTime[] {
   return out;
 }
 
-function shuffle<T>(items: readonly T[], rng: Rng): T[] {
+export function shuffle<T>(items: readonly T[], rng: Rng): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -138,23 +138,16 @@ export function makeQuestion(time: ClockTime, level: number, rng: Rng): Question
 }
 
 /**
- * A round of `ROUND_LENGTH` questions at `level`. No time is asked twice in a round.
- *
- * - Up to `TRICKY_PER_ROUND` (3) of the kid's `tricky` times come first: due by round number
- *   `roundNo` and on the level's minutes, earliest due first (ENH-0032). They are marked
- *   `retry`.
- * - The other 10 - k come from the level. At levels 2+ at least half of those use the level's
- *   newest minutes (half past at 2, quarters at 3, the other 5-minute steps at 4, minutes
- *   between the 5-minute steps at 5), so the round practises what is new.
- *
- * Without tricky times the round is the same as before ENH-0032 for the same RNG.
+ * The 10 times of a round (clock-face times, h 1..12) in the order they are asked, by the rules
+ * of `makeRound` below. `makeRound` (read the clock) and `makeMatchRound` (match the clock,
+ * ENH-0011) both use it; `makeRound` gives the same round for the same RNG as before this split.
  */
-export function makeRound(
+export function roundTimes(
   level: number,
   rng: Rng,
   tricky: readonly TrickyTime[] = [],
   roundNo = Number.POSITIVE_INFINITY,
-): Question[] {
+): { time: ClockTime; retry: boolean }[] {
   const lvl = clampLevel(level);
   const again = dueTricky(tricky, roundNo, minutesForLevel(lvl));
   const taken = new Set(again.map(toMinuteOfHalfDay));
@@ -173,7 +166,29 @@ export function makeRound(
     ...again.map((time) => ({ time, retry: true as const })),
     ...chosen.map((time) => ({ time, retry: false })),
   ];
-  return shuffle(all, rng).map(({ time, retry }) => {
+  return shuffle(all, rng);
+}
+
+/**
+ * A round of `ROUND_LENGTH` questions at `level`. No time is asked twice in a round.
+ *
+ * - Up to `TRICKY_PER_ROUND` (3) of the kid's `tricky` times come first: due by round number
+ *   `roundNo` and on the level's minutes, earliest due first (ENH-0032). They are marked
+ *   `retry`.
+ * - The other 10 - k come from the level. At levels 2+ at least half of those use the level's
+ *   newest minutes (half past at 2, quarters at 3, the other 5-minute steps at 4, minutes
+ *   between the 5-minute steps at 5), so the round practises what is new.
+ *
+ * Without tricky times the round is the same as before ENH-0032 for the same RNG.
+ */
+export function makeRound(
+  level: number,
+  rng: Rng,
+  tricky: readonly TrickyTime[] = [],
+  roundNo = Number.POSITIVE_INFINITY,
+): Question[] {
+  const lvl = clampLevel(level);
+  return roundTimes(lvl, rng, tricky, roundNo).map(({ time, retry }) => {
     const q = makeQuestion(time, lvl, rng);
     return retry ? { ...q, retry } : q;
   });

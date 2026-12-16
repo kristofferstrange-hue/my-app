@@ -8,6 +8,14 @@ New backlog items: none
 Blockers / needs from human: none. Risk for SM: staging has 0 admins; devops must bootstrap a staging admin + test kid before QA.
 Retro note: Re-refining old items (ENH-0011) against current main caught missing fr, rollback and setRoundInProgress gaps.
 
+## Handoff — developer — ENH-0011
+Outcome: done (in-review)
+Changed: branch `feat/ENH-0011-match-clock`; src/apps/tell-time/** (logic/digital.ts, logic/match.ts, roundTimes split in questions.ts, server mode field, App picker + match screen, AnalogClock decorative mode, css, en/nb/fr), e2e/tell-time.spec.ts; plus one picker tap in e2e/back-to-menu, french, sounds specs (no assertion changed); CHANGELOG; sprint-03/french-check.md.
+Tests: lint, typecheck, build green; unit 1739/1739 + scripts 82/82; e2e tell-time, back-to-menu, layout, language, a11y, french, sounds on 3 projects with CI fonts: 243 passed, 0 failed, 0 flaky.
+New backlog items: none filed (proposed below)
+Blockers / needs from human: none
+Proposed items (for SM/TL to file): (1) bug S4, tell-time: fr 0-star result line "Bel entraînement ! On recommence ?" sticks out at 320 px / 200% (mobile text autosizing boosts it to 36 px; pre-existing, Read the clock too). (2) bug S4, mascot: Otto's game bubble splits "Nesten!" / "sammen." mid-word at 320/200 (shared GameMascot, seen in screenshots).
+Retro note: the picker changed the entry of 4 other specs; a shared "open game" e2e helper would have kept that to one line.
 ## Handoff — devops-engineer — TASK-0061
 Outcome: done (in-review, not merged)
 Changed: branch `chore/TASK-0061-e2e-shards` (69be846): `.github/workflows/ci.yml` (e2e -> matrix `e2e-shard` [1,2,3], `--shard=n/3`, fail-fast false, 20 min each, artifact `playwright-report-e2e-shard-n`; aggregate job `e2e` named `E2E`, needs + `if: always()`), `scripts/release-guard.test.mjs` (layout drift test), `docs/runbook.md` (CI), `docs/testing.md`.

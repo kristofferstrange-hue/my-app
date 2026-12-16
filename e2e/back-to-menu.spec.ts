@@ -97,6 +97,8 @@ async function progressOf(page: Page, game: Game) {
 async function openGame(page: Page, game: Game, lang: Lang = 'en') {
   await page.clock.setFixedTime(SEED);
   await page.goto(`/apps/${game.id}`);
+  // ENH-0011: Tell the time opens on its mode picker; its own spec covers leaving from there.
+  if (game.id === 'tell-time') await page.getByTestId('tt-mode-read-clock').click();
   await expect(page.getByTestId(`${game.p}-progress`)).toHaveText(questionNo(1));
   await expect(back(page, lang)).toBeVisible();
 }

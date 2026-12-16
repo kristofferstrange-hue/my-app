@@ -416,3 +416,138 @@ describe('tell-time migrate (data version 1 -> 3)', () => {
     expect(next.data.tricky.every((t) => t.due === 5 && t.right === 0)).toBe(true);
   });
 });
+
+describe('tell-time "Match the clock" results (ENH-0011)', () => {
+  /** A match round: the digital times 13:45 .. 22:45 (h 13-22), the first `right` right. */
+  function matchRound(right: number, ms = 2500) {
+    return {
+      mode: 'match-clock' as const,
+      answers: Array.from({ length: 10 }, (_, i) => {
+        const h = 13 + i;
+        const face = h - 12;
+        return {
+          h,
+          m: 45,
+          chosen: i < right ? { h: face, m: 45 } : { h: (face % 12) + 1, m: 45 },
+          ms,
+        };
+      }),
+    };
+  }
+
+  it('mode: missing and "read-clock" are the existing game; "match-clock" is accepted', () => {
+    expect(parse(round(10)).success).toBe(true);
+    expect(parse({ ...round(10), mode: 'read-clock' }).success).toBe(true);
+    expect(parse(matchRound(10)).success).toBe(true);
+    expect(parse({ ...round(10), mode: 'match-clock' }).success).toBe(true);
+  });
+
+  it('an unknown mode is a bad shape', () => {
+    for (const mode of ['set-clock', '', 1, null]) {
+      expect(parse({ ...round(10), mode }).success, String(mode)).toBe(false);
+    }
+  });
+
+  it('h 0-23 only in match-clock; read-clock stays 1-12; the chosen clock is always 1-12', () => {
+    const asked = (h: number) => roundOf([{ h, m: 45, chosen: { h: 3, m: 45 }, ms: 2500 }]);
+    for (const h of [0, 13, 15, 23]) {
+      expect(parse(asked(h)).success, `read-clock h ${h}`).toBe(false);
+      expect(parse({ ...asked(h), mode: 'read-clock' }).success).toBe(false);
+      expect(parse({ ...asked(h), mode: 'match-clock' }).success, `match h ${h}`).toBe(true);
+    }
+    expect(parse({ ...asked(24), mode: 'match-clock' }).success).toBe(false);
+    expect(parse({ ...asked(-1), mode: 'match-clock' }).success).toBe(false);
+    const chose = (h: number) => {
+      const r = matchRound(10);
+      r.answers[0] = { ...r.answers[0]!, chosen: { h, m: 45 } };
+      return r;
+    };
+    expect(parse(chose(0)).success).toBe(false);
+    expect(parse(chose(13)).success).toBe(false);
+    expect(parse(chose(12)).success).toBe(true);
+  });
+
+  it('bad shapes are refused: 9 answers, a missing field, a claimed score is ignored', () => {
+    const r = matchRound(10);
+    expect(parse({ ...r, answers: r.answers.slice(0, 9) }).success).toBe(false);
+    const noMs: Partial<Answer> = { ...r.answers[0]! };
+    delete noMs.ms;
+    expect(parse({ ...r, answers: [noMs, ...r.answers.slice(1)] }).success).toBe(false);
+    const claimed = parse({ ...r, score: 10, xp: 999 });
+    expect(claimed.success).toBe(true);
+    expect(Object.keys(claimed.data!)).toEqual(['mode', 'answers']);
+  });
+
+  it('3:45 and 15:45 are the same clock: asked twice in one round is refused', () => {
+    const r = matchRound(10);
+    r.answers[1] = { h: 1, m: 45, chosen: { h: 1, m: 45 }, ms: 2500 }; // 13:45 is answers[0]
+    const res = parse(r);
+    expect(res.success).toBe(false);
+    expect(res.error!.issues.map((i) => i.path[0])).toContain('answers');
+  });
+
+  it('the server re-checks every answer: 15:45 matches the 3:45 clock, not 5:45 or 4:45', () => {
+    const one = (chosen: { h: number; m: number }) =>
+      apply(start, {
+        mode: 'match-clock',
+        answers: [{ h: 15, m: 45, chosen, ms: 2500 }, ...matchRound(10).answers.slice(1)],
+      });
+    expect(one({ h: 3, m: 45 }).next.data.last).toBe(10);
+    expect(one({ h: 5, m: 45 }).next.data.last).toBe(9);
+    expect(one({ h: 4, m: 45 }).next.data.last).toBe(9);
+    expect(one({ h: 3, m: 15 }).next.data.last).toBe(9);
+  });
+
+  it('same XP, streak, stars and level rules as read-clock (ENH-0012, ENH-0032)', () => {
+    for (const right of [0, 4, 7, 9, 10]) {
+      const read = apply(at(4, { goodRounds: 1 }), round(right));
+      const match = apply(at(4, { goodRounds: 1 }), matchRound(right));
+      expect(match.xpAwarded, `${right} right`).toBe(read.xpAwarded);
+      expect(match.next.level).toBe(read.next.level);
+      expect(match.next.xp).toBe(read.next.xp);
+      expect(match.next.data.lastStars).toBe(read.next.data.lastStars);
+      expect(match.next.data.lastBonus).toBe(read.next.data.lastBonus);
+    }
+    // 300 ms rule: a right answer faster than that counts for nothing in either mode.
+    expect(apply(start, matchRound(10, MIN_PLAUSIBLE_MS - 1)).xpAwarded).toBe(0);
+  });
+
+  it('both modes share one level and one XP total', () => {
+    let p = at(2);
+    p = apply(p, matchRound(10)).next; // good round 1
+    expect(p.level).toBe(2);
+    p = apply(p, round(10)).next; // good round 2, in the other mode: level up
+    expect(p.level).toBe(3);
+    expect(p.xp).toBe(500 + 116 + 116);
+    expect(p.data.rounds).toBe(2);
+  });
+
+  it('rollback-safe: stored times are clock faces (1-12), and v0.12.x normalizeData keeps it all', () => {
+    // A hard match round: every 24-hour time wrong, so it goes on the tricky list and lastWrong.
+    const { next } = apply(start, matchRound(0));
+    const times = [...next.data.tricky, ...next.data.lastWrong];
+    expect(times.length).toBeGreaterThan(0);
+    for (const t of times) {
+      expect(t.h).toBeGreaterThanOrEqual(1);
+      expect(t.h).toBeLessThanOrEqual(12);
+    }
+    expect(next.data.lastWrong[0]).toEqual({ h: 1, m: 45 }); // 13:45 stored as 1:45
+    // No new fields and no version bump: the data shape is the v3 one v0.12.x reads, and its
+    // normalizeData (unchanged by ENH-0011) keeps every stored value.
+    expect(TELL_TIME_DATA_VERSION).toBe(3);
+    expect(Object.keys(next.data).sort()).toEqual(Object.keys(initialData()).sort());
+    expect(normalizeData(JSON.parse(JSON.stringify(next.data)))).toEqual(next.data);
+  });
+
+  it('a tricky time learned in match-clock: 15:45 right twice takes 3:45 off the list', () => {
+    const listed = at(4, {
+      rounds: 4,
+      tricky: [{ h: 3, m: 45, need: 2, right: 1, due: 5 }],
+    });
+    const r = matchRound(10);
+    r.answers[2] = { h: 15, m: 45, chosen: { h: 3, m: 45 }, ms: 2500 }; // replaces 15:45 itself
+    const { next } = apply(listed, r);
+    expect(next.data.tricky).toEqual([]);
+    expect(next.data.lastLearned).toBe(1);
+  });
+});
