@@ -21,6 +21,10 @@ One line per done backlog item, ending with its ID.
 - The "New reward" notice on a game's result screen now fits a small phone with large text: the picture goes above the title and the words stay inside the card (no sideways scroll). BUG-0041
 - World trip flags: Slovenia's three stars have 6 points, Croatia's chequer stays inside its shield, and Moldova's eagle has spread wings, a beak holding a cross and the shield on its chest. BUG-0040
 
+### Changed
+
+- On the "could not save" screen every game now shows one way out: the shared "Back to menu" button, which asks "Leave this round?" first; the game's own "Back to the start page" stays only on the result screen. ENH-0054
+
 ## [0.12.0] - 2026-12-15
 
 Released from `6f29b22` (Deploy production run 49567946607). No database migrations; rolling back to
