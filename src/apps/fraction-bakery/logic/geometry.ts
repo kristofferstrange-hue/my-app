@@ -88,3 +88,37 @@ export function barPieces(n: number, d: number, height = BAR_HEIGHT): BarPiece[]
     };
   });
 }
+
+/** A straight line (the thin cut lines of ENH-0048). */
+export interface CutLine {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+/**
+ * The new lines when every one of `d` pizza slices is cut into `k` (ENH-0048): from the centre
+ * to the rim at every step of 360 / (d * k) degrees that is not already a slice edge.
+ */
+export function pizzaCutLines(d: number, k: number): CutLine[] {
+  const c = PIZZA_SIZE / 2;
+  const step = 360 / (d * k);
+  return Array.from({ length: d * k }, (_, i) => i)
+    .filter((i) => i % k !== 0)
+    .map((i) => {
+      const p = at(i * step, PIZZA_R);
+      return { x1: c, y1: c, x2: p.x, y2: p.y };
+    });
+}
+
+/** The new lines when every one of `d` bar pieces is cut into `k`: upright, inside the bar. */
+export function barCutLines(d: number, k: number, height = BAR_HEIGHT): CutLine[] {
+  const width = (BAR_WIDTH - 2 * BAR_PAD) / (d * k);
+  return Array.from({ length: d * k }, (_, i) => i)
+    .filter((i) => i % k !== 0)
+    .map((i) => {
+      const x = round(BAR_PAD + i * width);
+      return { x1: x, y1: BAR_PAD, x2: x, y2: height - BAR_PAD };
+    });
+}

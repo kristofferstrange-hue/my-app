@@ -10,13 +10,17 @@ import {
 import { MAX_ROUND_XP, MAX_STARS, scoreRound, type Stars } from '../../shared/game/scoring';
 import type { AppProgress, AppServer } from '../types';
 import {
+  BLANKS,
   clampFractionLevel,
   isRightChoice,
   isValidChoice,
   isValidQuestion,
   KINDS,
+  MAX_CHOICE,
+  MAX_FACTOR,
   MAX_LEVEL,
   MAX_PART,
+  MIN_FACTOR,
   RELATIONS,
   roundKey,
   ROUND_LENGTH,
@@ -24,14 +28,15 @@ import {
 } from './logic/fractions';
 
 /**
- * Server part of "Fraction bakery" (ENH-0044). The client reports each question as its compact
- * parameters (`{kind, shape, n, d, n2?, d2?}`), the answer chosen and how long it took; the
+ * Server part of "Fraction bakery" (ENH-0044, ENH-0048). The client reports each question as its
+ * compact parameters (`{kind, shape, n, d, n2?, d2?, k?, blank?}`), the answer chosen and how long it took; the
  * server works out the right answer itself (`isRightChoice`, whole numbers only), then the XP,
  * streak bonus and stars (`src/shared/game/scoring.ts`) and the level
  * (`src/shared/game/levels.ts`), exactly as for Math. A claimed score is never read.
  */
 
 const part = z.number().int().min(0).max(MAX_PART);
+const chosenPart = z.number().int().min(0).max(MAX_CHOICE);
 
 export const fractionAnswer = z.object({
   kind: z.enum(KINDS),
@@ -41,15 +46,22 @@ export const fractionAnswer = z.object({
   /** Only `compare` has a second fraction. */
   n2: part.optional(),
   d2: part.optional(),
-  /** name/pick: the fraction picked; half/compare: `gt`, `lt` or `eq`. */
-  chosen: z.union([z.object({ n: part, d: part }), z.enum(RELATIONS)]),
+  /** Only `equiv` (ENH-0048): every slice cut into k, and which number is hidden. */
+  k: z.number().int().min(MIN_FACTOR).max(MAX_FACTOR).optional(),
+  blank: z.enum(BLANKS).optional(),
+  /**
+   * name/pick/equiv/simplify: the fraction picked (equiv: the hidden side completed);
+   * half/compare: `gt`, `lt` or `eq`.
+   */
+  chosen: z.union([z.object({ n: chosenPart, d: chosenPart }), z.enum(RELATIONS)]),
   /** Time to answer, in milliseconds (capped at 10 minutes). */
   ms: z.number().int().min(0).max(600_000),
 });
 
 /**
  * Exactly 10 answers, each a question the game can ask (`isValidQuestion`: a shape, d from
- * 2, 3, 4, 5, 6, 8, 10, 12, 1 to d - 1 coloured, compare pairs of a known type) with a possible
+ * 2, 3, 4, 5, 6, 8, 10, 12, 1 to d - 1 coloured, compare pairs of a known type, equiv with both
+ * fractions drawable, simplify with something to divide by) with a possible
  * answer of the right type, no question twice (`roundKey`: 3/8 vs 5/8 and 5/8 vs 3/8 are one
  * question). Anything else is not a round the game could have
  * asked: `400 VALIDATION`, nothing stored.

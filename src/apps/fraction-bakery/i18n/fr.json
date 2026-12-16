@@ -5,13 +5,21 @@
     "name": "Quelle fraction est coloriée ?",
     "pick": "Quelle image montre {{fraction}} ?",
     "half": "Plus de la moitié, moins de la moitié ou exactement la moitié ?",
-    "compare": "Laquelle est la plus grande ?"
+    "compare": "Laquelle est la plus grande ?",
+    "missing": "Trouve le nombre qui manque.",
+    "same": "Quelle image montre la même quantité ?",
+    "simplify": "Écris-la sous sa forme la plus simple."
   },
   "say": {
     "fraction": "{{n}} sur {{d}}",
     "pizza": "{{n}} parts égales sur {{d}} sont coloriées.",
     "bar": "{{n}} parts égales sur {{d}} sont coloriées.",
-    "pair": "Les deux fractions"
+    "pair": "Les deux fractions",
+    "equation": "{{a}}, c’est la même quantité que {{b}}"
+  },
+  "sign": {
+    "times": "×",
+    "divide": ":"
   },
   "answer": {
     "more": "Plus de la moitié",
@@ -40,7 +48,9 @@
   "levelName": {
     "1": "les noms des fractions",
     "2": "les parts plus fines et la moitié",
-    "3": "la comparaison des fractions"
+    "3": "la comparaison des fractions",
+    "4": "les fractions égales",
+    "5": "la forme la plus simple"
   },
   "why": {
     "title": "Regardons les parts",
@@ -67,6 +77,10 @@
       "unit": "{{big}} est plus grand que {{small}}, mais les parts sont plus petites.",
       "halves": "Les deux sont exactement la moitié, donc elles sont égales."
     },
+    "pictures": "La même quantité, coupée de deux façons",
+    "cutEvery": "Coupe chaque part en {{k}} : il y a {{k}} fois plus de parts, et {{k}} fois plus de parts coloriées. La quantité ne change pas.",
+    "divide": "Divise le nombre du haut et celui du bas par {{g}}.",
+    "still": "Tu peux encore diviser par {{g}}.",
     "gotIt": "J’ai compris"
   },
   "next": "Suivant",

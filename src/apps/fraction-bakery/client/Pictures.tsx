@@ -3,9 +3,12 @@ import type { Fraction, Shape } from '../logic/fractions';
 import {
   BAR_HEIGHT,
   BAR_WIDTH,
+  barCutLines,
   barPieces,
+  type CutLine,
   PIZZA_R,
   PIZZA_SIZE,
+  pizzaCutLines,
   pizzaSlices,
   type Slice,
 } from '../logic/geometry';
@@ -92,9 +95,39 @@ function SliceNumber({ slice, r, size }: { slice: Slice; r: number; size: number
   );
 }
 
+/**
+ * The thin lines that cut every slice into k (ENH-0048). They draw in one after another (CSS
+ * `fb-cut`), or are simply there with `prefers-reduced-motion`.
+ */
+function CutLines({ lines }: { lines: CutLine[] }) {
+  return (
+    <g className="fb-cuts">
+      {lines.map((l, i) => (
+        <line
+          key={i}
+          className={`fb-cut fb-cut--${Math.min(i, 9)}`}
+          x1={l.x1}
+          y1={l.y1}
+          x2={l.x2}
+          y2={l.y2}
+          stroke={INK}
+          strokeWidth="2"
+          strokeLinecap="round"
+          data-testid="fb-cut-line"
+        />
+      ))}
+    </g>
+  );
+}
+
 export interface PictureProps {
   n: number;
   d: number;
+  /**
+   * ENH-0048: n/d drawn as (n / cut)/(d / cut) with every slice cut into `cut` by thin lines,
+   * so it is visibly the same amount as the coarser picture next to it. Default 1 (no cuts).
+   */
+  cut?: number;
   /** The text alternative ("3 of 8 equal slices are coloured."). */
   label: string;
   /** Show the slice numbers 1..d (the wrong-answer explanation). */
@@ -103,9 +136,9 @@ export interface PictureProps {
 }
 
 /** A round pizza cut into `d` equal slices, the first `n` (clockwise from the top) coloured. */
-export function Pizza({ n, d, label, numbered = false, className = '' }: PictureProps) {
+export function Pizza({ n, d, cut = 1, label, numbered = false, className = '' }: PictureProps) {
   const hatch = usePatternId();
-  const slices = pizzaSlices(n, d);
+  const slices = pizzaSlices(n / cut, d / cut);
   const c = PIZZA_SIZE / 2;
   return (
     <svg
@@ -117,12 +150,14 @@ export function Pizza({ n, d, label, numbered = false, className = '' }: Picture
       data-shape="pizza"
       data-n={n}
       data-d={d}
+      data-cut={cut}
     >
       <Hatch id={hatch} />
       <circle cx={c} cy={c} r={PIZZA_R + 4} fill="#fde68a" stroke={INK} strokeWidth="2" />
       {paintOrder(slices).map((s) => (
         <SliceShape key={s.index} slice={s} hatch={hatch} />
       ))}
+      {cut > 1 ? <CutLines lines={pizzaCutLines(d / cut, cut)} /> : null}
       {numbered
         ? slices.map((s) => <SliceNumber key={s.index} slice={s} r={12} size={15} />)
         : null}
@@ -131,9 +166,9 @@ export function Pizza({ n, d, label, numbered = false, className = '' }: Picture
 }
 
 /** A bar cut into `d` equal pieces, the first `n` (from the left) coloured. */
-export function Bar({ n, d, label, numbered = false, className = '' }: PictureProps) {
+export function Bar({ n, d, cut = 1, label, numbered = false, className = '' }: PictureProps) {
   const hatch = usePatternId();
-  const pieces = barPieces(n, d);
+  const pieces = barPieces(n / cut, d / cut);
   return (
     <svg
       className={`fb-pic fb-bar ${className}`.trim()}
@@ -144,11 +179,13 @@ export function Bar({ n, d, label, numbered = false, className = '' }: PicturePr
       data-shape="bar"
       data-n={n}
       data-d={d}
+      data-cut={cut}
     >
       <Hatch id={hatch} />
       {paintOrder(pieces).map((s) => (
         <SliceShape key={s.index} slice={s} hatch={hatch} />
       ))}
+      {cut > 1 ? <CutLines lines={barCutLines(d / cut, cut)} /> : null}
       {numbered ? pieces.map((s) => <SliceNumber key={s.index} slice={s} r={9} size={12} />) : null}
     </svg>
   );
@@ -180,6 +217,43 @@ export function FractionText({
     >
       <span className="fb-frac__n">{f.n}</span>
       <span className="fb-frac__d">{f.d}</span>
+    </span>
+  );
+}
+
+/**
+ * ENH-0048: a stacked fraction whose top or bottom may be a missing-number box ("?/8") or a
+ * product ("2 × 2" over "4 × 2"). `label` is the spoken name of the whole.
+ */
+export function StackedText({
+  top,
+  bottom,
+  label,
+  className = '',
+}: {
+  top: string;
+  bottom: string;
+  /** Without a label it is part of a bigger image (the equation line) and has no role. */
+  label?: string;
+  className?: string;
+}) {
+  const part = (text: string, where: 'n' | 'd') => (
+    <span
+      className={`fb-frac__${where}${text === '?' ? ' fb-frac__blank' : ''}`}
+      data-testid={text === '?' ? 'fb-blank' : undefined}
+    >
+      {text}
+    </span>
+  );
+  return (
+    <span
+      className={`fb-frac ${className}`.trim()}
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      data-fraction={`${top}/${bottom}`}
+    >
+      {part(top, 'n')}
+      {part(bottom, 'd')}
     </span>
   );
 }

@@ -5,13 +5,21 @@
     "name": "Hvilken brøk er farget?",
     "pick": "Hvilket bilde viser {{fraction}}?",
     "half": "Mer enn halvparten, mindre enn halvparten eller nøyaktig halvparten?",
-    "compare": "Hvilken er størst?"
+    "compare": "Hvilken er størst?",
+    "missing": "Finn tallet som mangler.",
+    "same": "Hvilket bilde viser like mye?",
+    "simplify": "Skriv den på enklest mulig form."
   },
   "say": {
     "fraction": "{{n}} av {{d}}",
     "pizza": "{{n}} av {{d}} like store biter er farget.",
     "bar": "{{n}} av {{d}} like store biter er farget.",
-    "pair": "De to brøkene"
+    "pair": "De to brøkene",
+    "equation": "{{a}} er det samme som {{b}}"
+  },
+  "sign": {
+    "times": "·",
+    "divide": ":"
   },
   "answer": {
     "more": "Mer enn halvparten",
@@ -40,7 +48,9 @@
   "levelName": {
     "1": "å navngi brøker",
     "2": "mindre biter og halvparten",
-    "3": "å sammenligne brøker"
+    "3": "å sammenligne brøker",
+    "4": "like store brøker",
+    "5": "å forkorte brøker"
   },
   "why": {
     "title": "La oss se på bitene",
@@ -67,6 +77,10 @@
       "unit": "{{big}} er større enn {{small}}, men bitene er mindre.",
       "halves": "Begge er nøyaktig halvparten, så de er like store."
     },
+    "pictures": "Like mye, delt på to måter",
+    "cutEvery": "Del hver bit i {{k}}: da blir det {{k}} ganger så mange biter, og {{k}} ganger så mange fargede. Mengden er den samme.",
+    "divide": "Del tallet øverst og tallet nederst med {{g}}.",
+    "still": "Du kan dele med {{g}} en gang til.",
     "gotIt": "Skjønner!"
   },
   "next": "Neste",

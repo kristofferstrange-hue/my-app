@@ -1,14 +1,18 @@
 import {
+  BLANKS,
   choiceKey,
   compareTypeOf,
+  gcd,
   isRightChoice,
   isSwapped,
   KINDS,
   makeRound,
   questionKey,
+  sameValue,
   seededRng,
   SHAPES,
   type AskedQuestion,
+  type Blank,
   type Choice,
   type CompareType,
   type Kind,
@@ -24,7 +28,7 @@ import { expectButtonsFit } from './helpers/layout';
 import { expectWholeWords } from './helpers/words';
 
 /**
- * "Fraction bakery" (ENH-0044): a new kid sees the "Fraction bakery" card with "New!" and its
+ * "Fraction bakery" (ENH-0044, ENH-0048 levels 4-5): a new kid sees the "Fraction bakery" card with "New!" and its
  * icon, opens the game on level 1 and plays a round of 10. A wrong answer draws the picture
  * again with numbered slices. Mid-round "Back to menu" asks first (ENH-0053). Forged results
  * get 400 VALIDATION and store nothing. Plays rounds (writes progress), so it skips on
@@ -106,13 +110,17 @@ type BrowserDoc = {
   document: { documentElement: { style: { fontSize: string } } };
 };
 
-/** "compare:bar:3/8:5/8" -> the question parameters. */
+/** "compare:bar:3/8:5/8" or "equiv:pizza:2/4:k2:n" -> the question parameters. */
 function parseQuestion(key: string): Question {
-  const [kind, shape, first, second] = key.split(':');
+  const [kind, shape, first, second, third] = key.split(':');
   expect(KINDS).toContain(kind);
   expect(SHAPES).toContain(shape);
   const [n, d] = first!.split('/').map(Number);
   const q: Question = { kind: kind as Kind, shape: shape as Shape, n: n!, d: d! };
+  if (kind === 'equiv') {
+    expect(BLANKS).toContain(third);
+    return { ...q, k: Number(second!.slice(1)), blank: third as Blank };
+  }
   if (second) {
     const [n2, d2] = second.split('/').map(Number);
     return { ...q, n2: n2!, d2: d2! };
@@ -171,6 +179,7 @@ const toAnswer = (q: AskedQuestion, chosen: Choice, ms = 2000) => ({
   n: q.n,
   d: q.d,
   ...(q.n2 === undefined ? {} : { n2: q.n2, d2: q.d2 }),
+  ...(q.k === undefined ? {} : { k: q.k, blank: q.blank }),
   chosen,
   ms,
 });
@@ -206,6 +215,10 @@ async function postForgedResults(page: Page) {
     [...nine, { ...last, kind: 'half', chosen: { n: 1, d: 2 } }], // not a relation
     [...nine, { ...last, kind: 'pick', n: 3, d: 8, chosen: { n: 8, d: 3 } }], // no such picture
     [...nine, { ...last, kind: 'compare', shape: 'bar', n: 2, d: 3, n2: 3, d2: 4, chosen: 'gt' }],
+    // ENH-0048: nothing to simplify, a cut we never draw (15/18), a changed shown number.
+    [...nine, { ...last, kind: 'simplify', n: 3, d: 4, chosen: { n: 3, d: 4 } }],
+    [...nine, { ...last, kind: 'equiv', n: 5, d: 6, k: 3, blank: 'n', chosen: { n: 15, d: 18 } }],
+    [...nine, { ...last, kind: 'equiv', n: 1, d: 2, k: 2, blank: 'n', chosen: { n: 2, d: 6 } }],
   ];
   for (const answers of forged) {
     const res = await postJson(page.request, '/api/apps/fraction-bakery/results', {
@@ -218,9 +231,15 @@ async function postForgedResults(page: Page) {
   }
 }
 
-/** A wrong option; on a name question the swapped fraction (8/3), to see that line too. */
+/**
+ * A wrong option; on a name question the swapped fraction (8/3), on simplest form the same size
+ * but not simplest (12/16 for 6/8), to see those lines too.
+ */
 function wrongChoice(q: Question, options: Choice[]): Choice {
-  return options.find((o) => isSwapped(q, o)) ?? options.find((o) => !isRightChoice(q, o))!;
+  const trap = (o: Choice) =>
+    isSwapped(q, o) ||
+    (q.kind === 'simplify' && typeof o !== 'string' && sameValue(o, q) && !isRightChoice(q, o));
+  return options.find(trap) ?? options.find((o) => !isRightChoice(q, o))!;
 }
 
 test.describe('fraction bakery (ENH-0044)', () => {
@@ -313,6 +332,7 @@ interface Case {
   kind: Kind;
   shape: Shape;
   compare?: CompareType;
+  blank?: Blank;
 }
 
 const CASES: Case[] = [
@@ -328,23 +348,32 @@ const CASES: Case[] = [
     shape: 'bar' as const,
     compare,
   })),
+  // ENH-0048: "2/4 = ?/8", "3/? = 9/12" and the picture on level 4, simplest form on level 5.
+  ...BLANKS.flatMap((blank) =>
+    SHAPES.map((shape) => ({ level: 4, kind: 'equiv' as const, shape, blank })),
+  ),
+  ...SHAPES.map((shape) => ({ level: 5, kind: 'simplify' as const, shape })),
 ];
 
-const label = (c: Case) => `L${c.level} ${c.kind}:${c.shape}${c.compare ? `:${c.compare}` : ''}`;
+const label = (c: Case) =>
+  `L${c.level} ${c.kind}:${c.shape}${c.compare ? `:${c.compare}` : ''}${c.blank ? `:${c.blank}` : ''}`;
 
 /**
  * The first seed from SEED_BASE whose round on `c.level` starts with a question of that kind
  * and shape. Deterministic, so every run gets the same round. Name and pick also want the
- * finest cut the level has (6 on level 1, 12 on level 2) for the tightest layout.
+ * finest cut the level has (6 on level 1, 12 on level 2) for the tightest layout; equiv and
+ * simplify want 12 slices (two-digit numbers, the most cut lines).
  */
 function seedFor(c: Case): { seed: number; q: AskedQuestion } {
   const finest = c.level === 1 ? 6 : 12;
+  const cut = (q: Question) => (q.kind === 'equiv' ? q.d * q.k! : q.d);
   for (const strict of [true, false])
     for (let seed = SEED_BASE; seed < SEED_BASE + 20_000; seed++) {
       const q = makeRound(c.level, seededRng(seed))[0]!;
       if (q.kind !== c.kind || q.shape !== c.shape) continue;
       if (c.compare && compareTypeOf(q) !== c.compare) continue;
-      if (strict && (c.kind === 'name' || c.kind === 'pick') && q.d !== finest) continue;
+      if (c.blank && q.blank !== c.blank) continue;
+      if (strict && c.kind !== 'half' && c.kind !== 'compare' && cut(q) !== finest) continue;
       return { seed, q };
     }
   throw new Error(`no seed for ${label(c)}`);
@@ -410,7 +439,7 @@ async function checkCase(page: Page, lang: Lang, c: Case, width: number, large: 
       (globalThis as unknown as BrowserDoc).document.documentElement.style.fontSize = '200%';
     });
   }
-  const count = q.kind === 'name' || q.kind === 'pick' ? 4 : 3;
+  const count = q.kind === 'half' || q.kind === 'compare' ? 3 : 4;
   await expect(page.locator('.fb-option')).toHaveCount(count);
 
   await expectButtonsFit(page, `${what} before`, '.fb-option', width);
@@ -428,6 +457,23 @@ async function checkCase(page: Page, lang: Lang, c: Case, width: number, large: 
   if (q.kind === 'name' || q.kind === 'pick') {
     await expect(why.getByTestId('fb-slice-number')).toHaveCount(q.d);
     if (q.kind === 'name') await expect(why.locator('[data-line="swapped"]')).toBeVisible();
+  } else if (q.kind === 'equiv' || q.kind === 'simplify') {
+    // ENH-0048: both pictures of the same amount, the finer one with its cut lines, and the
+    // equation line; 12/16 for 6/8 also gets "you can still divide by".
+    const pics = why.locator('[data-testid="fb-cut-pic"] svg');
+    await expect(pics).toHaveCount(2);
+    const k = q.kind === 'equiv' ? q.k! : gcd(q.n, q.d);
+    const coarse = q.kind === 'equiv' ? q.d : q.d / k;
+    await expect(why.getByTestId('fb-cut-line')).toHaveCount(coarse * (k - 1));
+    await expect(why.getByTestId('fb-equation')).toBeVisible();
+    await expect(why.getByTestId('fb-why-line').first()).toBeVisible();
+    if (q.kind === 'simplify') await expect(why.locator('[data-line="still"]')).toBeVisible();
+    const [a, b] = [(await pics.nth(0).boundingBox())!, (await pics.nth(1).boundingBox())!];
+    expect(Math.abs(a.width - b.width), `${what}: pictures the same size`).toBeLessThanOrEqual(1);
+    if (q.shape === 'bar') {
+      expect(Math.abs(a.x - b.x), `${what}: bars start together`).toBeLessThanOrEqual(1);
+    }
+    await expectWholeWords(page, `${what} equation`, '.fb-equation');
   } else {
     await expect(why.getByTestId('fb-bar-row')).toHaveCount(2);
     // Two bars of the same length.

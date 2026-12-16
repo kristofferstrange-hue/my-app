@@ -15,7 +15,7 @@ import {
 import { nextGoal, type LevelNote, type NextGoal } from '../../../shared/game/levels';
 import { currentRun, MAX_STARS, STREAK_FROM } from '../../../shared/game/scoring';
 import type { AppComponentProps, AppProgress } from '../../types';
-import { explain } from '../logic/explain';
+import { explain, type Equation } from '../logic/explain';
 import {
   answerOf,
   choiceKey,
@@ -25,6 +25,7 @@ import {
   MAX_LEVEL,
   questionKey,
   ROUND_LENGTH,
+  scaledOf,
   secondOf,
   seededRng,
   type AskedQuestion,
@@ -34,7 +35,7 @@ import {
   type Shape,
 } from '../logic/fractions';
 import { isRight, type FractionAnswer, type FractionData, type FractionResult } from '../server';
-import { Bar, FRACTION_MARK, FractionText, Picture, withFraction } from './Pictures';
+import { Bar, FRACTION_MARK, FractionText, Picture, StackedText, withFraction } from './Pictures';
 import './fraction-bakery.css';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
@@ -98,12 +99,14 @@ function Pic({
   f,
   t,
   numbered,
+  cut,
   className,
 }: {
   shape: Shape;
   f: Fraction;
   t: T;
   numbered?: boolean;
+  cut?: number;
   className?: string;
 }) {
   return (
@@ -111,6 +114,7 @@ function Pic({
       shape={shape}
       n={f.n}
       d={f.d}
+      cut={cut}
       label={t(`say.${shape}`, { n: f.n, d: f.d })}
       numbered={numbered}
       className={className}
@@ -138,8 +142,62 @@ function SameLengthBars({ bars, t }: { bars: [Fraction, Fraction]; t: T }) {
 }
 
 /**
+ * ENH-0048: `2/4 = (2 × 2)/(4 × 2) = 4/8` or `6/8 = (6 : 2)/(8 : 2) = 3/4`, one image with a
+ * spoken name ("2 of 4 is the same as 4 of 8").
+ */
+function EquationLine({ eq, t }: { eq: Equation; t: T }) {
+  const sign = t(`sign.${eq.op}`);
+  const say = (f: Fraction) => t('say.fraction', { n: f.n, d: f.d });
+  return (
+    <p
+      className="fb-equation fb-equation--why"
+      role="img"
+      aria-label={t('say.equation', { a: say(eq.from), b: say(eq.to) })}
+      data-testid="fb-equation"
+    >
+      <StackedText top={String(eq.from.n)} bottom={String(eq.from.d)} />
+      <span className="fb-equation__sign">=</span>
+      <StackedText
+        top={`${eq.from.n} ${sign} ${eq.k}`}
+        bottom={`${eq.from.d} ${sign} ${eq.k}`}
+        className="fb-frac--work"
+      />
+      <span className="fb-equation__sign">=</span>
+      <StackedText top={String(eq.to.n)} bottom={String(eq.to.d)} />
+    </p>
+  );
+}
+
+/** ENH-0048: the same amount twice, the finer picture with its thin cut lines. */
+function CutPictures({
+  shape,
+  pictures,
+  t,
+}: {
+  shape: Shape;
+  pictures: { fraction: Fraction; cut: number }[];
+  t: T;
+}) {
+  return (
+    <ul
+      className={`fb-cut-pics fb-cut-pics--${shape}`}
+      aria-label={t('why.pictures')}
+      data-testid="fb-cut-pics"
+    >
+      {pictures.map(({ fraction, cut }, i) => (
+        <li key={i} className="fb-cut-pics__item" data-testid="fb-cut-pic">
+          <Frac f={fraction} t={t} className="fb-frac--small" />
+          <Pic shape={shape} f={fraction} t={t} cut={cut} className="fb-pic--cut" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
  * "Let's look at the slices" after a wrong answer: the picture with its slices numbered (name,
- * pick), or the two fractions as bars of the same length (half, compare), and the rule lines.
+ * pick), the two fractions as bars of the same length (half, compare), or the two pictures of
+ * the same amount with the cut lines and the equation (equiv, simplify), and the rule lines.
  */
 export function FractionExplanation({
   question,
@@ -157,9 +215,14 @@ export function FractionExplanation({
       <p className="fb-why__title">{t('why.title')}</p>
       {why.type === 'slices' ? (
         <Pic shape={why.shape} f={why.fraction} t={t} numbered className="fb-pic--why" />
-      ) : (
-        <SameLengthBars bars={why.bars} t={t} />
-      )}
+      ) : null}
+      {why.type === 'bars' ? <SameLengthBars bars={why.bars} t={t} /> : null}
+      {why.type === 'cut' ? (
+        <>
+          <CutPictures shape={why.shape} pictures={why.pictures} t={t} />
+          <EquationLine eq={why.equation} t={t} />
+        </>
+      ) : null}
       {why.lines.map((line) => (
         <p
           key={line.key}
@@ -174,9 +237,56 @@ export function FractionExplanation({
   );
 }
 
+/** A fraction with one number hidden ("?/8"), or the whole fraction. */
+function MaybeBlank({ f, hide, t }: { f: Fraction; hide: 'n' | 'd' | null; t: T }) {
+  const top = hide === 'n' ? '?' : String(f.n);
+  const bottom = hide === 'd' ? '?' : String(f.d);
+  return (
+    <StackedText
+      top={top}
+      bottom={bottom}
+      label={t('say.fraction', { n: top, d: bottom })}
+      className="fb-frac--big"
+    />
+  );
+}
+
+/** Which part of a completed fraction is the number on an equiv button. */
+const blankPart = (q: Question, f: Fraction): number => (q.blank === 'd' ? f.d : f.n);
+
 /** What is asked, above the answers. */
 function QuestionView({ q, t }: { q: Question; t: T }) {
   switch (q.kind) {
+    case 'equiv':
+      if (q.blank === 'pic') {
+        return (
+          <>
+            <p className="fb-question__prompt">{t('question.same')}</p>
+            <div className="fb-question__same">
+              <Frac f={firstOf(q)} t={t} className="fb-frac--big" />
+              <Pic shape={q.shape} f={firstOf(q)} t={t} className="fb-pic--question" />
+            </div>
+          </>
+        );
+      }
+      // "2/4 = ?/8" hides the top on the right; "3/? = 9/12" the bottom on the left.
+      return (
+        <>
+          <p className="fb-question__prompt">{t('question.missing')}</p>
+          <p className="fb-equation" data-testid="fb-equation-question">
+            <MaybeBlank f={firstOf(q)} hide={q.blank === 'd' ? 'd' : null} t={t} />
+            <span className="fb-equation__sign fb-equation__sign--big">=</span>
+            <MaybeBlank f={scaledOf(q)} hide={q.blank === 'n' ? 'n' : null} t={t} />
+          </p>
+        </>
+      );
+    case 'simplify':
+      return (
+        <>
+          <p className="fb-question__prompt">{t('question.simplify')}</p>
+          <Frac f={firstOf(q)} t={t} className="fb-frac--big" />
+        </>
+      );
     case 'name':
     case 'half':
       return (
@@ -211,7 +321,10 @@ function QuestionView({ q, t }: { q: Question; t: T }) {
 /** What an answer button shows. */
 function OptionView({ q, option, t }: { q: Question; option: Choice; t: T }) {
   if (typeof option !== 'string') {
-    if (q.kind === 'pick')
+    if (q.kind === 'equiv' && q.blank !== 'pic') {
+      return <span className="fb-option__number">{blankPart(q, option)}</span>;
+    }
+    if (q.kind === 'pick' || q.kind === 'equiv')
       return <Pic shape={q.shape} f={option} t={t} className="fb-pic--option" />;
     return <Frac f={option} t={t} />;
   }
@@ -290,7 +403,7 @@ export default function FractionBakeryApp({
 
   function choose(option: Choice) {
     if (picked !== null) return;
-    const { kind, shape, n, d, n2, d2 } = question;
+    const { kind, shape, n, d, n2, d2, k, blank } = question;
     setPicked(option);
     setAnswers((all) => [
       ...all,
@@ -301,6 +414,8 @@ export default function FractionBakeryApp({
         d,
         ...(n2 === undefined ? {} : { n2 }),
         ...(d2 === undefined ? {} : { d2 }),
+        ...(k === undefined ? {} : { k }),
+        ...(blank === undefined ? {} : { blank }),
         chosen: typeof option === 'string' ? option : { n: option.n, d: option.d },
         ms: elapsedSince(shownAt.current),
       },
@@ -480,7 +595,7 @@ export default function FractionBakeryApp({
         {showWhy ? <FractionExplanation question={question} chosen={picked} t={tt} /> : null}
       </div>
       <div
-        className={`fb-options fb-options--${question.kind}`}
+        className={`fb-options fb-options--${question.kind}${question.kind === 'equiv' ? ` fb-options--equiv-${question.blank}` : ''}`}
         role="group"
         aria-label={tt('options')}
       >

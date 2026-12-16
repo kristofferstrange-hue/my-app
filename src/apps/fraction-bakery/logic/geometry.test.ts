@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { DENOMS } from './fractions';
-import { BAR_WIDTH, barPieces, PIZZA_R, PIZZA_SIZE, pizzaSlices } from './geometry';
+import {
+  BAR_HEIGHT,
+  BAR_WIDTH,
+  barCutLines,
+  barPieces,
+  PIZZA_R,
+  PIZZA_SIZE,
+  pizzaCutLines,
+  pizzaSlices,
+} from './geometry';
 import { explain } from './explain';
 
 describe('pizza geometry (ENH-0044)', () => {
@@ -110,5 +119,73 @@ describe('explain (ENH-0044)', () => {
       { key: 'rule.unit', params: { big: 8, small: 4 } },
     ]);
     expect(c(2, 4, 3, 6).lines.map((l) => l.key)).toEqual(['rule.halves']);
+  });
+});
+
+describe('cut lines (ENH-0048)', () => {
+  it('pizza: d * (k - 1) lines from the centre to the rim, never on a slice edge', () => {
+    const c = PIZZA_SIZE / 2;
+    const lines = pizzaCutLines(4, 2);
+    expect(lines).toHaveLength(4);
+    for (const l of lines) {
+      expect([l.x1, l.y1]).toEqual([c, c]);
+      expect(Math.hypot(l.x2 - c, l.y2 - c)).toBeCloseTo(PIZZA_R, 2);
+    }
+    // 1/4 cut into 2: the new lines sit at 45, 135, 225 and 315 degrees.
+    expect(lines[0]!.x2).toBeCloseTo(c + PIZZA_R * Math.SQRT1_2, 2);
+    // 3 slices cut into 4: 9 new lines, none on a slice edge (0, 120, 240 degrees).
+    const cuts = pizzaCutLines(3, 4);
+    expect(cuts).toHaveLength(9);
+    const angle = (l: { x2: number; y2: number }) =>
+      (((Math.atan2(l.x2 - c, c - l.y2) * 180) / Math.PI + 360) % 360).toFixed(1);
+    const edges = pizzaSlices(1, 3).map((s) => s.from.toFixed(1));
+    expect(edges).toEqual(['0.0', '120.0', '240.0']);
+    for (const l of cuts) expect(edges).not.toContain(angle(l));
+    expect(cuts.map(angle)).toContain('30.0');
+  });
+
+  it('bar: upright lines inside the bar, between the piece edges', () => {
+    const lines = barCutLines(3, 4);
+    expect(lines).toHaveLength(9);
+    const edges = barPieces(1, 3).map((p) => p.x);
+    for (const l of lines) {
+      expect(l.x1).toBe(l.x2);
+      expect(l.y2).toBeLessThan(BAR_HEIGHT);
+      expect(edges.some((x) => Math.abs(x - l.x1) < 0.01)).toBe(false);
+    }
+    // 4 px padding, then a quarter of the inner width.
+    expect(barCutLines(2, 2)[0]!.x1).toBeCloseTo(4 + (BAR_WIDTH - 8) / 4, 2);
+  });
+});
+
+describe('explain equal fractions and simplest form (ENH-0048)', () => {
+  it('equiv: both pictures (the finer one cut into k), the equation and the cut line', () => {
+    const why = explain({ kind: 'equiv', shape: 'pizza', n: 2, d: 4, k: 2, blank: 'n' });
+    expect(why).toEqual({
+      type: 'cut',
+      shape: 'pizza',
+      pictures: [
+        { fraction: { n: 2, d: 4 }, cut: 1 },
+        { fraction: { n: 4, d: 8 }, cut: 2 },
+      ],
+      equation: { from: { n: 2, d: 4 }, op: 'times', k: 2, to: { n: 4, d: 8 } },
+      lines: [{ key: 'cutEvery', params: { k: 2 } }],
+    });
+  });
+
+  it('simplify: divide by the gcd; 12/16 for 6/8 adds "you can still divide by 4"', () => {
+    const q = { kind: 'simplify' as const, shape: 'bar' as const, n: 6, d: 8 };
+    expect(explain(q, { n: 3, d: 8 })).toMatchObject({
+      pictures: [
+        { fraction: { n: 6, d: 8 }, cut: 2 },
+        { fraction: { n: 3, d: 4 }, cut: 1 },
+      ],
+      equation: { from: { n: 6, d: 8 }, op: 'divide', k: 2, to: { n: 3, d: 4 } },
+      lines: [{ key: 'divide', params: { g: 2 } }],
+    });
+    expect(explain(q, { n: 12, d: 16 }).lines).toEqual([
+      { key: 'divide', params: { g: 2 } },
+      { key: 'still', params: { g: 4 } },
+    ]);
   });
 });

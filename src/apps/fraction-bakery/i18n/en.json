@@ -5,13 +5,21 @@
     "name": "What fraction is coloured?",
     "pick": "Which picture shows {{fraction}}?",
     "half": "More than half, less than half, or exactly half?",
-    "compare": "Which is bigger?"
+    "compare": "Which is bigger?",
+    "missing": "Fill in the missing number.",
+    "same": "Which picture shows the same amount?",
+    "simplify": "Write it in its simplest form."
   },
   "say": {
     "fraction": "{{n}} of {{d}}",
     "pizza": "{{n}} of {{d}} equal slices are coloured.",
     "bar": "{{n}} of {{d}} equal pieces are coloured.",
-    "pair": "The two fractions"
+    "pair": "The two fractions",
+    "equation": "{{a}} is the same as {{b}}"
+  },
+  "sign": {
+    "times": "×",
+    "divide": "÷"
   },
   "answer": {
     "more": "More than half",
@@ -40,7 +48,9 @@
   "levelName": {
     "1": "naming fractions",
     "2": "finer slices and halves",
-    "3": "comparing fractions"
+    "3": "comparing fractions",
+    "4": "equal fractions",
+    "5": "the simplest form"
   },
   "why": {
     "title": "Let's look at the slices",
@@ -67,6 +77,10 @@
       "unit": "{{big}} is bigger than {{small}}, but the pieces are smaller.",
       "halves": "Both are exactly half, so they are the same."
     },
+    "pictures": "The same amount, cut two ways",
+    "cutEvery": "Cut every piece into {{k}}: there are {{k}} times as many pieces, and {{k}} times as many coloured ones. The amount stays the same.",
+    "divide": "Divide the top and the bottom by {{g}}.",
+    "still": "You can still divide by {{g}}.",
     "gotIt": "Got it"
   },
   "next": "Next",

@@ -12,6 +12,7 @@ One line per done backlog item, ending with its ID.
 ### Added
 
 - A daily goal across all games (3 rounds with XP per Oslo day) on the home page, with a gentle "days in a row" count and a one-time "Today's goal reached!" notice in the game; migration 0007 adds the `user_daily_goal` table (additive, rollback-safe). ENH-0020
+- Fraction bakery levels 4-5: equal fractions ("2/4 = ?/8", "3/? = 9/12", "Which picture shows the same amount?") and simplest form; a wrong answer shows both pictures with the same coloured area, the thin cut lines and the equation line. Rolling back clamps a stored level 4-5 to 3. ENH-0048
 
 ### Fixed
 

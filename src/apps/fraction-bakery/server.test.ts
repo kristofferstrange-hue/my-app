@@ -36,7 +36,7 @@ const fields = (body: unknown) => {
 
 describe('fractionResult (forged results get 400 VALIDATION)', () => {
   it('accepts real rounds on every level', () => {
-    for (let level = 1; level <= 3; level++) {
+    for (let level = 1; level <= 5; level++) {
       expect(fields({ answers: round('RRRRRRRRRR', level) })).toBeNull();
       expect(fields({ answers: round('RWRWRWRWRW', level) })).toBeNull();
     }
@@ -67,11 +67,48 @@ describe('fractionResult (forged results get 400 VALIDATION)', () => {
   });
 
   it('never sees a false duplicate in 200 seeded rounds per level', () => {
-    for (let level = 1; level <= 3; level++) {
+    for (let level = 1; level <= 5; level++) {
       for (let seed = 0; seed < 200; seed++) {
         expect(fields({ answers: round('RWRRWRRRRW', level, seed) })).toBeNull();
       }
     }
+  });
+
+  it('refuses an equal-fraction pair asked twice in another form (ENH-0048)', () => {
+    const a = round('RRRRRRRRRR', 4);
+    const first = a.find((x) => x.blank === 'n')!;
+    const i = a.findIndex((x) => x.blank === 'd');
+    a[i] = { ...first, blank: 'd', chosen: { n: first.n, d: first.d } };
+    expect(fields({ answers: a })).toEqual(['answers']);
+  });
+
+  it('refuses equal-fraction and simplest-form questions the game cannot ask (ENH-0048)', () => {
+    const at = (patch: Record<string, unknown>) => {
+      const a = round('RRRRRRRRRR', 5);
+      const i = a.findIndex((x) => x.kind === 'simplify');
+      const rest: Record<string, unknown> = { ...a[i]! };
+      delete rest.k;
+      delete rest.blank;
+      a[i] = { ...rest, ...patch } as FractionAnswer;
+      return { got: fields({ answers: a }), i };
+    };
+    const refused = (patch: Record<string, unknown>) => {
+      const { got, i } = at(patch);
+      expect(got, JSON.stringify(patch)).not.toBeNull();
+      expect(got!.some((p) => p.startsWith(`answers.${i}`))).toBe(true);
+    };
+    refused({ kind: 'simplify', n: 3, d: 4, chosen: { n: 3, d: 4 } }); // nothing to divide
+    refused({ kind: 'simplify', n: 6, d: 8, chosen: 'eq' });
+    refused({ kind: 'simplify', n: 6, d: 8, chosen: { n: 49, d: 64 } });
+    refused({ kind: 'simplify', n: 6, d: 8, k: 2, chosen: { n: 3, d: 4 } });
+    refused({ kind: 'equiv', n: 5, d: 6, k: 3, blank: 'n', chosen: { n: 15, d: 18 } });
+    refused({ kind: 'equiv', n: 1, d: 2, k: 5, blank: 'n', chosen: { n: 5, d: 10 } });
+    refused({ kind: 'equiv', n: 1, d: 2, k: 2, chosen: { n: 2, d: 4 } }); // no blank
+    refused({ kind: 'equiv', n: 1, d: 2, k: 2, blank: 'n', chosen: { n: 2, d: 6 } });
+    refused({ kind: 'equiv', n: 1, d: 2, k: 2, blank: 'd', chosen: { n: 2, d: 4 } });
+    refused({ kind: 'equiv', n: 1, d: 2, k: 2, blank: 'pic', chosen: { n: 2, d: 7 } });
+    refused({ kind: 'equiv', n: 1, d: 2, k: 2, blank: 'all', chosen: { n: 2, d: 4 } });
+    expect(at({ kind: 'simplify', n: 6, d: 8, chosen: { n: 12, d: 16 } }).got).toBeNull();
   });
 
   it('refuses questions and answers the game cannot ask', () => {
@@ -142,7 +179,7 @@ describe('fractionServer.applyResult', () => {
   });
 
   it('the server decides what is right from the parameters and the choice', () => {
-    for (let level = 1; level <= 3; level++) {
+    for (let level = 1; level <= 5; level++) {
       const answers = round('RRWRRRWRRR', level);
       const { xpAwarded } = fractionServer.applyResult(start, { answers }, NOW);
       const expected = scoreRound(
@@ -166,6 +203,14 @@ describe('fractionServer.applyResult', () => {
     const valid = forged.filter((a) => fractionResult.shape.answers.element.safeParse(a).success);
     expect(valid.length).toBeGreaterThan(4);
     for (const a of valid) expect(isRightChoice(a, a.chosen)).toBe(false);
+
+    // ENH-0048: 12/16 for 6/8 is the right size but not simplest: wrong. 3/4 is right.
+    const simplify = round('RRRRRRRRRR', 5).map((a) =>
+      a.kind === 'simplify' ? { ...a, chosen: { n: a.n * 2, d: a.d * 2 } } : a,
+    );
+    expect(fractionResult.safeParse({ answers: simplify }).success).toBe(true);
+    const r = fractionServer.applyResult(start, { answers: simplify }, NOW);
+    expect(r.next.data.last).toBe(3);
   });
 
   it('too fast answers (under 300 ms) earn nothing and do not count for levels', () => {
@@ -178,7 +223,7 @@ describe('fractionServer.applyResult', () => {
     expect(next.data).toMatchObject({ last: 10, lastStars: 0, goodRounds: 0, lastCounted: 0 });
   });
 
-  it('two good rounds level up, two hard rounds level down (XP kept), top is 3', () => {
+  it('two good rounds level up, two hard rounds level down (XP kept), top is 5', () => {
     let p = { ...start, level: 1 };
     p = fractionServer.applyResult(p, { answers: round('RRRRRRRRRW', 1) }, NOW).next;
     p = fractionServer.applyResult(p, { answers: round('RRRRRRRRRR', 1) }, NOW).next;
@@ -191,21 +236,30 @@ describe('fractionServer.applyResult', () => {
     expect(p.data.lastNote).toBe('down');
     expect(p.xp).toBe(xp + 50);
 
+    // ENH-0048: level 3 mastered moves up to 4, then 5; 5 is the top.
     let top = { ...start, level: 3 };
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 2; i++) {
       top = fractionServer.applyResult(top, { answers: round('RRRRRRRRRR', 3, i) }, NOW).next;
     }
-    expect(top.level).toBe(3);
+    expect(top.level).toBe(4);
+    for (let i = 0; i < 2; i++) {
+      top = fractionServer.applyResult(top, { answers: round('RRRRRRRRRR', 4, i) }, NOW).next;
+    }
+    expect(top.level).toBe(5);
+    for (let i = 0; i < 3; i++) {
+      top = fractionServer.applyResult(top, { answers: round('RRRRRRRRRR', 5, i) }, NOW).next;
+    }
+    expect(top.level).toBe(5);
     expect(top.data.lastNote).toBe('top');
   });
 
-  it('a stored level above 3 (after a rollback of ENH-0048/0049) is clamped (no 500)', () => {
+  it('a stored level above 5 (after a rollback of ENH-0049) is clamped (no 500)', () => {
     const p = fractionServer.applyResult(
       { xp: 10, level: 7, data: initialData() },
-      { answers: round('RWRWRWRWRW', 3) },
+      { answers: round('RWRWRWRWRW', 5) },
       NOW,
     ).next;
-    expect(p.level).toBe(3);
+    expect(p.level).toBe(5);
   });
 
   it('normalizes junk stored data and migrates', () => {
