@@ -1,5 +1,6 @@
 import { answerOf, makeRound, seededRng, type Question } from '../src/apps/math/logic/problems';
 import { test, expect, type Page } from './fixtures';
+import { describeGotIt } from './helpers/got-it';
 import { errorCode, postJson } from './helpers/api';
 import { loginAsLearner, loginViaApi, logout, requireCredentials } from './helpers/auth';
 import { isProductionTarget, uniqueUsername } from './helpers/env';
@@ -643,3 +644,6 @@ test.describe('math large text, fixed rounds (BUG-0031)', () => {
     });
   }
 });
+
+// BUG-0022, BUG-0030: "Got it" in the page flow after the explanation, at 320/200 and 375 x 667.
+describeGotIt({ id: 'math', p: 'm', picture: '.m-question' });

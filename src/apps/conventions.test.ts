@@ -18,4 +18,31 @@ describe('conventions', () => {
     expect(Object.keys(sources).length).toBeGreaterThan(50);
     expect(direct).toEqual([]);
   });
+
+  // BUG-0022: a sticky "Got it" covered the feedback and the explanation on small screens / with
+  // large text. Game buttons stay in the page flow; nothing in a game floats over its text.
+  // Read from disk: Vitest turns every CSS import into '' (also with `?raw`). This project has no
+  // Node types, hence the small typed view of `node:fs`. Vitest runs from the repository root.
+  it('no game CSS uses position: sticky or position: fixed', async () => {
+    type Fs = {
+      readdirSync(dir: string, options: { recursive: true }): string[];
+      readFileSync(path: string, encoding: 'utf8'): string;
+    };
+    const fs = (await import(/* @vite-ignore */ `node:${'fs'}`)) as Fs;
+    const files = fs
+      .readdirSync('src/apps', { recursive: true })
+      .filter((p) => p.endsWith('.css'))
+      .map((p) => `src/apps/${p}`);
+    const floating = files.flatMap((path) =>
+      Array.from(
+        fs
+          .readFileSync(path, 'utf8')
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .matchAll(/position\s*:\s*(sticky|fixed)\b/gi),
+        (m) => `${path}: ${m[0]}`,
+      ),
+    );
+    expect(files.length).toBeGreaterThanOrEqual(5);
+    expect(floating).toEqual([]);
+  });
 });

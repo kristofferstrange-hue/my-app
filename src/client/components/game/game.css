@@ -178,3 +178,35 @@
     transform: scale(0.96);
   }
 }
+
+/*
+ * BUG-0022, BUG-0030: "Got it" after a wrong answer, in every game. It sits in the page flow
+ * right after the explanation; never sticky or fixed (that covered the feedback and the
+ * explanation on small screens). `button.` beats each game's own `.xx-button` rule.
+ * Narrow sides at 320 px with 200% text keep one long word ("Skjønner!") whole: the label
+ * never breaks inside a word.
+ */
+button.game-got-it {
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding-inline: min(1.5rem, 3vw);
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+
+/* The explanation region gets focus from code (tabIndex -1): a ring only for keyboard users. */
+/* A plain block: the explanation inside keeps the layout it had before the wrapper. */
+.game-why {
+  width: 100%;
+  border-radius: 0.75rem;
+}
+
+.game-why:focus {
+  outline: none;
+}
+
+.game-why:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 4px;
+}

@@ -21,6 +21,7 @@ One line per done backlog item, ending with its ID.
 - The "New reward" notice on a game's result screen now fits a small phone with large text: the picture goes above the title and the words stay inside the card (no sideways scroll). BUG-0041
 - World trip flags: Slovenia's three stars have 6 points, Croatia's chequer stays inside its shield, and Moldova's eagle has spread wings, a beak holding a cross and the shield on its chest. BUG-0040
 - With large text on a phone, Otto's line in every game moves under him instead of breaking words every few letters, and Tell the time's 0-star line ("Bel entraînement ! On recommence ?") stays inside the result card. BUG-0017, BUG-0042
+- After a wrong answer, "Got it" no longer floats over the feedback, Otto and the explanation in any game: it now sits right after the explanation, keeps whole words at 320 px with 200% text ("Skjønner!"), and keyboard focus goes to the explanation with "Got it" as the next Tab stop. BUG-0022, BUG-0030
 
 ### Changed
 

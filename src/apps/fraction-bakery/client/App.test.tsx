@@ -17,6 +17,10 @@ import {
 import { fractionBakery } from '../manifest';
 import { fractionResult, fractionServer, type FractionData } from '../server';
 import FractionBakeryApp from './App';
+import {
+  expectNextAfterAnswers,
+  expectWhyFocus,
+} from '../../../client/components/game/test-helpers';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -352,5 +356,32 @@ describe('FractionBakeryApp: round in progress for "Back to menu" (ENH-0053)', (
     expect(Array.from(container.querySelectorAll('button'), (b) => b.textContent)).toEqual([
       'Try again',
     ]);
+  });
+});
+
+describe('FractionBakeryApp: "Got it" in the page flow (BUG-0022, BUG-0030)', () => {
+  it('wrong: focus on the explanation, "Got it" right after it and the next Tab stop', () => {
+    const { questions } = render('en');
+    now += 2000;
+    pick(wrongOf(questions[0]!));
+    const gotIt = $('.fb-next') as HTMLButtonElement;
+    expect(gotIt.textContent).toBe('Got it');
+    expectWhyFocus(container, gotIt, "Let's look at the slices");
+    // Feedback and Otto stay in the live region, above the explanation.
+    const status = $('[role="status"]')!;
+    expect(status.querySelector('[data-testid="fb-feedback"]')).not.toBeNull();
+    expect(status.querySelector('[data-testid="game-mascot"]')).not.toBeNull();
+    // "Got it" comes before the (locked) answers.
+    const answers = $('[role="group"]')!;
+    expect(gotIt.compareDocumentPosition(answers) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  });
+
+  it('right: "Next" as before (focused, below the answers, no explanation)', () => {
+    const { questions } = render('en');
+    now += 2000;
+    pick(rightOf(questions[0]!));
+    const next = $('.fb-next') as HTMLButtonElement;
+    expect(next.textContent).toBe('Next');
+    expectNextAfterAnswers(container, next);
   });
 });

@@ -12,6 +12,7 @@ import {
 } from '../src/apps/pattern-hunt/logic/patterns';
 import { scoreRound } from '../src/shared/game/scoring';
 import { test, expect, type Page } from './fixtures';
+import { describeGotIt } from './helpers/got-it';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { errorCode, postJson } from './helpers/api';
 import { loginViaApi, logout, requireCredentials } from './helpers/auth';
@@ -673,3 +674,6 @@ test.describe('pattern hunt detective level 6 (ENH-0047), 320 px / 200%, fixed r
     });
   }
 });
+
+// BUG-0022, BUG-0030: "Got it" in the page flow after the explanation, at 320/200 and 375 x 667.
+describeGotIt({ id: 'pattern-hunt', p: 'ph', picture: '.ph-question' });

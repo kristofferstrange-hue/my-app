@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import { describeGotIt, expectExplanationThenGotIt } from './helpers/got-it';
 import { expectNoA11yViolations, waitForAnimationsToFinish } from './helpers/a11y';
 import { loginAsLearner } from './helpers/auth';
 import { isLocalTarget, isProductionTarget } from './helpers/env';
@@ -236,7 +237,9 @@ test.describe('tell the time (nb)', () => {
       let nextName = i < 9 ? NB.next : NB.finish;
       if (i === 0) nextName = NB.gotIt;
       const next = page.getByRole('button', { name: nextName });
-      await expect(next).toBeFocused();
+      // BUG-0022: after the wrong answer focus is on the explanation; Tab goes to "Skjønner!".
+      if (i === 0) await expectExplanationThenGotIt(page, next);
+      else await expect(next).toBeFocused();
       // Keyboard: Next has focus, so Enter moves on.
       await page.keyboard.press('Enter');
     }
@@ -293,7 +296,8 @@ test.describe('tell the time on a 375 px phone', () => {
     const why = page.getByRole('status').getByTestId('tt-why');
     await expect(why).toBeVisible();
     const gotIt = page.getByRole('button', { name: NB.gotIt });
-    await expect(gotIt).toBeFocused();
+    // BUG-0022: focus on the explanation, then Tab to "Got it".
+    await expectExplanationThenGotIt(page, gotIt);
     const box = await gotIt.boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);
     expect(box!.width).toBeGreaterThanOrEqual(44);
@@ -335,7 +339,7 @@ for (const viewport of [
   test.describe(`tell the time: clock stays in view after a wrong answer at ${viewport.width} x ${viewport.height} (BUG-0012)`, () => {
     test.use({ viewport, hasTouch: true, isMobile: true });
 
-    test('the labelled clock and the explanation show together, Got it is focused and visible', async ({
+    test('the labelled clock and the explanation show together, focus on the explanation', async ({
       page,
       pageErrors,
     }, testInfo) => {
@@ -348,9 +352,8 @@ for (const viewport of [
 
       const why = page.getByRole('status').getByTestId('tt-why');
       await expect(why).toBeVisible();
-      const gotIt = page.getByRole('button', { name: NB.gotIt });
-      await expect(gotIt).toBeFocused();
-      await expect(gotIt).toBeInViewport();
+      // BUG-0022: focus on the explanation ("Got it" follows it in the flow, never sticky).
+      await expect(page.getByTestId('game-why')).toBeFocused();
       // Let a smooth scroll (if any) settle before measuring.
       await page.waitForTimeout(300);
       const clock = await visibleShare(page, 'svg.tt-clock');
@@ -603,8 +606,7 @@ test.describe('tell the time adapts: drop back and tricky times (ENH-0032)', () 
       if (i === 1) {
         await expect(nudge).toHaveText(NB.nudge);
         const gotIt = page.getByRole('button', { name: NB.gotIt });
-        await expect(gotIt).toBeFocused();
-        await expect(gotIt).toBeInViewport();
+        await expectExplanationThenGotIt(page, gotIt);
         const { scrollWidth, clientWidth } = await page.evaluate(() => {
           const el = (globalThis as unknown as BrowserDoc).document.documentElement;
           return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
@@ -781,8 +783,7 @@ test.describe('tell the time: Otto cheers and helps on a 375 px phone (ENH-0027)
           await expect(otto).toHaveText(oneOf(L.ottoWrong));
           await expect(status.getByTestId('tt-why')).toContainText(L.why);
           const gotIt = page.getByRole('button', { name: L.gotIt });
-          await expect(gotIt).toBeFocused();
-          await expect(gotIt).toBeInViewport();
+          await expectExplanationThenGotIt(page, gotIt);
           if (i === 1) {
             await page.waitForTimeout(600); // let Otto's tilt finish for a still picture
             await page.screenshot({
@@ -1289,8 +1290,7 @@ test.describe('tell the time: a Match the clock round in en at 375 px (ENH-0011)
         );
         await expect(status.getByTestId('game-mascot')).toHaveAttribute('data-mood', 'help');
         const gotIt = page.getByRole('button', { name: L.gotIt });
-        await expect(gotIt).toBeFocused();
-        await expect(gotIt).toBeInViewport();
+        await expectExplanationThenGotIt(page, gotIt);
         await noSidewaysScroll(page, 'after a wrong answer');
         await expectNoA11yViolations(page);
         await page.screenshot({ path: testInfo.outputPath('enh-0011-match-wrong-en.png') });
@@ -1514,4 +1514,22 @@ test.describe('tell the time: the 0-star line at 320 px with 200% text (BUG-0042
       expect(pageErrors).toEqual([]);
     });
   }
+});
+
+// BUG-0022, BUG-0030: "Got it" in the page flow after the explanation, at 320/200 and 375 x 667,
+// in both modes.
+describeGotIt({
+  id: 'tell-time',
+  p: 'tt',
+  picture: '.tt-clock-wrap',
+  options: '.tt-option',
+  start: (page) => pickMode(page),
+});
+describeGotIt({
+  id: 'tell-time',
+  name: 'tell-time match',
+  p: 'tt',
+  picture: '.tt-clocks',
+  options: '.tt-clock-option',
+  start: (page) => pickMode(page, 'match-clock'),
 });

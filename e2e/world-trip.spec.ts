@@ -13,6 +13,7 @@ import {
   type QuestionKind,
 } from '../src/apps/world-trip/logic/questions';
 import { test, expect, type Page } from './fixtures';
+import { describeGotIt } from './helpers/got-it';
 import { errorCode, postJson } from './helpers/api';
 import { loginAsLearner, loginViaApi, logout } from './helpers/auth';
 import { isProductionTarget, uniqueUsername } from './helpers/env';
@@ -691,3 +692,6 @@ test.describe('world trip on tablet and desktop: 2 x 2 answers, whole names (BUG
     });
   }
 });
+
+// BUG-0022, BUG-0030: "Got it" in the page flow after the explanation, at 320/200 and 375 x 667.
+describeGotIt({ id: 'world-trip', p: 'wt', picture: '.wt-question' });

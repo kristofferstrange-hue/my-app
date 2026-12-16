@@ -308,7 +308,8 @@ test.describe('Back to menu: keyboard, screen reader, motion (ENH-0053)', () => 
     await newKid(page, 'bmkey', 'en');
     await openGame(page, game);
     await option(page, game).click();
-    await expect(next(page, game)).toBeFocused();
+    // The pinned round's first answer is wrong: focus is on the explanation (BUG-0022).
+    await expect(page.getByTestId('game-why')).toBeFocused();
 
     let reached = false;
     for (let i = 0; i < 40 && !reached; i++) {

@@ -22,6 +22,7 @@ import {
 import { AnalogClock, hourLabelSide } from './AnalogClock';
 import TellTimeApp from './App';
 import { Explanation, explanationSentences } from './Explanation';
+import { expectWhyFocus } from '../../../client/components/game/test-helpers';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -347,8 +348,10 @@ describe('TellTimeApp', () => {
         timeInWords(q.time, 'nb'),
       );
       // After a wrong answer the kid moves on with "Got it" (it does not move on by itself).
+      // Focus: "Next" after a right answer; the explanation after a wrong one (BUG-0022).
       const next = buttonByText(i < 9 ? 'Neste' : 'Skjønner!');
-      expect(document.activeElement).toBe(next);
+      if (i < 9) expect(document.activeElement).toBe(next);
+      else expectWhyFocus(container, next, 'Slik leser du klokka');
       if (i === 9) {
         await settle();
         expect(submit).not.toHaveBeenCalled();
@@ -444,7 +447,8 @@ describe('TellTimeApp', () => {
 
     const gotIt = buttonByText('Got it');
     expect(gotIt.className).toContain('tt-button');
-    expect(document.activeElement).toBe(gotIt);
+    // BUG-0022: focus on "How to read it"; "Got it" is the next Tab stop, right after it.
+    expectWhyFocus(container, gotIt, 'How to read it');
     expect(container.textContent).not.toContain('Next');
     act(() => gotIt.click());
 
@@ -606,7 +610,7 @@ describe('TellTimeApp adapts (ENH-0032)', () => {
       nudge.compareDocumentPosition(status.querySelector('[data-testid="tt-why"]')!) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(document.activeElement).toBe(buttonByText('Skjønner!'));
+    expectWhyFocus(container, buttonByText('Skjønner!'));
   });
 
   it('slow wrong answers never nudge', async () => {
@@ -915,7 +919,7 @@ describe('Otto reacts in the game (ENH-0027)', () => {
     expect(otto()).toBeNull();
   });
 
-  it('wrong -> help + a gentle line above "How to read it", which stays whole; Got it keeps focus', () => {
+  it('wrong -> help + a gentle line above "How to read it", which stays whole; focus on the explanation, Got it next (BUG-0022)', () => {
     render('nb', vi.fn(), vi.fn(), at(2));
     pick(false, 'nb');
     expect(otto()!.getAttribute('data-mood')).toBe('help');
@@ -929,7 +933,7 @@ describe('Otto reacts in the game (ENH-0027)', () => {
     // Beside (above) the explanation, never inside or over it.
     expect(otto()!.compareDocumentPosition(why) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(why.contains(otto())).toBe(false);
-    expect(document.activeElement).toBe(buttonByText('Skjønner!'));
+    expectWhyFocus(container, buttonByText('Skjønner!'));
   });
 
   it('the lines vary from question to question (en right, nb wrong)', () => {
@@ -1125,7 +1129,10 @@ describe('Mode picker and "Match the clock" (ENH-0011)', () => {
       'help',
     );
     expect(next().textContent).toBe('Got it');
-    expect(document.activeElement).toBe(next());
+    expectWhyFocus(container, next(), 'How to read it');
+    expect(
+      $('[data-testid="game-why"]')!.contains(status.querySelector('[data-testid="tt-hour24"]')),
+    ).toBe(true);
   });
 
   it('right on a 12-hour time: the words without the part of day, no explanation', () => {

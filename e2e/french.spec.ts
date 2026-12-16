@@ -1,6 +1,7 @@
 import { test, expect, type Page } from './fixtures';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { postJson } from './helpers/api';
+import { expectExplanationThenGotIt } from './helpers/got-it';
 import { loginViaApi, logout } from './helpers/auth';
 import { isProductionTarget, uniqueUsername } from './helpers/env';
 import { signInAsAdmin } from './helpers/seed';
@@ -236,7 +237,10 @@ test.describe('French games on a 320 px phone with 200% text (ENH-0041)', () => 
       await expectNoSidewaysScroll(page, label);
       if (label === 'tell-time question') await expectBigButtons(page, FR.ttOptions, label);
       if (label === 'tell-time explanation') {
-        await expect(page.getByRole('button', { name: FR.gotIt })).toBeInViewport();
+        // BUG-0022: focus on the explanation, Tab = "J'ai compris" (in the flow, not sticky).
+        const gotIt = page.getByRole('button', { name: FR.gotIt });
+        await expectExplanationThenGotIt(page, gotIt);
+        await expect(gotIt).toBeInViewport();
       }
       if (label === 'tell-time result') {
         await expect(page.getByRole('button', { name: FR.home })).toBeVisible();
