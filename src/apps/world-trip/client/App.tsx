@@ -5,6 +5,8 @@ import {
   StarRating,
   StreakCounter,
   TooFastNote,
+  useAnswerFocus,
+  WhyRegion,
 } from '../../../client/components/game';
 import {
   GameMascot,
@@ -231,6 +233,7 @@ export default function WorldTripApp({
   const shownAt = useRef(0);
   const questionRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const whyRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
 
@@ -240,9 +243,9 @@ export default function WorldTripApp({
   const wasRight = picked !== null && picked === question.country;
   const otto = useMascotReaction(wasRight, index);
 
-  useEffect(() => {
-    if (picked !== null) nextRef.current?.focus({ preventScroll: !wasRight });
-  }, [picked, wasRight]);
+  // After an answer: right -> "Next"; wrong -> the explanation, with the question's picture kept
+  // in view (BUG-0012); "Got it" is the next Tab stop (BUG-0022).
+  useAnswerFocus(picked !== null, wasRight, nextRef, whyRef, questionRef);
   useEffect(() => {
     shownAt.current = Date.now();
     if (firstRender.current) {
@@ -404,6 +407,18 @@ export default function WorldTripApp({
   const ottoLine = wasRight ? otto.line : tt(`otto.wrong.${ottoWrongLine(index)}`);
   let nextLabel = tt(isLast ? 'finish' : 'next');
   if (showWhy) nextLabel = tt('why.gotIt');
+  // BUG-0022: "Got it" sits in the flow right after the explanation (never sticky); "Next" after
+  // a right answer stays below the answers.
+  const nextButton = (
+    <button
+      type="button"
+      className={`wt-button wt-next${showWhy ? ' wt-next--got-it game-got-it' : ''}`}
+      ref={nextRef}
+      onClick={next}
+    >
+      {nextLabel}
+    </button>
+  );
   const flagOptions = question.kind === 'countryToFlag';
 
   return (
@@ -438,16 +453,23 @@ export default function WorldTripApp({
           </p>
         ) : null}
         {picked !== null ? <GameMascot mood={otto.mood}>{ottoLine}</GameMascot> : null}
-        {showWhy && isFlagKind(question.kind) ? (
-          <WorldTripFlagExplanation answer={{ country: question.country, chosen: picked }} t={tt} />
-        ) : null}
-        {showWhy && !isFlagKind(question.kind) ? (
-          <WorldTripExplanation
-            answer={{ kind: question.kind, country: question.country, chosen: picked }}
-            t={tt}
-          />
+        {showWhy ? (
+          <WhyRegion ref={whyRef} label={tt('why.title')}>
+            {isFlagKind(question.kind) ? (
+              <WorldTripFlagExplanation
+                answer={{ country: question.country, chosen: picked }}
+                t={tt}
+              />
+            ) : (
+              <WorldTripExplanation
+                answer={{ kind: question.kind, country: question.country, chosen: picked }}
+                t={tt}
+              />
+            )}
+          </WhyRegion>
         ) : null}
       </div>
+      {showWhy ? nextButton : null}
       <div
         className={`wt-options${flagOptions ? ' wt-options--flags' : ''}`}
         role="group"
@@ -478,16 +500,7 @@ export default function WorldTripApp({
           );
         })}
       </div>
-      {picked !== null ? (
-        <button
-          type="button"
-          className={`wt-button wt-next${showWhy ? ' wt-next--got-it' : ''}`}
-          ref={nextRef}
-          onClick={next}
-        >
-          {nextLabel}
-        </button>
-      ) : null}
+      {picked !== null && !showWhy ? nextButton : null}
     </section>
   );
 }

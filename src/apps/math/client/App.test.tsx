@@ -8,6 +8,10 @@ import { answerOf, makeRound, seededRng } from '../logic/problems';
 import { math } from '../manifest';
 import { mathResult, mathServer, type MathData } from '../server';
 import MathApp from './App';
+import {
+  expectNextAfterAnswers,
+  expectWhyFocus,
+} from '../../../client/components/game/test-helpers';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -313,5 +317,41 @@ describe('MathApp: round in progress for "Back to menu" (ENH-0053)', () => {
     expect(Array.from(container.querySelectorAll('button'), (b) => b.textContent)).toEqual([
       'Try again',
     ]);
+  });
+});
+
+describe('MathApp: "Got it" in the page flow (BUG-0022, BUG-0030)', () => {
+  it('wrong: focus on the explanation, "Got it" right after it and the next Tab stop', () => {
+    const { questions } = render('en');
+    const q = questions[0]!;
+    const wrong = q.options.find((o) => o !== answerOf(q))!;
+    act(() =>
+      options()
+        .find((b) => b.textContent === String(wrong))!
+        .click(),
+    );
+    const gotIt = $('.m-next') as HTMLButtonElement;
+    expect(gotIt.textContent).toBe('Got it');
+    expectWhyFocus(container, gotIt, 'How to think');
+    // Feedback and Otto stay in the live region, above the explanation.
+    const status = $('[role="status"]')!;
+    expect(status.querySelector('[data-testid="m-feedback"]')).not.toBeNull();
+    expect(status.querySelector('[data-testid="game-mascot"]')).not.toBeNull();
+    // "Got it" comes before the (locked) answers.
+    const answers = $('[role="group"]')!;
+    expect(gotIt.compareDocumentPosition(answers) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  });
+
+  it('right: "Next" as before (focused, below the answers, no explanation)', () => {
+    const { questions } = render('en');
+    const q = questions[0]!;
+    act(() =>
+      options()
+        .find((b) => b.textContent === String(answerOf(q)))!
+        .click(),
+    );
+    const next = $('.m-next') as HTMLButtonElement;
+    expect(next.textContent).toBe('Next');
+    expectNextAfterAnswers(container, next);
   });
 });

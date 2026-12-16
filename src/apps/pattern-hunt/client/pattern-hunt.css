@@ -237,14 +237,6 @@
   flex: none;
 }
 
-/* "Got it" stays visible at the bottom of the screen while the kid reads. */
-.ph-next--got-it {
-  position: sticky;
-  bottom: 0.75rem;
-  z-index: 1;
-  box-shadow: 0 4px 12px rgb(30 27 75 / 0.25);
-}
-
 .ph-actions {
   display: flex;
   flex-wrap: wrap;

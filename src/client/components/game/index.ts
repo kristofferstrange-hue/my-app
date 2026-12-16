@@ -9,3 +9,4 @@ export { StarRating, type StarRatingProps } from './StarRating';
 export { StreakCounter, type StreakCounterProps } from './StreakCounter';
 export { TooFastNote, tooFastCount, type TooFastNoteProps } from './TooFastNote';
 export { BackToMenu, type BackToMenuProps } from './BackToMenu';
+export { WhyRegion, focusExplanation, useAnswerFocus, type WhyRegionProps } from './GotIt';

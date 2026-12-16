@@ -10,6 +10,10 @@ import { makeRound, seededRng, type Question } from '../logic/questions';
 import { worldTrip } from '../manifest';
 import { worldTripResult, worldTripServer, type WorldTripData } from '../server';
 import WorldTripApp from './App';
+import {
+  expectNextAfterAnswers,
+  expectWhyFocus,
+} from '../../../client/components/game/test-helpers';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -250,5 +254,38 @@ describe('WorldTripApp: flags (ENH-0050)', () => {
     expect(flag.getAttribute('aria-label')).toBe('The flag to guess');
     expect($('.wt-question')!.textContent).not.toContain(country(q.country));
     expect(options().map(nameOf)).toEqual(q.options.map((o) => country(o)));
+  });
+});
+
+describe('WorldTripApp: "Got it" in the page flow (BUG-0022, BUG-0030)', () => {
+  it('wrong: focus on the explanation, "Got it" right after it and the next Tab stop', () => {
+    const { questions } = render('en');
+    const q = questions[0]!;
+    now += 2000;
+    pick(
+      'en',
+      q,
+      q.options.find((o) => o !== q.country)!,
+    );
+    const gotIt = $('.wt-next') as HTMLButtonElement;
+    expect(gotIt.textContent).toBe('Got it');
+    expectWhyFocus(container, gotIt, 'Remember');
+    // Feedback and Otto stay in the live region, above the explanation.
+    const status = $('[role="status"]')!;
+    expect(status.querySelector('[data-testid="wt-feedback"]')).not.toBeNull();
+    expect(status.querySelector('[data-testid="game-mascot"]')).not.toBeNull();
+    // "Got it" comes before the (locked) answers.
+    const answers = $('[role="group"]')!;
+    expect(gotIt.compareDocumentPosition(answers) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  });
+
+  it('right: "Next" as before (focused, below the answers, no explanation)', () => {
+    const { questions } = render('en');
+    const q = questions[0]!;
+    now += 2000;
+    pick('en', q, q.country);
+    const next = $('.wt-next') as HTMLButtonElement;
+    expect(next.textContent).toBe('Next');
+    expectNextAfterAnswers(container, next);
   });
 });

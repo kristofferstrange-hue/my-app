@@ -21,6 +21,7 @@ import {
 } from '../src/apps/fraction-bakery/logic/fractions';
 import { scoreRound } from '../src/shared/game/scoring';
 import { test, expect, type Page } from './fixtures';
+import { describeGotIt } from './helpers/got-it';
 import { errorCode, postJson } from './helpers/api';
 import { loginViaApi, logout, requireCredentials } from './helpers/auth';
 import { isProductionTarget, uniqueUsername } from './helpers/env';
@@ -544,3 +545,6 @@ for (const vp of VIEWPORTS) {
     }
   });
 }
+
+// BUG-0022, BUG-0030: "Got it" in the page flow after the explanation, at 320/200 and 375 x 667.
+describeGotIt({ id: 'fraction-bakery', p: 'fb', picture: '.fb-question' });

@@ -5,6 +5,8 @@ import {
   StarRating,
   StreakCounter,
   TooFastNote,
+  useAnswerFocus,
+  WhyRegion,
 } from '../../../client/components/game';
 import {
   GameMascot,
@@ -181,6 +183,7 @@ export default function TellTimeApp({
   const questionRef = useRef<HTMLParagraphElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const clockRef = useRef<HTMLDivElement>(null);
+  const whyRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
 
@@ -193,18 +196,9 @@ export default function TellTimeApp({
   const otto = useMascotReaction(!pickedWrong, index);
 
   // Keyboard and screen-reader users: after an answer go to Next; on a new question go to it.
-  // After a wrong answer (BUG-0012) the clock with the labelled hands is scrolled into view
-  // instead of the button: "Got it" gets focus without scrolling and stays visible (sticky).
-  useEffect(() => {
-    if (!picked) return;
-    if (!pickedWrong) {
-      nextRef.current?.focus();
-      return;
-    }
-    nextRef.current?.focus({ preventScroll: true });
-    // Optional call: jsdom (unit tests) has no scrollIntoView.
-    clockRef.current?.scrollIntoView?.({ block: 'start' });
-  }, [picked, pickedWrong]);
+  // After a wrong answer focus goes to "How to read it" with the clock with the labelled hands
+  // kept in view (BUG-0012); "Got it" follows the explanation and is the next Tab stop (BUG-0022).
+  useAnswerFocus(picked !== null, !pickedWrong, nextRef, whyRef, clockRef);
   useEffect(() => {
     shownAt.current = Date.now();
     if (firstRender.current) {
@@ -476,18 +470,41 @@ export default function TellTimeApp({
           {tt('feedback.nudge')}
         </p>
       ) : null}
-      {showWhy ? <Explanation time={face} locale={locale} t={tt} /> : null}
-      {/* ENH-0011: "15 is 3 in the afternoon (15 - 12 = 3)" after a wrong 24-hour time. */}
-      {showWhy && match && question.time.h >= 13 ? (
-        <p className="tt-why__hour24" data-testid="tt-hour24">
-          {tt('match.hour24', {
-            h24: question.time.h,
-            h12: face.h,
-            part: partOfDay(question.time.h, locale),
-          })}
-        </p>
+      {showWhy ? (
+        <WhyRegion ref={whyRef} label={tt('why.title')}>
+          <Explanation time={face} locale={locale} t={tt} />
+          {/* ENH-0011: "15 is 3 in the afternoon (15 - 12 = 3)" after a wrong 24-hour time. */}
+          {match && question.time.h >= 13 ? (
+            <p className="tt-why__hour24" data-testid="tt-hour24">
+              {tt('match.hour24', {
+                h24: question.time.h,
+                h12: face.h,
+                part: partOfDay(question.time.h, locale),
+              })}
+            </p>
+          ) : null}
+        </WhyRegion>
       ) : null}
     </div>
+  );
+
+  // BUG-0022: "Got it" sits in the flow right after the explanation (never sticky); "Next" after
+  // a right answer stays below the answers.
+  const nextButton = (
+    <button
+      type="button"
+      className={`tt-button tt-next${showWhy ? ' tt-next--got-it game-got-it' : ''}`}
+      ref={nextRef}
+      onClick={next}
+    >
+      {nextLabel}
+    </button>
+  );
+  const feedbackAndGotIt = (
+    <>
+      {feedback}
+      {showWhy ? nextButton : null}
+    </>
   );
 
   return (
@@ -553,7 +570,7 @@ export default function TellTimeApp({
               );
             })}
           </div>
-          {feedback}
+          {feedbackAndGotIt}
         </>
       ) : (
         <>
@@ -565,7 +582,7 @@ export default function TellTimeApp({
             />
           </div>
           {/* Right under the clock (BUG-0012): the explanation sits next to the hands it explains. */}
-          {feedback}
+          {feedbackAndGotIt}
           <div className="tt-options" role="group" aria-label={tt('options')}>
             {question.options.map((option) => {
               const isCorrect = sameTime(option, question.time);
@@ -590,16 +607,7 @@ export default function TellTimeApp({
           </div>
         </>
       )}
-      {picked ? (
-        <button
-          type="button"
-          className={`tt-button tt-next${showWhy ? ' tt-next--got-it' : ''}`}
-          ref={nextRef}
-          onClick={next}
-        >
-          {nextLabel}
-        </button>
-      ) : null}
+      {picked && !showWhy ? nextButton : null}
     </section>
   );
 }

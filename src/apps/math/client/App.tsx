@@ -5,6 +5,8 @@ import {
   StarRating,
   StreakCounter,
   TooFastNote,
+  useAnswerFocus,
+  WhyRegion,
 } from '../../../client/components/game';
 import {
   GameMascot,
@@ -138,6 +140,7 @@ export default function MathApp({
   const shownAt = useRef(0);
   const questionRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const whyRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
 
@@ -148,9 +151,9 @@ export default function MathApp({
   const wasRight = picked !== null && picked === answer;
   const otto = useMascotReaction(wasRight, index);
 
-  useEffect(() => {
-    if (picked !== null) nextRef.current?.focus({ preventScroll: !wasRight });
-  }, [picked, wasRight]);
+  // After an answer: right -> "Next"; wrong -> the explanation, with the question's picture kept
+  // in view (BUG-0012); "Got it" is the next Tab stop (BUG-0022).
+  useAnswerFocus(picked !== null, wasRight, nextRef, whyRef, questionRef);
   useEffect(() => {
     shownAt.current = Date.now();
     if (firstRender.current) {
@@ -310,6 +313,18 @@ export default function MathApp({
   const ottoLine = wasRight ? otto.line : tt(`otto.wrong.${ottoWrongLine(question, index)}`);
   let nextLabel = tt(isLast ? 'finish' : 'next');
   if (showWhy) nextLabel = tt('why.gotIt');
+  // BUG-0022: "Got it" sits in the flow right after the explanation (never sticky); "Next" after
+  // a right answer stays below the answers.
+  const nextButton = (
+    <button
+      type="button"
+      className={`m-button m-next${showWhy ? ' m-next--got-it game-got-it' : ''}`}
+      ref={nextRef}
+      onClick={next}
+    >
+      {nextLabel}
+    </button>
+  );
   const part = (which: 'a' | 'b' | 'c', n: number) =>
     question.blank === which ? (
       <span className="m-blank" data-testid="m-blank">
@@ -358,8 +373,13 @@ export default function MathApp({
           </p>
         ) : null}
         {picked !== null ? <GameMascot mood={otto.mood}>{ottoLine}</GameMascot> : null}
-        {showWhy ? <MathExplanation problem={question} t={tt} /> : null}
+        {showWhy ? (
+          <WhyRegion ref={whyRef} label={tt('why.title')}>
+            <MathExplanation problem={question} t={tt} />
+          </WhyRegion>
+        ) : null}
       </div>
+      {showWhy ? nextButton : null}
       {/* The grid picks one or two columns itself (BUG-0036); `--long` only shrinks the font. */}
       <div
         className={`m-options${Math.max(...question.options) >= 100 ? ' m-options--long' : ''}`}
@@ -385,16 +405,7 @@ export default function MathApp({
           );
         })}
       </div>
-      {picked !== null ? (
-        <button
-          type="button"
-          className={`m-button m-next${showWhy ? ' m-next--got-it' : ''}`}
-          ref={nextRef}
-          onClick={next}
-        >
-          {nextLabel}
-        </button>
-      ) : null}
+      {picked !== null && !showWhy ? nextButton : null}
     </section>
   );
 }
