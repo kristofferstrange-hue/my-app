@@ -171,3 +171,12 @@ Tests: none (docs only; paths-ignore skips CI). Facts checked against code on 12
 New backlog items: none
 Blockers / needs from human: none
 Retro note: the v0.12.0 rollback claim for open Match-the-clock tabs needed the old Zod schema; item logs alone did not say.
+
+## Handoff — qa-engineer — RC v0.13.0 (TASK-0061, BUG-0041, ENH-0048, ENH-0011, ENH-0054, ENH-0020, BUG-0017, BUG-0022, BUG-0030, BUG-0039, BUG-0040, BUG-0042)
+Outcome: done. **Verdict GO** for v0.13.0 from `12a2763` (main is now `b9c754d`, docs-only on top: same code). All 12 items pass and are done.
+Changed: `team/test-reports/2026-12-16-sprint-06-rc.md`, 12 item notes and statuses, new BUG-0043, BUG-0044, ENH-0056, this log.
+Tests: lint, typecheck OK; vitest 1857/1857; scripts 83/83; full e2e on 3 projects (CI=1, CI fonts, --trace off): 847 passed, 32 skipped, 0 failed, 0 flaky (25 min). CI 49808086983 and Deploy staging 49808086964 green on 12a2763. QA probes 21/21: large-text/keyboard sweep of 105 rounds, could-not-save in 5 games nb/fr, daily goal across the Oslo day + DST, Got it focus.
+Rollback: v0.12.0 runs over a DB with migration 0007 and the new data. Daily goal table ignored (route 404); stored Fraction bakery L5 shown as L3, round saves; Match the clock data readable; deleting a kid cascades the goal row. Rolling forward again reads it all back.
+New backlog items: BUG-0043 (S4, Match the clock nb 'ettermiddagen' split / fr tag 4 px spill at 200 %), BUG-0044 (S3, pre-existing: a lost save answer + "Try again" stores the round twice), ENH-0056 (v2, focus "Try again" on the error screen). No S1/S2.
+Blockers / needs from human: none. Release tag `v0.13.0` on `12a2763` or `b9c754d`.
+Retro note: random-seed sweeps found the one 200 % split the fixed-seed e2e missed (its nb round had no afternoon time). Fixed seeds should cover every string variant, not only every question kind.
