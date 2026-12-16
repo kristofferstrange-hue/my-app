@@ -324,9 +324,8 @@ export default function WorldTripApp({
           <button type="button" className="wt-button" onClick={() => void send(answers)}>
             {tt('result.retry')}
           </button>
-          <button type="button" className="wt-button wt-button--secondary" onClick={exit}>
-            {tt('result.home')}
-          </button>
+          {/* ENH-0054: no own "Back to the start page" here. The host's "Back to menu" is the
+              only leave button and asks "Leave this round?" (round still in progress). */}
         </div>
       </section>
     );

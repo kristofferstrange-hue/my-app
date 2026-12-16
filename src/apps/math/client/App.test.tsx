@@ -309,5 +309,9 @@ describe('MathApp: round in progress for "Back to menu" (ENH-0053)', () => {
     await play(questions, [], 'Next');
     expect($('[role="alert"]')).not.toBeNull();
     expect(lastRound()).toBe(true);
+    // ENH-0054: "Try again" is the game's only button here; the host's "Back to menu" leaves.
+    expect(Array.from(container.querySelectorAll('button'), (b) => b.textContent)).toEqual([
+      'Try again',
+    ]);
   });
 });
