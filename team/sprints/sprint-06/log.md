@@ -99,3 +99,12 @@ Tests: lint, typecheck OK; unit 1617/1617 + scripts 83/83; build OK; e2e world-t
 New backlog items: none
 Blockers / needs from human: none
 Retro note: a data-side polygon clip avoided touching Flag.tsx and the unique-id problem entirely.
+
+## Handoff — tech-lead — BUG-0041, BUG-0040 (review + merge)
+Outcome: done (approved, squash-merged to main as 1ac827b BUG-0041 and f54c237 BUG-0040 on 7f5c687, items in-test)
+Changed: rewards.css + e2e/reward-notice.spec.ts; flags.ts + flags.test.ts. Review change: seedLearner language type widened to 'nb'|'en'|'fr' (e2e/helpers/seed.ts), cast dropped in reward-notice.spec.
+Tests: lint, typecheck, build OK; vitest 1839/1839; test:scripts 83/83; e2e reward-notice, rewards, world-trip, layout, language, a11y, csp on 3 projects, CI fonts: 153 passed, 3 skipped, 0 failed. Main CI + Deploy staging: in the SM handoff (main pushed once).
+Review: BUG-0041 desktop 100% notice rebuilt with main's CSS vs the fix: same layout (diffs are animation frames only). BUG-0040 rendered large: SI 6-point stars, HR chequer clipped in data inside the shield (no clipPath, accepted), MD eagle recognisable and respectful; only HR, MD, SI changed of 45 flags; world-trip chunk 8215 B gzip (budget 15 KB).
+New backlog items: none. For QA (non-blocking): BUG-0041 title font-size min(1.375rem, 8vw) means text-only 200% at 320 px gives ~26 px, not 44 px; page zoom scales normally.
+Blockers / needs from human: none
+Retro note: Rebuilding with main's CSS was needed for the before/after check, because CI-mode e2e serves dist, not the source.
