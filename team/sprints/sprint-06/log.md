@@ -58,3 +58,12 @@ Tests: lint, typecheck, build green; unit 1634/1634 + scripts 82/82; e2e fractio
 New backlog items: none
 Blockers / needs from human: none. For tech-lead: blank is 'n'|'d'|'pic' (pic = picture choice); French "parts colorées" kept as in the item, the rest of the game says "coloriées" (flagged in french-check).
 Retro note: Screenshots at 320/200% caught bars squeezed by the fraction column that the size checks did not.
+
+## Handoff — tech-lead — BUG-0039, ENH-0048 (review + merge)
+Outcome: done (approved, squash-merged to main as 28820ba BUG-0039 and fdaad6f ENH-0048, both in-test)
+Changed: merged on 3cacb43 (after ENH-0020 + its mascot e2e fix). Review fixes: fr `why.cutEvery` "parts colorées" -> "parts coloriées" (as elsewhere in the game) + french-check row; runbook rollback line for Fraction bakery levels 4-5 (v0.12.x clamps a stored 4-5 to 3 via `clampFractionLevel`; an open L4/5 round gets 400 once).
+Tests (merged tree): lint, typecheck, build OK; vitest 1707/1707; test:scripts 83/83; e2e fraction-bakery, back-to-menu, layout, language, a11y, daily-goal on 3 projects, CI fonts: 204 passed, 18 skipped, 0 failed. Main CI + Deploy staging: in the SM handoff (main pushed once).
+Review: server recomputes every answer (equiv exact with the shown number fixed, simplify = same size + gcd 1, chosen 1..48, k 2..4); forged rounds 400, nothing stored; roundKey treats every form of one equiv pair as one question.
+New backlog items: none (Otto's squeezed bubble in Fraction bakery noted on BUG-0017)
+Blockers / needs from human: none
+Retro note: Stacked branches squash-merge cleanly only by applying the delta on top of the first squash; plan that up front.
