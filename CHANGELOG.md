@@ -11,21 +11,22 @@ One line per done backlog item, ending with its ID.
 
 ### Added
 
-- Tell the time has a second game, "Match the clock": the kid sees a digital time (from level 4 also 24-hour times like 15:45) and picks the matching clock out of 4; a mode picker comes first. Same XP and level as "Read the clock"; stored progress keeps clock-face times, so rolling back to v0.12.x is safe. ENH-0011
-- A daily goal across all games (3 rounds with XP per Oslo day) on the home page, with a gentle "days in a row" count and a one-time "Today's goal reached!" notice in the game; migration 0007 adds the `user_daily_goal` table (additive, rollback-safe). ENH-0020
-- Fraction bakery levels 4-5: equal fractions ("2/4 = ?/8", "3/? = 9/12", "Which picture shows the same amount?") and simplest form; a wrong answer shows both pictures with the same coloured area, the thin cut lines and the equation line. Rolling back clamps a stored level 4-5 to 3. ENH-0048
-
-### Fixed
-
-- Fraction bakery: the server now refuses a round that asks the same compare question twice in reverse order (3/8 vs 5/8 and 5/8 vs 3/8). BUG-0039
-- The "New reward" notice on a game's result screen now fits a small phone with large text: the picture goes above the title and the words stay inside the card (no sideways scroll). BUG-0041
-- World trip flags: Slovenia's three stars have 6 points, Croatia's chequer stays inside its shield, and Moldova's eagle has spread wings, a beak holding a cross and the shield on its chest. BUG-0040
-- With large text on a phone, Otto's line in every game moves under him instead of breaking words every few letters, and Tell the time's 0-star line ("Bel entraînement ! On recommence ?") stays inside the result card. BUG-0017, BUG-0042
-- After a wrong answer, "Got it" no longer floats over the feedback, Otto and the explanation in any game: it now sits right after the explanation, keeps whole words at 320 px with 200% text ("Skjønner!"), and keyboard focus goes to the explanation with "Got it" as the next Tab stop. BUG-0022, BUG-0030
+- Tell the time has a second way to play, "Match the clock": the kid sees a digital time (from level 4 also 24-hour times like 15:45) and picks the matching clock out of 4. A mode picker comes first. Both modes share one level and one XP total; stored progress keeps clock-face times, so rolling back to v0.12.x is safe. ENH-0011
+- Fraction bakery levels 4-5: equal fractions ("2/4 = ?/8", "3/? = 9/12", "Which picture shows the same amount?") and simplest form. A wrong answer shows both pictures with the same coloured area, the thin cut lines and the equation. Rolling back lowers a stored level 4-5 to 3. ENH-0048
+- A daily goal across all games on the home page: 3 rounds with XP per Oslo day, a gentle "days in a row" count and a one-time "Today's goal reached!" notice in the game. Migration 0007 adds the table `user_daily_goal` (additive; v0.12.x ignores it). ENH-0020
 
 ### Changed
 
-- On the "could not save" screen every game now shows one way out: the shared "Back to menu" button, which asks "Leave this round?" first; the game's own "Back to the start page" stays only on the result screen. ENH-0054
+- On the "could not save" screen every game shows two buttons: "Try again" and the shared "Back to menu", which asks "Leave this round?" first. The game's own "Back to the start page" stays only on the result screen. ENH-0054
+- CI runs the e2e tests in 3 parallel shards, with one `E2E` job that is green only when all 3 are (about 8 minutes instead of 18-20). Developers only. TASK-0061
+
+### Fixed
+
+- After a wrong answer, "Got it" no longer floats over the feedback, Otto and the explanation in any game. It sits right after the explanation, keeps whole words at 320 px with 200% text ("Skjønner!"), and keyboard focus goes to the explanation, with "Got it" as the next Tab stop. BUG-0022, BUG-0030
+- With large text on a phone, Otto's line in every game moves under him instead of breaking words every few letters, and Tell the time's 0-star line ("Bel entraînement ! On recommence ?") stays inside the result card. BUG-0017, BUG-0042
+- The "New reward" notice on a game's result screen fits a small phone with large text: the picture goes above the title and the words stay inside the card (no sideways scroll). BUG-0041
+- World trip flags: Slovenia's three stars have 6 points, Croatia's chequer stays inside its shield, and Moldova's eagle has spread wings, a beak holding a cross and the shield on its chest. BUG-0040
+- Fraction bakery: the server refuses a round that asks the same compare question twice in reverse order (3/8 vs 5/8 and 5/8 vs 3/8). BUG-0039
 
 ## [0.12.0] - 2026-12-15
 
@@ -39,9 +40,19 @@ v0.11.1 is safe (see the runbook).
 - World trip asks about the flags of Europe: half of every round is "Which country has this flag?" or "Which is the flag of Norway?" (all 45 flags drawn by the game itself, look-alikes as wrong options), and a wrong pick shows both flags side by side with the difference ("Look at the order of the stripes.") and their colours. ENH-0050
 - New game "Fraction bakery": name the fraction of a pizza or bar, pick the picture for a fraction, more or less than half, and compare fractions (levels 1-3); a wrong answer draws and numbers the slices. ENH-0044
 
+### Changed
+
+- CI skips the full run for pushes that change only prose (`team/**`, `docs/**`, `.claude/**`, `**/*.md`); the release guard then checks the nearest ancestor with green CI and staging. Developers only. TASK-0053
+
+### Fixed
+
+- World trip on a tablet or desktop shows the four answers 2 x 2, and country and capital names wrap only between words, also in the explanation card at 320 px with 200% text. BUG-0037, BUG-0029
+
 ### Security
 
 - Slow PIN guessing is stopped: after 10 wrong PINs in 24 hours a nickname pauses for a day ("Too many tries today", in English, Norwegian and French); the parent's Unlock ends both pauses. The "ask for an account" form now limits how many taken nicknames one device can try (10 per hour), so nobody can quickly list who has an account. The admin list shows a daily pause in hours ("Locked (24 h)"). No migration. BUG-0038
+- Audit before making the repo public: no secrets found in the history, `SECURITY.md` added, and the deploy and `admin-access.yml` workflows no longer put an admin setup or recovery code in job summaries or artifacts when the repo is public. TASK-0058
+- The admin-code guard reads the repo's live visibility instead of the run's stored event, so re-running an old run from before the repo went public cannot publish a code. TASK-0060
 
 ## [0.11.1] - 2026-12-09
 

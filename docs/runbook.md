@@ -349,6 +349,7 @@ live.
 Math: rolling back below ENH-0038 lowers math levels 6-8 to 5 on the next round (no `500`, XP kept; the kid has to level up again after the roll-forward).
 Math: rolling back below ENH-0039 lowers math levels 9-11 to 8 on the next round (no `500`, XP kept; the kid has to level up again after the roll-forward).
 Pattern hunt: rolling back below ENH-0047 lowers Pattern hunt level 6 ("detective") to 5 on the next round (no `500`, XP kept, data version unchanged). A level-6 round already open in a tab when the rollback lands is refused with `400 VALIDATION` ("could not save"); the next round works.
+Tell the time "Match the clock": rolling back below ENH-0011 (to v0.12.x) is safe. The mode picker and Match the clock are gone until the roll-forward, and Read the clock works as before. Progress keeps data version 3: this build stores tricky and recent times as clock faces (hours 1-12), which v0.12.x reads (test `rollback-safe` in `src/apps/tell-time/server.test.ts`); level and XP are shared by both modes, so nothing is lost. A Match the clock round already open in a tab when the rollback lands is refused with `400 VALIDATION` ("could not save") if it asked a 24-hour time (levels 4-5), as v0.12.x accepts only hours 1-12; a level 1-3 match round is saved as a normal round (v0.12.x drops the unknown `mode` field). The next round works.
 Fraction bakery: rolling back below ENH-0048 (to v0.12.x or earlier) lowers Fraction bakery levels 4-5 ("equal fractions", "simplest form") to 3 on the next round: older builds clamp any stored level above 3 in `clampFractionLevel` (no `500`, XP kept, data version 1 unchanged). A level-4/5 round already open in a tab when the rollback lands is refused with `400 VALIDATION` ("could not save"), as the old build does not know `equiv`/`simplify`; the next round works.
 Otto outfits: rolling back below ENH-0040 is safe. Migration 0006 only adds `user_rewards.equipped` (nullable); older builds ignore it, so Otto shows no outfit and the outfits drop off My rewards until the roll-forward (no `500`, reward XP and the choice kept). Never drop the column by hand.
 Daily goal: rolling back below ENH-0020 (to v0.12.x) is safe. Migration 0007 only adds the new table `user_daily_goal`; older builds never read or write it, so the home card and the goal notice are gone until the roll-forward, and rounds played on the old build do not count towards the goal (no `500`; the stored count and days in a row are kept and simply go on from where they were). Never drop the table by hand.
@@ -414,7 +415,9 @@ What to do instead:
 - **`0007_user_daily_goal` (ENH-0020)** adds one new table, `user_daily_goal` (one row per kid,
   `ON DELETE CASCADE` from `users`). Additive: no existing table is changed or rebuilt, no backfill,
   so no row counts need taking. Rows are written only by the Worker, in the same D1 batch as a saved
-  round with XP. Rollback: see [Roll back](#roll-back) (older builds ignore the table). Any later
+  round with XP. The first production deploy of v0.13.0 applies it automatically before the new
+  code goes live. Rollback: see [Roll back](#roll-back) (v0.12.x and older never read or write the
+  table, so no database rollback is needed). Any later
   migration that rebuilds `users` must keep this table's rows too (ADR-0005).
 
 ## D1 backups and restore

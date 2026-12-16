@@ -3,9 +3,10 @@
 For learners aged 10–14 and the grown-up who helps them.
 
 > **Status: draft.** In the app today: signing in and out, the "Too many tries" pause, asking
-> for an account, the home page with your games, the language buttons, the **Settings** page,
-> **Tell the time** (levels 1 to 5), **World trip**, **Pattern hunt** and **My rewards** with
-> Otto's outfits (v0.11.0). These sections match the app. Math, French and the sound switches
+> for an account, the home page with your games and today's goal, the language buttons, the
+> **Settings** page, **Tell the time** (levels 1 to 5, two ways to play), **World trip**,
+> **Pattern hunt**, **Fraction bakery** (levels 1 to 5) and **My rewards** with Otto's outfits
+> (v0.13.0). These sections match the app. Math, French and the sound switches
 > are not described here yet (TASK-0054). The other sections describe the
 > planned v1 design in [architecture.md](architecture.md) and the backlog items, and their
 > button names in **bold** may still change. Those sections keep a TODO marker until the
@@ -133,8 +134,8 @@ A request that nobody answers disappears after 30 days. Then you can ask again.
 ## After you sign in
 
 After you sign in, you see your home page. At the top, Otto the otter waves and says hello to
-you by name, for example "Ahoy, ola_99!" (in Norwegian "Ohoi, ola_99!"). Below that, under
-**Your games**, you see the games you can play.
+you by name, for example "Ahoy, ola_99!" (in Norwegian "Ohoi, ola_99!"). Below that you see
+[today's goal](#todays-goal), and under **Your games** the games you can play.
 
 ### Your games
 
@@ -147,8 +148,9 @@ Each game is a big card. A card shows:
 A game you have never played shows **New!** instead of a level. Once you have finished one round,
 the card shows your level and points, even if you got 0 points in that round.
 
-Tap a card to start the game. To go back to the home page, tap **Back to the start page** at the
-end of a round. For the first game, see [Play "Tell the time"](#play-tell-the-time).
+Tap a card to start the game. To go back to the home page, tap **Back to menu** above the
+game's title, or **Back to the start page** at the end of a round. See
+[Leave a game](#leave-a-game). For the first game, see [Play "Tell the time"](#play-tell-the-time).
 
 What else you can see under **Your games**:
 
@@ -158,6 +160,45 @@ What else you can see under **Your games**:
 | "Loading your games…" | Wait a moment. |
 | "Oops! We couldn't load your games." | Something went wrong. Tap **Try again**. |
 | "We can't reach SkillQuest. Check your internet connection." | Check that the tablet or computer is online, then tap **Try again**. |
+
+### Today's goal
+
+Play 3 rounds a day, in any games. The card on your home page shows how far you are today, for
+example **Today's goal: 3 rounds** and "1 of 3 rounds today".
+
+- A round counts when it gives you XP. A round with 0 XP does not count.
+- When you finish the 3rd round, the game says **Today's goal reached!** once. The card then
+  says "Today's goal reached! Well done!".
+- Reach the goal on 2 or more days one after the other, and the card shows, for example,
+  "2 days in a row". Miss a day, and the count quietly starts again. Nothing is lost.
+- The day follows the clock in Norway (Oslo time). A new day starts at midnight there.
+
+| English | Norwegian | French |
+|---|---|---|
+| Today's goal: 3 rounds | Dagens mål: 3 runder | Objectif du jour : 3 manches |
+| 1 of 3 rounds today | 1 av 3 runder i dag | 1 manche sur 3 aujourd’hui |
+| Today's goal reached! Well done! | Dagens mål er nådd! Bra jobba! | Objectif du jour atteint ! Bravo ! |
+| 2 days in a row | 2 dager på rad | 2 jours de suite |
+
+### Leave a game
+
+Every game has a **Back to menu** button above its title.
+
+- Between rounds, it takes you straight to your home page.
+- In the middle of a round, it asks first: **Leave this round?** Tap **Keep playing** to go on,
+  or **Yes, back to menu** to leave. A round you leave is not saved and gives no points. Your XP
+  and level stay as they were.
+
+### If your result could not be saved
+
+Sometimes the game cannot save your round, for example when the internet drops. You see
+"We couldn't save your result." and two buttons:
+
+- **Try again**: the game sends the same answers again. You do not have to play the round again.
+- **Back to menu**: the game asks **Leave this round?** first, so you do not lose a finished
+  round by mistake. **Keep playing** takes you back, and **Try again** still works.
+
+This is the same in every game.
 
 ### At the bottom of the page
 
@@ -221,11 +262,17 @@ You look at a clock with hands and work out what time it shows. In Norwegian the
 ### Start a game
 
 1. On your home page, under **Your games**, tap the **Tell the time** card.
-2. The game starts at once. At the top you see your level, for example **Level 1**, and
+2. The game asks **How do you want to play?** and shows your level. Tap one:
+   - **Read the clock**: look at a clock with hands and pick the time in words.
+   - **Match the clock**: look at a digital time and pick the clock that shows it. See
+     [Match the clock](#match-the-clock).
+3. The round starts. At the top you see your level, for example **Level 1**, and
    **Question 1 of 10**.
 
-Want to stop in the middle of a round? Use your browser's back button. A round you do not finish
-is not saved and gives no points.
+Both ways to play share one level and one XP total. **Play again** at the end keeps the same way
+to play.
+
+Want to stop in the middle of a round? Tap **Back to menu**. See [Leave a game](#leave-a-game).
 
 ### Answer a question
 
@@ -246,7 +293,7 @@ A round has 10 questions. Each question shows a clock and asks **What time is it
 Got 3 or more right in a row? Next to **Right!** the game says, for example, **3 in a row!**
 Each right answer in the run adds a streak bonus. See [Points and levels](#points-and-levels).
 
-Playing with a keyboard? After you answer, **Next** is already selected. Press Enter.
+Playing with a keyboard? After a right answer, **Next** is already selected. Press Enter.
 
 ### If you picked a wrong answer
 
@@ -260,10 +307,14 @@ together." Then the game shows you how to read the clock:
 1. Read the explanation. Take your time: the game waits for you.
 2. Tap **Got it** to go on.
 
-The explanation sits right under the clock. On a phone, the game scrolls so that you see the
-clock and the explanation together, and **Got it** stays at the bottom of the screen.
+The explanation sits right under the clock. **Got it** comes right after the explanation, so it
+never covers the text. On a phone, the game keeps the top of the clock in view together with the
+start of the explanation. Scroll down to read the rest and reach **Got it**.
 
-With a keyboard, **Got it** is already selected. Press Enter or Space.
+With a keyboard, the explanation is selected first, so a screen reader reads it. Press Tab once
+to reach **Got it**, then press Enter or Space.
+
+This works the same in every game.
 
 Tapped two wrong answers in a hurry (in under 2 seconds) in one round? The game says "Take your
 time. Look at the short hand first." Look at the clock before you tap.
@@ -303,8 +354,8 @@ Then choose:
 - **Back to the start page**: go back to your home page. The card shows your new level and
   points.
 
-If you see "We couldn't save your result.", tap **Try again**. The game sends the same answers
-again, so you do not have to play the round again.
+If you see "We couldn't save your result.", tap **Try again**. See
+[If your result could not be saved](#if-your-result-could-not-be-saved).
 
 ### Points and levels
 
@@ -351,6 +402,36 @@ the count again.
 
 Level 5 is the highest level. Good rounds on level 5 keep you on level 5: "Great round! You are
 on the top level."
+
+### Match the clock
+
+You see a digital time, for example `03:45`, and 4 clocks with hands. The game asks
+**Which clock shows this time?**
+
+1. Read the digital time. The number before the colon is the hour, the number after it the
+   minutes.
+2. Tap the clock that shows the same time. The clocks are called Clock 1 to Clock 4.
+3. The right clock gets a check mark and **Right answer**. A wrong pick gets a cross and
+   **Not this one**. The game says the time in words, for example "Right! 03:45 is quarter to
+   four."
+
+On levels 1 to 3 all times are between 01:00 and 12:59. From level 4, about half the times are
+afternoon or evening times, for example `15:45`. A clock only goes to 12, so 15:45 is the same
+clock as 3:45. The game says "15:45 is quarter to four in the afternoon".
+
+After a wrong answer you see **How to read it** for that clock, as in Read the clock. For an
+afternoon time there is one more line, for example "15 is 3 in the afternoon (15 - 12 = 3)".
+
+Points, stars, levels and tricky times work the same as in Read the clock.
+
+| English | Norwegian | French |
+|---|---|---|
+| How do you want to play? | Hvordan vil du spille? | Comment veux-tu jouer ? |
+| Read the clock | Les klokka | Lire l’horloge |
+| Match the clock | Finn riktig klokke | Trouver la bonne horloge |
+| Which clock shows this time? | Hvilken klokke viser denne tiden? | Quelle horloge montre cette heure ? |
+| Right answer | Riktig svar | Bonne réponse |
+| Not this one | Ikke denne | Pas celle-ci |
 
 ### Tricky times
 
@@ -482,6 +563,46 @@ Tip: look at the jumps between the numbers first. Do they stay the same, grow, o
 Points, streaks, stars and levels work as in Tell the time. See
 [Points and levels](#points-and-levels).
 
+## Play "Fraction bakery"
+
+Cut pizzas and bars into slices and learn fractions. In Norwegian the game is called
+**Brøkbakeriet**, in French **La boulangerie des fractions**.
+
+1. On your home page, tap the **Fraction bakery** card.
+2. A round has 10 questions, for example **What fraction is coloured?** or
+   **Which is bigger?**
+3. Tap one of the answers. Then tap **Next**.
+
+If you picked a wrong answer, **Let's look at the slices** draws and numbers the slices and
+tells you the rule. Tap **Got it** to go on.
+
+| Level | Questions |
+|---|---|
+| 1 | Name the fraction, and pick the picture for a fraction |
+| 2 | Finer slices, and more or less than half |
+| 3 | Compare two fractions |
+| 4 | Equal fractions |
+| 5 | Simplest form, plus a few equal-fraction questions |
+
+**Level 4: equal fractions.** Two fractions can show the same amount, for example 2/4 and 4/8.
+The game asks:
+
+- **Fill in the missing number**, for example "2/4 = ?/8" or "3/? = 9/12".
+- **Which picture shows the same amount?**
+
+After a wrong answer you see both pictures with the same amount coloured, the thin lines where
+every piece was cut again, and the sum that shows why: 2/4 = (2 × 2)/(4 × 2) = 4/8.
+
+**Level 5: simplest form.** The game asks you to **Write it in its simplest form.** Only the
+fully simplified fraction is right: 8/12 is 2/3. If you pick 4/6, the game says "You can still
+divide by 2." After a wrong answer you see the fraction and its simplest form side by side, and a
+line such as "Divide the top and the bottom by 4."
+
+Tip: to find an equal fraction, multiply or divide the top and the bottom by the same number.
+
+Points, streaks, stars and levels work as in Tell the time. See
+[Points and levels](#points-and-levels).
+
 ## My rewards and Otto's outfit
 
 Every game gives you reward XP. Reward XP unlocks stickers, medals and outfits for Otto. You can
@@ -509,6 +630,16 @@ Otto wears it on the start page and in every game, on every device you sign in o
 - To take it off, tap **Take off**, or choose **No outfit**.
 - A locked outfit shows "Unlocks at N XP". You cannot put it on yet.
 - Outfits cannot be bought or traded. You only unlock them by playing.
+
+## Large text
+
+The games work on a small phone with large text. Words wrap between words, not in the middle,
+and nothing scrolls sideways.
+
+- Otto's line moves under Otto when there is not enough room next to him.
+- The "New reward" notice on the result screen puts the picture above the title.
+- **Got it** never covers the explanation. See
+  [If you picked a wrong answer](#if-you-picked-a-wrong-answer).
 
 ## For the grown-up
 

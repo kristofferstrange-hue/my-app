@@ -163,3 +163,11 @@ Conflicts: e2e/tell-time.spec.ts (BUG-0042 block + describeGotIt), CHANGELOG, sp
 New backlog items: none
 Blockers / needs from human: none
 Retro note: the developer's run skipped french.spec, which had an old-rule assertion. When a UI rule changes, grep every spec for it, not only the owned ones.
+
+## Handoff — tech-writer — v0.13.0 docs (ENH-0011, ENH-0048, ENH-0020, ENH-0054, BUG-0022, BUG-0030, BUG-0017, BUG-0041, TASK-0061)
+Outcome: partial (guide, runbook, CHANGELOG done; no release-notes file, per WORKING_AGREEMENT "Ship first, docs later": draft text is in the SM handoff instead)
+Changed: docs/user-guide.md (mode picker + Match the clock, Fraction bakery 1-5, Today's goal, Leave a game, could-not-save, Got it focus, Large text), docs/README.md, docs/runbook.md (ENH-0011 rollback line, 0007 wording; CI shards already there from TASK-0061), CHANGELOG.md ([Unreleased] tidied + TASK-0061; [0.12.0] + BUG-0037/0029, TASK-0053/0058/0060).
+Tests: none (docs only; paths-ignore skips CI). Facts checked against code on 12a2763 and v0.12.0 (6f29b22) tell-time schema.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: the v0.12.0 rollback claim for open Match-the-clock tabs needed the old Zod schema; item logs alone did not say.
