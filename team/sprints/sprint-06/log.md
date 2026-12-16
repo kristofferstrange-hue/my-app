@@ -134,3 +134,12 @@ Tests: lint, typecheck, build green; unit 1839/1839 + scripts 83/83 (after rebas
 New backlog items: none
 Blockers / needs from human: none
 Retro note: The host's existing confirm made this a pure removal; the e2e retry path (route 500, then continue) is reusable.
+
+## Handoff — tech-lead — ENH-0054 (review + merge)
+Outcome: done, squash-merged as db04f3c on main ff963b4 (after BUG-0017); ENH-0054 in-test.
+Review: error branch only, result screen unchanged; dialog + "Keep playing" + "Try again" covered per game in back-to-menu.spec (route 500 then continue, same body resent).
+Tests (merged tree): lint, build OK; unit 1840/1840 + scripts 83/83; e2e back-to-menu, tell-time, mascot on 3 projects, CI fonts: 195 passed, 0 failed. Main CI / Deploy staging: see the BUG-0022 handoff below.
+Conflicts: sprint log only (kept both sides); CHANGELOG merged cleanly.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: stacking BUG-0022 on ENH-0054 made the two merges trivially ordered.
