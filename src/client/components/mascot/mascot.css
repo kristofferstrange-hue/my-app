@@ -126,18 +126,31 @@
 
 /*
  * Otto reacting in a game (ENH-0027): a small Otto (48 px) with a short line, inside the game's
- * feedback. Always one row: the line shrinks and wraps next to Otto (also with 200% text),
- * which keeps the row short. Small on purpose, so the clock, the explanation and Next stay on
- * screen on a 320 x 568 phone.
+ * feedback. Small on purpose, so the clock, the explanation and Next stay on screen on a
+ * 320 x 568 phone. One row when there is room: the line wraps beside Otto, which keeps the row
+ * short.
+ *
+ * BUG-0017: with large text on a phone (200% at 320 or 375 px) the space beside Otto is only a
+ * few letters wide, so words broke every 1-3 letters. `.game-mascot` is a size container (every
+ * game puts it in a full-width feedback slot); when it is narrower than 15em (240 px at normal
+ * text, 480 px at 200%) the line moves under Otto and gets the full width and a slimmer side
+ * padding, so words stay whole. Normal text on a 320 px phone keeps the one-row layout.
+ * Without container queries (old browsers) it stays one row, as before.
  */
 .game-mascot {
+  container: game-mascot / inline-size;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin: 0.375rem 0 0;
+}
+
+.game-mascot__row {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
   gap: 0.25rem 0.5rem;
-  max-width: 100%;
-  margin: 0.375rem 0 0;
 }
 
 .game-mascot__line {
@@ -154,4 +167,18 @@
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: break-word;
+}
+
+@container game-mascot (width < 15em) {
+  .game-mascot__row {
+    flex-direction: column;
+  }
+
+  /* `.game-mascot` in the selector: wins over the global `.hello p` max-width (32rem). */
+  .game-mascot .game-mascot__line {
+    max-width: 100%;
+    /* As TASK-0051: side padding capped by the screen width, so long words keep their room. */
+    padding: 0.25rem min(0.75rem, 3vw);
+    text-align: center;
+  }
 }

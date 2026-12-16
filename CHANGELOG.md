@@ -20,6 +20,7 @@ One line per done backlog item, ending with its ID.
 - Fraction bakery: the server now refuses a round that asks the same compare question twice in reverse order (3/8 vs 5/8 and 5/8 vs 3/8). BUG-0039
 - The "New reward" notice on a game's result screen now fits a small phone with large text: the picture goes above the title and the words stay inside the card (no sideways scroll). BUG-0041
 - World trip flags: Slovenia's three stars have 6 points, Croatia's chequer stays inside its shield, and Moldova's eagle has spread wings, a beak holding a cross and the shield on its chest. BUG-0040
+- With large text on a phone, Otto's line in every game moves under him instead of breaking words every few letters, and Tell the time's 0-star line ("Bel entraînement ! On recommence ?") stays inside the result card. BUG-0017, BUG-0042
 
 ## [0.12.0] - 2026-12-15
 

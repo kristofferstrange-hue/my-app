@@ -48,7 +48,9 @@ export interface GameMascotProps {
 /**
  * Otto with a short speech line, for game screens (ENH-0027). The picture is decorative
  * (`aria-hidden`); the line is plain text, so a screen reader reads it once as part of the
- * feedback around it. Always one row: the line wraps beside Otto, also with large text.
+ * feedback around it. One row (the line wraps beside Otto) when there is room; when the row is
+ * too narrow for Otto and a readable line, e.g. 200% text on a phone, the line moves under Otto
+ * (BUG-0017, see `mascot.css`).
  * A mood change plays Otto's short animation (none with reduced motion).
  *
  * Sound (ENH-0030): showing Otto cheering plays the cheer, showing him helping plays the
@@ -74,8 +76,11 @@ export function GameMascot({ mood, children, size = 's', className }: GameMascot
       data-testid="game-mascot"
       data-mood={mood}
     >
-      <Mascot mood={mood} size={size} />
-      <p className="game-mascot__line">{children}</p>
+      {/* BUG-0017: the outer box is the size container, this row is what stacks when narrow. */}
+      <div className="game-mascot__row">
+        <Mascot mood={mood} size={size} />
+        <p className="game-mascot__line">{children}</p>
+      </div>
     </div>
   );
 }

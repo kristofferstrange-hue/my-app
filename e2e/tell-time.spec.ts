@@ -1448,3 +1448,70 @@ test.describe('tell the time: Match the clock at 320 px / 200% text, fixed round
     });
   }
 });
+
+/**
+ * BUG-0042: the 0-star result line ("Bel entraînement ! On recommence ?") wraps inside the result
+ * card at whole words on a 320 px phone with 200% text, in every language. Fixed page clock: every
+ * answer takes 0 ms, so none counts and the round ends with 0 stars.
+ */
+test.describe('tell the time: the 0-star line at 320 px with 200% text (BUG-0042)', () => {
+  test.skip(!isLocalTarget(), 'creates a kid');
+  test.describe.configure({ timeout: 120_000 });
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+
+  let kid: { username: string } | undefined;
+  test.afterEach(() => {
+    deleteKid(kid);
+    kid = undefined;
+  });
+
+  const LINE = {
+    en: 'Good practice! Try again?',
+    nb: 'Godt øvd! Vil du prøve igjen?',
+    fr: 'Bel entraînement ! On recommence ?',
+  } as const;
+
+  for (const lang of ['fr', 'en', 'nb'] as const) {
+    test(`${lang}: the line stays inside the card, whole words, no sideways scroll`, async ({
+      page,
+      pageErrors,
+    }) => {
+      kid = await newKid(page, `tt-0star-${lang}`, lang);
+      await page.clock.setFixedTime(Date.UTC(2026, 11, 8, 10));
+      await page.goto('/apps/tell-time');
+      await pickMode(page);
+      await page.evaluate(() => {
+        (
+          globalThis as unknown as {
+            document: { documentElement: { style: { fontSize: string } } };
+          }
+        ).document.documentElement.style.fontSize = '200%';
+      });
+      for (let i = 0; i < 10; i++) {
+        await page.locator('.tt-option').first().click();
+        await page.locator('.tt-next').click();
+      }
+      const line = page.getByTestId('tt-encourage');
+      await expect(line).toHaveText(LINE[lang]);
+      await expectWholeWords(page, `${lang} 0-star line`, '.tt-result__otto');
+      await expectWholeWords(page, `${lang} result title`, '.tt-result__title');
+      const card = (await page.getByTestId('tell-time').boundingBox())!;
+      const b = (await line.boundingBox())!;
+      expect(b.x, 'line starts left of the card').toBeGreaterThanOrEqual(card.x - 0.5);
+      expect(b.x + b.width, 'line ends right of the card').toBeLessThanOrEqual(
+        Math.min(card.x + card.width, 320) + 0.5,
+      );
+      const spill = await line.evaluate((el) => {
+        const e = el as unknown as { scrollWidth: number; clientWidth: number };
+        return e.scrollWidth - e.clientWidth;
+      });
+      expect(spill, 'text wider than the line').toBeLessThanOrEqual(0);
+      const { scrollWidth, clientWidth } = await page.evaluate(() => {
+        const el = (globalThis as unknown as BrowserDoc).document.documentElement;
+        return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+      });
+      expect(scrollWidth, 'sideways scroll').toBeLessThanOrEqual(clientWidth);
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});

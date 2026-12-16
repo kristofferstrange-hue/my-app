@@ -45,6 +45,20 @@ describe('GameMascot (ENH-0027)', () => {
     expect(html).toContain('<p class="game-mascot__line">Great job!</p>');
   });
 
+  it('BUG-0017: Otto and his line share one row inside the size container', () => {
+    const html = renderToStaticMarkup(
+      <I18nextProvider i18n={createI18n({ lng: 'en' })}>
+        <GameMascot mood="help" className="extra">
+          Almost!
+        </GameMascot>
+      </I18nextProvider>,
+    );
+    // The outer box is the container mascot.css queries; the row is what stacks when narrow.
+    expect(html).toMatch(
+      /^<div class="game-mascot extra"[^>]*><div class="game-mascot__row"><svg [^]*<\/svg><p class="game-mascot__line">Almost!<\/p><\/div><\/div>$/,
+    );
+  });
+
   it('useMascotReaction gives the mood and the translated line (en and nb)', () => {
     function Probe({ right, turn }: { right: boolean; turn: number }) {
       const { mood, line } = useMascotReaction(right, turn);
