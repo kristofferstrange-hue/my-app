@@ -20,6 +20,7 @@ One line per done backlog item, ending with its ID.
 - Fraction bakery: the server now refuses a round that asks the same compare question twice in reverse order (3/8 vs 5/8 and 5/8 vs 3/8). BUG-0039
 - The "New reward" notice on a game's result screen now fits a small phone with large text: the picture goes above the title and the words stay inside the card (no sideways scroll). BUG-0041
 - World trip flags: Slovenia's three stars have 6 points, Croatia's chequer stays inside its shield, and Moldova's eagle has spread wings, a beak holding a cross and the shield on its chest. BUG-0040
+- After a wrong answer, "Got it" no longer floats over the feedback, Otto and the explanation in any game: it now sits right after the explanation, keeps whole words at 320 px with 200% text ("Skjønner!"), and keyboard focus goes to the explanation with "Got it" as the next Tab stop. BUG-0022, BUG-0030
 
 ### Changed
 

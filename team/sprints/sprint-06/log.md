@@ -116,3 +116,12 @@ Tests: lint, typecheck, build green; unit 1839/1839 + scripts 83/83 (after rebas
 New backlog items: none
 Blockers / needs from human: none
 Retro note: The host's existing confirm made this a pure removal; the e2e retry path (route 500, then continue) is reusable.
+
+## Handoff — developer — BUG-0022, BUG-0030
+Outcome: done (in-review)
+Changed: branch `fix/BUG-0022-got-it`, stacked on `feat/ENH-0054-error-leave` (9fb4e5b, on main 1d9b7e1); merge ENH-0054 first. New `src/client/components/game/GotIt.tsx` (WhyRegion + useAnswerFocus/focusExplanation), `.game-got-it`/`.game-why` in game.css, 5 sticky rules removed, 5 App.tsx (+ tests), `src/apps/conventions.test.ts` (no sticky/fixed in src/apps CSS), new `e2e/helpers/got-it.ts` used by the 5 game specs, CHANGELOG.
+Tests: lint, typecheck, build green; unit 1856/1856 + scripts 83/83; e2e on 3 projects with CI fonts (5 game specs + back-to-menu + layout + a11y + mascot + daily-goal): 441 passed, 21 skipped, 0 failed, 0 flaky.
+Updated old assertions to the new focus rule (explanation focused, Tab = Got it): 5 in tell-time.spec, 1 in back-to-menu keyboard test, 5 in the tell-time App test.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: Vitest returns '' for every CSS import (also ?raw), so a CSS conventions test must read the files from disk; check a new guard test goes red first.
