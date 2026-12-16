@@ -152,3 +152,14 @@ Updated old assertions to the new focus rule (explanation focused, Tab = Got it)
 New backlog items: none
 Blockers / needs from human: none
 Retro note: Vitest returns '' for every CSS import (also ?raw), so a CSS conventions test must read the files from disk; check a new guard test goes red first.
+
+## Handoff — tech-lead — BUG-0022, BUG-0030 (review + merge)
+Outcome: done, squash-merged as f1bcfb4 on main 49ddc4e; BUG-0022 + BUG-0030 in-test. ENH-0054 main runs: CI 49803603801, Deploy staging 49803602456, both green.
+Review fix: branch CI 49760184613 was red. e2e/french.spec.ts (320/200) still asserted the old sticky "Got it" in view, so I moved it to the new rule (explanation focused, Tab = Got it). The 12 other changed assertions are all real rule changes (old: Got it focused/in view; new: explanation focused, then Tab), none weakened.
+a11y: WhyRegion (role=region, aria-label, tabIndex -1) inside the unchanged live region; focus({preventScroll}) plus a conditional scroll keeps the picture top in view; no trap (Tab goes on to Got it).
+Conventions test goes red with the old sticky rule and with 'position :FIXED'. Desktop 1280x800: content boxes identical, only Got it moved.
+Tests (merged tree): lint, build OK; unit 1857/1857 + scripts 83/83; e2e 5 games, back-to-menu, french, mascot, layout, language, a11y on 3 projects, CI fonts: 491 passed, 21 skipped, 0 failed, 1 flaky (seed login, unrelated).
+Conflicts: e2e/tell-time.spec.ts (BUG-0042 block + describeGotIt), CHANGELOG, sprint log. All kept both sides.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: the developer's run skipped french.spec, which had an old-rule assertion. When a UI rule changes, grep every spec for it, not only the owned ones.
