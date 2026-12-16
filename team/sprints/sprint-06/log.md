@@ -108,3 +108,12 @@ Review: BUG-0041 desktop 100% notice rebuilt with main's CSS vs the fix: same la
 New backlog items: none. For QA (non-blocking): BUG-0041 title font-size min(1.375rem, 8vw) means text-only 200% at 320 px gives ~26 px, not 44 px; page zoom scales normally.
 Blockers / needs from human: none
 Retro note: Rebuilding with main's CSS was needed for the before/after check, because CI-mode e2e serves dist, not the source.
+## Handoff — developer — BUG-0017, BUG-0042
+Outcome: done (in-review), branch `fix/BUG-0017-otto-bubble`
+Changed: src/client/components/mascot/{GameMascot.tsx,mascot.css,GameMascot.test.tsx}, src/apps/tell-time/client/tell-time.css, e2e/mascot.spec.ts, e2e/tell-time.spec.ts, CHANGELOG.
+Fix: GameMascot is a CSS size container; below 15em Otto's line moves under him (all 5 games). BUG-0042 root cause was the global `.hello p` (max-width 32rem, 1.125rem) out-ranking `.tt-result__otto`, not autosizing; now `.tt-result .tt-result__otto` with font-size min(1.125rem, 8vw).
+Tests: lint, typecheck, build green; unit 1835/1835 + scripts 83/83; e2e mascot, layout, a11y, tell-time, math, pattern-hunt, world-trip, fraction-bakery, outfits, sounds, french, language on 3 projects, CI fonts: 375 passed, 21 skipped, 0 failed, 0 flaky.
+After rebase on main 1d9b7e1: unit 1840/1840 + scripts 83/83; e2e mascot, tell-time, layout, a11y, world-trip, rewards on 3 projects: 189 passed, 3 skipped, 0 failed.
+New backlog items: none. Proposed: S4 enh, `.hello p` in src/client/styles.css silently overrides max-width/font-size of any single-class `p` rule inside games (also Otto's 18rem cap).
+Blockers / needs from human: none
+Retro note: the "autosizing" diagnosis was wrong; listing the rules that match the element in place found the real cause in minutes.
