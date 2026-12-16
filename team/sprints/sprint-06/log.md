@@ -117,3 +117,12 @@ After rebase on main 1d9b7e1: unit 1840/1840 + scripts 83/83; e2e mascot, tell-t
 New backlog items: none. Proposed: S4 enh, `.hello p` in src/client/styles.css silently overrides max-width/font-size of any single-class `p` rule inside games (also Otto's 18rem cap).
 Blockers / needs from human: none
 Retro note: the "autosizing" diagnosis was wrong; listing the rules that match the element in place found the real cause in minutes.
+## Handoff — tech-lead — BUG-0017, BUG-0042
+Outcome: done, squash-merged as f290984 on main 1d9b7e1; both items in-test (QA on staging).
+Review: lint, typecheck green; unit 1840/1840 + scripts 83/83. e2e mascot, a11y, tell-time, layout, language on 3 projects, CI fonts, built app: 213 passed, 0 failed.
+Normal text: before/after screenshots (5 games with Otto + tt 0-star result, en/fr, desktop/mobile/tablet, rebuilt in between): 36/36 identical apart from one run-to-run noise diff on "Got it" (a re-run matched main).
+New e2e fails on main's CSS: BUG-0017 in en/nb/fr, BUG-0042 in fr (en/nb fit already).
+Container queries: Chrome 105+, Safari 16+, Firefox 110+, already used in home.css/language.css; older browsers keep the old one-row layout.
+New backlog items: ENH-0055 (`.hello p` overrides game `p` rules, S4, value 2, effort S).
+Blockers / needs from human: none
+Retro note: screenshot diffs need two runs of one side to tell noise from change.
