@@ -127,3 +127,13 @@ Tests: lint, typecheck, build pass; vitest 2015/2015 (10 new); test:scripts 83/8
 New backlog items: none
 Blockers / needs from human: none
 Retro note: Reusing the f:<id> pattern (route check, delete cleanup, tests) made this quick.
+
+## Handoff — tech-lead — ENH-0024
+Outcome: done (merged 77f597a, in-test)
+Changed: main (squash of feat/ENH-0024-results-rate-limit @ 8a97f6d)
+Tests: lint, typecheck, build pass; vitest 2015/2015; test:scripts 83/83; e2e save-retry, results-rate-limit, back-to-menu, daily-goal on 3 projects 126/126
+Review: 60/min = over 3x the fastest real play (10 answers x 300 ms min); key is per session user, so no outside lock; each CI shard has its own D1 and the shared learner saves about 3 rounds per project
+New backlog items: none
+Blockers / needs from human: none
+Main owner: tech-lead until CI and Deploy staging on this push are green.
+Retro note: Reusing the f:<id> pattern kept the review short.
