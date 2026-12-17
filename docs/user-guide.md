@@ -2,11 +2,12 @@
 
 For learners aged 10–14 and the grown-up who helps them.
 
-> This guide matches the live app (v0.13.0): signing in and out, the "Too many tries" pause,
-> asking for an account, the home page with your games and today's goal, English, Norwegian
-> (bokmål) and French, the **Settings** page, **Music** and **Sounds**, **Math**, **Tell the
+> This guide matches the app after sprint 07: the live app (v0.13.0) plus the changes on `main`
+> for the next release. It covers signing in and out, the "Too many tries" pause, asking for an
+> account, the home page with your games and today's goal, English, Norwegian (bokmål) and
+> French, the **Settings** page, **Music** and **Sounds**, **Tell us**, **Math**, **Tell the
 > time** (levels 1 to 5, two ways to play), **World trip**, **Pattern hunt**, **Fraction bakery**
-> (levels 1 to 5) and **My rewards** with Otto's outfits.
+> (levels 1 to 7), **Measuring lab** and **My rewards** with Otto's outfits.
 
 > **Translation.** This English file is the master copy. A Norwegian (bokmål) copy,
 > `user-guide.nb.md`, will be added when the Norwegian UI text exists, so that button names match
@@ -16,8 +17,8 @@ For learners aged 10–14 and the grown-up who helps them.
 ## What is this?
 
 It is a place to practise skills with small games. Each game trains one thing: **Math**,
-**Tell the time**, **World trip**, **Pattern hunt** and **Fraction bakery**. You earn points and
-go up levels as you get better.
+**Tell the time**, **World trip**, **Pattern hunt**, **Fraction bakery** and **Measuring lab**.
+You earn points and go up levels as you get better.
 
 You need a username and a PIN to play. Your username is your nickname. Your PIN is your secret
 code. A grown-up (the admin) makes your account or approves your request.
@@ -150,7 +151,8 @@ Tap a card to start the game. To go back to the home page, tap **Back to menu** 
 game's title, or **Back to the start page** at the end of a round. See
 [Leave a game](#leave-a-game). For each game, see [Play "Math"](#play-math),
 [Play "Tell the time"](#play-tell-the-time), [Play "World trip"](#play-world-trip),
-[Play "Pattern hunt"](#play-pattern-hunt) and [Play "Fraction bakery"](#play-fraction-bakery).
+[Play "Pattern hunt"](#play-pattern-hunt), [Play "Fraction bakery"](#play-fraction-bakery) and
+[Play "Measuring lab"](#play-measuring-lab).
 
 What else you can see under **Your games**:
 
@@ -195,10 +197,16 @@ Sometimes the game cannot save your round, for example when the internet drops. 
 "We couldn't save your result." and two buttons:
 
 - **Try again**: the game sends the same answers again. You do not have to play the round again.
+  If the first try did reach SkillQuest after all, the round still counts only once: you do not
+  get the points or the daily goal round twice.
 - **Back to menu**: the game asks **Leave this round?** first, so you do not lose a finished
   round by mistake. **Keep playing** takes you back, and **Try again** still works.
 
 This is the same in every game.
+
+You also see this screen if one account saves more than 60 rounds in one minute. A real round
+takes longer than that, so this only happens when something is wrong. Wait a minute, then tap
+**Try again**.
 
 ### At the bottom of the page
 
@@ -206,8 +214,47 @@ This is the same in every game.
 - **Admin**: only grown-ups see this button. It opens the admin page. See the
   [admin guide](admin-guide.md#open-the-admin-page).
 - **Sign out**: see [Sign out](#sign-out).
+- **Tell us**: tell the grown-up about a problem or an idea. See
+  [Tell us about a problem or an idea](#tell-us-about-a-problem-or-an-idea).
 
 <!-- TODO(tech-writer): add a screenshot of the home page with the Tell the time card (ENH-0010). -->
+
+## Tell us about a problem or an idea
+
+Something looks wrong, or you have an idea for the app? Tell us. The **Tell us** button is at the
+bottom of every page when you are signed in: your home page, every game, **My rewards**,
+**Settings** and the admin page.
+
+1. Tap **Tell us** at the bottom of the page. A small window opens over the page.
+2. Pick **Something is wrong** or **I have an idea**.
+3. In **What happened? What is your idea?**, write a few words. You can write up to 500
+   characters. Under the box you see how many are left.
+4. Tap **Send**.
+
+You see "Thanks! A grown-up will read it." Tap **Close**.
+
+- Your game waits for you. The question and your score stay as they were.
+- Changed your mind? Tap **Cancel** or press **Escape**. Nothing is sent.
+- The app also sends the page you are on, your language, the app version (a short code), the
+  screen size and the text size. The window shows this in one small line before you send, for
+  example `/apps/math · en · c73563c · 390×844 · 100 %`. Nothing else is sent.
+
+| You see | What to do |
+|---|---|
+| "Pick one and write a few words." | Pick **Something is wrong** or **I have an idea**, and write something in the box. |
+| "You have sent a lot of reports. Try again later." | You can send 5 reports in one hour. Wait an hour, then send the next one. |
+| "The report box is full. Ask a grown-up to read the reports." | 200 reports are waiting. Ask your grown-up to read them and press **Done**. |
+
+| English | Norwegian | French |
+|---|---|---|
+| Tell us | Si fra | Dis-nous |
+| Something is wrong | Noe er feil | Quelque chose ne marche pas |
+| I have an idea | Jeg har en idé | J’ai une idée |
+| Send | Send | Envoyer |
+| Thanks! A grown-up will read it. | Takk! En voksen skal lese det. | Merci ! Un adulte va le lire. |
+
+For the grown-up: read the reports on the admin page. See
+[admin guide: Read the kids' reports](admin-guide.md#read-the-kids-reports).
 
 ## Change the language
 
@@ -618,6 +665,8 @@ tells you the rule. Tap **Got it** to go on.
 | 3 | Compare two fractions |
 | 4 | Equal fractions |
 | 5 | Simplest form, plus a few equal-fraction questions |
+| 6 | Percent |
+| 7 | Decimals and percent, also hundredths |
 
 **Level 4: equal fractions.** Two fractions can show the same amount, for example 2/4 and 4/8.
 The game asks:
@@ -633,7 +682,60 @@ fully simplified fraction is right: 8/12 is 2/3. If you pick 4/6, the game says 
 divide by 2." After a wrong answer you see the fraction and its simplest form side by side, and a
 line such as "Divide the top and the bottom by 4."
 
+**Level 6: percent.** Percent means "out of 100". The game asks **What percent is it?**, for
+example "3/4 = ? %", or **Which fraction is it?**, for example "40 % = ?". The fractions are
+halves, quarters, fifths and tenths.
+
+**Level 7: decimals and percent.** Now the game also asks you to **Write it as a decimal.**, or
+to find the fraction for a decimal. Some questions use hundredths, for example 7/100 = 0.07 = 7 %.
+
+After a wrong answer on level 6 or 7, you see a chocolate bar with 100 squares. The fraction is
+coloured, and a line shows the same amount four ways: 3/4 = 75/100 = 75 % = 0.75. If you mixed up
+tenths and hundredths, the game says, for example, "Not 4 hundredths: that is 0.04."
+
+Numbers are written the way you write them in your language: 0.75 and 75% in English, 0,75 and
+75 % in Norwegian and French.
+
 Tip: to find an equal fraction, multiply or divide the top and the bottom by the same number.
+
+Points, streaks, stars and levels work as in Tell the time. See
+[Points and levels](#points-and-levels).
+
+## Play "Measuring lab"
+
+Change metres to centimetres, grams to kilograms, hours to minutes, and compare amounts. In
+Norwegian the game is called **Målelaben**, in French **Le labo des mesures**.
+
+1. On your home page, tap the **Measuring lab** card.
+2. A round has 10 questions, for example "How much is 3 m in cm?" or **Which is more?**
+3. Tap one of the answers. Then tap **Next**.
+
+| Level | Questions | Example |
+|---|---|---|
+| 1 | Length: m, cm and mm, whole numbers | 3 m = ? cm |
+| 2 | Mass and volume: kg and g; l, dl and ml | 3 l = ? dl |
+| 3 | Decimals, and km, dm and cl too | 1.5 m = ? cm, 250 g = ? kg |
+| 4 | Compare two amounts | 0.8 kg or 750 g: which is more? |
+| 5 | Time: h, min and s, also mixed | 2 h 15 min = ? min |
+
+On level 4 there are 3 answers: the left amount, the right amount, or **They are the same.**
+The other levels have 4 answers.
+
+If you picked a wrong answer, **Let's look at the units** shows you why:
+
+- For metres, grams and litres you see the **unit staircase**. Every step down is × 10. The
+  game marks where you start and where you end, and says, for example, "From m to cm is 2 steps
+  down, so multiply by 100."
+- For time you see the **time ladder**. Every step down is × 60, because one hour is 60 minutes,
+  and one minute is 60 seconds.
+- If your answer is a typical slip, the game tells you, for example "You multiplied by 10, but it
+  is 100.", "A smaller unit needs a bigger number. You went the wrong way." or "One hour is 60
+  minutes, not 100."
+
+Tap **Got it** to go on.
+
+Numbers are written the way you write them in your language: 1.5 m in English, 1,5 m in
+Norwegian and French.
 
 Points, streaks, stars and levels work as in Tell the time. See
 [Points and levels](#points-and-levels).
@@ -678,8 +780,11 @@ and nothing scrolls sideways.
 
 ## For the grown-up
 
-- The app stores only a nickname, a hashed PIN, the chosen language and game progress. It does
-  not store real names, emails, birth dates or trackers.
+- The app stores only a nickname, a hashed PIN, the chosen language, game progress and the
+  reports sent with **Tell us** (the text and the details shown in the window). It does not
+  store real names, emails, birth dates or trackers.
+- Tell your kids not to write their real name or other personal details in a **Tell us**
+  report.
 - To add a kid, approve account requests or reset a PIN, see the [admin guide](admin-guide.md).
 - Forgot your own grown-up PIN? See [admin guide: I forgot my PIN](admin-guide.md#i-forgot-my-pin).
 

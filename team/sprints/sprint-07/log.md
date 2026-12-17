@@ -212,3 +212,19 @@ New backlog items: ENH-0060 (Measuring lab sum at its designed size, ready, S)
 Blockers / needs from human: none
 Main owner: tech-lead until CI and Deploy staging on this push are green.
 Retro note: Branches that change shared CSS need a rerun at merge against games that landed after them.
+
+## Handoff — tech-writer — sprint 07 docs pass (ENH-0057, ENH-0058, ENH-0049, ENH-0024, BUG-0043, ENH-0055, BUG-0044, TASK-0012)
+Outcome: done
+Changed: branch `docs/s07-user-guide`: docs/user-guide.md (new "Tell us about a problem or an idea", new "Play Measuring lab", Fraction bakery levels 6-7, could-not-save lines for ENH-0024 and BUG-0044, games list, privacy line), docs/admin-guide.md (new "Read the kids' reports", admin page parts, delete removes reports), docs/runbook.md ("Other per-user limits" p:/f:, "Tell us reports", 0009 migration and rollback lines), docs/README.md (index), CHANGELOG.md (ENH-0057 and ENH-0055 lines corrected; all 11 merged sprint items present), team/backlog/TASK-0063.md
+Tests: docs only (*.md in .prettierignore). Every statement checked against code on c73563c (report/admin i18n, ReportDialog, Reports.tsx, rate-limit.ts, reports.ts, measure-lab and fraction-bakery i18n/generate). No URLs, e-mails or secrets added.
+New backlog items: TASK-0063 (runbook rollback lines for 0008/BUG-0044, ENH-0049, ENH-0058; devops)
+Blockers / needs from human: none. Not written per "Ship first, docs later": release notes. BUG-0043, ENH-0055 and TASK-0012 need no user-guide change (CHANGELOG covers them; runbook uptime section already done by devops).
+Retro note: The item logs carried rollback facts "runbook-style" but nobody moved them into the runbook; a one-line runbook rollback entry per migration or level change at merge would avoid the catch-up task.
+
+## Handoff — devops-engineer — TASK-0063
+Outcome: done (in-review)
+Changed: branch `docs/TASK-0063-rollback-lines` (on docs/s07-user-guide 1e586ce): docs/runbook.md (Roll back: Fraction bakery levels 6-7 -> 5 (ENH-0049), Measuring lab (ENH-0058), saved once / migration 0008 (BUG-0044); D1 migrations: 0008 bullet), team/backlog/TASK-0063.md
+Tests: docs only (*.md in .prettierignore). Facts checked against v0.13.0 (42c27d7): /api/apps lists only known games, /api/apps/measure-lab/* -> 404 APP_NOT_FOUND, admin Progress falls back to the raw app id; migration 0008 header; merger's check v0.13.0 worker tests on 0008+0009 DB 508/509 (schema snapshot only). No URLs, e-mails or secrets added.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: Each item's rollback note in its log made this a quick check against the tagged code.
