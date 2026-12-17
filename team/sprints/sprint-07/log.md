@@ -33,3 +33,11 @@ Tests: docs only; *.md is in .prettierignore, so no lint applies. Every statemen
 New backlog items: none
 Blockers / needs from human: none. Runbook "Login is rate-limited" left to devops (TASK-0012)
 Retro note: Code comments with item IDs (admin.ts, UserList.tsx, audio/settings.ts) made checking facts fast.
+
+## Handoff — tech-lead — TASK-0054 (review + merge)
+Outcome: done
+Changed: main 3b9115c (squash of chore/TASK-0054-docs-catch-up @ 9a0d8f7); TASK-0054 → in-test. CHANGELOG and log conflicts resolved keeping both sides.
+Tests: lint pass; test:scripts 83/83. Docs only (paths-ignored, no CI/staging run expected). Claims spot-checked against code.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: Docs that cite the i18n key or constant make spot-checks a one-grep job.
