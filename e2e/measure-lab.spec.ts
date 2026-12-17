@@ -464,7 +464,10 @@ async function checkWrong(
 async function checkResult(page: Page, lang: Lang, width: number) {
   const t = TEXT[lang];
   for (let i = 0; i < 10; i++) {
-    if (await page.getByRole('heading', { level: 2 }).isVisible()) break;
+    // After "See my result" the game shows "Saving…" for a moment: wait for either screen.
+    const heading = page.getByRole('heading', { level: 2 });
+    await expect(heading.or(page.locator('.ml-option').first())).toBeVisible();
+    if (await heading.isVisible()) break;
     const next = page.locator('.ml-next');
     if (!(await next.isVisible())) await page.locator('.ml-option').first().click();
     await next.click();

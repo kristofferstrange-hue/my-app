@@ -59,16 +59,20 @@
 .ml-question__prompt {
   margin: 0;
   max-width: 100%;
-  font-size: clamp(1.1rem, 5vw, 1.35rem);
-  font-weight: 700;
+  /* Never below the kid's text size; "kilogrammes ?" still fits 320 px with 200% text. */
+  font-size: clamp(1rem, 5vw, 1.35rem);
+  /* Regular weight: the sum below is the bold part, and the words stay narrow enough. */
+  font-weight: 400;
   color: #1f2937;
   text-align: center;
   overflow-wrap: break-word;
 }
 
-/* A number and its unit (and the punctuation after them) never wrap apart. */
-.ml-nowrap,
-.ml-amount {
+/*
+ * A number and its unit never wrap apart (a no-break space joins them); a mixed amount
+ * ("2 h 15 min") may wrap between its parts. Punctuation stays with the amount before it.
+ */
+.ml-nowrap {
   white-space: nowrap;
 }
 
@@ -80,7 +84,7 @@
 .ml-equation {
   margin: 0;
   max-width: 100%;
-  font-size: clamp(1.6rem, 8vw, 2.25rem);
+  font-size: min(2.25rem, calc(1rem + 4vw));
   font-weight: 800;
   line-height: 1.2;
   color: #134e4a;
@@ -106,7 +110,7 @@
 }
 
 .ml-amount--big {
-  font-size: clamp(1.6rem, 8vw, 2.25rem);
+  font-size: min(2.25rem, calc(1rem + 4vw));
   font-weight: 800;
   color: #134e4a;
 }
@@ -175,7 +179,8 @@
   background: #f0fdfa;
   color: #134e4a;
   font: inherit;
-  font-size: 1.5rem;
+  /* Big, but "90,000 mm" or "1 h 50 min" still fits one button at 320 px with 200% text. */
+  font-size: min(1.5rem, calc(1rem + 2vw));
   font-weight: 800;
   line-height: 1.15;
   cursor: pointer;

@@ -11,7 +11,12 @@ export function TimeLadder({ from, to, t }: { from: readonly Unit[]; to: readonl
   return (
     <ol className="ml-ladder" aria-label={t('why.ladder')} data-testid="ml-ladder">
       {TIME_LADDER.map((unit, i) => {
-        const lit = from.includes(unit) ? 'from' : to.includes(unit) ? 'to' : null;
+        // A unit on both sides ("2 h 15 min = ? min"): the single unit is the one being
+        // reached ("to"), the other part of the mixed amount is where it starts ("from").
+        let lit: 'from' | 'to' | null = null;
+        if (from.includes(unit) && to.includes(unit)) lit = from.length > 1 ? 'to' : 'from';
+        else if (from.includes(unit)) lit = 'from';
+        else if (to.includes(unit)) lit = 'to';
         return (
           <li
             key={unit}
