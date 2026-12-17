@@ -9,6 +9,10 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Added
+
+- An hourly uptime check of production `/api/health` (GitHub Actions). If the site is down, the repo owner gets GitHub's "Run failed" e-mail; nothing to set up. Developers only. TASK-0012
+
 ## [0.13.0] - 2026-12-17
 
 Released from `42c27d7` (Deploy production run 50071293632). Migration 0007 (additive); rolling back to
