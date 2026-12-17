@@ -174,3 +174,12 @@ New backlog items: none (shard times checked after CI)
 Blockers / needs from human: none
 Main owner: tech-lead until CI and Deploy staging on this push are green.
 Retro note: The full e2e takes 44 min locally on a shared machine; run it in the background early.
+
+## Handoff — developer (dev D) — BUG-0043
+Outcome: done
+Changed: branch fix/BUG-0043-tell-time-wrap: src/apps/tell-time/client/tell-time.css, e2e/tell-time.spec.ts, CHANGELOG.md, team/backlog/BUG-0043.md
+Root cause: `.tt-why__hour24` is a `p`, so the global `.hello p` (1.125rem) beat its 7.5vw cap (ENH-0055). Also "Horloge" spilled 2 px in the right clock at 375/200.
+Tests: lint, typecheck pass; unit 1857/1857 + scripts 83/83; e2e tell-time + layout + a11y + mascot + language on 3 projects 255/255, 0 flaky (CI mode, CI fonts). New test was red before the fix. Normal-text screenshots at 1280/820/375 pixel-identical before and after.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: The "cap doesn't hold" symptom was the `.hello p` specificity bug again; flipping the live rule in the browser finds these quickly.
