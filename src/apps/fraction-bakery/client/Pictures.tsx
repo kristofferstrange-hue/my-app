@@ -6,11 +6,15 @@ import {
   barCutLines,
   barPieces,
   type CutLine,
+  HUNDRED_SIZE,
+  hundredOutline,
+  hundredSquares,
   PIZZA_R,
   PIZZA_SIZE,
   pizzaCutLines,
   pizzaSlices,
   type Slice,
+  tenthLines,
 } from '../logic/geometry';
 
 /**
@@ -187,6 +191,68 @@ export function Bar({ n, d, cut = 1, label, numbered = false, className = '' }: 
       ))}
       {cut > 1 ? <CutLines lines={barCutLines(d / cut, cut)} /> : null}
       {numbered ? pieces.map((s) => <SliceNumber key={s.index} slice={s} r={9} size={12} />) : null}
+    </svg>
+  );
+}
+
+/**
+ * ENH-0049: the 10 x 10 chocolate bar with `h` of its 100 squares coloured, column by column
+ * (a column is a tenth). Coloured squares are striped and the coloured part has a thick outline;
+ * the lines between columns are a little thicker than the ones between squares.
+ */
+export function HundredBar({
+  h,
+  label,
+  className = '',
+}: {
+  h: number;
+  label: string;
+  className?: string;
+}) {
+  const hatch = usePatternId();
+  const squares = hundredSquares(h);
+  return (
+    <svg
+      className={`fb-pic fb-hundred ${className}`.trim()}
+      viewBox={`0 0 ${HUNDRED_SIZE} ${HUNDRED_SIZE}`}
+      role="img"
+      aria-label={label}
+      focusable="false"
+      data-shape="hundred"
+      data-h={h}
+      data-testid="fb-hundred"
+    >
+      <Hatch id={hatch} />
+      {squares.map((s) => (
+        <path
+          key={s.index}
+          d={s.path}
+          fill={s.coloured ? `url(#${hatch})` : PLAIN}
+          stroke={INK}
+          strokeWidth="0.75"
+          data-coloured={s.coloured ? 'true' : 'false'}
+        />
+      ))}
+      {tenthLines().map((l, i) => (
+        <line key={i} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={INK} strokeWidth="1.75" />
+      ))}
+      <rect
+        x="5"
+        y="5"
+        width={HUNDRED_SIZE - 10}
+        height={HUNDRED_SIZE - 10}
+        fill="none"
+        stroke={INK}
+        strokeWidth="2.5"
+      />
+      <path
+        d={hundredOutline(h)}
+        fill="none"
+        stroke={INK}
+        strokeWidth="5"
+        strokeLinejoin="round"
+        data-testid="fb-hundred-outline"
+      />
     </svg>
   );
 }

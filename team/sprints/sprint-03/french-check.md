@@ -902,3 +902,27 @@ wrong" or "I have an idea", write a few words, Send. The parent reads them on th
 | * Done: remove the report from {{name}} (screen reader name) | Traité : retirer le message de {{name}} | `admin:reports.doneLabel` |  |  |
 | Copy all / Copied | Tout copier / Copié | `admin:reports.copyAll`, `admin:reports.copied` |  |  |
 | * Could not copy. Try again. | Impossible de copier. Réessayez. | `admin:reports.copyFailed` |  |  |
+
+### Fraction bakery levels 6-7: percent and decimals (ENH-0049)
+
+Level 6 asks "3/4 = ? %" and "75 % = ?"; level 7 mixes in decimals ("0,75") and hundredths (7/100).
+A wrong answer colours a 10 x 10 chocolate bar and shows `3/4 = 75/100 = 75 % = 0,75`. Numbers like
+"75 %" and "0,75" are written by the browser's French number format. Rows marked * were not in the item's table.
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| What percent is it? | Ça fait combien de pour cent ? | `app.fraction-bakery:question.toPercent` |  |  |
+| Which fraction is it? | C’est quelle fraction ? | `app.fraction-bakery:question.whichFraction` |  |  |
+| Write it as a decimal. | Écris-le sous forme de nombre décimal. | `app.fraction-bakery:question.toDecimal` |  |  |
+| Percent means “out of 100”. | « Pour cent » veut dire « sur 100 ». | `app.fraction-bakery:why.percentMeans` |  |  |
+| {{dec}} is {{h}} hundredths. | {{dec}}, c’est {{h}} centièmes. | `app.fraction-bakery:why.decimalIs_other` |  |  |
+| percent | les pourcentages | `app.fraction-bakery:levelName.6` |  |  |
+| decimals and percent | les nombres décimaux et les pourcentages | `app.fraction-bakery:levelName.7` |  |  |
+| * {{dec}} is {{h}} hundredth. | {{dec}}, c’est {{h}} centième. | `app.fraction-bakery:why.decimalIs_one` |  |  |
+| * Colour {{fraction}} of the chocolate bar: that is {{h}} squares of 100, so {{h}} hundredths. | Colorie {{fraction}} de la tablette de chocolat : ça fait {{h}} carrés sur 100, donc {{h}} centièmes. | `app.fraction-bakery:why.hundred_other` |  |  |
+| * Colour {{fraction}} of the chocolate bar: that is {{h}} square of 100, so {{h}} hundredth. | Colorie {{fraction}} de la tablette de chocolat : ça fait {{h}} carré sur 100, donc {{h}} centième. | `app.fraction-bakery:why.hundred_one` |  |  |
+| * Not {{wrong}} hundredths: that is {{wrongDec}}. | Pas {{wrong}} centièmes : ça, c’est {{wrongDec}}. | `app.fraction-bakery:why.slip_other` |  |  |
+| * Not {{wrong}} hundredth: that is {{wrongDec}}. | Pas {{wrong}} centième : ça, c’est {{wrongDec}}. | `app.fraction-bakery:why.slip_one` |  |  |
+| * {{count}} of 100 equal squares are coloured. | {{count}} carrés égaux sur 100 sont coloriés. | `app.fraction-bakery:say.hundred_other` |  |  |
+| * {{count}} of 100 equal squares is coloured. | {{count}} carré égal sur 100 est colorié. | `app.fraction-bakery:say.hundred_one` |  |  |
+| * {{a}} is {{pct}} and {{dec}}. | {{a}}, c’est {{pct}} et {{dec}}. | `app.fraction-bakery:say.chain` |  |  |

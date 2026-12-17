@@ -5,10 +5,15 @@ import {
   BAR_WIDTH,
   barCutLines,
   barPieces,
+  HUNDRED_SIZE,
+  hundredOutline,
+  hundredSquares,
   PIZZA_R,
   PIZZA_SIZE,
   pizzaCutLines,
   pizzaSlices,
+  SQUARE,
+  tenthLines,
 } from './geometry';
 import { explain } from './explain';
 
@@ -187,5 +192,69 @@ describe('explain equal fractions and simplest form (ENH-0048)', () => {
       { key: 'divide', params: { g: 2 } },
       { key: 'still', params: { g: 4 } },
     ]);
+  });
+});
+
+describe('the 100-square chocolate bar (ENH-0049)', () => {
+  it('100 equal squares in 10 columns, the first h coloured column by column', () => {
+    const sq = hundredSquares(75);
+    expect(sq).toHaveLength(100);
+    expect(sq.filter((s) => s.coloured)).toHaveLength(75);
+    // 7 whole columns (tenths) and the top 5 squares of the 8th.
+    expect(sq.filter((s) => s.coloured && s.column < 7)).toHaveLength(70);
+    expect(sq.filter((s) => s.coloured && s.column === 7).map((s) => s.row)).toEqual([
+      0, 1, 2, 3, 4,
+    ]);
+    expect(sq.filter((s) => s.column >= 8).every((s) => !s.coloured)).toBe(true);
+    expect(SQUARE * 10).toBeLessThanOrEqual(HUNDRED_SIZE);
+    expect(new Set(sq.map((s) => `${s.column},${s.row}`)).size).toBe(100);
+    expect(tenthLines()).toHaveLength(9);
+  });
+
+  it('the thick outline follows whole columns, then the part column', () => {
+    expect(hundredOutline(40)).toBe('M5 5H85V205H5Z');
+    expect(hundredOutline(75)).toBe('M5 5H165V105H145V205H5Z');
+    expect(hundredOutline(7)).toBe('M5 5H25V145H5V205H5Z');
+  });
+});
+
+describe('explain percent and decimals (ENH-0049)', () => {
+  const bar = { shape: 'bar' as const };
+
+  it('percent: the bar with h squares, counted as hundredths, "percent means out of 100"', () => {
+    expect(explain({ ...bar, kind: 'toPercent', n: 3, d: 4 }, 34)).toEqual({
+      type: 'hundred',
+      fraction: { n: 3, d: 4 },
+      h: 75,
+      lines: [
+        { key: 'hundred', params: { count: 75, h: 75 } },
+        { key: 'percentMeans', params: {} },
+      ],
+    });
+    expect(explain({ ...bar, kind: 'fromPercent', n: 1, d: 100 }, { n: 1, d: 10 }).lines).toEqual([
+      { key: 'hundred', params: { count: 1, h: 1 } },
+      { key: 'percentMeans', params: {} },
+    ]);
+  });
+
+  it('decimal: "0.4 is 40 hundredths", and the slip line only for the tenths/hundredths slip', () => {
+    const q = { ...bar, kind: 'toDecimal' as const, n: 2, d: 5 };
+    expect(explain(q, 4).lines).toEqual([
+      { key: 'hundred', params: { count: 40, h: 40 } },
+      { key: 'decimalIs', params: { count: 40, h: 40 } },
+      { key: 'slip', params: { count: 4, wrong: 4 } },
+    ]);
+    expect(explain(q, 60).lines.map((l) => l.key)).toEqual(['hundred', 'decimalIs']);
+    const from = { ...bar, kind: 'fromDecimal' as const, n: 1, d: 10 };
+    expect(explain(from, { n: 1, d: 100 }).lines.at(-1)).toEqual({
+      key: 'slip',
+      params: { count: 1, wrong: 1 },
+    });
+    expect(explain(from, { n: 1, d: 5 }).lines.map((l) => l.key)).toEqual(['hundred', 'decimalIs']);
+    const tiny = { ...bar, kind: 'toDecimal' as const, n: 7, d: 100 };
+    expect(explain(tiny, 70).lines.at(-1)).toEqual({
+      key: 'slip',
+      params: { count: 70, wrong: 70 },
+    });
   });
 });

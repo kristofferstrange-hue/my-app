@@ -137,3 +137,11 @@ New backlog items: none
 Blockers / needs from human: none
 Main owner: tech-lead until CI and Deploy staging on this push are green.
 Retro note: Reusing the f:<id> pattern kept the review short.
+
+## Handoff — developer — ENH-0049
+Outcome: done (in-review)
+Changed: branch `feat/ENH-0049-percent-decimals`; `src/apps/fraction-bakery/**` (levels 6-7: toPercent/fromPercent/toDecimal/fromDecimal in whole hundredths, 100-square bar + chain + slip line, `logic/format.ts` with Intl.NumberFormat, en/nb/fr), `e2e/fraction-bakery.spec.ts`, CHANGELOG, sprint-03 french-check rows
+Tests: lint + typecheck green; vitest 1879/1879; test:scripts 83/83; e2e fraction-bakery, layout, language, a11y, back-to-menu, french on 3 projects (CI fonts, CI=1 build, port 4520): 213 passed, 18 skipped (by design), 0 failed, 0 flaky
+New backlog items: none
+Blockers / needs from human: none. Rollback note in the item: v0.13.0 shows/plays a stored level 6-7 as 5; an open L6/7 round gets 400 once.
+Retro note: the 320/200 whole-word check caught nb "sjokoladeplata:" (273 px) before review; fixed-seed cases per string variant paid off.

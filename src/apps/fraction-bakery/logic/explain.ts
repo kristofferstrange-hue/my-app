@@ -4,11 +4,14 @@ import {
   firstOf,
   gcd,
   HALF,
+  hundredthsOf,
+  isDecimalKind,
   isSwapped,
   sameValue,
   scaledOf,
   secondOf,
   simplest,
+  slipOf,
   type Choice,
   type Fraction,
   type Question,
@@ -32,6 +35,11 @@ import {
  *   every slice of the other into k (thin cut lines), so the coloured area is visibly the same,
  *   and the equation line `2/4 = (2 × 2)/(4 × 2) = 4/8` or `6/8 = (6 : 2)/(8 : 2) = 3/4`.
  *   Simplify also says "You can still divide by 4." when the kid picked 12/16 for 6/8.
+ * - percent and decimal (ENH-0049): the 10 x 10 chocolate bar with h of its 100 squares coloured
+ *   (whole columns are tenths), the chain `3/4 = 75/100 = 75 % = 0.75`, "3/4 of the bar is 75 of
+ *   the 100 squares", "Percent means "out of 100"" or "0.75 is 75 hundredths", and for the
+ *   tenths/hundredths slip (0.04 or 4/100 for 0.4) "Not 4 hundredths: that is 0.04". The client
+ *   formats the percents and decimals for the locale (`h`, `wrong` are whole hundredths).
  */
 
 export interface Line {
@@ -57,13 +65,46 @@ export type Explanation =
       pictures: [{ fraction: Fraction; cut: number }, { fraction: Fraction; cut: number }];
       equation: Equation;
       lines: Line[];
+    }
+  | {
+      type: 'hundred';
+      /** The fraction asked about, and the same amount in hundredths (1..99). */
+      fraction: Fraction;
+      h: number;
+      lines: Line[];
     };
 
 const HALF_KEY: Record<Relation, string> = { gt: 'more', lt: 'less', eq: 'exactly' };
 
+/** The kid's pick as whole hundredths, if it is a percent, a decimal or a fraction of 100. */
+function pickedHundredths(chosen: Choice | undefined): number | null {
+  if (typeof chosen === 'number') return chosen;
+  if (chosen && typeof chosen === 'object' && 100 % chosen.d === 0) {
+    return hundredthsOf(chosen);
+  }
+  return null;
+}
+
 export function explain(q: Question, chosen?: Choice): Explanation {
   const f = firstOf(q);
   switch (q.kind) {
+    case 'toPercent':
+    case 'fromPercent':
+    case 'toDecimal':
+    case 'fromDecimal': {
+      const h = hundredthsOf(f);
+      const lines: Line[] = [{ key: 'hundred', params: { count: h, h } }];
+      if (isDecimalKind(q.kind)) {
+        lines.push({ key: 'decimalIs', params: { count: h, h } });
+        const slip = slipOf(h);
+        if (slip !== null && pickedHundredths(chosen) === slip) {
+          lines.push({ key: 'slip', params: { count: slip, wrong: slip } });
+        }
+      } else {
+        lines.push({ key: 'percentMeans', params: {} });
+      }
+      return { type: 'hundred', fraction: f, h, lines };
+    }
     case 'name':
     case 'pick': {
       const lines: Line[] = [
@@ -117,7 +158,7 @@ export function explain(q: Question, chosen?: Choice): Explanation {
       const small = simplest(f);
       const lines: Line[] = [{ key: 'divide', params: { g } }];
       // 12/16 for 6/8: the right size, but not simplest yet.
-      if (chosen !== undefined && typeof chosen !== 'string' && sameValue(chosen, f)) {
+      if (chosen !== undefined && typeof chosen === 'object' && sameValue(chosen, f)) {
         const left = gcd(chosen.n, chosen.d);
         if (left > 1) lines.push({ key: 'still', params: { g: left } });
       }
