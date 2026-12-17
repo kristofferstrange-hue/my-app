@@ -12,6 +12,7 @@ One line per done backlog item, ending with its ID.
 ### Added
 
 - An hourly uptime check of production `/api/health` (GitHub Actions). If the site is down, the repo owner gets GitHub's "Run failed" e-mail; nothing to set up. Developers only. TASK-0012
+- "Tell us": a small button at the bottom of every signed-in page (home, every game, My rewards, settings, admin) opens a dialog where a kid picks "Something is wrong" or "I have an idea" and writes up to 500 characters; a round in progress is kept. The page, game, language, version, screen and text size are attached and shown before sending. The admin page lists them first under "Reports (n)" with "Done" and "Copy all". Limits: 5 per kid per hour, 200 stored. Migration 0009 (additive; rolling back to v0.13.x is safe). ENH-0057
 
 ### Changed
 

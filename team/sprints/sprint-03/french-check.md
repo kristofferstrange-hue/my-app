@@ -871,3 +871,34 @@ Note: the item's "parts colorées" became "parts coloriées" (tech-lead review),
 | * The same amount, cut two ways | La même quantité, coupée de deux façons | `app.fraction-bakery:why.pictures` |  |  |
 | * {{a}} is the same as {{b}} (spoken name of the equation line) | {{a}}, c’est la même quantité que {{b}} | `app.fraction-bakery:say.equation` |  |  |
 | * × / ÷ (signs in the equation line) | × / : | `app.fraction-bakery:sign.times / sign.divide` |  |  |
+
+### "Tell us" bug and idea reports (ENH-0057)
+
+A "Tell us" button at the bottom of every signed-in page opens a small dialog: pick "Something is
+wrong" or "I have an idea", write a few words, Send. The parent reads them on the admin page
+(admin rows use "vous", like the rest of the admin page). Rows marked * were not in the item's table.
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Tell us (button and dialog title) | Dis-nous | `report:button`, `report:title` |  |  |
+| Something is wrong | Quelque chose ne marche pas | `report:kind.bug` |  |  |
+| I have an idea | J’ai une idée | `report:kind.idea` |  |  |
+| What happened? What is your idea? | Qu’est-ce qui s’est passé ? Quelle est ton idée ? | `report:message` |  |  |
+| * {{count}} character left (0 or 1) | Encore {{count}} caractère | `report:left_one` |  |  |
+| {{count}} characters left | Encore {{count}} caractères | `report:left_other` |  |  |
+| We also send: page, language, app version, screen size. | On envoie aussi : la page, la langue, la version, la taille de l’écran. | `report:context` |  |  |
+| Send / Cancel | Envoyer / Annuler | `report:send`, `report:cancel` |  |  |
+| * Close (after sending) | Fermer | `report:close` |  |  |
+| Pick one and write a few words. | Choisis une réponse et écris quelques mots. | `report:hint` |  |  |
+| Thanks! A grown-up will read it. | Merci ! Un adulte va le lire. | `report:thanks` |  |  |
+| You have sent a lot of reports. Try again later. | Tu as envoyé beaucoup de messages. Réessaie plus tard. | `report:rateLimited` |  |  |
+| The report box is full. Ask a grown-up to read the reports. | La boîte à messages est pleine. Demande à un adulte de lire les messages. | `report:full` |  |  |
+| Reports ({{count}}) | Messages ({{count}}) | `admin:reports.title` |  |  |
+| * Bugs and ideas the kids sent with "Tell us". Copy them to the team, then press Done. | Les problèmes et les idées envoyés par les enfants avec « Dis-nous ». Copiez-les pour l’équipe, puis appuyez sur Traité. | `admin:reports.intro` |  |  |
+| * Loading reports... | Chargement des messages... | `admin:reports.loading` |  |  |
+| No reports right now. | Aucun message pour l’instant. | `admin:reports.empty` |  |  |
+| * Where / Language / Version / Screen / Text size / When | Où / Langue / Version / Écran / Taille du texte / Quand | `admin:reports.where` ... `admin:reports.when` |  |  |
+| Done | Traité | `admin:reports.done` |  |  |
+| * Done: remove the report from {{name}} (screen reader name) | Traité : retirer le message de {{name}} | `admin:reports.doneLabel` |  |  |
+| Copy all / Copied | Tout copier / Copié | `admin:reports.copyAll`, `admin:reports.copied` |  |  |
+| * Could not copy. Try again. | Impossible de copier. Réessayez. | `admin:reports.copyFailed` |  |  |
