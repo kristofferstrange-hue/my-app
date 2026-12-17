@@ -9,6 +9,10 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Added
+
+- An hourly uptime check of production `/api/health` (GitHub Actions). If the site is down, the repo owner gets GitHub's "Run failed" e-mail; nothing to set up. Developers only. TASK-0012
+
 ### Changed
 
 - `package.json` now requires Node 22.22.0 or newer (react-router needs it), so npm warns on an older Node 22 instead of failing in a confusing way. Developers only. TASK-0026

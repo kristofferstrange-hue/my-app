@@ -4,9 +4,8 @@ Owner of the content: `devops-engineer`. Edited for clarity by `tech-writer`. Ba
 rationale: [ADR-0002](adr/0002-hosting.md). Stack and auth design: [ADR-0001](adr/0001-stack.md).
 
 > **Status:** deploy, rollback, logs, secrets and migrations are filled in from TASK-0001. Sections
-> still marked **TODO** or *planned* depend on features that are not built yet (for example
-> editing users in the admin console, ENH-0008). Do not run a command from a section that is
-> still marked TODO.
+> still marked **TODO** or *planned* depend on features that are not built yet. Do not run a
+> command from a section that is still marked TODO.
 
 All `wrangler` commands below run from the repo root with Node 22 after `npm ci`. Run them either
 logged in (`npx wrangler login`, browser OAuth) or with `CLOUDFLARE_API_TOKEN` and
@@ -388,8 +387,41 @@ What to do instead:
 - Free-plan limits and our expected usage: [ADR-0002](adr/0002-hosting.md). Check dashboard →
   Workers & Pages → Metrics, and D1 → Metrics, if errors appear. On the free plan a limit returns
   errors; it never bills.
-- Uptime: no automated check yet (TASK-0012, waiting for a stakeholder decision). Until then:
-  smoke tests after each deploy, plus a manual `curl …/api/health`.
+- Uptime: the hourly [uptime check](#uptime-check) below, plus the smoke tests after each deploy.
+
+### Uptime check
+
+`.github/workflows/uptime.yml` (TASK-0012) runs every hour at minute 17 (and by hand:
+Actions -> Uptime -> Run workflow). It resolves the production URL with the read-only
+`node .github/scripts/cf-deploy.mjs url --env production` (the same repository secrets as the
+deploy; nothing else to set up), masks the URL in the log, and calls `/api/health` with
+`curl --retry 3 --retry-all-errors --retry-delay 20 --max-time 10`, so a short DNS or connection
+blip is retried too (at most about 2 minutes). The run passes only on HTTP 200 with
+`"status":"ok"`. Anything else fails: site down, `503 degraded` (D1 error), a wrong body, or a URL
+that cannot be resolved (for example an expired `CLOUDFLARE_API_TOKEN`). Permissions:
+`contents: read`; it never deploys or writes anything. Cost: none (public repo, about 720 runs a
+month of about a minute each).
+
+**The e-mail.** A failed run sends GitHub's normal "Run failed: Uptime" e-mail. For scheduled
+workflows GitHub sends it to the user who last changed the `cron` line in the workflow file (the
+repo owner, whose account pushes and merges). It needs the default notification setting
+(GitHub -> Settings -> Notifications -> Actions: e-mail, failed workflows). While production stays
+down, an e-mail arrives every hour.
+
+**First three things to do:**
+
+1. Open the failed run and read the step that failed. "Resolve production URL" failed means a
+   Cloudflare API or secret problem (check the secrets in [Secrets](#secrets); the site itself may be
+   fine). "Check /api/health" failed means the site answered wrongly or not at all.
+2. Open the production site and `/api/health` in a browser and look at the Cloudflare status page.
+   A `503` with `"db":"error"` is a D1 problem; no answer at all is a Worker or platform problem.
+   One failed run followed by a green one is usually a short Cloudflare blip: note it, no action.
+3. If it still fails: follow [Incidents](#incidents) (S1). If the last deploy caused it,
+   [roll back](#roll-back). Run the workflow by hand afterwards to confirm it is green again.
+
+**Paused after 60 days.** GitHub disables scheduled workflows in a public repo after 60 days
+without repository activity (no commits). It sends a warning e-mail first. To turn it back on:
+Actions -> Uptime -> **Enable workflow**. While it is off there is no uptime e-mail.
 
 ## D1 migrations
 
@@ -542,11 +574,10 @@ The pepper is part of every PIN hash. A new pepper means:
 
 Only rotate when the pepper may have leaked.
 
-> **Prerequisite: ENH-0008 in production.** After a rotation the parent can recover their own
-> account with a recovery code, but only ENH-0008 (edit a user in the admin console) lets them
-> give a kid a new PIN. Until ENH-0008 is live in production: **no production `PIN_PEPPER`
-> rotation**, except in a security emergency, and then only with the human's explicit "go" and a
-> plan for resetting each kid's PIN. See [Known risks](#known-risks).
+> **Every PIN must be reset afterwards.** After a rotation the parent recovers their own account
+> with a recovery code, then gives each kid a new PIN with **Edit** in the admin console (ENH-0008,
+> in production since v0.10.1). A production rotation needs the human's explicit "go" and a plan
+> for resetting each kid's PIN. See [Known risks](#known-risks).
 
 Steps:
 
@@ -566,9 +597,9 @@ Steps:
 3. Send the parent the link and the code. The parent sets a new PIN for their own account on
    `/setup` ([admin guide: I forgot my PIN](admin-guide.md#i-forgot-my-pin)). Repeat steps 2
    and 3 for each other grown-up; a new code replaces the previous unused one.
-4. The parent sets a new PIN for every kid in the admin console *(planned, ENH-0008)*. Until
-   ENH-0008, there is no way to give a kid a new PIN: a kid who is still signed in keeps playing
-   (sessions survive), and a signed-out kid cannot sign in again.
+4. The parent sets a new PIN for every kid with **Edit** in the admin console (ENH-0008). Until
+   then, a kid who is still signed in keeps playing (sessions survive), and a signed-out kid cannot
+   sign in.
 
 No admin session is needed before the rotation: the recovery code works without one.
 
@@ -640,8 +671,8 @@ Locally: `npm run admin:code -- --env local --purpose recovery`
 
 ### For a learner (kid)
 
-*Planned (ENH-0008); the admin console cannot edit users yet.* An admin will edit the user in the
-admin console and set a new PIN. This signs the user out on all devices. See the
+An admin presses **Edit** for the user in the admin console and sets a new PIN (ENH-0008, since
+v0.10.1). This signs the user out on all devices and clears the user's login locks. See the
 [admin guide](admin-guide.md#edit-a-user). A recovery code never works for a kid's username.
 
 ## Login is rate-limited
@@ -740,11 +771,10 @@ Roll back by setting the old value again. PINs already rehashed at the higher co
 
 ## Known risks
 
-- **A `PIN_PEPPER` rotation locks out signed-out kids until ENH-0008.** A rotation invalidates
-  every PIN. Grown-ups recover with a recovery code, but kids can only get a new PIN through the
-  admin console (ENH-0008, not built yet). Until ENH-0008 is in production, do not rotate the
-  production pepper except in a security emergency, with the human's "go" and a plan for each
-  kid's PIN. Details: [Rotate `PIN_PEPPER`](#rotate-pin_pepper).
+- **A `PIN_PEPPER` rotation locks out signed-out kids until a parent resets their PIN.** A
+  rotation invalidates every PIN. Grown-ups recover with a recovery code; kids get a new PIN from a
+  parent through **Edit** in the admin console (ENH-0008). Rotate the production pepper only with
+  the human's "go" and a plan for each kid's PIN. Details: [Rotate `PIN_PEPPER`](#rotate-pin_pepper).
 - **Deleting the Worker or its `PIN_PEPPER` secret by hand has the same effect as a rotation**:
   the next deploy generates a new pepper.
 

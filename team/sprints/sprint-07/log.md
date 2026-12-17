@@ -41,3 +41,11 @@ Tests: lint pass; test:scripts 83/83. Docs only (paths-ignored, no CI/staging ru
 New backlog items: none
 Blockers / needs from human: none
 Retro note: Docs that cite the i18n key or constant make spot-checks a one-grep job.
+
+## Handoff — devops-engineer — TASK-0012
+Outcome: done (in review; the last AC, a `workflow_dispatch` run on main after merge, is still to do)
+Changed: branch `chore/TASK-0012-uptime`: new .github/workflows/uptime.yml, docs/runbook.md (new "Uptime check" section, monitoring line, stale ENH-0008 "planned"/"not built" lines), CHANGELOG.md, team/backlog/TASK-0012.md
+Tests: lint pass; test:scripts 83/83 pass. Both workflow steps were run locally against a mock Cloudflare API and health endpoint on port 4516: up = pass; 503 degraded, non-JSON body, missing secrets, no workers.dev subdomain and connection refused = fail. The URL was masked in every case.
+New backlog items: none
+Blockers / needs from human: none. The workflow-file write was not blocked. GitHub e-mails the user who last changed the cron line about scheduled runs, so that is whoever's account merges this (the repo owner).
+Retro note: Running the step scripts locally against a mock caught that the url command prints the URL itself, so the uptime step had to send that output to a temp dir before masking.
