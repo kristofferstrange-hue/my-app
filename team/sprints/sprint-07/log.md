@@ -41,3 +41,12 @@ Tests: lint pass; test:scripts 83/83. Docs only (paths-ignored, no CI/staging ru
 New backlog items: none
 Blockers / needs from human: none
 Retro note: Docs that cite the i18n key or constant make spot-checks a one-grep job.
+
+## Handoff — developer (dev D) — BUG-0043
+Outcome: done
+Changed: branch fix/BUG-0043-tell-time-wrap: src/apps/tell-time/client/tell-time.css, e2e/tell-time.spec.ts, CHANGELOG.md, team/backlog/BUG-0043.md
+Root cause: `.tt-why__hour24` is a `p`, so the global `.hello p` (1.125rem) beat its 7.5vw cap (ENH-0055). Also "Horloge" spilled 2 px in the right clock at 375/200.
+Tests: lint, typecheck pass; unit 1857/1857 + scripts 83/83; e2e tell-time + layout + a11y + mascot + language on 3 projects 255/255, 0 flaky (CI mode, CI fonts). New test was red before the fix. Normal-text screenshots at 1280/820/375 pixel-identical before and after.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: The "cap doesn't hold" symptom was the `.hello p` specificity bug again; flipping the live rule in the browser finds these quickly.
