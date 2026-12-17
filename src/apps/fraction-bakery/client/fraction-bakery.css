@@ -584,3 +584,40 @@
     animation: none;
   }
 }
+
+/* ---- ENH-0049: percent and decimals on the 100-square chocolate bar ---- */
+
+/* "75 %", "0,75" and "? %" in the question: as big as a question fraction, never split. */
+.fb-value {
+  margin: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #1e1b4b;
+}
+
+.fb-value--big {
+  font-size: clamp(2rem, 10vw, 2.75rem);
+  line-height: 1.1;
+}
+
+.fb-value .fb-frac__blank {
+  display: inline-block;
+  min-width: 1.2em;
+  text-align: center;
+}
+
+/* The 10 x 10 bar: square, centred, small enough that the chain line follows on screen. */
+.fb-hundred.fb-pic--why {
+  display: block;
+  width: min(13rem, 100%);
+  height: auto;
+  margin: 0 auto 0.5rem;
+}
+
+/* `3/4 = 75/100 = 75 % = 0,75`: wraps between the parts only. */
+.fb-chain__value {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

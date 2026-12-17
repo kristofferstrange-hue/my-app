@@ -8,6 +8,10 @@ import {
   EQUIV_BASES,
   equivOptions,
   gcd,
+  hundredOptions,
+  HUNDRED_DENOMS,
+  HUNDREDTHS,
+  hundredthsOf,
   isRightChoice,
   isSwapped,
   isValidChoice,
@@ -16,6 +20,7 @@ import {
   MAX_LEVEL,
   nameOptions,
   OPTION_COUNT,
+  PERCENT_BASES,
   pickOptions,
   questionKey,
   ROUND_LENGTH,
@@ -25,6 +30,7 @@ import {
   SIMPLIFIABLE,
   simplest,
   simplifyOptions,
+  slipOf,
   SMALL_DENOMS,
   type AskedQuestion,
   type Fraction,
@@ -211,10 +217,10 @@ describe('makeRound (property test over many seeds)', () => {
     }
   });
 
-  it('the same seed gives the same round; a stored level above 5 plays level 5', () => {
-    expect(MAX_LEVEL).toBe(5);
+  it('the same seed gives the same round; a stored level above 7 plays level 7', () => {
+    expect(MAX_LEVEL).toBe(7);
     expect(makeRound(2, seededRng(5))).toEqual(makeRound(2, seededRng(5)));
-    expect(makeRound(9, seededRng(5))).toEqual(makeRound(5, seededRng(5)));
+    expect(makeRound(9, seededRng(5))).toEqual(makeRound(7, seededRng(5)));
   });
 
   it('level 4 (ENH-0048): equal fractions, 4 "?/8", 3 "3/?", 3 pictures, both shapes, no pair twice', () => {
@@ -369,5 +375,154 @@ describe('equal fractions and simplest form (ENH-0048)', () => {
     }
     expect(simplifyOptions({ n: 6, d: 8 }, seededRng(1))).toContainEqual({ n: 12, d: 16 });
     expect(simplifyOptions({ n: 8, d: 12 }, seededRng(1))).toContainEqual({ n: 4, d: 6 });
+  });
+});
+
+describe('percent and decimals on the 100-square bar (ENH-0049)', () => {
+  const q = (kind: Question['kind'], n: number, d: number): Question => ({
+    kind,
+    shape: 'bar',
+    n,
+    d,
+  });
+
+  it('every question fraction is a whole number of hundredths (no floats)', () => {
+    expect(PERCENT_BASES.map((f) => `${f.n}/${f.d}`)).toEqual([
+      '1/2',
+      '1/4',
+      '3/4',
+      '1/5',
+      '2/5',
+      '3/5',
+      '4/5',
+      '1/10',
+      '3/10',
+      '7/10',
+      '9/10',
+    ]);
+    expect(HUNDREDTHS).toHaveLength(40);
+    for (const f of [...PERCENT_BASES, ...HUNDREDTHS]) {
+      const h = hundredthsOf(f);
+      expect(Number.isInteger(h) && h >= 1 && h <= 99, `${f.n}/${f.d}`).toBe(true);
+      expect(h * f.d).toBe(f.n * 100);
+    }
+  });
+
+  it('right answers: 3/4 = 75 % = 0.75; 75 % and 0.4 are 3/4 and 2/5 (any equal fraction)', () => {
+    expect(answerOf(q('toPercent', 3, 4))).toBe(75);
+    expect(answerOf(q('toDecimal', 7, 100))).toBe(7);
+    expect(isRightChoice(q('toPercent', 3, 4), 75)).toBe(true);
+    expect(isRightChoice(q('toPercent', 3, 4), 34)).toBe(false);
+    expect(isRightChoice(q('toDecimal', 2, 5), 40)).toBe(true);
+    expect(isRightChoice(q('toDecimal', 2, 5), 4)).toBe(false);
+    expect(isRightChoice(q('fromPercent', 3, 4), { n: 3, d: 4 })).toBe(true);
+    expect(isRightChoice(q('fromPercent', 3, 4), { n: 75, d: 100 })).toBe(true);
+    expect(isRightChoice(q('fromPercent', 3, 4), { n: 3, d: 5 })).toBe(false);
+    expect(isRightChoice(q('fromDecimal', 2, 5), { n: 4, d: 10 })).toBe(true);
+    expect(isRightChoice(q('fromDecimal', 2, 5), { n: 4, d: 100 })).toBe(false);
+    expect(isRightChoice(q('fromDecimal', 2, 5), 40)).toBe(false);
+  });
+
+  it('accepts only questions the game can ask: the bar, simplest form, d goes into 100', () => {
+    for (const kind of ['toPercent', 'fromPercent', 'toDecimal', 'fromDecimal'] as const) {
+      expect(isValidQuestion(q(kind, 3, 4))).toBe(true);
+      expect(isValidQuestion(q(kind, 7, 100))).toBe(true);
+      expect(isValidQuestion({ ...q(kind, 3, 4), shape: 'pizza' })).toBe(false);
+      expect(isValidQuestion(q(kind, 2, 4))).toBe(false); // not simplest: 1/2 is asked
+      expect(isValidQuestion(q(kind, 25, 100))).toBe(false);
+      expect(isValidQuestion(q(kind, 1, 3))).toBe(false); // 33.3 %: not whole hundredths
+      expect(isValidQuestion(q(kind, 3, 8))).toBe(false);
+      expect(isValidQuestion(q(kind, 1, 20))).toBe(false); // a cut we never ask
+      expect(isValidQuestion(q(kind, 0, 10))).toBe(false);
+      expect(isValidQuestion(q(kind, 10, 10))).toBe(false);
+      expect(isValidQuestion(q(kind, 101, 100))).toBe(false);
+      expect(isValidQuestion({ ...q(kind, 1, 2), k: 2 })).toBe(false);
+      expect(isValidQuestion({ ...q(kind, 1, 2), blank: 'n' })).toBe(false);
+      expect(isValidQuestion({ ...q(kind, 1, 2), n2: 1, d2: 4 })).toBe(false);
+    }
+  });
+
+  it('a choice must fit the kind: whole hundredths 1..99, or a fraction of a d into 100', () => {
+    const toP = q('toPercent', 3, 4);
+    for (const ok of [1, 34, 75, 99]) expect(isValidChoice(toP, ok)).toBe(true);
+    for (const bad of [0, 100, 75.5, -1, '75', 'eq', { n: 3, d: 4 }, null])
+      expect(isValidChoice(toP, bad), JSON.stringify(bad)).toBe(false);
+    const fromD = q('fromDecimal', 2, 5);
+    for (const ok of [
+      { n: 2, d: 5 },
+      { n: 4, d: 100 },
+      { n: 99, d: 100 },
+    ])
+      expect(isValidChoice(fromD, ok)).toBe(true);
+    for (const bad of [40, { n: 1, d: 3 }, { n: 5, d: 5 }, { n: 1, d: 20 }, { n: 0, d: 4 }, 'gt'])
+      expect(isValidChoice(fromD, bad), JSON.stringify(bad)).toBe(false);
+  });
+
+  it('slipOf: 0.4 is not 4 hundredths, 0.07 is not 70; none for 0.75', () => {
+    expect(slipOf(40)).toBe(4);
+    expect(slipOf(10)).toBe(1);
+    expect(slipOf(7)).toBe(70);
+    expect(slipOf(75)).toBeNull();
+  });
+
+  it('options: 4 different, one right, none the same size, the traps, for every fraction and kind', () => {
+    const rng = seededRng(3);
+    for (const f of [...PERCENT_BASES, ...HUNDREDTHS])
+      for (const kind of ['toPercent', 'fromPercent', 'toDecimal', 'fromDecimal'] as const) {
+        const question = q(kind, f.n, f.d);
+        const opts = hundredOptions(question, rng, HUNDRED_DENOMS);
+        const what = `${kind} ${f.n}/${f.d}`;
+        expect(opts, what).toHaveLength(OPTION_COUNT);
+        expect(new Set(opts.map(choiceKey)).size, what).toBe(OPTION_COUNT);
+        expect(
+          opts.filter((o) => isRightChoice(question, o)),
+          what,
+        ).toHaveLength(1);
+        for (const o of opts) expect(isValidChoice(question, o), what).toBe(true);
+        if (kind === 'fromPercent' || kind === 'fromDecimal') {
+          const sizes = opts.map((o) => hundredthsOf(o as Fraction));
+          expect(new Set(sizes).size, what).toBe(OPTION_COUNT);
+          // The right one is shown in simplest form (the question's own n/d).
+          expect(opts.map(choiceKey), what).toContain(`${f.n}/${f.d}`);
+        }
+      }
+    const keys = (kind: Question['kind'], n: number, d: number) =>
+      hundredOptions(q(kind, n, d), seededRng(1), HUNDRED_DENOMS).map(choiceKey);
+    expect(keys('toPercent', 3, 4)).toEqual(expect.arrayContaining(['75', '34', '3', '25']));
+    expect(keys('toDecimal', 2, 5)).toContain('4'); // 0.04 for 0.4
+    expect(keys('toDecimal', 7, 100)).toContain('70'); // 0.7 for 0.07
+    expect(keys('fromDecimal', 2, 5)).toContain('4/100');
+    expect(keys('fromPercent', 3, 4)).toContain('1/4');
+  });
+
+  it('level 6: 5 "n/d = ? %" and 5 "h % = ?", halves to tenths, no fraction twice', () => {
+    for (const seed of SEEDS.slice(0, 100)) {
+      const round = makeRound(6, seededRng(seed));
+      expect(round.filter((x) => x.kind === 'toPercent')).toHaveLength(5);
+      expect(round.filter((x) => x.kind === 'fromPercent')).toHaveLength(5);
+      expect(round.every((x) => x.shape === 'bar' && [2, 4, 5, 10].includes(x.d))).toBe(true);
+      expect(new Set(round.map((x) => `${x.n}/${x.d}`)).size).toBe(ROUND_LENGTH);
+      for (const x of round)
+        for (const o of x.options) if (typeof o === 'object') expect(o.d).toBeLessThan(100);
+    }
+  });
+
+  it('level 7: decimals and percent mixed, 4 in hundredths, no fraction twice', () => {
+    for (const seed of SEEDS.slice(0, 100)) {
+      const round = makeRound(7, seededRng(seed));
+      const count = (k: string) => round.filter((x) => x.kind === k).length;
+      expect([count('toDecimal'), count('fromDecimal')]).toEqual([3, 3]);
+      expect([count('toPercent'), count('fromPercent')]).toEqual([2, 2]);
+      expect(round.filter((x) => x.d === 100)).toHaveLength(4);
+      expect(new Set(round.map((x) => `${x.n}/${x.d}`)).size).toBe(ROUND_LENGTH);
+    }
+  });
+
+  it('roundKey: the 4 kinds of one fraction are one question', () => {
+    const keys = (['toPercent', 'fromPercent', 'toDecimal', 'fromDecimal'] as const).map((k) =>
+      roundKey(q(k, 3, 4)),
+    );
+    expect(new Set(keys).size).toBe(1);
+    expect(roundKey(q('toPercent', 1, 4))).not.toBe(keys[0]);
   });
 });

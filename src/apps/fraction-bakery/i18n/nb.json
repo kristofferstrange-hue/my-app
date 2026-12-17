@@ -8,14 +8,20 @@
     "compare": "Hvilken er størst?",
     "missing": "Finn tallet som mangler.",
     "same": "Hvilket bilde viser like mye?",
-    "simplify": "Skriv den på enklest mulig form."
+    "simplify": "Skriv den på enklest mulig form.",
+    "toPercent": "Hvor mange prosent er det?",
+    "toDecimal": "Skriv det som desimaltall.",
+    "whichFraction": "Hvilken brøk er det?"
   },
   "say": {
     "fraction": "{{n}} av {{d}}",
     "pizza": "{{n}} av {{d}} like store biter er farget.",
     "bar": "{{n}} av {{d}} like store biter er farget.",
     "pair": "De to brøkene",
-    "equation": "{{a}} er det samme som {{b}}"
+    "equation": "{{a}} er det samme som {{b}}",
+    "hundred_one": "{{count}} av 100 like store ruter er farget.",
+    "hundred_other": "{{count}} av 100 like store ruter er farget.",
+    "chain": "{{a}} er {{pct}} og {{dec}}."
   },
   "sign": {
     "times": "·",
@@ -50,7 +56,9 @@
     "2": "mindre biter og halvparten",
     "3": "å sammenligne brøker",
     "4": "like store brøker",
-    "5": "å forkorte brøker"
+    "5": "å forkorte brøker",
+    "6": "prosent",
+    "7": "desimaltall og prosent"
   },
   "why": {
     "title": "La oss se på bitene",
@@ -81,6 +89,13 @@
     "cutEvery": "Del hver bit i {{k}}: da blir det {{k}} ganger så mange biter, og {{k}} ganger så mange fargede. Mengden er den samme.",
     "divide": "Del tallet øverst og tallet nederst med {{g}}.",
     "still": "Du kan dele med {{g}} en gang til.",
+    "hundred_one": "Farg {{fraction}} av sjokoladeplata: det er {{h}} rute av 100, altså {{h}} hundredel.",
+    "hundred_other": "Farg {{fraction}} av sjokoladeplata: det er {{h}} ruter av 100, altså {{h}} hundredeler.",
+    "percentMeans": "Prosent betyr «av 100».",
+    "decimalIs_one": "{{dec}} er {{h}} hundredel.",
+    "decimalIs_other": "{{dec}} er {{h}} hundredeler.",
+    "slip_one": "Ikke {{wrong}} hundredel: det er {{wrongDec}}.",
+    "slip_other": "Ikke {{wrong}} hundredeler: det er {{wrongDec}}.",
     "gotIt": "Skjønner!"
   },
   "next": "Neste",

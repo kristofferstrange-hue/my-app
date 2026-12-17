@@ -8,14 +8,20 @@
     "compare": "Laquelle est la plus grande ?",
     "missing": "Trouve le nombre qui manque.",
     "same": "Quelle image montre la même quantité ?",
-    "simplify": "Écris-la sous sa forme la plus simple."
+    "simplify": "Écris-la sous sa forme la plus simple.",
+    "toPercent": "Ça fait combien de pour cent ?",
+    "toDecimal": "Écris-le sous forme de nombre décimal.",
+    "whichFraction": "C’est quelle fraction ?"
   },
   "say": {
     "fraction": "{{n}} sur {{d}}",
     "pizza": "{{n}} parts égales sur {{d}} sont coloriées.",
     "bar": "{{n}} parts égales sur {{d}} sont coloriées.",
     "pair": "Les deux fractions",
-    "equation": "{{a}}, c’est la même quantité que {{b}}"
+    "equation": "{{a}}, c’est la même quantité que {{b}}",
+    "hundred_one": "{{count}} carré égal sur 100 est colorié.",
+    "hundred_other": "{{count}} carrés égaux sur 100 sont coloriés.",
+    "chain": "{{a}}, c’est {{pct}} et {{dec}}."
   },
   "sign": {
     "times": "×",
@@ -50,7 +56,9 @@
     "2": "les parts plus fines et la moitié",
     "3": "la comparaison des fractions",
     "4": "les fractions égales",
-    "5": "la forme la plus simple"
+    "5": "la forme la plus simple",
+    "6": "les pourcentages",
+    "7": "les nombres décimaux et les pourcentages"
   },
   "why": {
     "title": "Regardons les parts",
@@ -81,6 +89,13 @@
     "cutEvery": "Coupe chaque part en {{k}} : il y a {{k}} fois plus de parts, et {{k}} fois plus de parts coloriées. La quantité ne change pas.",
     "divide": "Divise le nombre du haut et celui du bas par {{g}}.",
     "still": "Tu peux encore diviser par {{g}}.",
+    "hundred_one": "Colorie {{fraction}} de la tablette de chocolat : ça fait {{h}} carré sur 100, donc {{h}} centième.",
+    "hundred_other": "Colorie {{fraction}} de la tablette de chocolat : ça fait {{h}} carrés sur 100, donc {{h}} centièmes.",
+    "percentMeans": "« Pour cent » veut dire « sur 100 ».",
+    "decimalIs_one": "{{dec}}, c’est {{h}} centième.",
+    "decimalIs_other": "{{dec}}, c’est {{h}} centièmes.",
+    "slip_one": "Pas {{wrong}} centième : ça, c’est {{wrongDec}}.",
+    "slip_other": "Pas {{wrong}} centièmes : ça, c’est {{wrongDec}}.",
     "gotIt": "J’ai compris"
   },
   "next": "Suivant",

@@ -23,13 +23,52 @@
  * A half or compare answer is `'gt' | 'lt' | 'eq'`: `gt` = more than half / the first is bigger,
  * `lt` = less than half / the second is bigger, `eq` = exactly half / they are the same.
  *
+ * ENH-0049 adds four kinds on the 100-square chocolate bar, all drawn as `bar`, with n/d in its
+ * simplest form and d from 2, 4, 5, 10, 100 (so it is a whole number h of hundredths):
+ *
+ * | kind          | shown                | answers                 | right                      |
+ * |---------------|----------------------|-------------------------|----------------------------|
+ * | `toPercent`   | n/d = ? %            | 4 percents (h, 1..99)   | h = 100 n / d              |
+ * | `fromPercent` | h %                  | 4 fractions             | the same amount as h/100   |
+ * | `toDecimal`   | n/d, "as a decimal"  | 4 decimals (h, 1..99)   | h = 100 n / d              |
+ * | `fromDecimal` | 0,h                  | 4 fractions             | the same amount as h/100   |
+ *
+ * Percents and decimals travel as whole hundredths (75 for 75 % and for 0.75), never floats;
+ * the client only formats them for the locale.
+ *
  * Fractions are compared with whole numbers only (cross-multiplication), never floats.
  * "Name it" needs the exact n/d: 2 of 4 slices is 2/4, not 1/2. "Simplest form" needs a fraction
  * of the same size (cross-multiplication) whose top and bottom share no factor (gcd = 1).
  */
 
-export const KINDS = ['name', 'pick', 'half', 'compare', 'equiv', 'simplify'] as const;
+export const KINDS = [
+  'name',
+  'pick',
+  'half',
+  'compare',
+  'equiv',
+  'simplify',
+  'toPercent',
+  'fromPercent',
+  'toDecimal',
+  'fromDecimal',
+] as const;
 export type Kind = (typeof KINDS)[number];
+
+/** ENH-0049: the kinds asked on the 100-square bar (levels 6-7). */
+export const HUNDRED_KINDS = ['toPercent', 'fromPercent', 'toDecimal', 'fromDecimal'] as const;
+export type HundredKind = (typeof HUNDRED_KINDS)[number];
+export const isHundredKind = (k: unknown): k is HundredKind =>
+  (HUNDRED_KINDS as readonly unknown[]).includes(k);
+/** The answer is a percent or a decimal (whole hundredths), not a fraction. */
+export const answersInHundredths = (k: Kind): boolean => k === 'toPercent' || k === 'toDecimal';
+/** Decimals rather than percents. */
+export const isDecimalKind = (k: Kind): boolean => k === 'toDecimal' || k === 'fromDecimal';
+
+/** ENH-0049: bottom numbers that go evenly into 100 (halves, quarters, fifths, tenths, hundredths). */
+export const HUNDRED_DENOMS = [2, 4, 5, 10, 100] as const;
+/** Level 6 has no hundredths yet. */
+export const PERCENT_DENOMS = [2, 4, 5, 10] as const;
 
 export const SHAPES = ['pizza', 'bar'] as const;
 export type Shape = (typeof SHAPES)[number];
@@ -69,12 +108,16 @@ export interface Question {
   blank?: Blank;
 }
 
-export type Choice = Fraction | Relation;
+/**
+ * A fraction, a relation (half/compare) or, for toPercent/toDecimal (ENH-0049), a whole number
+ * of hundredths 1..99 (75 = 75 % = 0.75).
+ */
+export type Choice = Fraction | Relation | number;
 
 export interface AskedQuestion extends Question {
   /**
-   * name/pick/equiv/simplify: 4 different fractions; half/compare: the 3 relations in a fixed
-   * order.
+   * name/pick/equiv/simplify/fromPercent/fromDecimal: 4 different fractions; half/compare: the 3
+   * relations in a fixed order; toPercent/toDecimal: 4 different numbers of hundredths.
    */
   options: Choice[];
 }
@@ -83,8 +126,11 @@ export interface AskedQuestion extends Question {
 export const ROUND_LENGTH = 10;
 /** Answer buttons on a name or pick question. */
 export const OPTION_COUNT = 4;
-/** Level 4 (equal fractions) and 5 (simplest form) are ENH-0048; ENH-0049 adds levels 6-7. */
-export const MAX_LEVEL = 5;
+/**
+ * Level 4 (equal fractions) and 5 (simplest form) are ENH-0048; 6 (percent) and 7 (decimals and
+ * percent) are ENH-0049. Older builds clamp a stored higher level down to their own MAX_LEVEL.
+ */
+export const MAX_LEVEL = 7;
 
 // ---- whole-number fraction maths ----
 
@@ -132,12 +178,31 @@ export function simplest(f: Fraction): Fraction {
   return { n: f.n / g, d: f.d / g };
 }
 
+/** ENH-0049: n/d as whole hundredths (3/4 -> 75). Only for d that goes into 100. */
+export const hundredthsOf = (f: Fraction): number => (f.n * 100) / f.d;
+
+/**
+ * ENH-0049: the "tenths or hundredths" slip on a decimal: 0.4 is 40 hundredths, not 4 (h 40 ->
+ * 4); 0.07 is 7 hundredths, not 70 (h 7 -> 70). None for 0.75.
+ */
+export function slipOf(h: number): number | null {
+  if (h % 10 === 0) return h / 10;
+  if (h < 10) return h * 10;
+  return null;
+}
+
 /** The bigger fraction of an equiv question: every slice of n/d cut into k (2/4 -> 4/8). */
 export const scaledOf = (q: Question): Fraction => ({ n: q.n * (q.k ?? 1), d: q.d * (q.k ?? 1) });
 
 /** The right answer of `q`. */
 export function answerOf(q: Question): Choice {
   switch (q.kind) {
+    case 'toPercent':
+    case 'toDecimal':
+      return hundredthsOf(firstOf(q));
+    case 'fromPercent':
+    case 'fromDecimal':
+      return firstOf(q);
     case 'name':
     case 'pick':
       return firstOf(q);
@@ -156,16 +221,17 @@ export function answerOf(q: Question): Choice {
 /**
  * Is `chosen` the right answer of `q`? Exact n/d for name, pick and equiv (the other number of
  * the completed fraction is fixed, so exact = same size there); simplest form: the same size by
- * cross-multiplication and nothing left to divide by (gcd = 1).
+ * cross-multiplication and nothing left to divide by (gcd = 1). Percent and decimal (ENH-0049):
+ * exactly the same number of hundredths.
  */
 export function isRightChoice(q: Question, chosen: Choice): boolean {
-  if (q.kind === 'simplify') {
-    return (
-      typeof chosen !== 'string' && sameValue(chosen, firstOf(q)) && gcd(chosen.n, chosen.d) === 1
-    );
-  }
   const answer = answerOf(q);
-  if (typeof answer === 'string' || typeof chosen === 'string') return answer === chosen;
+  if (typeof answer !== 'object' || typeof chosen !== 'object') return answer === chosen;
+  if (q.kind === 'simplify') return sameValue(chosen, firstOf(q)) && gcd(chosen.n, chosen.d) === 1;
+  // ENH-0049: any fraction of exactly h hundredths (n * 100 = h * d, whole numbers only).
+  if (q.kind === 'fromPercent' || q.kind === 'fromDecimal') {
+    return chosen.n * 100 === hundredthsOf(firstOf(q)) * chosen.d;
+  }
   return sameFraction(answer, chosen);
 }
 
@@ -196,6 +262,7 @@ export function compareTypeOf(q: Question): CompareType | null {
 export function isValidQuestion(q: Question): boolean {
   if (!(KINDS as readonly string[]).includes(q.kind)) return false;
   if (!(SHAPES as readonly string[]).includes(q.shape)) return false;
+  if (isHundredKind(q.kind)) return isHundredQuestion(q);
   if (!isDrawable(firstOf(q))) return false;
   if (q.kind === 'equiv') {
     // Both fractions drawable (d * k is a cut we draw, so at most 12), a known blank.
@@ -220,14 +287,39 @@ export function isValidQuestion(q: Question): boolean {
 }
 
 /**
- * A possible answer for `q`: a relation for half/compare; for name a fraction with whole
+ * ENH-0049: always the bar, one fraction n/d in its simplest form with d from HUNDRED_DENOMS and
+ * 1 to d - 1 (so 1..99 hundredths); one question has one form (75 % is only ever 3/4).
+ */
+function isHundredQuestion(q: Question): boolean {
+  return (
+    q.shape === 'bar' &&
+    q.n2 === undefined &&
+    q.d2 === undefined &&
+    q.k === undefined &&
+    q.blank === undefined &&
+    (HUNDRED_DENOMS as readonly number[]).includes(q.d) &&
+    between(q.n, 1, q.d - 1) &&
+    gcd(q.n, q.d) === 1
+  );
+}
+
+/** ENH-0049: a fraction the game offers for a percent or decimal (d goes into 100, 1..d - 1). */
+export const isHundredFraction = (f: Fraction): boolean =>
+  (HUNDRED_DENOMS as readonly number[]).includes(f.d) && between(f.n, 1, f.d - 1);
+
+/**
+ * A possible answer for `q`: a relation for half/compare; whole hundredths 1..99 for
+ * toPercent/toDecimal; a fraction whose bottom goes into 100 for fromPercent/fromDecimal; for name a fraction with whole
  * numbers 1..MAX_PART (a swapped 8/3 or 4/1 is a real option); for pick a drawable picture.
  */
 export function isValidChoice(q: Question, chosen: unknown): chosen is Choice {
   if (q.kind === 'half' || q.kind === 'compare') return isRelation(chosen);
+  // ENH-0049: a percent or decimal is a whole number of hundredths, 1..99.
+  if (answersInHundredths(q.kind)) return between(chosen, 1, 99);
   if (!chosen || typeof chosen !== 'object') return false;
   const f = chosen as Fraction;
   if (q.kind === 'pick') return isDrawable(f);
+  if (q.kind === 'fromPercent' || q.kind === 'fromDecimal') return isHundredFraction(f);
   if (q.kind === 'equiv') {
     // A picture, or the hidden side completed: only the hidden number may differ.
     if (q.blank === 'pic') return isDrawable(f);
@@ -249,14 +341,15 @@ export function questionKey(q: Question): string {
   return base;
 }
 
-/** Identity of an option (a fraction or a relation). */
-export const choiceKey = (c: Choice): string => (typeof c === 'string' ? c : `${c.n}/${c.d}`);
+/** Identity of an option: a relation, `3/8`, or whole hundredths (`75`). */
+export const choiceKey = (c: Choice): string =>
+  typeof c === 'object' ? `${c.n}/${c.d}` : String(c);
 
 /** The fraction the kid gets by swapping top and bottom (8/3 for 3/8). */
 export const swapped = (f: Fraction): Fraction => ({ n: f.d, d: f.n });
 
 export const isSwapped = (q: Question, chosen: Choice): boolean =>
-  q.kind === 'name' && typeof chosen !== 'string' && sameFraction(chosen, swapped(firstOf(q)));
+  q.kind === 'name' && typeof chosen === 'object' && sameFraction(chosen, swapped(firstOf(q)));
 
 // ---- random numbers ----
 
@@ -435,6 +528,56 @@ export function simplifyOptions(f: Fraction, rng: Rng): Fraction[] {
   );
 }
 
+/** "3/4" read as one number (34): the "write both digits" slip. None past 99. */
+const glued = (f: Fraction): number => Number(`${f.n}${f.d}`);
+
+/** The right one and up to 3 different wrong numbers of hundredths (1..99), shuffled. */
+function hundredthOptions(right: number, traps: (number | null)[], rng: Rng): number[] {
+  const extras = [10, -10, 5, -5, 20, -20, 1, -1, 25, -25].map((x) => right + x);
+  const out = [right];
+  for (const x of [...traps, ...shuffle(extras, rng)]) {
+    if (out.length === OPTION_COUNT) break;
+    if (between(x, 1, 99) && !out.includes(x)) out.push(x);
+  }
+  return shuffle(out, rng);
+}
+
+/**
+ * ENH-0049: 4 answers for a percent or decimal question, exactly one right.
+ * - "3/4 = ? %": 75 (right), 34 % (both digits), 3 % (just the top), 25 % (the rest) ...;
+ * - "3/4 as a decimal": 0.75 (right), 0.34, 0.3 (top as tenths), 0.25 ...; 0.4 vs 0.04 and 0.07
+ *   vs 0.7 (`slipOf`) first;
+ * - "75 % = ?" or "0.4 = ?": the fraction (simplest form), on decimals the slip as hundredths
+ *   (4/100 for 0.4), the rest (1/4), the same top over another bottom (3/5, 3/10), then other
+ *   fractions near it. No two of the same size (4/10 is never next to 2/5).
+ */
+export function hundredOptions(q: Question, rng: Rng, denoms: readonly number[]): Choice[] {
+  const f = firstOf(q);
+  const h = hundredthsOf(f);
+  if (q.kind === 'toPercent') return hundredthOptions(h, [glued(f), f.n, 100 - h], rng);
+  if (q.kind === 'toDecimal') {
+    return hundredthOptions(h, [slipOf(h), glued(f), f.n * 10, 100 - h], rng);
+  }
+  const slip = q.kind === 'fromDecimal' ? slipOf(h) : null;
+  const near = shuffle([1, -1, 5, -5, 10, -10], rng).map((x) => ({ n: h + x, d: 100 }));
+  const candidates: Fraction[] = [
+    ...(slip === null ? [] : [{ n: slip, d: 100 }]),
+    { n: f.d - f.n, d: f.d },
+    ...shuffle(
+      denoms.filter((d) => d !== f.d && d < 100).map((d) => ({ n: f.n, d })),
+      rng,
+    ),
+    ...(f.d === 100 ? near : []),
+    ...shuffle(
+      denoms
+        .filter((d) => d < 100)
+        .flatMap((d) => Array.from({ length: d - 1 }, (_, i) => ({ n: i + 1, d }))),
+      rng,
+    ),
+  ];
+  return fill(f, candidates, rng, isHundredFraction);
+}
+
 /** The options of `q` as the game shows them. */
 export function makeOptions(q: Question, rng: Rng, denoms: readonly number[] = DENOMS): Choice[] {
   if (q.kind === 'half') return ['gt', 'lt', 'eq'];
@@ -442,6 +585,7 @@ export function makeOptions(q: Question, rng: Rng, denoms: readonly number[] = D
   if (q.kind === 'name') return nameOptions(firstOf(q), rng);
   if (q.kind === 'equiv') return equivOptions(q, rng);
   if (q.kind === 'simplify') return simplifyOptions(firstOf(q), rng);
+  if (isHundredKind(q.kind)) return hundredOptions(q, rng, denoms);
   return pickOptions(firstOf(q), denoms, rng);
 }
 
@@ -516,6 +660,21 @@ const simplify =
   (shape: Shape): Maker =>
   (rng) => ({ kind: 'simplify', shape, ...pick(rng, SIMPLIFIABLE) });
 
+/** ENH-0049: halves, quarters, fifths and tenths in simplest form (1/2, 1/4, 3/4, 1/5 ... 9/10). */
+export const PERCENT_BASES: readonly Fraction[] = PERCENT_DENOMS.flatMap((d) =>
+  Array.from({ length: d - 1 }, (_, i) => ({ n: i + 1, d })),
+).filter((f) => gcd(f.n, f.d) === 1);
+
+/** ENH-0049: hundredths that do not simplify (1/100, 3/100, 7/100 ... 99/100). */
+export const HUNDREDTHS: readonly Fraction[] = Array.from({ length: 99 }, (_, i) => ({
+  n: i + 1,
+  d: 100,
+})).filter((f) => gcd(f.n, f.d) === 1);
+
+const hundred =
+  (kind: HundredKind, pool: readonly Fraction[]): Maker =>
+  (rng) => ({ kind, shape: 'bar', ...pick(rng, pool) });
+
 /** Which makers fill a round on each level (10 each), and the cuts its pictures use. */
 const LEVELS: Record<number, { makers: Maker[]; denoms: readonly number[] }> = {
   1: {
@@ -567,6 +726,30 @@ const LEVELS: Record<number, { makers: Maker[]; denoms: readonly number[] }> = {
       equiv('pic', 'bar'),
     ],
   },
+  // ENH-0049: fraction <-> percent, both ways.
+  6: {
+    denoms: PERCENT_DENOMS,
+    makers: [
+      ...Array.from({ length: 5 }, () => hundred('toPercent', PERCENT_BASES)),
+      ...Array.from({ length: 5 }, () => hundred('fromPercent', PERCENT_BASES)),
+    ],
+  },
+  // ENH-0049: decimals and percent mixed, 4 of the 10 in hundredths (7/100 = 0.07 = 7 %).
+  7: {
+    denoms: HUNDRED_DENOMS,
+    makers: [
+      hundred('toDecimal', PERCENT_BASES),
+      hundred('toDecimal', PERCENT_BASES),
+      hundred('toDecimal', HUNDREDTHS),
+      hundred('fromDecimal', PERCENT_BASES),
+      hundred('fromDecimal', PERCENT_BASES),
+      hundred('fromDecimal', HUNDREDTHS),
+      hundred('toPercent', PERCENT_BASES),
+      hundred('toPercent', HUNDREDTHS),
+      hundred('fromPercent', PERCENT_BASES),
+      hundred('fromPercent', HUNDREDTHS),
+    ],
+  },
 };
 
 export function clampFractionLevel(level: number): number {
@@ -577,12 +760,15 @@ export function clampFractionLevel(level: number): number {
 /**
  * Identity of a question in a round, used by `makeRound` and by the server's duplicate check
  * (BUG-0039): a compare question and its mirror (5/8 vs 3/8) count as the same question, and
- * so do the forms of one equal-fraction pair (ENH-0048).
+ * so do the forms of one equal-fraction pair (ENH-0048) and the 4 percent/decimal kinds of one
+ * fraction (ENH-0049).
  */
 export const roundKey = (q: Question): string => {
   // ENH-0048: "2/4 = ?/8", "?/4 = 4/8" and the picture for 2/4 (any shape) are one question.
   if (q.kind === 'equiv') return `equiv:${q.n}/${q.d}:${q.k}`;
   if (q.kind === 'simplify') return `simplify:${q.n}/${q.d}`;
+  // ENH-0049: "3/4 = ? %", "75 % = ?", "3/4 as a decimal" and "0.75 = ?" give each other away.
+  if (isHundredKind(q.kind)) return `hundred:${q.n}/${q.d}`;
   if (q.kind !== 'compare') return questionKey(q);
   const [a, b] = [`${q.n}/${q.d}`, `${q.n2}/${q.d2}`].sort();
   return `compare:${a}:${b}`;

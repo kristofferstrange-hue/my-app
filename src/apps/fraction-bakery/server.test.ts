@@ -12,6 +12,7 @@ import {
   fractionResult,
   fractionServer,
   initialData,
+  isRight,
   normalizeData,
   type FractionAnswer,
 } from './server';
@@ -36,7 +37,7 @@ const fields = (body: unknown) => {
 
 describe('fractionResult (forged results get 400 VALIDATION)', () => {
   it('accepts real rounds on every level', () => {
-    for (let level = 1; level <= 5; level++) {
+    for (let level = 1; level <= 7; level++) {
       expect(fields({ answers: round('RRRRRRRRRR', level) })).toBeNull();
       expect(fields({ answers: round('RWRWRWRWRW', level) })).toBeNull();
     }
@@ -67,7 +68,7 @@ describe('fractionResult (forged results get 400 VALIDATION)', () => {
   });
 
   it('never sees a false duplicate in 200 seeded rounds per level', () => {
-    for (let level = 1; level <= 5; level++) {
+    for (let level = 1; level <= 7; level++) {
       for (let seed = 0; seed < 200; seed++) {
         expect(fields({ answers: round('RWRRWRRRRW', level, seed) })).toBeNull();
       }
@@ -136,7 +137,9 @@ describe('fractionResult (forged results get 400 VALIDATION)', () => {
     expect(at({ kind: 'compare', shape: 'bar', n: 2, d: 3, n2: 3, d2: 4, chosen: 'gt' })).toEqual([
       'answers.3',
     ]);
-    expect(at({ kind: 'name', shape: 'pizza', n: 13, d: 8 })).toContain('answers.3.n');
+    // ENH-0049: n and d may reach 100 in the schema (7/100); the game check refuses 13/8.
+    expect(at({ kind: 'name', shape: 'pizza', n: 13, d: 8 })).toEqual(['answers.3']);
+    expect(at({ kind: 'name', shape: 'pizza', n: 101, d: 8 })).toContain('answers.3.n');
     expect(at({ n: 1.5 })).toContain('answers.3.n');
     expect(at({ shape: 'cake' as never })).toContain('answers.3.shape');
     expect(at({ kind: 'percent' as never })).toContain('answers.3.kind');
@@ -148,6 +151,64 @@ describe('fractionResult (forged results get 400 VALIDATION)', () => {
     const r = fractionResult.parse({ answers: round('WWWWWWWWWW'), xp: 999, correct: 10 });
     expect(r).not.toHaveProperty('xp');
     expect(r).not.toHaveProperty('correct');
+  });
+});
+
+describe('percent and decimals (ENH-0049): the server works out the answer in hundredths', () => {
+  /** A real level-7 round with answer `i` replaced by `patch` (its k/blank/n2/d2 dropped). */
+  const at = (patch: Record<string, unknown>, level = 7) => {
+    const a = round('RRRRRRRRRR', level);
+    const i = 3;
+    a[i] = { kind: a[i]!.kind, shape: 'bar', n: a[i]!.n, d: a[i]!.d, ms: 2500, ...patch } as never;
+    return { got: fields({ answers: a }), a, i };
+  };
+  const refused = (patch: Record<string, unknown>) => {
+    const { got, i } = at(patch);
+    expect(got, JSON.stringify(patch)).not.toBeNull();
+    expect(got!.some((p) => p === 'answers' || p.startsWith(`answers.${i}`))).toBe(true);
+  };
+
+  it('refuses what the game cannot ask or answer (400 VALIDATION, nothing stored)', () => {
+    refused({ kind: 'toPercent', n: 1, d: 3, chosen: 33 }); // not whole hundredths
+    refused({ kind: 'toPercent', n: 2, d: 4, chosen: 50 }); // not simplest (1/2 is asked)
+    refused({ kind: 'toPercent', n: 3, d: 8, chosen: 38 });
+    refused({ kind: 'toPercent', n: 1, d: 20, chosen: 5 });
+    refused({ kind: 'toPercent', shape: 'pizza', n: 3, d: 4, chosen: 75 });
+    refused({ kind: 'toPercent', n: 3, d: 4, chosen: 75.5 }); // no floats
+    refused({ kind: 'toPercent', n: 3, d: 4, chosen: 0 });
+    refused({ kind: 'toPercent', n: 3, d: 4, chosen: 100 });
+    refused({ kind: 'toPercent', n: 3, d: 4, chosen: 101 });
+    refused({ kind: 'toPercent', n: 3, d: 4, chosen: '75' });
+    refused({ kind: 'toPercent', n: 3, d: 4, chosen: { n: 3, d: 4 } });
+    refused({ kind: 'toDecimal', n: 3, d: 4, chosen: 0.75 });
+    refused({ kind: 'toDecimal', n: 3, d: 4, k: 2, chosen: 75 });
+    refused({ kind: 'fromPercent', n: 3, d: 4, chosen: 75 });
+    refused({ kind: 'fromPercent', n: 3, d: 4, chosen: { n: 1, d: 3 } });
+    refused({ kind: 'fromDecimal', n: 3, d: 4, chosen: { n: 75, d: 101 } });
+    refused({ kind: 'fromDecimal', n: 3, d: 4, chosen: 'eq' });
+    refused({ kind: 'fromDecimal', n: 101, d: 100, chosen: { n: 1, d: 2 } });
+  });
+
+  it('a forged "right" is scored by the server: only exact hundredths count', () => {
+    const score = (patch: Record<string, unknown>) => {
+      const { got, a, i } = at(patch);
+      expect(got, JSON.stringify(patch)).toBeNull();
+      return isRight(fractionResult.parse({ answers: a }).answers[i]!);
+    };
+    expect(score({ kind: 'toPercent', n: 3, d: 4, chosen: 75 })).toBe(true);
+    expect(score({ kind: 'toPercent', n: 3, d: 4, chosen: 76 })).toBe(false);
+    expect(score({ kind: 'toDecimal', n: 3, d: 5, chosen: 6 })).toBe(false); // 0.06 for 0.6
+    expect(score({ kind: 'fromPercent', n: 3, d: 4, chosen: { n: 75, d: 100 } })).toBe(true);
+    expect(score({ kind: 'fromDecimal', n: 3, d: 5, chosen: { n: 6, d: 100 } })).toBe(false);
+    expect(score({ kind: 'fromDecimal', n: 3, d: 5, chosen: { n: 6, d: 10 } })).toBe(true);
+  });
+
+  it('refuses one fraction asked twice in another kind (75 % and 3/4 = ? %)', () => {
+    const a = round('RRRRRRRRRR', 6);
+    const first = a.find((x) => x.kind === 'toPercent')!;
+    const i = a.findIndex((x) => x.kind === 'fromPercent');
+    a[i] = { ...first, kind: 'fromPercent', chosen: { n: first.n, d: first.d } };
+    expect(fields({ answers: a })).toEqual(['answers']);
   });
 });
 
@@ -223,7 +284,7 @@ describe('fractionServer.applyResult', () => {
     expect(next.data).toMatchObject({ last: 10, lastStars: 0, goodRounds: 0, lastCounted: 0 });
   });
 
-  it('two good rounds level up, two hard rounds level down (XP kept), top is 5', () => {
+  it('two good rounds level up, two hard rounds level down (XP kept), top is 7', () => {
     let p = { ...start, level: 1 };
     p = fractionServer.applyResult(p, { answers: round('RRRRRRRRRW', 1) }, NOW).next;
     p = fractionServer.applyResult(p, { answers: round('RRRRRRRRRR', 1) }, NOW).next;
@@ -246,20 +307,36 @@ describe('fractionServer.applyResult', () => {
       top = fractionServer.applyResult(top, { answers: round('RRRRRRRRRR', 4, i) }, NOW).next;
     }
     expect(top.level).toBe(5);
-    for (let i = 0; i < 3; i++) {
+    // ENH-0049: level 5 mastered moves up to 6 (percent), then 7 (decimals); 7 is the top.
+    for (let i = 0; i < 2; i++) {
       top = fractionServer.applyResult(top, { answers: round('RRRRRRRRRR', 5, i) }, NOW).next;
     }
-    expect(top.level).toBe(5);
+    expect(top.level).toBe(6);
+    for (let i = 0; i < 2; i++) {
+      top = fractionServer.applyResult(top, { answers: round('RRRRRRRRRR', 6, i) }, NOW).next;
+    }
+    expect(top.level).toBe(7);
+    for (let i = 0; i < 3; i++) {
+      top = fractionServer.applyResult(top, { answers: round('RRRRRRRRRR', 7, i) }, NOW).next;
+    }
+    expect(top.level).toBe(7);
     expect(top.data.lastNote).toBe('top');
+    // Two hard rounds on 7 go back to 6, XP kept.
+    const xp7 = top.xp;
+    top = fractionServer.applyResult(top, { answers: round('WWWWWWWWWW', 7) }, NOW).next;
+    top = fractionServer.applyResult(top, { answers: round('WWWWWWWWWW', 7, 1) }, NOW).next;
+    expect(top.level).toBe(6);
+    expect(top.data.lastNote).toBe('down');
+    expect(top.xp).toBe(xp7);
   });
 
-  it('a stored level above 5 (after a rollback of ENH-0049) is clamped (no 500)', () => {
+  it('a stored level above 7 (a later slice rolled back) is clamped (no 500)', () => {
     const p = fractionServer.applyResult(
-      { xp: 10, level: 7, data: initialData() },
-      { answers: round('RWRWRWRWRW', 5) },
+      { xp: 10, level: 9, data: initialData() },
+      { answers: round('RWRWRWRWRW', 7) },
       NOW,
     ).next;
-    expect(p.level).toBe(5);
+    expect(p.level).toBe(7);
   });
 
   it('normalizes junk stored data and migrates', () => {
@@ -273,5 +350,6 @@ describe('fractionServer.applyResult', () => {
   it('answer keys are stable strings (the client marks buttons with them)', () => {
     expect(choiceKey({ n: 3, d: 8 })).toBe('3/8');
     expect(choiceKey('eq')).toBe('eq');
+    expect(choiceKey(75)).toBe('75');
   });
 });

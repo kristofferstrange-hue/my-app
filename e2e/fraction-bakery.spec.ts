@@ -3,6 +3,9 @@ import {
   choiceKey,
   compareTypeOf,
   gcd,
+  hundredthsOf,
+  isHundredKind,
+  isDecimalKind,
   isRightChoice,
   isSwapped,
   KINDS,
@@ -11,6 +14,7 @@ import {
   sameValue,
   seededRng,
   SHAPES,
+  slipOf,
   type AskedQuestion,
   type Blank,
   type Choice,
@@ -29,7 +33,7 @@ import { expectButtonsFit } from './helpers/layout';
 import { expectWholeWords } from './helpers/words';
 
 /**
- * "Fraction bakery" (ENH-0044, ENH-0048 levels 4-5): a new kid sees the "Fraction bakery" card with "New!" and its
+ * "Fraction bakery" (ENH-0044, ENH-0048 levels 4-5, ENH-0049 levels 6-7): a new kid sees the "Fraction bakery" card with "New!" and its
  * icon, opens the game on level 1 and plays a round of 10. A wrong answer draws the picture
  * again with numbered slices. Mid-round "Back to menu" asks first (ENH-0053). Forged results
  * get 400 VALIDATION and store nothing. Plays rounds (writes progress), so it skips on
@@ -40,6 +44,10 @@ import { expectWholeWords } from './helpers/words';
  * text, and at 820 and 1280 px with 100% text (answers 2 x 2 there). Each viewport runs in one
  * project only (320 on mobile, 820 on tablet, 1280 on desktop): the viewport is set by the test,
  * so the other projects would only repeat it.
+ *
+ * ENH-0049: levels 6-7 (percent and decimals) add every new kind, and pinned fractions for every
+ * string variant: 1/100 ("1 square ... 1 hundredth", "0,01 is 1 hundredth", the 0,1 slip "not 10
+ * hundredths"), 1/10 (the 0,01 slip "not 1 hundredth"), and the level-down line that names level 6.
  */
 
 test.skip(isProductionTarget(), 'plays rounds (writes progress)');
@@ -66,6 +74,13 @@ const TEXT = {
     back: 'Back to menu',
     leave: 'Leave this round?',
     stay: 'Keep playing',
+    prompt: {
+      toPercent: 'What percent is it?',
+      fromPercent: 'Which fraction is it?',
+      toDecimal: 'Write it as a decimal.',
+      fromDecimal: 'Which fraction is it?',
+    },
+    level6: 'percent',
   },
   nb: {
     card: /^Brøkbakeriet/,
@@ -85,6 +100,13 @@ const TEXT = {
     back: 'Tilbake til menyen',
     leave: 'Vil du avslutte runden?',
     stay: 'Spill videre',
+    prompt: {
+      toPercent: 'Hvor mange prosent er det?',
+      fromPercent: 'Hvilken brøk er det?',
+      toDecimal: 'Skriv det som desimaltall.',
+      fromDecimal: 'Hvilken brøk er det?',
+    },
+    level6: 'prosent',
   },
   fr: {
     card: /^La boulangerie des fractions/,
@@ -104,6 +126,13 @@ const TEXT = {
     back: 'Retour au menu',
     leave: 'Quitter cette manche ?',
     stay: 'Continuer à jouer',
+    prompt: {
+      toPercent: 'Ça fait combien de pour cent\u202f?',
+      fromPercent: 'C’est quelle fraction\u202f?',
+      toDecimal: 'Écris-le sous forme de nombre décimal.',
+      fromDecimal: 'C’est quelle fraction\u202f?',
+    },
+    level6: 'les pourcentages',
   },
 } as const;
 
@@ -141,6 +170,8 @@ async function shownOptions(page: Page): Promise<Choice[]> {
       els.map((el) => (el as unknown as { dataset: { value: string } }).dataset.value),
     );
   return values.map((v) => {
+    // ENH-0049: a percent or decimal button carries whole hundredths ("75").
+    if (/^\d+$/.test(v)) return Number(v);
     if (!v.includes('/')) return v as Choice;
     const [n, d] = v.split('/').map(Number);
     return { n: n!, d: d! };
@@ -220,6 +251,12 @@ async function postForgedResults(page: Page) {
     [...nine, { ...last, kind: 'simplify', n: 3, d: 4, chosen: { n: 3, d: 4 } }],
     [...nine, { ...last, kind: 'equiv', n: 5, d: 6, k: 3, blank: 'n', chosen: { n: 15, d: 18 } }],
     [...nine, { ...last, kind: 'equiv', n: 1, d: 2, k: 2, blank: 'n', chosen: { n: 2, d: 6 } }],
+    // ENH-0049: a float, not simplest (2/4), not whole hundredths (1/3), a fraction for a percent.
+    [...nine, { ...last, kind: 'toDecimal', shape: 'bar', n: 3, d: 4, chosen: 0.75 }],
+    [...nine, { ...last, kind: 'toPercent', shape: 'bar', n: 2, d: 4, chosen: 50 }],
+    [...nine, { ...last, kind: 'toPercent', shape: 'bar', n: 1, d: 3, chosen: 33 }],
+    [...nine, { ...last, kind: 'toPercent', shape: 'bar', n: 3, d: 4, chosen: { n: 3, d: 4 } }],
+    [...nine, { ...last, kind: 'fromPercent', shape: 'bar', n: 3, d: 4, chosen: 75 }],
   ];
   for (const answers of forged) {
     const res = await postJson(page.request, '/api/apps/fraction-bakery/results', {
@@ -234,12 +271,16 @@ async function postForgedResults(page: Page) {
 
 /**
  * A wrong option; on a name question the swapped fraction (8/3), on simplest form the same size
- * but not simplest (12/16 for 6/8), to see those lines too.
+ * but not simplest (12/16 for 6/8), on a decimal the tenths/hundredths slip, to see those lines
+ * too.
  */
 function wrongChoice(q: Question, options: Choice[]): Choice {
+  // ENH-0049: on a decimal, the tenths/hundredths slip (0,04 or 4/100 for 0,4).
+  const slip = isDecimalKind(q.kind) ? slipOf(hundredthsOf(q)) : null;
   const trap = (o: Choice) =>
+    (slip !== null && (o === slip || (typeof o === 'object' && o.d === 100 && o.n === slip))) ||
     isSwapped(q, o) ||
-    (q.kind === 'simplify' && typeof o !== 'string' && sameValue(o, q) && !isRightChoice(q, o));
+    (q.kind === 'simplify' && typeof o === 'object' && sameValue(o, q) && !isRightChoice(q, o));
   return options.find(trap) ?? options.find((o) => !isRightChoice(q, o))!;
 }
 
@@ -334,6 +375,8 @@ interface Case {
   shape: Shape;
   compare?: CompareType;
   blank?: Blank;
+  /** ENH-0049: this exact fraction (`1/100`), or any in hundredths (`/100`). */
+  frac?: string;
 }
 
 const CASES: Case[] = [
@@ -354,10 +397,18 @@ const CASES: Case[] = [
     SHAPES.map((shape) => ({ level: 4, kind: 'equiv' as const, shape, blank })),
   ),
   ...SHAPES.map((shape) => ({ level: 5, kind: 'simplify' as const, shape })),
+  // ENH-0049: percent both ways on level 6; level 7 mixed. 1/10 as a decimal: the slip "not 1
+  // hundredth"; 1/100: "1 square", "1 hundredth" and the slip "not 10 hundredths".
+  { level: 6, kind: 'toPercent', shape: 'bar' },
+  { level: 6, kind: 'fromPercent', shape: 'bar' },
+  { level: 7, kind: 'toDecimal', shape: 'bar', frac: '1/10' },
+  { level: 7, kind: 'fromDecimal', shape: 'bar', frac: '1/100' },
+  { level: 7, kind: 'toPercent', shape: 'bar', frac: '/100' },
+  { level: 7, kind: 'fromPercent', shape: 'bar', frac: '/100' },
 ];
 
 const label = (c: Case) =>
-  `L${c.level} ${c.kind}:${c.shape}${c.compare ? `:${c.compare}` : ''}${c.blank ? `:${c.blank}` : ''}`;
+  `L${c.level} ${c.kind}:${c.shape}${c.compare ? `:${c.compare}` : ''}${c.blank ? `:${c.blank}` : ''}${c.frac ? `:${c.frac}` : ''}`;
 
 /**
  * The first seed from SEED_BASE whose round on `c.level` starts with a question of that kind
@@ -374,6 +425,9 @@ function seedFor(c: Case): { seed: number; q: AskedQuestion } {
       if (q.kind !== c.kind || q.shape !== c.shape) continue;
       if (c.compare && compareTypeOf(q) !== c.compare) continue;
       if (c.blank && q.blank !== c.blank) continue;
+      if (c.frac && !`${q.n}/${q.d}`.endsWith(c.frac)) continue;
+      if (c.frac && c.frac.startsWith('/') && strict && q.n < 10) continue; // two digits
+      if (isHundredKind(c.kind)) return { seed, q };
       if (strict && c.kind !== 'half' && c.kind !== 'compare' && cut(q) !== finest) continue;
       return { seed, q };
     }
@@ -442,6 +496,10 @@ async function checkCase(page: Page, lang: Lang, c: Case, width: number, large: 
   }
   const count = q.kind === 'half' || q.kind === 'compare' ? 3 : 4;
   await expect(page.locator('.fb-option')).toHaveCount(count);
+  if (isHundredKind(q.kind)) {
+    await expect(page.locator('.fb-question__prompt')).toHaveText(t.prompt[q.kind]);
+    await expectWholeWords(page, `${what} value`, '.fb-question .fb-value');
+  }
 
   await expectButtonsFit(page, `${what} before`, '.fb-option', width);
   await expectWholeWords(page, `${what} question`, '.fb-question');
@@ -458,6 +516,29 @@ async function checkCase(page: Page, lang: Lang, c: Case, width: number, large: 
   if (q.kind === 'name' || q.kind === 'pick') {
     await expect(why.getByTestId('fb-slice-number')).toHaveCount(q.d);
     if (q.kind === 'name') await expect(why.locator('[data-line="swapped"]')).toBeVisible();
+  } else if (isHundredKind(q.kind)) {
+    // ENH-0049: the 100-square bar with h coloured, the chain, the lines; the slip line when the
+    // pick was the tenths/hundredths slip.
+    const h = hundredthsOf(q);
+    const bar = why.getByTestId('fb-hundred');
+    await expect(bar).toBeVisible();
+    await expect(bar.locator('[data-coloured="true"]')).toHaveCount(h);
+    await expect(why.getByTestId('fb-chain')).toBeVisible();
+    await expect(why.getByTestId('fb-chain-percent')).toHaveText(
+      lang === 'en' ? `${h}%` : new RegExp(`^${h}[\u00a0\u202f]%$`),
+    );
+    const dec = why.getByTestId('fb-chain-decimal');
+    await expect(dec).toHaveText(lang === 'en' ? /^0\.\d{1,2}$/ : /^0,\d{1,2}$/);
+    const keys = isDecimalKind(q.kind) ? ['hundred', 'decimalIs'] : ['hundred', 'percentMeans'];
+    if (isDecimalKind(q.kind) && slipOf(h) !== null) keys.push('slip');
+    await expect(why.getByTestId('fb-why-line')).toHaveCount(keys.length);
+    for (const [i, key] of keys.entries()) {
+      await expect(why.getByTestId('fb-why-line').nth(i)).toHaveAttribute('data-line', key);
+    }
+    await expectWholeWords(page, `${what} chain`, '.fb-chain');
+    await expectPicturesBig(page, `${what} bar`, '.fb-why .fb-hundred');
+    const b = (await bar.boundingBox())!;
+    expect(Math.abs(b.width - b.height), `${what}: the bar is square`).toBeLessThanOrEqual(1);
   } else if (q.kind === 'equiv' || q.kind === 'simplify') {
     // ENH-0048: both pictures of the same amount, the finer one with its cut lines, and the
     // equation line; 12/16 for 6/8 also gets "you can still divide by".
@@ -495,16 +576,42 @@ async function checkCase(page: Page, lang: Lang, c: Case, width: number, large: 
   await expectPicturesBig(page, `${what} explanation`, '.fb-why .fb-pizza');
 }
 
-/** Finishes the pinned round on screen (any answers) and checks the result buttons. */
-async function checkResult(page: Page, lang: Lang, width: number) {
+/**
+ * Finishes the pinned round on screen and checks the result buttons. On level 7 (ENH-0049) one
+ * hard round goes in through the API first and every answer on screen is wrong, so the result
+ * says "Let's practise percent a bit more ... level 6" (the level-6 name, whole words).
+ */
+async function checkResult(page: Page, lang: Lang, width: number, level: number) {
   const t = TEXT[lang];
+  const down = level === 7;
+  if (down) {
+    const answers = makeRound(7, seededRng(99)).map((q) =>
+      toAnswer(
+        q,
+        q.options.find((o) => !isRightChoice(q, o))!,
+      ),
+    );
+    const res = await postJson(page.request, '/api/apps/fraction-bakery/results', { answers });
+    expect(res.status()).toBe(200);
+  }
   for (let i = 0; i < 10; i++) {
     const next = page.locator('.fb-next');
-    if (!(await next.isVisible())) await page.locator('.fb-option').first().click();
+    if (!(await next.isVisible())) {
+      const q = await currentQuestion(page);
+      const wrong = (await shownOptions(page)).find((o) => !isRightChoice(q, o))!;
+      await (down ? option(page, wrong) : page.locator('.fb-option').first()).click();
+    }
     await next.click();
     if (await page.getByRole('heading', { level: 2 }).isVisible()) break;
   }
   await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
+  if (down) {
+    const line = page.getByTestId('fb-level-line');
+    await expect(line).toContainText(t.level6);
+    await expect(line).toContainText('6');
+    await expectWholeWords(page, `${lang} ${width} level down`, '.fb-result__level');
+    await expectWholeWords(page, `${lang} ${width} goal`, '.fb-result__goal');
+  }
   await expect(page.getByRole('button', { name: t.again })).toBeVisible();
   await expectButtonsFit(page, `${lang} ${width} result`, '.fb-actions .fb-button', width);
   await expectWholeWords(page, `${lang} ${width} result`, '.fb-actions .fb-button');
@@ -539,7 +646,7 @@ for (const vp of VIEWPORTS) {
           }
           await checkCase(page, lang, c, vp.width, vp.large);
         }
-        await checkResult(page, lang, vp.width);
+        await checkResult(page, lang, vp.width, level);
         expect(pageErrors).toEqual([]);
       });
     }

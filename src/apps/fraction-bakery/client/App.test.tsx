@@ -7,10 +7,12 @@ import type { AppProgress, SubmitResultResponse } from '../../types';
 import {
   choiceKey,
   gcd,
+  hundredthsOf,
   isRightChoice,
   sameValue,
   makeRound,
   seededRng,
+  slipOf,
   type AskedQuestion,
   type Choice,
 } from '../logic/fractions';
@@ -141,9 +143,9 @@ describe('FractionBakeryApp (ENH-0044)', () => {
     expect(pic.querySelectorAll('[data-coloured="true"]')).toHaveLength(q.n);
     expect(pic.querySelectorAll('path')).toHaveLength(q.d);
     const names = $$('.fb-option .fb-frac').map((f) => f.getAttribute('aria-label'));
-    expect(names).toEqual(q.options.map((o) => typeof o !== 'string' && `${o.n} of ${o.d}`));
+    expect(names).toEqual(q.options.map((o) => typeof o === 'object' && `${o.n} of ${o.d}`));
     expect($$('.fb-option .fb-frac__n').map((n) => n.textContent)).toEqual(
-      q.options.map((o) => typeof o !== 'string' && String(o.n)),
+      q.options.map((o) => typeof o === 'object' && String(o.n)),
     );
   });
 
@@ -178,7 +180,7 @@ describe('FractionBakeryApp (ENH-0044)', () => {
     const labels = $$('.fb-option [role="img"]').map((p) => p.getAttribute('aria-label'));
     expect(labels).toEqual(
       q.options.map(
-        (o) => typeof o !== 'string' && `${o.n} parts égales sur ${o.d} sont coloriées.`,
+        (o) => typeof o === 'object' && `${o.n} parts égales sur ${o.d} sont coloriées.`,
       ),
     );
     pick(wrongOf(q));
@@ -250,7 +252,7 @@ describe('FractionBakeryApp: equal fractions and simplest form (ENH-0048)', () =
     ]);
     expect($$('[data-testid="fb-blank"]')).toHaveLength(1);
     expect($$('.fb-option').map((b) => b.textContent)).toEqual(
-      q.options.map((o) => typeof o !== 'string' && String(o.n)),
+      q.options.map((o) => typeof o === 'object' && String(o.n)),
     );
     pick(wrongOf(q));
     expect(text('fb-feedback')).toBe(`Not quite. The right answer is ${q.n * k}${q.d * k}.`);
@@ -293,7 +295,7 @@ describe('FractionBakeryApp: equal fractions and simplest form (ENH-0048)', () =
       $$('[data-testid="fb-equation-question"] .fb-frac').map((f) => f.getAttribute('aria-label')),
     ).toEqual([`${q.n} sur ?`, `${q.n * q.k!} sur ${q.d * q.k!}`]);
     expect($$('.fb-option').map((b) => b.textContent)).toEqual(
-      q.options.map((o) => typeof o !== 'string' && String(o.d)),
+      q.options.map((o) => typeof o === 'object' && String(o.d)),
     );
     pick(wrongOf(q));
     expect(text('fb-equation')).toContain(`${q.n} × ${q.k}`);
@@ -307,7 +309,7 @@ describe('FractionBakeryApp: equal fractions and simplest form (ENH-0048)', () =
       `${p.n} av ${p.d} like store biter er farget.`,
     );
     expect($$('.fb-option svg').map((s) => s.getAttribute('aria-label'))).toEqual(
-      p.options.map((o) => typeof o !== 'string' && `${o.n} av ${o.d} like store biter er farget.`),
+      p.options.map((o) => typeof o === 'object' && `${o.n} av ${o.d} like store biter er farget.`),
     );
     pick(wrongOf(p));
     expect($$('[data-testid="fb-cut-pic"]')).toHaveLength(2);
@@ -318,8 +320,8 @@ describe('FractionBakeryApp: equal fractions and simplest form (ENH-0048)', () =
     const { questions } = render('fr', 5);
     const q = skipTo(questions, (x) => x.kind === 'simplify');
     expect(text('fb-question')).toContain('Écris-la sous sa forme la plus simple.');
-    const trap = wrongOf(q, (o) => typeof o !== 'string' && sameValue(o, q));
-    if (typeof trap === 'string') throw new Error('no trap');
+    const trap = wrongOf(q, (o) => typeof o === 'object' && sameValue(o, q));
+    if (typeof trap !== 'object') throw new Error('no trap');
     pick(trap);
     const g = gcd(q.n, q.d);
     const lines = $$('[data-testid="fb-why-line"]').map((l) => l.textContent);
@@ -330,6 +332,76 @@ describe('FractionBakeryApp: equal fractions and simplest form (ENH-0048)', () =
     expect(text('fb-equation')).toContain(`${q.n} : ${g}`);
     const pics = $$('[data-testid="fb-cut-pic"] svg');
     expect(pics[0]!.getAttribute('data-cut')).toBe(String(g));
+  });
+});
+
+describe('FractionBakeryApp: percent and decimals (ENH-0049)', () => {
+  const lines = () => $$('[data-testid="fb-why-line"]').map((l) => l.textContent);
+
+  it('"3/4 = ?%" (en): percent answers, a miss shows the 100-square bar and the chain', () => {
+    const { questions } = render('en', 6);
+    const q = skipTo(questions, (x) => x.kind === 'toPercent');
+    const h = hundredthsOf(q);
+    expect(text('fb-question')).toContain('What percent is it?');
+    expect(text('fb-equation-question')).toBe(`${q.n}${q.d}=?%`);
+    expect($$('.fb-option').map((b) => b.textContent)).toEqual(q.options.map((o) => `${o}%`));
+    pick(wrongOf(q));
+    expect(text('fb-feedback')).toContain(`The right answer is ${h}%.`);
+    const bar = $('[data-testid="fb-hundred"]')!;
+    expect(bar.getAttribute('data-h')).toBe(String(h));
+    expect(bar.querySelectorAll('[data-coloured="true"]')).toHaveLength(h);
+    expect(bar.getAttribute('aria-label')).toBe(`${h} of 100 equal squares are coloured.`);
+    expect(text('fb-chain-percent')).toBe(`${h}%`);
+    expect(text('fb-chain-decimal')).toBe(new Intl.NumberFormat('en').format(h / 100));
+    expect($('[data-testid="fb-chain"]')!.getAttribute('aria-label')).toBe(
+      `${q.n} of ${q.d} is ${h}% and ${text('fb-chain-decimal')}.`,
+    );
+    expect(lines()).toEqual([
+      `Colour ${q.n}${q.d} of the chocolate bar: that is ${h} squares of 100, so ${h} hundredths.`,
+      'Percent means “out of 100”.',
+    ]);
+  });
+
+  it('"75 % = ?" (fr): the percent with a no-break space, fraction answers, comma in the chain', () => {
+    const { questions } = render('fr', 6);
+    const q = skipTo(questions, (x) => x.kind === 'fromPercent');
+    const h = hundredthsOf(q);
+    expect(text('fb-question')).toContain('C’est quelle fraction\u202f?');
+    expect(text('fb-value')).toMatch(new RegExp(`^${h}[\\u00a0\\u202f]%$`));
+    expect($$('.fb-option .fb-frac').map((f) => f.getAttribute('aria-label'))).toEqual(
+      q.options.map((o) => typeof o === 'object' && `${o.n} sur ${o.d}`),
+    );
+    pick(wrongOf(q));
+    expect(text('fb-chain-decimal')).toMatch(/^0,\d{1,2}$/);
+    expect(lines()[1]).toBe('«\u00a0Pour cent\u00a0» veut dire «\u00a0sur 100\u00a0».');
+  });
+
+  it('decimal (nb): "0,4" answers; the 0,04 slip says "Ikke 4 hundredeler"', () => {
+    const { questions } = render('nb', 7);
+    const q = skipTo(questions, (x) => x.kind === 'toDecimal' && slipOf(hundredthsOf(x)) !== null);
+    const h = hundredthsOf(q);
+    const slip = slipOf(h)!;
+    expect(text('fb-question')).toContain('Skriv det som desimaltall.');
+    for (const b of $$('.fb-option')) expect(b.textContent).toMatch(/^0,\d{1,2}$/);
+    expect(q.options).toContain(slip);
+    pick(slip);
+    const dec = (x: number) => new Intl.NumberFormat('nb').format(x / 100);
+    expect(lines().slice(1)).toEqual([
+      `${dec(h)} er ${h} ${h === 1 ? 'hundredel' : 'hundredeler'}.`,
+      `Ikke ${slip} ${slip === 1 ? 'hundredel' : 'hundredeler'}: det er ${dec(slip)}.`,
+    ]);
+    expect($('[data-line="slip"]')!.className).toContain('fb-why__mistake');
+  });
+
+  it('level 7 (en): the round sends whole hundredths or fractions and passes the server', async () => {
+    const { questions, submit } = render('en', 7);
+    await play(questions, [0, 3]);
+    const sent = fractionResult.parse(submit.mock.calls[0]![0]);
+    for (const a of sent.answers) {
+      if (a.kind === 'toPercent' || a.kind === 'toDecimal') {
+        expect(Number.isInteger(a.chosen)).toBe(true);
+      } else expect(typeof a.chosen).toBe('object');
+    }
   });
 });
 

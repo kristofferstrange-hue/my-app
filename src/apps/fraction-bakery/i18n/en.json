@@ -8,14 +8,20 @@
     "compare": "Which is bigger?",
     "missing": "Fill in the missing number.",
     "same": "Which picture shows the same amount?",
-    "simplify": "Write it in its simplest form."
+    "simplify": "Write it in its simplest form.",
+    "toPercent": "What percent is it?",
+    "toDecimal": "Write it as a decimal.",
+    "whichFraction": "Which fraction is it?"
   },
   "say": {
     "fraction": "{{n}} of {{d}}",
     "pizza": "{{n}} of {{d}} equal slices are coloured.",
     "bar": "{{n}} of {{d}} equal pieces are coloured.",
     "pair": "The two fractions",
-    "equation": "{{a}} is the same as {{b}}"
+    "equation": "{{a}} is the same as {{b}}",
+    "hundred_one": "{{count}} of 100 equal squares is coloured.",
+    "hundred_other": "{{count}} of 100 equal squares are coloured.",
+    "chain": "{{a}} is {{pct}} and {{dec}}."
   },
   "sign": {
     "times": "×",
@@ -50,7 +56,9 @@
     "2": "finer slices and halves",
     "3": "comparing fractions",
     "4": "equal fractions",
-    "5": "the simplest form"
+    "5": "the simplest form",
+    "6": "percent",
+    "7": "decimals and percent"
   },
   "why": {
     "title": "Let's look at the slices",
@@ -81,6 +89,13 @@
     "cutEvery": "Cut every piece into {{k}}: there are {{k}} times as many pieces, and {{k}} times as many coloured ones. The amount stays the same.",
     "divide": "Divide the top and the bottom by {{g}}.",
     "still": "You can still divide by {{g}}.",
+    "hundred_one": "Colour {{fraction}} of the chocolate bar: that is {{h}} square of 100, so {{h}} hundredth.",
+    "hundred_other": "Colour {{fraction}} of the chocolate bar: that is {{h}} squares of 100, so {{h}} hundredths.",
+    "percentMeans": "Percent means “out of 100”.",
+    "decimalIs_one": "{{dec}} is {{h}} hundredth.",
+    "decimalIs_other": "{{dec}} is {{h}} hundredths.",
+    "slip_one": "Not {{wrong}} hundredth: that is {{wrongDec}}.",
+    "slip_other": "Not {{wrong}} hundredths: that is {{wrongDec}}.",
     "gotIt": "Got it"
   },
   "next": "Next",

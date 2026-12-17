@@ -16,7 +16,6 @@ import {
   isValidChoice,
   isValidQuestion,
   KINDS,
-  MAX_CHOICE,
   MAX_FACTOR,
   MAX_LEVEL,
   MAX_PART,
@@ -28,7 +27,7 @@ import {
 } from './logic/fractions';
 
 /**
- * Server part of "Fraction bakery" (ENH-0044, ENH-0048). The client reports each question as its
+ * Server part of "Fraction bakery" (ENH-0044, ENH-0048, ENH-0049). The client reports each question as its
  * compact parameters (`{kind, shape, n, d, n2?, d2?, k?, blank?}`), the answer chosen and how long it took; the
  * server works out the right answer itself (`isRightChoice`, whole numbers only), then the XP,
  * streak bonus and stars (`src/shared/game/scoring.ts`) and the level
@@ -36,13 +35,19 @@ import {
  */
 
 const part = z.number().int().min(0).max(MAX_PART);
-const chosenPart = z.number().int().min(0).max(MAX_CHOICE);
+/** ENH-0049: a percent/decimal question may be in hundredths (7/100). */
+const firstPart = z.number().int().min(0).max(100);
+/** ENH-0049: a percent or decimal answer, as whole hundredths (never a float). */
+const hundredths = z.number().int().min(0).max(100);
+/** Up to 100 for a hundredths answer (99/100, ENH-0049); `isValidChoice` keeps 48 elsewhere. */
+const chosenPart = z.number().int().min(0).max(100);
 
 export const fractionAnswer = z.object({
   kind: z.enum(KINDS),
   shape: z.enum(SHAPES),
-  n: part,
-  d: part,
+  /** At most 12, except percent/decimal hundredths (`isValidQuestion` checks the real range). */
+  n: firstPart,
+  d: firstPart,
   /** Only `compare` has a second fraction. */
   n2: part.optional(),
   d2: part.optional(),
@@ -51,9 +56,10 @@ export const fractionAnswer = z.object({
   blank: z.enum(BLANKS).optional(),
   /**
    * name/pick/equiv/simplify: the fraction picked (equiv: the hidden side completed);
-   * half/compare: `gt`, `lt` or `eq`.
+   * half/compare: `gt`, `lt` or `eq`; toPercent/toDecimal (ENH-0049): whole hundredths (75 =
+   * 75 % = 0.75); fromPercent/fromDecimal: the fraction picked.
    */
-  chosen: z.union([z.object({ n: chosenPart, d: chosenPart }), z.enum(RELATIONS)]),
+  chosen: z.union([z.object({ n: chosenPart, d: chosenPart }), z.enum(RELATIONS), hundredths]),
   /** Time to answer, in milliseconds (capped at 10 minutes). */
   ms: z.number().int().min(0).max(600_000),
 });
@@ -61,7 +67,8 @@ export const fractionAnswer = z.object({
 /**
  * Exactly 10 answers, each a question the game can ask (`isValidQuestion`: a shape, d from
  * 2, 3, 4, 5, 6, 8, 10, 12, 1 to d - 1 coloured, compare pairs of a known type, equiv with both
- * fractions drawable, simplify with something to divide by) with a possible
+ * fractions drawable, simplify with something to divide by; ENH-0049 percent/decimal kinds: the
+ * bar, n/d in simplest form with d from 2, 4, 5, 10, 100) with a possible
  * answer of the right type, no question twice (`roundKey`: 3/8 vs 5/8 and 5/8 vs 3/8 are one
  * question). Anything else is not a round the game could have
  * asked: `400 VALIDATION`, nothing stored.

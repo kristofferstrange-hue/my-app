@@ -122,3 +122,60 @@ export function barCutLines(d: number, k: number, height = BAR_HEIGHT): CutLine[
       return { x1: x, y1: BAR_PAD, x2: x, y2: height - BAR_PAD };
     });
 }
+
+/** ENH-0049: the 100-square chocolate bar, viewBox 0 0 HUNDRED_SIZE HUNDRED_SIZE. */
+export const HUNDRED_SIZE = 210;
+const HUNDRED_PAD = 5;
+/** One square of the 10 x 10 bar. */
+export const SQUARE = (HUNDRED_SIZE - 2 * HUNDRED_PAD) / 10;
+
+export interface Square extends Slice {
+  /** 0-based column (a tenth) and row. */
+  column: number;
+  row: number;
+}
+
+/**
+ * ENH-0049: 100 equal squares, 10 columns of 10. The first `h` are coloured column by column
+ * from the left and top to bottom, so every whole column is a tenth (0.4 = 4 columns = 40
+ * squares) and a part column shows the hundredths (0.75 = 7 columns and 5 squares).
+ */
+export function hundredSquares(h: number): Square[] {
+  return Array.from({ length: 100 }, (_, i) => {
+    const column = Math.floor(i / 10);
+    const row = i % 10;
+    const x = round(HUNDRED_PAD + column * SQUARE);
+    const y = round(HUNDRED_PAD + row * SQUARE);
+    return {
+      index: i,
+      coloured: i < h,
+      column,
+      row,
+      path: `M${x} ${y}h${SQUARE}v${SQUARE}h${-SQUARE}Z`,
+      label: { x: round(x + SQUARE / 2), y: round(y + SQUARE / 2) },
+    };
+  });
+}
+
+/** ENH-0049: the 9 lines between the columns (tenths), drawn a little thicker. */
+export function tenthLines(): CutLine[] {
+  return Array.from({ length: 9 }, (_, i) => {
+    const x = round(HUNDRED_PAD + (i + 1) * SQUARE);
+    return { x1: x, y1: HUNDRED_PAD, x2: x, y2: HUNDRED_SIZE - HUNDRED_PAD };
+  });
+}
+
+/**
+ * ENH-0049: the outline around the first `h` squares (whole columns, then the top `h % 10` of the
+ * next column), drawn thick so the coloured part does not rely on colour alone.
+ */
+export function hundredOutline(h: number): string {
+  const p = HUNDRED_PAD;
+  const end = HUNDRED_SIZE - HUNDRED_PAD;
+  const full = Math.floor(h / 10);
+  const rest = h % 10;
+  const x = (c: number) => round(p + c * SQUARE);
+  if (rest === 0) return `M${p} ${p}H${x(full)}V${end}H${p}Z`;
+  const y = round(p + rest * SQUARE);
+  return `M${p} ${p}H${x(full + 1)}V${y}H${x(full)}V${end}H${p}Z`;
+}
