@@ -520,12 +520,17 @@
   flex-direction: column;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.375rem;
+  /* BUG-0043: 6 px as before with normal text; with large text it stays at 6 px on a phone
+     (0.375rem would be 12 px at 200%) to leave room for the tag in a 2 x 2 grid. */
+  padding: 0.375rem min(0.375rem, max(6px, 1.5vw));
   border: 3px solid #4338ca;
   border-radius: 1rem;
   background: #ffffff;
   color: #1e1b4b;
   font: inherit;
+  /* BUG-0043: "Horloge" (140 px at 32 px bold) was wider than the right clock's 5 px-bordered
+     button at 375 px with 200% text. 27 px at 375 px; with normal text (16 px) nothing changes. */
+  font-size: min(1em, 7.25vw);
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
@@ -572,11 +577,16 @@
 }
 
 .tt-clock-option__tag {
+  max-width: 100%;
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.25rem 0.375rem;
+  /* BUG-0043: with 200% text on a 375 px phone "réponse" in "Bonne réponse" (32 px bold) was
+     wider than its clock button (2 x 2). Capped by the screen width (25 px at 375 px); with
+     normal text (16 px) nothing changes. */
+  font-size: min(1em, 6.75vw);
 }
 
 /* "15 is 3 in the afternoon (15 - 12 = 3)" after a wrong 24-hour time (ENH-0011). */
@@ -598,9 +608,15 @@
  * minutter over fem om ettermiddagen." is wider than its box. These lines then use a slightly
  * smaller size so the words stay whole; with normal text (16 px) nothing changes.
  */
-.tt-match .tt-feedback,
-.tt-why__hour24 {
+.tt-match .tt-feedback {
   font-size: min(1em, 7.5vw);
+}
+
+/* BUG-0043: the 24-hour line is a `p`, so it needs two classes to win over the global
+   `.hello p` (font-size 1.125rem, 36 px at 200%), which split "ettermiddagen" at 320-375 px.
+   1.125rem keeps the 18 px it always had with normal text. */
+.tt-match .tt-why__hour24 {
+  font-size: min(1.125rem, 7.5vw);
 }
 
 .tt-match .tt-feedback {
