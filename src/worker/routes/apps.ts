@@ -18,6 +18,13 @@ import {
   type StoredRoundKey,
 } from '../db/progress';
 import { getRewardState, rewardStatements, roundRewardFrom } from '../db/rewards';
+import {
+  RESULT_POLICY,
+  lockedUntilAny,
+  rateLimited,
+  recordFailures,
+  resultKey,
+} from '../auth/rate-limit';
 import { apiError } from '../http/errors';
 import { requireUser } from '../middleware/session';
 import type { AppEnv } from '../types';
@@ -59,6 +66,12 @@ import {
  * same time: the loser's batch fails on the unique index, is rolled back, and is answered as a
  * replay. A key that is not a UUID is `400 VALIDATION {fields: ['roundKey']}`. No header (a page
  * still open from v0.13.0) saves the round as before. Games never see the key.
+ *
+ * Rate limit (ENH-0024): at most 60 saved rounds per user per minute (`p:<userId>`,
+ * RESULT_POLICY). Checked after the replay lookup and before any write; a locked user gets
+ * `429 RATE_LIMITED {retryAfter}` + `Retry-After` and nothing is written. Only rounds that were
+ * actually saved count: replays, validation errors and refused requests do not. The game host
+ * shows its usual "could not save" with Try again, which resends the same key.
  */
 export function createAppsRoutes(
   apps: readonly AnyAppDefinition[],
@@ -134,6 +147,10 @@ export function createAppsRoutes(
       const stored = await findResultByRoundKey(c.env.DB, userId, roundKey);
       if (stored) return replay(stored);
     }
+    // ENH-0024: one read; a replay above never gets here, so it neither counts nor is refused.
+    const limitKey = resultKey(userId);
+    const locked = await lockedUntilAny(c.env.DB, [limitKey], now);
+    if (locked) return rateLimited(c, locked, now);
 
     const prev = resolveProgress(app, await getProgress(c.env.DB, userId, app.id));
     const { next, xpAwarded } = applyAppResult(app, prev, parsed.data, now);
@@ -176,6 +193,8 @@ export function createAppsRoutes(
       if (!stored) throw error;
       return replay(stored);
     }
+    // ENH-0024: only a saved round counts (a lost race above was answered as a replay).
+    await recordFailures(c.env.DB, [[limitKey, RESULT_POLICY]], now);
     const { reward } = roundRewardFrom(saved.extra[0], saved.extra[1]);
     const { xp, level, data } = saved.progress;
     const answer: SubmitResultResponse = { progress: { xp, level, data }, xpAwarded, reward };

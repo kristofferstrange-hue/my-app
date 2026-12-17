@@ -117,3 +117,13 @@ New backlog items: none
 Blockers / needs from human: none
 Main owner: tech-lead until CI and Deploy staging on this push are green.
 Retro note: The leaky-route self-test made checking the new routes a 1-minute mutation.
+
+## Handoff — developer — ENH-0024
+Outcome: done (in-review)
+Changed: branch `feat/ENH-0024-results-rate-limit`: apps.ts (check + count), rate-limit.ts (`RESULT_POLICY` 60/min, lock 1 min, `resultKey` = `p:<userId>`), adminUsers.ts (delete also clears `p:<id>`, as brief asked), new apps-rate-limit.test.ts, new e2e/results-rate-limit.spec.ts, architecture section 2 table row, CHANGELOG
+Limit: every round is 10 answers and an answer under 300 ms never counts, so the fastest real play is under 20 rounds/min. 60 gives 3x headroom. Only saved rounds count. BUG-0044 replays are never counted or refused, and 400s do not count. Checked after the replay lookup, before any write (1 read).
+AC refined: "Slow down a little" text dropped; the existing "could not save" + Try again covers it (SM brief). Try again with the same key works after Retry-After (unit).
+Tests: lint, typecheck, build pass; vitest 2015/2015 (10 new); test:scripts 83/83; e2e save-retry + back-to-menu + daily-goal on 3 projects 123/123; new results-rate-limit spec 3 projects 24/24 (incl. setup projects). Grepped e2e result posters: API loops use fresh kids (levelUpTo <= ~15 rounds), shared learner finishes only a few rounds per project, so nothing nears 60/min.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: Reusing the f:<id> pattern (route check, delete cleanup, tests) made this quick.

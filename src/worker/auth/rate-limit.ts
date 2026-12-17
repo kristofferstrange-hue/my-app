@@ -15,7 +15,8 @@ import { apiError } from '../http/errors';
  * Keys (never a raw IP): `u:<username>` per username, `d:<username>` daily per username
  * (BUG-0038), `c:<hmac(ip+date)>` per client, `s:<client>` setup codes (TASK-0013),
  * `r:<client>` account requests (ENH-0006), `q:<client>` "username taken" answers on account
- * requests (BUG-0038), `f:<userId>` "Tell us" reports (ENH-0057). There is deliberately no
+ * requests (BUG-0038), `f:<userId>` "Tell us" reports (ENH-0057), `p:<userId>` saved game
+ * results (ENH-0024). There is deliberately no
  * global key: one person could then pause a public form for every kid (tech-lead review of
  * BUG-0038).
  *
@@ -92,6 +93,27 @@ export const REPORT_POLICY: AttemptPolicy = {
   windowMs: 60 * MINUTE,
   lockMs: 60 * MINUTE,
 };
+
+/**
+ * Game results (ENH-0024): every round SAVED by `POST /api/apps/:appId/results` counts one hit on
+ * `p:<userId>`. The 60th within a minute locks the key for a minute, so the 61st gets
+ * `429 RATE_LIMITED`. A BUG-0044 replay (same `Idempotency-Key`) writes nothing and never counts.
+ *
+ * Why 60: every round is 10 answers and an answer under MIN_PLAUSIBLE_MS (300 ms) never counts,
+ * so the fastest real round is about 3 s of tapping plus the result screen: under 20 rounds a
+ * minute even for a superhuman kid. 60 leaves 3x headroom, and a looping or forged client still
+ * stays far below the free D1 write budget (each round is ~4 writes).
+ */
+export const RESULT_POLICY: AttemptPolicy = {
+  limit: 60,
+  windowMs: MINUTE,
+  lockMs: MINUTE,
+};
+
+/** ENH-0024: the per-user key for saved game results. Cleared in `deleteUserAsAdmin`. */
+export function resultKey(userId: number): string {
+  return `p:${userId}`;
+}
 
 /** ENH-0057: the per-user key for "Tell us" reports. */
 export function reportKey(userId: number): string {
