@@ -164,3 +164,13 @@ New backlog items: none
 Blockers / needs from human: none
 Notes: language.spec/layout.spec needed no lines (they check home cards generically), so no overlap with dev B. Staircase draws hm/dam/hg/dag as faint steps so every step is x 10. The e2e matrix adds about 3-4 min of mobile time; devops may want to watch shard length (TL risk note).
 Retro note: The 320/200 matrix found two real overflows (long French unit words, big option numbers) before review; picking seeds from the generator keeps the variant list from falling behind the game.
+
+## Handoff — tech-lead — ENH-0058
+Outcome: done (merged 8dbba07, in-test)
+Changed: main (squash of feat/ENH-0058-measure-lab @ 6b1db26; CHANGELOG, sprint log, french-check kept both sides)
+Tests: lint, typecheck, build pass; vitest 2096/2096; test:scripts 83/83; full e2e on 3 projects 937 passed, 77 skipped, 0 failed (44 min locally)
+Review: integer-only server, forged rounds 400, Back to menu dialog, Got it pattern, en/nb/fr, rollback harmless (admin shows raw id for old rows)
+New backlog items: none (shard times checked after CI)
+Blockers / needs from human: none
+Main owner: tech-lead until CI and Deploy staging on this push are green.
+Retro note: The full e2e takes 44 min locally on a shared machine; run it in the background early.
