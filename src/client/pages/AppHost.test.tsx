@@ -42,6 +42,10 @@ interface Fake {
   reward?: unknown;
   /** ENH-0020: the daily goal part of the results answer (one per round, in order). */
   dailyGoals?: unknown[];
+  /** BUG-0044: the `Idempotency-Key` of every results POST, in order (null = no header). */
+  keys: (string | null)[];
+  /** BUG-0044: the next results POSTs fail like this, one entry per request (then 200). */
+  failures: ('network' | 'session-ended')[];
 }
 
 function installFakeApi(fake: Fake) {
@@ -52,6 +56,13 @@ function installFakeApi(fake: Fake) {
       const method = init.method ?? 'GET';
       const body = init.body ? JSON.parse(String(init.body)) : undefined;
       fake.calls.push({ path, method, body });
+      if (path === '/api/me') return json(401, { error: { code: 'AUTH_REQUIRED' } });
+      if (path === '/api/apps/demo-counter/results' && method === 'POST') {
+        fake.keys.push(new Headers(init.headers).get('idempotency-key'));
+        const failure = fake.failures.shift();
+        if (failure === 'network') throw new TypeError('Failed to fetch');
+        if (failure === 'session-ended') return json(401, { error: { code: 'AUTH_REQUIRED' } });
+      }
       if (path === '/api/apps/demo-counter/progress') {
         return fake.progressStatus === 200
           ? json(200, { progress: START })
@@ -97,7 +108,7 @@ describe('AppHost (/apps/:appId)', () => {
   let seen: Props | null;
 
   beforeEach(() => {
-    fake = { calls: [], progressStatus: 200, resultStatus: 200 };
+    fake = { calls: [], progressStatus: 200, resultStatus: 200, keys: [], failures: [] };
     installFakeApi(fake);
     seen = null;
     loadClient = vi.fn(async () => {
@@ -323,6 +334,90 @@ describe('AppHost (/apps/:appId)', () => {
     expect((error as AppResultError).code).toBe('VALIDATION');
     expect((error as AppResultError).details).toEqual({ fields: ['correct'] });
     expect(seen?.progress).toEqual(START);
+  });
+
+  describe('Idempotency-Key (BUG-0044)', () => {
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+    const ROUND = { total: 4, correct: 3 };
+
+    async function submit(result: unknown): Promise<unknown> {
+      let outcome: unknown;
+      await act(async () => {
+        outcome = await seen!.submitResult(result).catch((e: unknown) => e);
+      });
+      return outcome;
+    }
+
+    it('sends a new UUID with every successful round, even with identical answers', async () => {
+      await render('/apps/demo-counter');
+      await submit(ROUND);
+      await submit(ROUND);
+      expect(fake.keys).toHaveLength(2);
+      expect(fake.keys[0]).toMatch(UUID);
+      expect(fake.keys[1]).toMatch(UUID);
+      expect(fake.keys[1]).not.toBe(fake.keys[0]);
+    });
+
+    it('"Try again" after a lost answer resends the same body with the same key', async () => {
+      await render('/apps/demo-counter');
+      fake.failures = ['network', 'network'];
+      expect(await submit(ROUND)).toMatchObject({ code: 'NETWORK' });
+      expect(await submit(ROUND)).toMatchObject({ code: 'NETWORK' });
+      expect(await submit(ROUND)).toMatchObject({ xpAwarded: 30 });
+      expect(fake.keys).toHaveLength(3);
+      expect(new Set(fake.keys).size).toBe(1);
+      // A success clears it: the next round gets a fresh key.
+      await submit(ROUND);
+      expect(fake.keys[3]).toMatch(UUID);
+      expect(fake.keys[3]).not.toBe(fake.keys[0]);
+    });
+
+    it('a different body after a failure gets a new key', async () => {
+      await render('/apps/demo-counter');
+      fake.failures = ['network'];
+      await submit(ROUND);
+      await submit({ total: 4, correct: 2 });
+      expect(fake.keys[1]).not.toBe(fake.keys[0]);
+    });
+
+    it('a failed API answer (400) also keeps the key for the same body', async () => {
+      await render('/apps/demo-counter');
+      fake.resultStatus = 400;
+      await submit(ROUND);
+      fake.resultStatus = 200;
+      await submit(ROUND);
+      expect(fake.keys[1]).toBe(fake.keys[0]);
+    });
+
+    it('leaving the game forgets the failed key', async () => {
+      await render('/apps/demo-counter');
+      fake.failures = ['network'];
+      await submit(ROUND);
+      act(() => root.unmount());
+      root = createRoot(container);
+      await render('/apps/demo-counter');
+      await submit(ROUND);
+      expect(fake.keys[1]).not.toBe(fake.keys[0]);
+    });
+
+    it('without crypto.randomUUID it sends no header, as before', async () => {
+      vi.stubGlobal('crypto', {});
+      await render('/apps/demo-counter');
+      expect(await submit(ROUND)).toMatchObject({ xpAwarded: 30 });
+      expect(fake.keys).toEqual([null]);
+    });
+
+    it('a 401 AUTH_REQUIRED still reaches the shared session-ended handling (BUG-0009)', async () => {
+      const { onSessionEnded } = await import('../api');
+      const ended = vi.fn();
+      const off = onSessionEnded(ended);
+      await render('/apps/demo-counter');
+      fake.failures = ['session-ended'];
+      expect(await submit(ROUND)).toMatchObject({ code: 'AUTH_REQUIRED' });
+      await settle();
+      expect(ended).toHaveBeenCalled();
+      off();
+    });
   });
 
   it('exit goes back to the home page', async () => {
