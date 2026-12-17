@@ -141,7 +141,7 @@ Retro note: Reusing the f:<id> pattern kept the review short.
 ## Handoff — developer — ENH-0058
 Outcome: done (in-review)
 Changed: branch feat/ENH-0058-measure-lab: new src/apps/measure-lab/**, one line in src/apps/registry.ts (client.ts needs none, it finds apps by convention), new e2e/measure-lab.spec.ts, game-list lines in e2e/back-to-menu.spec.ts (ALL_GAMES) and e2e/mascot.spec.ts (GAMES), CHANGELOG, french-check.md (new section)
-Tests: lint, typecheck OK; unit 1916/1916 (59 new); test:scripts 83/83; full e2e on 3 projects 886 passed, 0 failed, 74 skipped (28.5 min locally, CI fonts)
+Tests (after rebase on 190c6e6): lint, typecheck OK; unit 2064/2064 (59 new); test:scripts 83/83; full e2e on 3 projects 937 passed, 0 failed, 74 skipped (30.7 min locally, CI fonts)
 New backlog items: none
 Blockers / needs from human: none
 Notes: language.spec/layout.spec needed no lines (they check home cards generically), so no overlap with dev B. Staircase draws hm/dam/hg/dag as faint steps so every step is x 10. The e2e matrix adds about 3-4 min of mobile time; devops may want to watch shard length (TL risk note).
