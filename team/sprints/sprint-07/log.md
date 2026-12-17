@@ -255,3 +255,11 @@ CI: 50143992659 success (shards 9m47s / 10m39s / 10m08s, all under 15 min, no ta
 New backlog items: none
 Blockers / needs from human: none
 Retro note: The scratchpad holds hundreds of old logs and worktrees from earlier sprints; a sprint-end cleanup would save shared disk.
+
+## Handoff — qa-engineer — RC v0.14.0 (ENH-0057, ENH-0058, ENH-0049, ENH-0024, ENH-0056, ENH-0055, BUG-0044, BUG-0043, TASK-0012, TASK-0026, TASK-0035, TASK-0054, TASK-0063)
+Outcome: done. **Verdict: GO** for v0.14.0 from main `e98b398` (code `231cf7a`). Report: team/test-reports/2026-12-17-sprint-07-rc.md
+Changed: branch qa/s07-rc: test report, 13 items in-test -> done with QA notes, 4 new items; this entry. No code changes.
+Tests: lint, typecheck, build green; vitest 2104/2104; test:scripts 83/83; backlog CLI 4/4; full e2e desktop/mobile/tablet (CI fonts, trace off) 964 passed, 74 skipped, 0 failed, 0 flaky (27.7 min). CI 50143992659 and Deploy staging 50143992615 green (logs via gh api). QA probes 27 green: 450 Measuring lab and 240 Fraction bakery L6-7 questions checked independently (0 maths mismatches), Tell us at 320/200 en/nb/fr on every signed-in page, could-not-save focus in all 6 games nb/fr, rate-limit and round-key API probes. Rollback v0.13.0 over 0008+0009 and roll forward: matches the runbook.
+New backlog items: BUG-0047 (S4), BUG-0048 (S4), TASK-0064, ENH-0061
+Blockers / needs from human: none (production deploy needs the human's go as usual)
+Retro note: Checking right/wrong from the numbers on screen, not from the game's own generator, is what makes a new maths game trustworthy. It took one probe per game and found 0 mismatches in 690 questions.
