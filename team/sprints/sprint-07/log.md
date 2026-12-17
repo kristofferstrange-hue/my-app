@@ -202,3 +202,13 @@ Tests: lint, typecheck pass; unit 1990/1990 + scripts 83/83; e2e (5 game specs, 
 New backlog items: none (proposals in handoff)
 Blockers / needs from human: none (one decision point, optional)
 Retro note: Flipping the live CSS rule in the page and diffing computed styles found every affected rule in minutes; screenshots then only had to confirm.
+
+## Handoff — tech-lead — ENH-0055
+Outcome: done (merged c71d562, in-test)
+Changed: main (squash of fix/ENH-0055-hello-p @ 35f42e7; CHANGELOG, sprint log kept both sides). At merge: measure-lab p rules pinned to today's look like the other games, measure-lab added to game-p-rules spec
+Tests: lint, typecheck, build pass; vitest 2096/2096; test:scripts 83/83; full e2e on 3 projects 955 passed / 3 failed (measure-lab L5 320/200, before the pin); after the pin, measure-lab, game-p-rules, layout, language, mascot, a11y, back-to-menu on 3 projects 270 passed, 0 failed
+Screens: desktop before/after, built twice each: identical except Otto's bubble (intended)
+New backlog items: ENH-0060 (Measuring lab sum at its designed size, ready, S)
+Blockers / needs from human: none
+Main owner: tech-lead until CI and Deploy staging on this push are green.
+Retro note: Branches that change shared CSS need a rerun at merge against games that landed after them.
