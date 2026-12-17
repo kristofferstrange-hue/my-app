@@ -9,6 +9,10 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Changed
+
+- README, user guide and admin guide match the live app: production is live in English, Norwegian and French; the user guide covers Math and Music and sounds; the admin guide gives the click paths for Edit (incl. a kid's new PIN), Unlock and Delete. TASK-0054
+
 ## [0.13.0] - 2026-12-17
 
 Released from `42c27d7` (Deploy production run 50071293632). Migration 0007 (additive); rolling back to

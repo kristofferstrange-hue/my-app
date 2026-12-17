@@ -2,15 +2,11 @@
 
 For learners aged 10–14 and the grown-up who helps them.
 
-> **Status: draft.** In the app today: signing in and out, the "Too many tries" pause, asking
-> for an account, the home page with your games and today's goal, the language buttons, the
-> **Settings** page, **Tell the time** (levels 1 to 5, two ways to play), **World trip**,
-> **Pattern hunt**, **Fraction bakery** (levels 1 to 5) and **My rewards** with Otto's outfits
-> (v0.13.0). These sections match the app. Math, French and the sound switches
-> are not described here yet (TASK-0054). The other sections describe the
-> planned v1 design in [architecture.md](architecture.md) and the backlog items, and their
-> button names in **bold** may still change. Those sections keep a TODO marker until the
-> tech-writer has checked them against the live app.
+> This guide matches the live app (v0.13.0): signing in and out, the "Too many tries" pause,
+> asking for an account, the home page with your games and today's goal, English, Norwegian
+> (bokmål) and French, the **Settings** page, **Music** and **Sounds**, **Math**, **Tell the
+> time** (levels 1 to 5, two ways to play), **World trip**, **Pattern hunt**, **Fraction bakery**
+> (levels 1 to 5) and **My rewards** with Otto's outfits.
 
 > **Translation.** This English file is the master copy. A Norwegian (bokmål) copy,
 > `user-guide.nb.md`, will be added when the Norwegian UI text exists, so that button names match
@@ -19,8 +15,9 @@ For learners aged 10–14 and the grown-up who helps them.
 
 ## What is this?
 
-It is a place to practise skills with small games. Each game trains one thing. The first game
-is **Tell the time**. You earn points and go up levels as you get better.
+It is a place to practise skills with small games. Each game trains one thing: **Math**,
+**Tell the time**, **World trip**, **Pattern hunt** and **Fraction bakery**. You earn points and
+go up levels as you get better.
 
 You need a username and a PIN to play. Your username is your nickname. Your PIN is your secret
 code. A grown-up (the admin) makes your account or approves your request.
@@ -99,8 +96,9 @@ tab. Then the app takes you back to the sign-in page. It says **Please sign in f
   devices often share one connection.
 - After 10 wrong PINs for one nickname within 24 hours, the nickname pauses for a whole day
   ("Too many tries today"). This stops slow guessing.
-- To end a pause early, press **Unlock** next to the child on the admin page. It ends both
-  pauses at once.
+- To end a pause early: on the home page tap **Admin**, find the child under **Users**, and tap
+  **Unlock**. It ends the 15-minute pause and the daily pause at once. The pause per device or
+  connection is not ended this way; it ends by itself after 15 minutes.
 - Forgot your own grown-up PIN? See
   [admin guide: I forgot my PIN](admin-guide.md#i-forgot-my-pin).
 
@@ -150,7 +148,9 @@ the card shows your level and points, even if you got 0 points in that round.
 
 Tap a card to start the game. To go back to the home page, tap **Back to menu** above the
 game's title, or **Back to the start page** at the end of a round. See
-[Leave a game](#leave-a-game). For the first game, see [Play "Tell the time"](#play-tell-the-time).
+[Leave a game](#leave-a-game). For each game, see [Play "Math"](#play-math),
+[Play "Tell the time"](#play-tell-the-time), [Play "World trip"](#play-world-trip),
+[Play "Pattern hunt"](#play-pattern-hunt) and [Play "Fraction bakery"](#play-fraction-bakery).
 
 What else you can see under **Your games**:
 
@@ -202,7 +202,7 @@ This is the same in every game.
 
 ### At the bottom of the page
 
-- **Settings**: choose your language. See [Settings](#settings).
+- **Settings**: choose your language, music and sounds. See [Settings](#settings).
 - **Admin**: only grown-ups see this button. It opens the admin page. See the
   [admin guide](admin-guide.md#open-the-admin-page).
 - **Sign out**: see [Sign out](#sign-out).
@@ -211,12 +211,13 @@ This is the same in every game.
 
 ## Change the language
 
-The app speaks English and Norwegian (bokmål).
+The app speaks English, Norwegian (bokmål) and French.
 
 ### The first time you open the app
 
 The app uses the language of your browser. If your browser is set to Norwegian (bokmål, nynorsk
-or just "Norwegian"), you see Norwegian. Any other language gives English.
+or just "Norwegian"), you see Norwegian. If it is set to French, you see French. Any other
+language gives English.
 
 ### Switch the language
 
@@ -224,7 +225,7 @@ You can do this on every page except **Settings**: the sign-in page, your home p
 and for grown-ups the setup and admin pages.
 
 1. Look at the top right corner of the page.
-2. Tap **English** or **Norsk (bokmål)**.
+2. Tap **English**, **Norsk (bokmål)** or **Français**.
 
 The text changes at once. You do not need to reload the page. The language you are using now is
 the highlighted button.
@@ -240,7 +241,7 @@ When you are signed in, these buttons also save the language on your account, ju
 When you are signed in, you can choose your language in **Settings**.
 
 1. On your home page, tap **Settings** at the bottom of the page.
-2. Under **Language**, choose **English** or **Norsk (bokmål)**.
+2. Under **Language**, choose **English**, **Norsk (bokmål)** or **Français**.
 
 The whole app changes at once. The page says, for example, "Saved. SkillQuest is now in
 English."
@@ -253,6 +254,40 @@ app is in the new language now, but your account still has the old one. Choose t
 again a little later.
 
 To go back, tap **Back to the start page**.
+
+## Music and sounds
+
+Two switches turn the music and the sound effects on or off: **Music** and **Sounds**. Each one
+shows **On** or **Off**.
+
+- Find them at the top of the home page, **My rewards** and every game, next to the language
+  buttons. They are also on the **Settings** page, under **Music and sounds**.
+- At the start, music is off and sounds are on. If your device is set to reduce motion, sounds
+  start off too.
+- The app remembers your choice on this device for your nickname. On another device you start
+  with the defaults.
+
+## Play "Math"
+
+Do sums and find the right number. In Norwegian the game is called **Matte**, in French
+**Maths**.
+
+1. On your home page, tap the **Math** card.
+2. A round has 10 questions, for example "8 + 5 = ?" (**What is the answer?**) or "? + 5 = 12"
+   (**Which number is missing?**).
+3. Tap one of the 4 answers. Then tap **Next**.
+
+If you picked a wrong answer, **How to think** shows a way to work it out, for example "First
+make ten". Tap **Got it** to go on.
+
+| Level | Questions |
+|---|---|
+| 1 to 5 | Adding and taking away within 20, then mixed problems with a missing number |
+| 6 to 8 | Times tables (2, 5 and 10 first, then 1 to 10), then dividing |
+| 9 to 11 | Adding and taking away up to 100, then with carrying, then up to 1000 |
+
+Points, streaks, stars and levels work as in Tell the time, but Math goes up to level 11. See
+[Points and levels](#points-and-levels).
 
 ## Play "Tell the time"
 
