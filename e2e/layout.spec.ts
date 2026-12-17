@@ -32,7 +32,8 @@ const SETTINGS_TITLE: Record<Lang, string> = {
   fr: 'Réglages',
 };
 /** BUG-0019, BUG-0021, BUG-0025: the labels checked for mid-word breaks. */
-const KID_WORDS = 'h1, .sound-toggle, .language-switcher button';
+// ENH-0057: plus the "Tell us" button at the bottom of every signed-in page.
+const KID_WORDS = 'h1, .sound-toggle, .language-switcher button, .report-button';
 const PAGE_WORDS = {
   signedOut: 'h1, h2, .language-switcher button, .field label, .button',
   // ENH-0020: plus the daily goal card.
@@ -41,6 +42,9 @@ const PAGE_WORDS = {
   // ENH-0040: plus "Otto's outfit", "No outfit" and the Put on / Unlocks at buttons.
   rewards: `${KID_WORDS}, .rewards__back, .reward__name, .rewards__outfit h2, .rewards__outfit .button, .reward__wear`,
   game: KID_WORDS,
+  // ENH-0057: the "Tell us" button and the Reports heading/intro (the list itself is checked with
+  // fixed reports in report.spec.ts).
+  admin: '.report-button, .admin-reports h2, .admin-reports__intro, .admin-reports__empty',
 } as const;
 const PHONE_WIDTHS = [320, 375] as const;
 const TEXT_SIZES = ['100%', '200%'] as const;
@@ -238,7 +242,8 @@ test.describe('phone layout and large text', () => {
       await expect(page).toHaveURL(/\/admin$/);
       await showInLanguage(page, lang);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^(admin|administration)$/i);
-      await checkPage(page, testInfo, 'admin', lang);
+      await expect(page.locator('.admin-reports')).toHaveAttribute('aria-busy', 'false');
+      await checkPage(page, testInfo, 'admin', lang, { wholeWords: PAGE_WORDS.admin });
       expect(pageErrors).toEqual([]);
     });
   }

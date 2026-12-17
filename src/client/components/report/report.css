@@ -64,6 +64,8 @@
 .report-dialog .report-kind {
   flex: 1 1 12rem;
   display: flex;
+  /* At 320 px with 200% text the label goes under the radio, so "Something" stays whole. */
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.625rem;
   min-height: 3.5rem;
@@ -126,11 +128,19 @@
   outline-offset: 2px;
 }
 
-.report-dialog .report-dialog__left,
-.report-dialog .report-dialog__small {
+.report-dialog .report-dialog__left {
   max-width: none;
   margin: 0;
   font-size: 1rem;
+  color: #374151;
+  overflow-wrap: break-word;
+}
+
+/* The small context lines: 0.875rem, so "skjermstørrelsen." fits a 320 px dialog at 200%. */
+.report-dialog .report-dialog__small {
+  max-width: none;
+  margin: 0;
+  font-size: 0.875rem;
   color: #374151;
   overflow-wrap: break-word;
 }
@@ -190,6 +200,11 @@
   margin-top: 1.5rem;
 }
 
+.admin__section.admin-reports h2 {
+  /* Capped by the screen width, so "Meldinger (2)" stays whole at 320 px with 200% text. */
+  font-size: min(1.625rem, 8vw);
+}
+
 .admin-reports h2:focus {
   outline: 3px solid #b45309;
   outline-offset: 2px;
@@ -212,6 +227,10 @@
   margin: 0;
 }
 
+.admin-reports .admin-report {
+  padding-inline: min(1rem, 4vw);
+}
+
 .admin-reports .admin-report:focus {
   outline: 3px solid #b45309;
   outline-offset: 2px;
@@ -224,14 +243,14 @@
   overflow-wrap: break-word;
 }
 
-/* The kid's text: plain text with its line breaks kept; a long unbroken string wraps anywhere
-   rather than widening the page. */
+/* The kid's text: plain text with its line breaks kept. Words wrap whole; only a string longer
+   than the card breaks (never widening the page). */
 .admin-reports .admin-report__text {
   margin: 0.5rem 0;
-  padding: 0.5rem 0.75rem;
+  padding: 0.25rem min(0.75rem, 3vw);
   border-left: 4px solid #c7d2fe;
   background: #f9fafb;
   font-size: 1.125rem;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }

@@ -191,12 +191,14 @@ export async function deleteUserAsAdmin(
            AND (role <> 'admin' OR (SELECT COUNT(*) FROM users WHERE role = 'admin') > 1)`,
       )
       .bind(target.id, actorId),
+    // ENH-0057: also the "Tell us" counter `f:<id>`: SQLite may give a deleted user's id to the
+    // next new user, who must not inherit the lock.
     db
       .prepare(
-        `DELETE FROM login_attempts WHERE key IN (?2, ?3)
+        `DELETE FROM login_attempts WHERE key IN (?2, ?3, ?4)
            AND NOT EXISTS (SELECT 1 FROM users WHERE id = ?1)`,
       )
-      .bind(target.id, ...lockKeys(target.username)),
+      .bind(target.id, ...lockKeys(target.username), `f:${target.id}`),
   ]);
   if ((del?.meta.changes ?? 0) > 0) return { ok: true };
   const still = await findUserById(db, target.id);

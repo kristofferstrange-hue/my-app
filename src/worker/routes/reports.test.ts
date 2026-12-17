@@ -264,6 +264,14 @@ describe('POST /api/reports: 5 per user per hour (f:<userId>)', () => {
     expect((await send(GOOD, adminCookie)).status).toBe(201);
   });
 
+  it('deleting the user clears f:<id>, so a new user who gets the same id is not locked', async () => {
+    for (let i = 0; i < 5; i++) expect((await send(GOOD)).status).toBe(201);
+    expect(
+      (await deleteJson(app, `/api/admin/users/${kidId}`, { cookie: adminCookie })).status,
+    ).toBe(204);
+    expect(await getAttempts(env.DB, `f:${kidId}`)).toBeNull();
+  });
+
   it('works again after the hour', async () => {
     for (let i = 0; i < 5; i++) expect((await send(GOOD)).status).toBe(201);
     clock.advance(HOUR + 1000);
