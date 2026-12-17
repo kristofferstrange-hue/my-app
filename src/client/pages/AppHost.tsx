@@ -4,6 +4,7 @@ import {
   use,
   useCallback,
   useEffect,
+  useRef,
   useState,
   type ComponentType,
   type ReactNode,
@@ -20,7 +21,7 @@ import {
   type ProgressResponse,
   type SubmitResultResponse,
 } from '../../apps/types';
-import { api } from '../api';
+import { api, type ApiResult } from '../api';
 import type { DailyGoalView } from '../../shared/daily-goal';
 import type { RoundReward } from '../../shared/rewards';
 import { ErrorMessage } from '../components/ErrorMessage';
@@ -29,6 +30,7 @@ import { DailyGoalNotice } from '../components/home/DailyGoalNotice';
 import { RewardNotice, hasRewardNews } from '../components/rewards/RewardNotice';
 import { PageTop } from '../components/sound';
 import { appNamespace, useLanguage, type UiErrorCode } from '../i18n';
+import { errorCodeFromBody } from '../i18n/errors';
 import { HOME_PATH } from '../router';
 
 /**
@@ -42,6 +44,9 @@ import { HOME_PATH } from '../router';
  *
  * ENH-0020: on the round that reaches today's goal (`dailyGoal.justMet` from the server) a small
  * notice shows next to the reward notice. Games do not change for it.
+ *
+ * BUG-0044: every result is sent with an `Idempotency-Key` header, so a round whose answer was
+ * lost is stored once when the kid presses "Try again" (see `submitResult` and `postResult`).
  *
  * `apps` is injectable for tests (the fixture app); the default is the real registry.
  */
@@ -112,12 +117,19 @@ function AppRunner({ manifest }: { manifest: AnyAppManifest }) {
     };
   }, [base, manifest]);
 
+  // BUG-0044: the last submission that failed (its exact body and key). Lives as long as this
+  // game is open: `AppRunner` is keyed by app id, so leaving or switching games clears it.
+  const failed = useRef<{ body: string; key: string | null } | null>(null);
+
   const submitResult = useCallback(
     async (result: unknown): Promise<SubmitResultResponse<unknown>> => {
-      const res = await api<SubmitResultResponse>(`${base}/results`, {
-        method: 'POST',
-        body: result,
-      });
+      // A new key per submission. The same body resent after a failure ("Try again") reuses
+      // the failed key, so the server answers a replay if the first try was in fact stored.
+      // Two rounds with the same answers are still two rounds: a success clears the key.
+      const body = JSON.stringify(result ?? {});
+      const key = failed.current?.body === body ? failed.current.key : newRoundKey();
+      const res = await postResult(`${base}/results`, body, key);
+      failed.current = res.ok ? null : { body, key };
       if (!res.ok) throw new AppResultError(res.code, res.details);
       setState({ status: 'ready', progress: res.data.progress });
       const { reward: news, xpAwarded } = res.data;
@@ -167,6 +179,46 @@ function AppRunner({ manifest }: { manifest: AnyAppManifest }) {
       )}
     </main>
   );
+}
+
+/** A UUID for `Idempotency-Key`, or null where the browser has none (then no header, as before). */
+function newRoundKey(): string | null {
+  return typeof globalThis.crypto?.randomUUID === 'function'
+    ? globalThis.crypto.randomUUID()
+    : null;
+}
+
+/**
+ * BUG-0044: `POST /api/apps/:appId/results` with the `Idempotency-Key` header. Same request and
+ * answer handling as `api()` (src/client/api.ts), which cannot send extra headers. A
+ * `401 AUTH_REQUIRED` is passed on to the shared session-ended handling (BUG-0009) by asking
+ * `api()` for `/api/me`, which then answers 401 too and reports it.
+ */
+async function postResult(
+  path: string,
+  body: string,
+  key: string | null,
+): Promise<ApiResult<SubmitResultResponse>> {
+  const headers: Record<string, string> = {
+    accept: 'application/json',
+    'content-type': 'application/json',
+  };
+  if (key) headers['idempotency-key'] = key;
+  let res: Response;
+  try {
+    res = await fetch(path, { method: 'POST', credentials: 'same-origin', headers, body });
+  } catch {
+    return { ok: false, status: 0, code: 'NETWORK' };
+  }
+  const json: unknown = await res.json().catch(() => undefined);
+  if (res.ok) return { ok: true, status: res.status, data: json as SubmitResultResponse };
+  const details =
+    json && typeof json === 'object' && 'error' in json
+      ? (json as { error: { details?: unknown } }).error?.details
+      : undefined;
+  const code = errorCodeFromBody(json);
+  if (res.status === 401 && code === 'AUTH_REQUIRED') void api('/api/me');
+  return { ok: false, status: res.status, code, details };
 }
 
 /** "Not found" or another error, with a way back home. */

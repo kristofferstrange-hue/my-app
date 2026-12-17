@@ -43,8 +43,9 @@ const EXPECTED: Record<string, { columns: string[]; pk: string[] }> = {
     columns: ['user_id', 'app_id', 'schema_version', 'xp', 'level', 'data', 'updated_at'],
     pk: ['user_id', 'app_id'],
   },
+  // `round_key` from BUG-0044 (migration 0008)
   app_results: {
-    columns: ['id', 'user_id', 'app_id', 'result', 'xp_awarded', 'created_at'],
+    columns: ['id', 'user_id', 'app_id', 'result', 'xp_awarded', 'created_at', 'round_key'],
     pk: ['id'],
   },
   admin_setup_codes: {

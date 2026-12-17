@@ -6,10 +6,18 @@ import type {
   ProgressResponse,
   SubmitResultResponse,
 } from '../../apps/types';
-import { rewardDay } from '../../shared/rewards';
-import { dailyGoalStatement, roundDailyGoalFrom } from '../db/daily-goal';
-import { getProgress, listProgressForUser, saveResult } from '../db/progress';
-import { rewardStatements, roundRewardFrom } from '../db/rewards';
+import { viewFor } from '../../shared/daily-goal';
+import { DAILY_REWARD_XP_CAP, rewardDay, todayXp } from '../../shared/rewards';
+import { dailyGoalStatement, getDailyGoalState, roundDailyGoalFrom } from '../db/daily-goal';
+import {
+  findResultByRoundKey,
+  getProgress,
+  isRoundKeyConflict,
+  listProgressForUser,
+  saveResult,
+  type StoredRoundKey,
+} from '../db/progress';
+import { getRewardState, rewardStatements, roundRewardFrom } from '../db/rewards';
 import { apiError } from '../http/errors';
 import { requireUser } from '../middleware/session';
 import type { AppEnv } from '../types';
@@ -40,6 +48,17 @@ import {
  *
  * Preview apps (`PREVIEW_ONLY_APP_IDS`) count as installed only where the `PREVIEW_APPS` var
  * lists them (ENH-0010). None right now; "Tell the time" is released everywhere.
+ *
+ * Idempotency (BUG-0044, migration 0008). The game host (`AppHost.submitResult`) sends an
+ * `Idempotency-Key: <uuid>` header with every result: a new UUID per submission, reused only
+ * when the same body is resent after a failure ("Try again"). The key is stored in
+ * `app_results.round_key`, unique per user. A request whose key this user already stored is a
+ * replay: nothing is written, and the answer is `200` with the current progress, the first
+ * save's `xpAwarded`, the current reward track with no "new" flags, and (for a round that
+ * counted) the current daily goal with `justMet: false`. Two requests with the same key at the
+ * same time: the loser's batch fails on the unique index, is rolled back, and is answered as a
+ * replay. A key that is not a UUID is `400 VALIDATION {fields: ['roundKey']}`. No header (a page
+ * still open from v0.13.0) saves the round as before. Games never see the key.
  */
 export function createAppsRoutes(
   apps: readonly AnyAppDefinition[],
@@ -84,6 +103,11 @@ export function createAppsRoutes(
 
   routes.post('/:appId/results', async (c) => {
     const app = appOf(c)!;
+    const keyHeader = c.req.header(IDEMPOTENCY_HEADER);
+    if (keyHeader !== undefined && !UUID.test(keyHeader)) {
+      return apiError(c, 400, 'VALIDATION', { fields: ['roundKey'] });
+    }
+    const roundKey = keyHeader?.toLowerCase() ?? null;
     const declared = Number(c.req.header('content-length') ?? 0);
     if (declared > MAX_RESULT_BYTES) return apiError(c, 400, 'VALIDATION', { fields: ['body'] });
     const text = await c.req.text();
@@ -102,6 +126,15 @@ export function createAppsRoutes(
 
     const userId = c.var.user!.id;
     const now = c.var.now();
+    const replay = async (stored: StoredRoundKey) => {
+      if (stored.appId !== app.id) return apiError(c, 409, 'CONFLICT');
+      return c.json<SubmitResultResponse>(await replayAnswer(c.env.DB, app, userId, stored, now));
+    };
+    if (roundKey) {
+      const stored = await findResultByRoundKey(c.env.DB, userId, roundKey);
+      if (stored) return replay(stored);
+    }
+
     const prev = resolveProgress(app, await getProgress(c.env.DB, userId, app.id));
     const { next, xpAwarded } = applyAppResult(app, prev, parsed.data, now);
     // ENH-0035: every game's XP also climbs the reward track (daily cap), in the same batch,
@@ -120,19 +153,29 @@ export function createAppsRoutes(
       ? [dailyGoalStatement(c.env.DB, { userId, today, ts: now.toISOString() })]
       : [];
     // Stores the parsed result (unknown keys stripped by the schema), not the raw body.
-    const saved = await saveResult(
-      c.env.DB,
-      {
-        userId,
-        appId: app.id,
-        schemaVersion: app.version,
-        progress: next,
-        result: parsed.data,
-        xpAwarded,
-      },
-      now,
-      [...rewardStmts, ...goalStmts],
-    );
+    let saved: Awaited<ReturnType<typeof saveResult>>;
+    try {
+      saved = await saveResult(
+        c.env.DB,
+        {
+          userId,
+          appId: app.id,
+          schemaVersion: app.version,
+          progress: next,
+          result: parsed.data,
+          xpAwarded,
+          roundKey,
+        },
+        now,
+        [...rewardStmts, ...goalStmts],
+      );
+    } catch (error) {
+      // BUG-0044: the same key won a race with this request. The batch rolled back as a whole.
+      if (!roundKey || !isRoundKeyConflict(error)) throw error;
+      const stored = await findResultByRoundKey(c.env.DB, userId, roundKey);
+      if (!stored) throw error;
+      return replay(stored);
+    }
     const { reward } = roundRewardFrom(saved.extra[0], saved.extra[1]);
     const { xp, level, data } = saved.progress;
     const answer: SubmitResultResponse = { progress: { xp, level, data }, xpAwarded, reward };
@@ -141,4 +184,47 @@ export function createAppsRoutes(
   });
 
   return routes;
+}
+
+/** BUG-0044: set by the game host on `POST /api/apps/:appId/results`. */
+export const IDEMPOTENCY_HEADER = 'Idempotency-Key';
+
+/** Any RFC 4122 style UUID (the host sends `crypto.randomUUID()`), in either case. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * BUG-0044: the answer to a resent round that is already stored. Writes nothing. The kid sees
+ * the first save's XP and today's state; any "new reward" or "goal reached" notice the lost
+ * answer carried is not repeated (the reward itself is on My rewards).
+ */
+async function replayAnswer(
+  db: D1Database,
+  app: AnyAppDefinition,
+  userId: number,
+  stored: StoredRoundKey,
+  now: Date,
+): Promise<SubmitResultResponse> {
+  const today = rewardDay(now);
+  const [progress, rewardState] = await Promise.all([
+    getProgress(db, userId, app.id),
+    getRewardState(db, userId),
+  ]);
+  const { xp, level, data } = resolveProgress(app, progress);
+  const answer: SubmitResultResponse = {
+    progress: { xp, level, data },
+    xpAwarded: stored.xpAwarded,
+    reward: {
+      xpAdded: 0,
+      capped: todayXp(rewardState, today) >= DAILY_REWARD_XP_CAP,
+      capReachedNow: false,
+      unlocked: [],
+    },
+  };
+  if (stored.xpAwarded > 0) {
+    answer.dailyGoal = {
+      view: viewFor(await getDailyGoalState(db, userId), today),
+      justMet: false,
+    };
+  }
+  return answer;
 }
