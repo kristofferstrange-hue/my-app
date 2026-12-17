@@ -25,6 +25,7 @@ One line per done backlog item, ending with its ID.
 ### Fixed
 
 - A round is saved once when the answer to "save" is lost and the kid presses "Try again" (no double XP or daily goal count): the game host sends an `Idempotency-Key` and the server answers a resend as a replay. Migration 0008 adds `app_results.round_key` and a partial unique index (additive; v0.13.0 ignores them). BUG-0044
+- In every game Otto's speech bubble keeps its intended width (at most 18rem) on wide screens: the page-wide paragraph style no longer overrides game text styles. Everything else looks as before. ENH-0055
 
 ## [0.13.0] - 2026-12-17
 
