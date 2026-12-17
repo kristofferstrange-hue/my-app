@@ -99,6 +99,7 @@ New backlog items: BUG-0046 (S4), TASK-0062 (jsdom `__APP_VERSION__`)
 Blockers / needs from human: none
 Main owner: tech-lead until CI and Deploy staging (applying 0009) on this push are green.
 Retro note: The dev's failing-test-first on the reused id made the id-reuse audit quick.
+
 ## Handoff — developer (dev A) — TASK-0035
 Outcome: done (in-review); needs one rebase after ENH-0057 merges
 Changed: branch `chore/TASK-0035-admin-authz-matrix`: new src/worker/routes/admin-authz.test.ts (only), CHANGELOG, backlog
@@ -107,3 +108,12 @@ ENH-0057 was not on main at push. After it merges, rebase: /api/admin/reports* j
 New backlog items: none
 Blockers / needs from human: none
 Retro note: Building the checker as a function let a leaky test route prove the matrix fails loudly.
+
+## Handoff — tech-lead — TASK-0035
+Outcome: done (merged; TASK-0035 → in-test)
+Changed: main d655e14 (squash of chore/TASK-0035-admin-authz-matrix @ 33c81ff, rebased on ce633a9; log conflict kept both sides). Tech-lead edit: `/reports/:id` is filled with a stored report (not a user id), and the route floor asserts both report routes.
+Tests: lint, typecheck pass; vitest 2005/2005 (authz matrix 15/15, incl. GET /api/admin/reports + DELETE /api/admin/reports/:id); test:scripts 83/83; build pass. Mutation: dropping requireAdmin on admin-reports fails 2 matrix cases with the routes named. Unit test only, no e2e.
+New backlog items: none
+Blockers / needs from human: none
+Main owner: tech-lead until CI and Deploy staging on this push are green.
+Retro note: The leaky-route self-test made checking the new routes a 1-minute mutation.
