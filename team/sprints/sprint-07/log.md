@@ -145,3 +145,13 @@ Tests: lint + typecheck green; vitest 1879/1879; test:scripts 83/83; e2e fractio
 New backlog items: none
 Blockers / needs from human: none. Rollback note in the item: v0.13.0 shows/plays a stored level 6-7 as 5; an open L6/7 round gets 400 once.
 Retro note: the 320/200 whole-word check caught nb "sjokoladeplata:" (273 px) before review; fixed-seed cases per string variant paid off.
+
+## Handoff — tech-lead — ENH-0049
+Outcome: done (merged d1caccc, in-test)
+Changed: main (squash of feat/ENH-0049-percent-decimals @ b2c204c; CHANGELOG, sprint log, french-check kept both sides)
+Tests: lint, typecheck, build pass; vitest 2037/2037; test:scripts 83/83; e2e fraction-bakery, layout, language, a11y, back-to-menu, french on 3 projects 222 passed, 18 skipped, 0 failed
+Review: whole hundredths only, forged rounds 400; schema 100 but old kinds 12/48; Intl en/nb/fr; rollback note OK
+New backlog items: none
+Blockers / needs from human: none
+Main owner: tech-lead until CI and Deploy staging on this push are green.
+Retro note: A background e2e run hit my own 10-minute limit; long e2e runs need the 1-hour limit.
