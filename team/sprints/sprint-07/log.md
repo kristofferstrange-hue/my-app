@@ -16,3 +16,12 @@ Tests: npm run lint pass; npm run test:scripts 83/83 pass (Node 22.23.5)
 New backlog items: none
 Blockers / needs from human: none
 Retro note: The worktree path name `wt` was taken by another agent; per-item worktree names avoid that.
+
+## Handoff — tech-lead — TASK-0026 (review + merge)
+Outcome: done
+Changed: main f2f2e81 (squash of chore/TASK-0026-node-engines @ eaa6c1e); TASK-0026 → in-test
+Tests: lint pass; test:scripts 83/83; vitest 1857/1857; build pass (Node 22.23.5). CI setup-node resolves 22.23.5 from `.nvmrc` 22, meets >=22.22.0.
+New backlog items: none
+Blockers / needs from human: none
+Main owner: tech-lead until CI on this push is green.
+Retro note: Branch CI had already run lint/unit/build on the head, so the merge risk was low.
