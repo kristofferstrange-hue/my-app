@@ -2,9 +2,9 @@
 
 For the parent who manages accounts.
 
-> **Status.** In the app today: the admin page, the list of users and adding a kid or a grown-up
-> (ENH-0007), a new PIN for a grown-up who forgot theirs (TASK-0010) and account requests
-> (ENH-0009, v0.11.0). Sections that still say "planned" are being checked (TASK-0054).
+> This guide matches the live app (v0.13.0): the admin page, adding, editing, unlocking and
+> deleting users, each user's progress, account requests and a new PIN for a grown-up who
+> forgot theirs.
 
 ## Before you start
 
@@ -20,7 +20,7 @@ For the parent who manages accounts.
 | Username | 3 to 20 characters: `a-z`, `0-9`, `-`, `_`. Big or small letters both work; the app stores small letters. Must be unique. |
 | PIN | A kid: 4 to 8 numbers. A grown-up: 6 to 8 numbers. |
 | Role | **Kid** or **Grown-up** (`learner` or `admin` inside the app) |
-| Language | English or Norsk (bokmål) |
+| Language | English, Norsk (bokmål) or Français |
 
 Use nicknames, not real names. The app is designed to store no personal data.
 
@@ -39,7 +39,7 @@ The admin page has two parts: **New user** and **Users**. To leave it, tap
 3. Under **Who is it for?**, choose **Kid**.
 4. In **PIN**, type a secret code of 4 to 8 numbers.
 5. In **Type the PIN again**, type the same code again.
-6. Under **Language**, choose **English** or **Norsk (bokmål)**. It starts on the language the
+6. Under **Language**, choose **English**, **Norsk (bokmål)** or **Français**. It starts on the language the
    page is in now.
 7. Tap **Create**.
 
@@ -72,29 +72,42 @@ Open the admin page. **Users** lists everyone, sorted by nickname. Each user sho
 
 - the nickname,
 - **Role**: **Kid** or **Grown-up**,
-- **Language**: English or Norsk (bokmål),
+- **Language**: English, Norsk (bokmål) or Français,
 - **Created**: the date the account was made.
 
 PINs are never shown. The app does not keep them in a form anyone can read.
 
+Tap **Progress** on a user to see the games they have played, with level, XP and when they last
+played.
+
 ## Edit a user
 
-<!-- TODO(tech-writer): replace with real steps (ENH-0008). -->
+1. Open the admin page. See [Open the admin page](#open-the-admin-page).
+2. Under **Users**, find the user and tap **Edit**.
+3. Change the username, **Who is it for?** or **Language**.
+4. To give a new PIN, type it in **New PIN** and again in **Type the new PIN again**. Leave both
+   empty to keep the PIN.
+5. Tap **Save**. The page says "Changes for ola_99 saved."
 
-*Planned (ENH-0008), not in the app yet.*
+Good to know:
 
-You will be able to change a user's username, PIN, role and language.
+- A new PIN signs the user out on all their devices and ends any sign-in pause. Tell them the new
+  PIN in person.
+- To make a kid a grown-up, also give a new PIN of 6 to 8 numbers.
+- There must always be at least one grown-up. Make someone else a grown-up before you change the
+  last one to a kid.
 
-**Reset a forgotten PIN:** edit the user and set a new PIN. This signs the user out on all their
-devices. Tell them the new PIN.
+**Reset a kid's forgotten PIN:** edit the kid, type a new PIN of 4 to 8 numbers twice, and tap
+**Save**.
 
 ## Delete a user
 
-<!-- TODO(tech-writer): replace with real steps (ENH-0008). -->
+1. Under **Users**, find the user and tap **Delete**.
+2. The page asks "Delete ola_99?". Tap **Yes, delete**, or **Cancel**.
 
 Deleting a user also deletes their sessions and all their game progress. This cannot be undone.
 
-You cannot delete yourself, and you cannot delete the last admin.
+You cannot delete yourself, and you cannot delete the last grown-up.
 
 ## Approve or reject account requests
 
@@ -129,7 +142,7 @@ Good to know:
 When a child types the wrong PIN too often, the app pauses sign-in for a while. The page says
 "Too many tries. Wait … minutes and try again.", with the minutes that are left.
 
-There are two kinds of pause:
+There are three kinds of pause:
 
 - **For one nickname.** After 5 wrong PINs for the same nickname within 15 minutes, that
   nickname is paused for 15 minutes.
@@ -149,9 +162,12 @@ Good to know:
 - The user list shows **Locked (… min)** next to a paused child, or **Locked (… h)** for the
   daily pause.
 
-**What you can do:** press **Unlock** next to the child on the admin page. It ends both pauses
-(the 15-minute one and the daily one) at once, and the child can sign in straight away. If the
-child forgot their PIN, give them a new one with **Edit**; that also ends both pauses. If a
+**What you can do:** open the admin page, find the child under **Users**, and tap **Unlock**.
+The button only shows while the child is paused. It ends both pauses for that nickname (the
+15-minute one and the daily one) at once. The page says "ola_99 can sign in again." The pause
+for a device or connection is not ended by **Unlock**; it ends by itself. If the child forgot
+their PIN, give them a new one with **Edit** (see [Edit a user](#edit-a-user)); that also ends
+both pauses. If a
 child's nickname is paused again and again while nobody is using it, someone may be guessing:
 consider giving the child a new nickname or a longer PIN.
 
@@ -184,5 +200,5 @@ Good to know:
 - If your username was paused after too many wrong PINs, the pause ends when you save the new
   PIN.
 
-A child who forgot their PIN cannot get a new one yet. Setting a new PIN for a child is planned
-(ENH-0008, see [Edit a user](#edit-a-user)).
+A child who forgot their PIN does not use this page. Give them a new PIN with **Edit**. See
+[Edit a user](#edit-a-user).

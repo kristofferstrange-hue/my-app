@@ -25,3 +25,11 @@ New backlog items: none
 Blockers / needs from human: none
 Main owner: tech-lead until CI on this push is green.
 Retro note: Branch CI had already run lint/unit/build on the head, so the merge risk was low.
+
+## Handoff — tech-writer — TASK-0054
+Outcome: done (status in-review)
+Changed: README.md, docs/user-guide.md, docs/admin-guide.md, CHANGELOG.md, team/backlog/TASK-0054.md on `chore/TASK-0054-docs-catch-up`
+Tests: docs only; *.md is in .prettierignore, so no lint applies. Every statement checked against code on 461d213
+New backlog items: none
+Blockers / needs from human: none. Runbook "Login is rate-limited" left to devops (TASK-0012)
+Retro note: Code comments with item IDs (admin.ts, UserList.tsx, audio/settings.ts) made checking facts fast.

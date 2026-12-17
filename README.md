@@ -1,19 +1,24 @@
 # SkillQuest
 
 A gamified learning web app for kids aged 10–14. It is built from small games that each train
-one skill. The first game is **Tell the time**: reading analog and digital clocks. Kids earn
-points, streaks and levels. A parent manages the accounts.
+one skill. Kids earn points, streaks, levels and rewards. A parent manages the accounts.
 
 - Sign in with a username and a PIN. There is no open sign-up. Kids can ask for an account, and a
   parent approves it.
-- The UI is available in English and Norwegian (bokmål). Each user chooses their own language.
+- The UI is available in English, Norwegian (bokmål) and French. Each user chooses their own
+  language.
 - No personal data, no ads and no trackers.
 - Runs on the Cloudflare free tier: one Worker that serves a React SPA and a Hono API, with D1.
 
 ## Live app
 
-- Staging: `https://skillquest-staging.<account-subdomain>.workers.dev` (placeholder until the first deploy)
-- Production: not released yet
+Production is live (v0.13.0), in English, Norwegian (bokmål) and French.
+
+- Games: Math, Tell the time, World trip, Pattern hunt and Fraction bakery.
+- Production: `https://skillquest.<account-subdomain>.workers.dev`
+- Staging: `https://skillquest-staging.<account-subdomain>.workers.dev`
+
+The real subdomain is not published in this repo.
 
 ## Quick start
 
