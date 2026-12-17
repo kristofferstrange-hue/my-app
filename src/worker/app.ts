@@ -7,10 +7,12 @@ import { httpsOnly } from './middleware/https-only';
 import { securityHeaders } from './middleware/security-headers';
 import { sessionLoader } from './middleware/session';
 import { admin } from './routes/admin';
+import { adminReports } from './routes/admin-reports';
 import { createAppsRoutes } from './routes/apps';
 import { auth } from './routes/auth';
 import { health } from './routes/health';
 import { me } from './routes/me';
+import { createReportsRoutes } from './routes/reports';
 import { setup } from './routes/setup';
 import type { AppEnv, AppOptions } from './types';
 
@@ -56,7 +58,10 @@ export function createApp({
   app.route('/api/auth', auth);
   app.route('/api/me', me);
   app.route('/api/setup', setup);
+  // ENH-0057: before `/api/admin`, so the report routes answer first (both are admin-only).
+  app.route('/api/admin/reports', adminReports);
   app.route('/api/admin', admin);
+  app.route('/api/reports', createReportsRoutes(apps.map((a) => a.id)));
   app.route('/api/apps', createAppsRoutes(apps, previewOnly));
 
   app.all('/api/*', (c) => apiError(c, 404, 'NOT_FOUND'));

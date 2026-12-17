@@ -15,8 +15,9 @@ import { apiError } from '../http/errors';
  * Keys (never a raw IP): `u:<username>` per username, `d:<username>` daily per username
  * (BUG-0038), `c:<hmac(ip+date)>` per client, `s:<client>` setup codes (TASK-0013),
  * `r:<client>` account requests (ENH-0006), `q:<client>` "username taken" answers on account
- * requests (BUG-0038). There is deliberately no global key: one person could then pause a public
- * form for every kid (tech-lead review of BUG-0038).
+ * requests (BUG-0038), `f:<userId>` "Tell us" reports (ENH-0057). There is deliberately no
+ * global key: one person could then pause a public form for every kid (tech-lead review of
+ * BUG-0038).
  *
  * Reuse for other endpoints: `clientKey(...)` for the client part, then
  * `lockedUntilAny` BEFORE doing the expensive or sensitive work, `recordFailures` when it
@@ -80,6 +81,22 @@ export const PROBE_CLIENT_POLICY: AttemptPolicy = {
   windowMs: 60 * MINUTE,
   lockMs: 60 * MINUTE,
 };
+
+/**
+ * "Tell us" reports (ENH-0057): every ACCEPTED report counts one hit on `f:<userId>`. The 5th
+ * within an hour locks the key for an hour, so the 6th gets `429 RATE_LIMITED`. Per signed-in
+ * user, not per client: only signed-in users can report.
+ */
+export const REPORT_POLICY: AttemptPolicy = {
+  limit: 5,
+  windowMs: 60 * MINUTE,
+  lockMs: 60 * MINUTE,
+};
+
+/** ENH-0057: the per-user key for "Tell us" reports. */
+export function reportKey(userId: number): string {
+  return `f:${userId}`;
+}
 
 export function usernameKey(username: string): string {
   return `u:${username.toLowerCase()}`;
