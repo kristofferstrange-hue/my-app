@@ -25,3 +25,13 @@ New backlog items: none
 Blockers / needs from human: none
 Main owner: tech-lead until CI on this push is green.
 Retro note: Branch CI had already run lint/unit/build on the head, so the merge risk was low.
+
+## Handoff — developer (dev A) — BUG-0044
+Outcome: done (in-review)
+Changed: branch `fix/BUG-0044-round-key`: migrations/0008_app_results_round_key.sql (+migration-0008.test.ts), src/worker/routes/apps.ts, src/worker/db/progress.ts, AppHost.tsx submitResult (+tests), e2e/save-retry.spec.ts, CHANGELOG
+Outside my files: src/worker/db/schema.test.ts (app_results column list gains round_key; needed for green)
+Note: api() cannot send headers and api.ts is ENH-0057's, so AppHost has a small postResult() fetch; tech-lead may fold a `headers` option into api() later
+Tests: lint, typecheck OK; vitest 1897/1897; test:scripts 83/83; e2e save-retry, back-to-menu, daily-goal, math, home-new, apps, reward-notice, session-ended, csp on 3 projects: 222/222
+New backlog items: none
+Blockers / needs from human: none. QA: rollback to v0.13.0 on local D1 with 0008 applied
+Retro note: A Proxy around env.DB made the constraint-race path deterministic in a unit test.

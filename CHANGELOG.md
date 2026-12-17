@@ -13,6 +13,10 @@ One line per done backlog item, ending with its ID.
 
 - `package.json` now requires Node 22.22.0 or newer (react-router needs it), so npm warns on an older Node 22 instead of failing in a confusing way. Developers only. TASK-0026
 
+### Fixed
+
+- A round is saved once when the answer to "save" is lost and the kid presses "Try again" (no double XP or daily goal count): the game host sends an `Idempotency-Key` and the server answers a resend as a replay. Migration 0008 adds `app_results.round_key` and a partial unique index (additive; v0.13.0 ignores them). BUG-0044
+
 ## [0.13.0] - 2026-12-17
 
 Released from `42c27d7` (Deploy production run 50071293632). Migration 0007 (additive); rolling back to
