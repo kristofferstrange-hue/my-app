@@ -180,3 +180,12 @@ Rollback: v0.12.0 runs over a DB with migration 0007 and the new data. Daily goa
 New backlog items: BUG-0043 (S4, Match the clock nb 'ettermiddagen' split / fr tag 4 px spill at 200 %), BUG-0044 (S3, pre-existing: a lost save answer + "Try again" stores the round twice), ENH-0056 (v2, focus "Try again" on the error screen). No S1/S2.
 Blockers / needs from human: none. Release tag `v0.13.0` on `12a2763` or `b9c754d`.
 Retro note: random-seed sweeps found the one 200 % split the fixed-seed e2e missed (its nb round had no afternoon time). Fixed seeds should cover every string variant, not only every question kind.
+
+## Handoff — devops-engineer — release v0.13.0 (production verify + bookkeeping)
+Outcome: done. Tag `v0.13.0` resolves to `42c27d7` (head of `release/v0.13.0`, on main). Deploy production run 50071293632 (tag push, 14:05-14:10 UTC) green.
+Jobs: Release guard success (no own CI/staging run on `42c27d7`; used green ancestor `12a2763`, 2 commits back, ignore-list paths only); Deploy to production success (gate lint + unit 1857/1857; D1 migrations: applied 1, `0007_user_daily_goal.sql` ✅ at 14:08:31 UTC; Worker version `ecd46358-e975-4652-b3b3-e8d690ee4b40`; `PIN_PEPPER` kept; visibility `public`, no admin setup code); Smoke test production success, 11/11 passed incl. `/api/health` = `42c27d7`. Migrations ran inside the deploy job (no separate job).
+Changed: CHANGELOG.md ([Unreleased] -> [0.13.0] - 2026-12-17 + release line, new empty [Unreleased]), docs/runbook.md (v0.13.0 row in Release history; 0007 note now says it is applied), this log.
+Tests: none run locally (docs/team only); evidence is the workflow logs (prod host is blocked from the agent sandbox).
+New backlog items: none
+Blockers / needs from human: none
+Retro note: the guard's green-ancestor rule let a docs-only release commit ship without a fresh CI run; the logs gave every fact the release row needs.

@@ -9,6 +9,11 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-17
+
+Released from `42c27d7` (Deploy production run 50071293632). Migration 0007 (additive); rolling back to
+v0.12.0 is safe (see the runbook).
+
 ### Added
 
 - Tell the time has a second way to play, "Match the clock": the kid sees a digital time (from level 4 also 24-hour times like 15:45) and picks the matching clock out of 4. A mode picker comes first. Both modes share one level and one XP total; stored progress keeps clock-face times, so rolling back to v0.12.x is safe. ENH-0011
