@@ -1224,3 +1224,39 @@ describe('Mode picker and "Match the clock" (ENH-0011)', () => {
     expect($('h2')!.textContent).toBe('You got 10 of 10');
   });
 });
+
+describe('TellTimeApp: focus on "Try again" when saving fails (ENH-0056)', () => {
+  const round: Question[] = makeRound(2, seededRng(SEED));
+  const tryAgain = () =>
+    [...container.querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.textContent === 'Try again',
+    );
+
+  it('first failure: focus is on "Try again"; a second failure puts it there again', async () => {
+    const submit = vi
+      .fn()
+      .mockResolvedValue({ xpAwarded: 100, progress: { ...START, xp: 100 } });
+    render('en', submit);
+    // Offline first, then a server error, then the save works.
+    submit.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('INTERNAL'));
+    for (let i = 0; i < 10; i++) {
+      act(() => buttonByText(timeInWords(round[i]!.time, 'en')).click());
+      act(() => buttonByText(i < 9 ? 'Next' : 'See my result').click());
+    }
+    await settle();
+    expect(container.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(tryAgain()).toBeDefined();
+    expect(document.activeElement).toBe(tryAgain());
+
+    act(() => tryAgain()!.click());
+    await settle();
+    expect(submit).toHaveBeenCalledTimes(2);
+    expect(container.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(document.activeElement).toBe(tryAgain());
+
+    act(() => tryAgain()!.click());
+    await settle();
+    expect(submit).toHaveBeenCalledTimes(3);
+    expect($('h2')!.textContent).toBe('You got 10 of 10');
+  });
+});
