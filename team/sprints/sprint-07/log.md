@@ -193,3 +193,12 @@ New backlog items: none
 Blockers / needs from human: none
 Main owner: tech-lead until CI and Deploy staging on this push are green.
 Retro note: Squashing an old-base branch was painless because it only touched its own files.
+
+## Handoff — developer (dev D) — ENH-0055
+Outcome: done
+Changed: branch fix/ENH-0055-hello-p: src/client/styles.css, src/client/components/mascot/mascot.css, src/apps/{tell-time,math,fraction-bakery,pattern-hunt,world-trip}/client/*.css, new e2e/game-p-rules.spec.ts, CHANGELOG.md
+Note: `.hello p` hid ~35 game `p` rules, not just Otto's cap. Pinned to what kids see (desktop unchanged); designed-but-never-shown values listed as a decision point in the handoff to the Scrum Master.
+Tests: lint, typecheck pass; unit 1990/1990 + scripts 83/83; e2e (5 game specs, back-to-menu, french, report, save-retry, layout, a11y, mascot, language, game-p-rules) 3 projects: 543 pass + 3 fail (world-trip fr 0-star line at 320/200) -> fixed -> rerun 336/336. Screenshots before/after x2 on main ce633a9, 0 noise: only Otto's bubble at normal text. Rebased on 48c117c: unit 2037/2037, e2e (fraction-bakery + shared specs) 255/255. ENH-0049's `p.fb-value--big` now shows at its designed size (was hidden by `.hello p`).
+New backlog items: none (proposals in handoff)
+Blockers / needs from human: none (one decision point, optional)
+Retro note: Flipping the live CSS rule in the page and diffing computed styles found every affected rule in minutes; screenshots then only had to confirm.

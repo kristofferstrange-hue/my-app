@@ -45,7 +45,9 @@ body {
   font-weight: 700;
 }
 
-.hello p {
+/* ENH-0055: `:where()` gives this default 0,0,1 specificity, so a game's own `p` rule (one class)
+   wins. Before, it silently cancelled their margin, max-width and font-size. */
+:where(.hello) p {
   margin: 0;
   max-width: 32rem;
   font-size: 1.125rem;
