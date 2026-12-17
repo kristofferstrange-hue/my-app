@@ -1,0 +1,19 @@
+{
+  "button": "Si fra",
+  "title": "Si fra",
+  "kind": {
+    "bug": "Noe er feil",
+    "idea": "Jeg har en idé"
+  },
+  "message": "Hva skjedde? Hva er ideen din?",
+  "left_one": "{{count}} tegn igjen",
+  "left_other": "{{count}} tegn igjen",
+  "context": "Vi sender også: siden, språket, appversjonen og skjermstørrelsen.",
+  "send": "Send",
+  "cancel": "Avbryt",
+  "close": "Lukk",
+  "hint": "Velg én og skriv noen ord.",
+  "thanks": "Takk! En voksen skal lese det.",
+  "rateLimited": "Du har sendt mange meldinger. Prøv igjen senere.",
+  "full": "Meldingsboksen er full. Be en voksen om å lese meldingene."
+}

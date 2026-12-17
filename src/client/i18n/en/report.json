@@ -1,0 +1,19 @@
+{
+  "button": "Tell us",
+  "title": "Tell us",
+  "kind": {
+    "bug": "Something is wrong",
+    "idea": "I have an idea"
+  },
+  "message": "What happened? What is your idea?",
+  "left_one": "{{count}} character left",
+  "left_other": "{{count}} characters left",
+  "context": "We also send: page, language, app version, screen size.",
+  "send": "Send",
+  "cancel": "Cancel",
+  "close": "Close",
+  "hint": "Pick one and write a few words.",
+  "thanks": "Thanks! A grown-up will read it.",
+  "rateLimited": "You have sent a lot of reports. Try again later.",
+  "full": "The report box is full. Ask a grown-up to read the reports."
+}

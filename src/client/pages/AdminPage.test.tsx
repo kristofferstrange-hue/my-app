@@ -4,6 +4,7 @@ import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminUser } from '../../shared/admin';
 import type { MeUser } from '../../shared/auth';
+import type { AdminReport } from '../../shared/reports';
 import { OFFERED_LOCALES, type Locale } from '../../shared/i18n/locales';
 import { App } from '../App';
 import { formatCreated } from '../components/admin/UserList';
@@ -42,6 +43,8 @@ interface FakeServer {
   calls: Call[];
   /** Overrides the next admin API answer. */
   answer?: [number, unknown];
+  /** ENH-0057: stored "Tell us" reports (newest first). */
+  reports?: AdminReport[];
 }
 
 function json(status: number, body: unknown): Response {
@@ -70,6 +73,16 @@ function installFakeApi(server: FakeServer) {
       }
       // ENH-0009: no account requests waiting (AccountRequests.test.tsx covers that section).
       if (path === '/api/admin/requests') return json(200, { requests: [] });
+      // ENH-0057: "Tell us" reports (none unless a test sets `server.reports`).
+      if (path === '/api/admin/reports') return json(200, { reports: server.reports ?? [] });
+      const report = /^\/api\/admin\/reports\/(\d+)$/.exec(path);
+      if (report && method === 'DELETE') {
+        const before = server.reports?.length ?? 0;
+        server.reports = (server.reports ?? []).filter((r) => r.id !== Number(report[1]));
+        return before === server.reports.length
+          ? json(404, { error: { code: 'NOT_FOUND' } })
+          : new Response(null, { status: 204 });
+      }
       if (path === '/api/admin/users') {
         if (server.answer) {
           const [status, answer] = server.answer;
@@ -658,6 +671,139 @@ describe('Admin console (/admin, ENH-0007)', () => {
         "You can't delete your own account.",
       );
       expect(usernames()).toEqual(['kari', 'mamma']);
+    });
+  });
+
+  describe('Reports (ENH-0057)', () => {
+    const report = (id: number, patch: Partial<AdminReport> = {}): AdminReport => ({
+      id,
+      username: 'kari',
+      kind: 'bug',
+      message: `report ${id}`,
+      path: '/apps/math',
+      appId: 'math',
+      lang: 'nb',
+      version: 'abc1234',
+      screen: '390x844',
+      textScale: 200,
+      createdAt: CREATED,
+      ...patch,
+    });
+    const items = () => [...container.querySelectorAll<HTMLLIElement>('.admin-report')];
+    const heading = () => $('#admin-reports');
+
+    it('comes first on the page; with none: "Reports (0)" and "No reports right now."', async () => {
+      await renderApp('en');
+      const sections = [...container.querySelectorAll('main.admin section')];
+      expect(sections[0]?.classList.contains('admin-reports')).toBe(true);
+      expect(heading()?.textContent).toBe('Reports (0)');
+      expect($('.admin-reports__empty')?.textContent).toBe('No reports right now.');
+      expect(byTextOrNull('button', 'Copy all')).toBeNull();
+    });
+
+    function byTextOrNull(selector: string, text: string) {
+      return (
+        [...container.querySelectorAll<HTMLElement>(selector)].find(
+          (el) => el.textContent?.trim() === text,
+        ) ?? null
+      );
+    }
+
+    it('lists who, kind, plain text with line breaks, where, language, version, screen, text size', async () => {
+      server.reports = [
+        report(2, {
+          kind: 'idea',
+          message: 'line one\n<b>not bold</b>',
+          appId: null,
+          path: '/rewards',
+        }),
+        report(1),
+      ];
+      await renderApp('en');
+      expect(heading()?.textContent).toBe('Reports (2)');
+      const [first, second] = items();
+      expect(first?.querySelector('.user-card__name')?.textContent).toBe('kari');
+      expect(first?.querySelector('.admin-report__kind')?.textContent).toBe('I have an idea');
+      const text = first?.querySelector('[data-testid="admin-report-text"]');
+      expect(text?.textContent).toBe('line one\n<b>not bold</b>');
+      expect(text?.querySelector('b')).toBeNull();
+      expect(first?.textContent).toContain('Where/rewards');
+      expect(second?.querySelector('.admin-report__kind')?.textContent).toBe('Something is wrong');
+      // The game's name comes from its catalog; this test's i18n has no app catalogs, so the
+      // fallback (the id) shows. UserProgress.test.tsx covers the translated names.
+      expect(second?.textContent).toContain('Wheremath');
+      expect(second?.textContent).toContain('LanguageNorsk (bokmål)');
+      expect(second?.textContent).toContain('Versionabc1234');
+      expect(second?.textContent).toContain('Screen390 × 844');
+      expect(second?.textContent).toContain('Text size200 %');
+      expect(second?.querySelector('time')?.getAttribute('datetime')).toBe(CREATED);
+    });
+
+    it('"Done" deletes one; focus moves to the next report, then to the heading', async () => {
+      server.reports = [report(3), report(2), report(1)];
+      await renderApp('en');
+      await click(
+        container.querySelector<HTMLButtonElement>(
+          '[aria-label="Done: remove the report from kari"]',
+        )!,
+      );
+      expect(server.calls.filter((c) => c.method === 'DELETE').map((c) => c.path)).toEqual([
+        '/api/admin/reports/3',
+      ]);
+      expect(items().map((li) => li.textContent)).toEqual([
+        expect.stringContaining('report 2'),
+        expect.stringContaining('report 1'),
+      ]);
+      expect(heading()?.textContent).toBe('Reports (2)');
+      expect(document.activeElement).toBe(items()[0]);
+      // The last one: focus goes back up to the next newer one.
+      await click(items()[1]!.querySelector('button')!);
+      expect(document.activeElement).toBe(items()[0]);
+      await click(items()[0]!.querySelector('button')!);
+      expect(items()).toHaveLength(0);
+      expect(document.activeElement).toBe(heading());
+      expect($('.admin-reports__empty')?.textContent).toBe('No reports right now.');
+    });
+
+    it('"Copy all" puts every report on the clipboard as plain text and says "Copied"', async () => {
+      const writeText = vi.fn(async () => {});
+      vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+      server.reports = [
+        report(2, { message: 'two\nlines', kind: 'idea', appId: null, path: '/' }),
+        report(1),
+      ];
+      await renderApp('nb');
+      await click(byText<HTMLButtonElement>('button', 'Kopier alle'));
+      expect(writeText).toHaveBeenCalledTimes(1);
+      expect(writeText.mock.calls[0]).toEqual([
+        [
+          'SkillQuest reports (2)',
+          '',
+          '1. IDEA from kari, 2026-11-26 12:00 UTC',
+          '   Where: /; language nb; version abc1234; screen 390x844; text 200%',
+          '   > two',
+          '   > lines',
+          '',
+          '2. BUG from kari, 2026-11-26 12:00 UTC',
+          '   Where: /apps/math (game math); language nb; version abc1234; screen 390x844; text 200%',
+          '   > report 1',
+          '',
+        ].join('\n'),
+      ]);
+      expect($('.admin-reports__notice')?.textContent).toBe('Kopiert');
+    });
+
+    it('a failed copy says so', async () => {
+      vi.stubGlobal('navigator', {
+        ...navigator,
+        clipboard: { writeText: async () => Promise.reject(new Error('denied')) },
+      });
+      server.reports = [report(1)];
+      await renderApp('fr');
+      await click(byText<HTMLButtonElement>('button', 'Tout copier'));
+      expect($('.admin-reports [role="alert"]')?.textContent).toBe(
+        'Impossible de copier. Réessayez.',
+      );
     });
   });
 });

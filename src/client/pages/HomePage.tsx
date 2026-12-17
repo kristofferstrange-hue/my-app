@@ -9,6 +9,7 @@ import { DailyGoal } from '../components/home/DailyGoal';
 import { GameList } from '../components/home/GameList';
 import { SettingsLink } from '../components/language/SettingsLink';
 import { MascotGreeting } from '../components/mascot';
+import { ReportButton } from '../components/report/ReportButton';
 import '../components/rewards/rewards.css';
 import { REWARDS_PATH } from '../router';
 import { useSession } from '../session';
@@ -63,6 +64,7 @@ export function HomePage({
           {t('auth:signOut')}
         </button>
       </footer>
+      <ReportButton />
     </main>
   );
 }

@@ -27,6 +27,7 @@ import type { RoundReward } from '../../shared/rewards';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { BackToMenu } from '../components/game';
 import { DailyGoalNotice } from '../components/home/DailyGoalNotice';
+import { ReportButton } from '../components/report/ReportButton';
 import { RewardNotice, hasRewardNews } from '../components/rewards/RewardNotice';
 import { PageTop } from '../components/sound';
 import { appNamespace, useLanguage, type UiErrorCode } from '../i18n';
@@ -177,6 +178,7 @@ function AppRunner({ manifest }: { manifest: AnyAppManifest }) {
           </Suspense>
         </LoadBoundary>
       )}
+      <ReportButton />
     </main>
   );
 }

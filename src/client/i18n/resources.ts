@@ -5,6 +5,7 @@ import enAuth from './en/auth.json';
 import enCommon from './en/common.json';
 import enHome from './en/home.json';
 import enMascot from './en/mascot.json';
+import enReport from './en/report.json';
 import enRewards from './en/rewards.json';
 import enSettings from './en/settings.json';
 import enSetup from './en/setup.json';
@@ -14,6 +15,7 @@ import frAuth from './fr/auth.json';
 import frCommon from './fr/common.json';
 import frHome from './fr/home.json';
 import frMascot from './fr/mascot.json';
+import frReport from './fr/report.json';
 import frRewards from './fr/rewards.json';
 import frSettings from './fr/settings.json';
 import frSetup from './fr/setup.json';
@@ -23,6 +25,7 @@ import nbAuth from './nb/auth.json';
 import nbCommon from './nb/common.json';
 import nbHome from './nb/home.json';
 import nbMascot from './nb/mascot.json';
+import nbReport from './nb/report.json';
 import nbRewards from './nb/rewards.json';
 import nbSettings from './nb/settings.json';
 import nbSetup from './nb/setup.json';
@@ -50,6 +53,7 @@ export const coreResources = {
     settings: enSettings,
     mascot: enMascot,
     rewards: enRewards,
+    report: enReport,
   },
   nb: {
     common: nbCommon as typeof enCommon,
@@ -61,6 +65,7 @@ export const coreResources = {
     settings: nbSettings as typeof enSettings,
     mascot: nbMascot as typeof enMascot,
     rewards: nbRewards as typeof enRewards,
+    report: nbReport as typeof enReport,
   },
   fr: {
     common: frCommon as typeof enCommon,
@@ -72,6 +77,7 @@ export const coreResources = {
     settings: frSettings as typeof enSettings,
     mascot: frMascot as typeof enMascot,
     rewards: frRewards as typeof enRewards,
+    report: frReport as typeof enReport,
   },
 } satisfies Record<Locale, Record<string, unknown>>;
 

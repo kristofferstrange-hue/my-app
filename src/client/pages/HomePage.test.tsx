@@ -333,6 +333,8 @@ describe('HomePage (ENH-0004)', () => {
       'daily-goal',
       'games',
       'home__footer',
+      // ENH-0057: "Tell us" at the very bottom.
+      'report-bar',
     ]);
     expect(goal?.querySelector('h2')?.textContent).toBe("Today's goal: 3 rounds");
     expect($('[data-testid="daily-goal-text"]')?.textContent).toBe('1 of 3 rounds today');

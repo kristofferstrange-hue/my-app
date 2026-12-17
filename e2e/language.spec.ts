@@ -419,8 +419,31 @@ test.describe('French (ENH-0036)', () => {
           '.daily-goal__title, .daily-goal p',
         );
       }
+      // ENH-0057: "Dis-nous" at the bottom of home and settings, words whole.
+      await expect(page.getByRole('button', { name: 'Dis-nous', exact: true })).toBeVisible();
+      await expectWholeWords(page, `${path} Tell us (fr, 320 px, 200%)`, '.report-button');
     }
   });
+
+  // ENH-0057: the "Tell us" button and its dialog follow the kid's stored language.
+  for (const [lang, button, bug, idea] of [
+    ['en', 'Tell us', 'Something is wrong', 'I have an idea'],
+    ['nb', 'Si fra', 'Noe er feil', 'Jeg har en idé'],
+    ['fr', 'Dis-nous', 'Quelque chose ne marche pas', 'J’ai une idée'],
+  ] as const) {
+    test(`ENH-0057: "Tell us" is in the kid's language (${lang})`, async ({ page, request }) => {
+      const kid = await createKid(request, lang);
+      await loginViaApi(page, kid);
+      await page.goto('/');
+      await expectLanguage(page, lang);
+      await page.getByRole('button', { name: button, exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: button, exact: true });
+      await expect(dialog.getByRole('radio', { name: bug, exact: true })).toBeFocused();
+      await expect(dialog.getByRole('radio', { name: idea, exact: true })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+    });
+  }
 
   for (const [lang, title, progress] of [
     ['en', "Today's goal: 3 rounds", '0 of 3 rounds today'],

@@ -1,3 +1,4 @@
+import type { AdminReportsResponse, CreateReportResponse, ReportInput } from '../shared/reports';
 import { errorCodeFromBody, type UiErrorCode } from './i18n/errors';
 
 /**
@@ -70,4 +71,19 @@ export async function api<T>(
   const code = errorCodeFromBody(json);
   if (res.status === 401 && code === 'AUTH_REQUIRED') sessionEndedListener?.(path);
   return { ok: false, status: res.status, code, details };
+}
+
+/** ENH-0057: `POST /api/reports`, a "Tell us" report. The text is never logged. */
+export function sendReport(body: ReportInput): Promise<ApiResult<CreateReportResponse>> {
+  return api<CreateReportResponse>('/api/reports', { method: 'POST', body });
+}
+
+/** ENH-0057: the admin page's report list, newest first. */
+export function listReports(): Promise<ApiResult<AdminReportsResponse>> {
+  return api<AdminReportsResponse>('/api/admin/reports');
+}
+
+/** ENH-0057: "Done" deletes one report (`204`; `404` when it is already gone). */
+export function deleteReport(id: number): Promise<ApiResult<unknown>> {
+  return api<unknown>(`/api/admin/reports/${id}`, { method: 'DELETE' });
 }

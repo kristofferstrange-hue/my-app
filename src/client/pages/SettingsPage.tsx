@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { LanguagePicker } from '../components/language/LanguagePicker';
 import '../components/language/language.css';
 import { SoundToggles } from '../components/sound';
+import { ReportButton } from '../components/report/ReportButton';
 import { HOME_PATH } from '../router';
 
 /**
@@ -23,6 +24,7 @@ export function SettingsPage() {
       <Link className="button button--secondary settings__back" to={HOME_PATH}>
         {t('back')}
       </Link>
+      <ReportButton />
     </main>
   );
 }

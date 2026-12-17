@@ -15,6 +15,8 @@ import { AccountRequests } from '../components/admin/AccountRequests';
 import { DeleteUserDialog } from '../components/admin/DeleteUserDialog';
 import { EditUserDialog } from '../components/admin/EditUserDialog';
 import { NewUserForm } from '../components/admin/NewUserForm';
+import { Reports } from '../components/admin/Reports';
+import { ReportButton } from '../components/report/ReportButton';
 import { UserList, type UserActions } from '../components/admin/UserList';
 import type { ProgressView } from '../components/admin/UserProgress';
 import '../components/admin/admin.css';
@@ -48,6 +50,8 @@ const byUsername = (a: AdminUser, b: AdminUser) =>
  * ENH-0009: "Requests (N)" at the top: approve or reject kids' account requests.
  *
  * ENH-0018: each card's "Progress" button shows the games played, level, XP and last played.
+ *
+ * ENH-0057: "Reports (N)" first: the kids' "Tell us" bug and idea reports, with Done and Copy all.
  */
 export function AdminPage() {
   const { t } = useTranslation(['admin', 'common']);
@@ -147,6 +151,8 @@ export function AdminPage() {
         {t('admin:back')}
       </Link>
 
+      {/* ENH-0057: "Tell us" reports first, then ENH-0009's account requests. */}
+      <Reports />
       {/* ENH-0009: kids' account requests, above the user list. */}
       <AccountRequests onApproved={onCreated} />
 
@@ -206,6 +212,7 @@ export function AdminPage() {
           }}
         />
       ) : null}
+      <ReportButton />
     </main>
   );
 }
