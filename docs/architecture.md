@@ -98,6 +98,7 @@ Rules for every route:
   | `u:<username>` | Failed sign-ins for one username | 5 in 15 min, then locked for 15 min |
   | `c:<client>` | Failed sign-ins from one client (any usernames) | 20 in 15 min, then locked for 15 min |
   | `s:<client>` | Wrong or malformed codes on `POST /api/setup` | 5 in 15 min, then locked for 15 min |
+  | `p:<userId>` | Rounds saved by `POST /api/apps/:appId/results` (BUG-0044 replays do not count, and are answered while locked) | 60 in 1 min, then locked for 1 min (ENH-0024) |
 
   `<client>` is an HMAC of IP + date, so raw IPs are never stored.
 - **Plain http.** A non-GET request over `http://` on staging or production gets
