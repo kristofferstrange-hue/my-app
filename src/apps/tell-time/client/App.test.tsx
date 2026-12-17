@@ -1233,9 +1233,7 @@ describe('TellTimeApp: focus on "Try again" when saving fails (ENH-0056)', () =>
     );
 
   it('first failure: focus is on "Try again"; a second failure puts it there again', async () => {
-    const submit = vi
-      .fn()
-      .mockResolvedValue({ xpAwarded: 100, progress: { ...START, xp: 100 } });
+    const submit = vi.fn().mockResolvedValue({ xpAwarded: 100, progress: { ...START, xp: 100 } });
     render('en', submit);
     // Offline first, then a server error, then the save works.
     submit.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('INTERNAL'));

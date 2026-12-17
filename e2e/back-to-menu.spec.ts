@@ -418,3 +418,70 @@ test.describe('Back to menu at 320 px / 200% text (ENH-0053)', () => {
     });
   }
 });
+
+/**
+ * ENH-0056: when "See my result" fails, the pressed button is gone. Focus goes to the game's
+ * "Try again" (not back to <body>), with the usual :focus-visible ring for keyboard users, and
+ * again after every new failure. Mouse or touch users get focus there too, without a ring.
+ */
+test.describe('"Could not save": focus on "Try again" (ENH-0056)', () => {
+  test('offline save: focus on Try again after each failure; ring only by keyboard', async ({
+    page,
+    pageErrors,
+  }) => {
+    const game = ALL_GAMES[5]!; // Measuring lab, the newest game; unit tests cover all six
+    await newKid(page, 'bmfoc', 'en');
+    const before = await progressOf(page, game);
+    await openGame(page, game);
+    for (let i = 1; i <= 10; i++) {
+      await expect(page.getByTestId(`${game.p}-progress`)).toHaveText(questionNo(i));
+      await option(page, game).click();
+      if (i < 10) await next(page, game).click();
+    }
+    const tryAgain = page.getByTestId(game.id).getByRole('button', { name: 'Try again' });
+    const ring = () =>
+      tryAgain.evaluate((el) => {
+        const style = (
+          globalThis as unknown as {
+            getComputedStyle(e: unknown): { outlineStyle: string; outlineWidth: string };
+          }
+        ).getComputedStyle(el);
+        return {
+          visible: (el as unknown as { matches(s: string): boolean }).matches(':focus-visible'),
+          outline: style.outlineStyle !== 'none' && style.outlineWidth !== '0px',
+        };
+      });
+
+    // Offline. Mouse first: the last button ("See my result", or "Got it" after a wrong answer,
+    // which also sends) and one retry. Focus lands on "Try again" without a ring.
+    await page.context().setOffline(true);
+    await next(page, game).click();
+    await expect(page.getByRole('alert')).toHaveCount(1);
+    await expect(page.getByRole('alert')).toHaveText("We couldn't save your result.");
+    await expect(tryAgain).toBeFocused();
+    expect((await ring()).visible).toBe(false);
+    await tryAgain.click();
+    await expect(page.getByRole('alert')).toHaveCount(1);
+    await expect(tryAgain).toBeFocused();
+    expect((await ring()).visible).toBe(false);
+
+    // Keyboard: Enter fails again, and again; each time focus is back on "Try again", with the
+    // :focus-visible ring.
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('alert')).toHaveCount(1);
+      await expect(tryAgain).toBeFocused();
+      expect(await ring()).toEqual({ visible: true, outline: true });
+    }
+    expect(await progressOf(page, game)).toEqual(before);
+
+    // Back online: Enter saves the same round.
+    await page.context().setOffline(false);
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByRole('heading', { level: 2, name: /^You got \d+ of 10$/ }),
+    ).toBeVisible();
+    expect(await progressOf(page, game)).not.toEqual(before);
+    expect(pageErrors).toEqual([]);
+  });
+});
