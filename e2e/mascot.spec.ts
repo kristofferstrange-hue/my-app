@@ -188,6 +188,7 @@ const GAMES = [
   { id: 'pattern-hunt', option: '.ph-option' },
   { id: 'world-trip', option: '.wt-option' },
   { id: 'fraction-bakery', option: '.fb-option' },
+  { id: 'measure-lab', option: '.ml-option' },
   { id: 'tell-time', option: '.tt-option', mode: 'tt-mode-read-clock' },
 ] as const;
 

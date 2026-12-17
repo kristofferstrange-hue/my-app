@@ -1,0 +1,183 @@
+{
+  "title": "Målelaben",
+  "description": "Gjør om og sammenlign meter, gram, liter og minutter.",
+  "question": {
+    "convert": "Hvor mye er {{amount}} i {{unit}}?",
+    "compare": "Hva er mest?"
+  },
+  "answer": {
+    "same": "De er like mye."
+  },
+  "unit": {
+    "mm": "mm",
+    "cm": "cm",
+    "dm": "dm",
+    "m": "m",
+    "km": "km",
+    "g": "g",
+    "kg": "kg",
+    "ml": "ml",
+    "cl": "cl",
+    "dl": "dl",
+    "l": "l",
+    "s": "s",
+    "min": "min",
+    "h": "h"
+  },
+  "unitName": {
+    "mm": {
+      "one": "millimeter",
+      "other": "millimeter"
+    },
+    "cm": {
+      "one": "centimeter",
+      "other": "centimeter"
+    },
+    "dm": {
+      "one": "desimeter",
+      "other": "desimeter"
+    },
+    "m": {
+      "one": "meter",
+      "other": "meter"
+    },
+    "km": {
+      "one": "kilometer",
+      "other": "kilometer"
+    },
+    "g": {
+      "one": "gram",
+      "other": "gram"
+    },
+    "kg": {
+      "one": "kilogram",
+      "other": "kilogram"
+    },
+    "ml": {
+      "one": "milliliter",
+      "other": "milliliter"
+    },
+    "cl": {
+      "one": "centiliter",
+      "other": "centiliter"
+    },
+    "dl": {
+      "one": "desiliter",
+      "other": "desiliter"
+    },
+    "l": {
+      "one": "liter",
+      "other": "liter"
+    },
+    "s": {
+      "one": "sekund",
+      "other": "sekunder"
+    },
+    "min": {
+      "one": "minutt",
+      "other": "minutter"
+    },
+    "h": {
+      "one": "time",
+      "other": "timer"
+    },
+    "hmin": {
+      "one": "timer og minutter",
+      "other": "timer og minutter"
+    },
+    "mins": {
+      "one": "minutter og sekunder",
+      "other": "minutter og sekunder"
+    }
+  },
+  "sign": {
+    "times": "·",
+    "divide": ":"
+  },
+  "progress": "Oppgave {{n}} av {{total}}",
+  "level": "Nivå {{level}}",
+  "options": "Velg svaret",
+  "feedback": {
+    "right": "Riktig!",
+    "wrong": "Ikke helt.",
+    "answer": "Riktig svar er {{answer}}.",
+    "more": "{{amount}} er mest."
+  },
+  "otto": {
+    "look": "La oss gå ned trappa sammen!",
+    "lookTime": "La oss klatre i tidsstigen sammen!"
+  },
+  "streak": "{{n}} på rad!",
+  "levelName": {
+    "1": "lengde",
+    "2": "vekt og volum",
+    "3": "desimaltall",
+    "4": "å sammenligne mengder",
+    "5": "tid"
+  },
+  "why": {
+    "title": "La oss se på enhetene",
+    "stairs": "Enhetstrappa: hvert trinn ned er · 10",
+    "ladder": "Tidsstigen: hvert trinn ned er · 60",
+    "from": "fra",
+    "to": "til",
+    "rule": "Ett trinn ned i trappa er å gange med 10.",
+    "down": {
+      "one": "Fra {{from}} til {{to}} er det {{steps}} trinn ned, så gang med {{factor}}.",
+      "other": "Fra {{from}} til {{to}} er det {{steps}} trinn ned, så gang med {{factor}}."
+    },
+    "up": {
+      "one": "Fra {{from}} til {{to}} er det {{steps}} trinn opp, så del på {{factor}}.",
+      "other": "Fra {{from}} til {{to}} er det {{steps}} trinn opp, så del på {{factor}}."
+    },
+    "equals": "{{a}} = {{b}}.",
+    "compare": {
+      "more": "{{more}} er mer enn {{less}}.",
+      "same": "{{a}} og {{b}} er like mye."
+    },
+    "time": {
+      "rule": "En time er 60 minutter, og ett minutt er 60 sekunder.",
+      "times": "{{a}} = {{n}} · 60 {{unit}} = {{b}}.",
+      "divide": "{{n}} : 60 = {{m}}, så {{a}} = {{b}}.",
+      "fromMixed": "{{whole}} = {{wholeIn}}, og {{n}} + {{m}} = {{b}}.",
+      "toMixed": "{{a}} = {{whole}} + {{rest}} = {{b}}.",
+      "decimalHours": "{{part}} = {{partIn}}, så {{a}} = {{b}}."
+    },
+    "slip": {
+      "factorTimes": "Du ganget med {{used}}, men det er {{factor}}.",
+      "factorDivide": "Du delte på {{used}}, men det er {{factor}}.",
+      "directionDown": "En mindre enhet trenger et større tall. Du gikk feil vei.",
+      "directionUp": "En større enhet trenger et mindre tall. Du gikk feil vei.",
+      "comma": "Pass på kommaet: {{a}} er {{right}}, ikke {{wrong}}.",
+      "hour100": "En time er 60 minutter, ikke 100.",
+      "minute100": "Ett minutt er 60 sekunder, ikke 100."
+    },
+    "gotIt": "Skjønner!"
+  },
+  "next": "Neste",
+  "finish": "Se resultatet",
+  "result": {
+    "title": "Du fikk {{correct}} av {{total}}",
+    "xp": "+{{xp}} XP",
+    "xpBonus": "+{{xp}} XP, inkludert +{{bonus}} i rekkebonus",
+    "stars": "{{n}} av {{max}} stjerner",
+    "tryAgain": "Godt øvd! Vil du prøve igjen?",
+    "totalXp": "{{xp}} XP",
+    "levelUp": "Nytt nivå! Du er nå på nivå {{level}}.",
+    "oneMore": "Bra runde! Én til sånn, så når du nivå {{level}}.",
+    "top": "Bra runde! Du er på det høyeste nivået.",
+    "stay": "Du blir på nivå {{level}}. Bare fortsett å øve!",
+    "down": "La oss øve litt mer på {{what}}. Du er på nivå {{level}} nå, og du beholder alle poengene dine.",
+    "floor": "Godt øvd! Nå fortsetter vi.",
+    "saving": "Lagrer resultatet …",
+    "error": "Vi fikk ikke lagret resultatet.",
+    "retry": "Prøv igjen",
+    "again": "Spill igjen",
+    "home": "Tilbake til startsiden"
+  },
+  "goal": {
+    "top": "Høyeste nivå!",
+    "oneMore": "Én runde til med {{good}} av 10, så når du nivå {{level}}",
+    "rounds": "Få {{good}} av 10 to runder på rad for å nå nivå {{level}}"
+  }
+}

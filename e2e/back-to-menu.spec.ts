@@ -63,9 +63,13 @@ const GAMES = [
   { id: 'pattern-hunt', p: 'ph' },
 ] as const;
 type Game = (typeof GAMES)[number];
-/** Any game, Fraction bakery included (ENH-0054 checks the error screen in all 5). */
+/** Any game, Fraction bakery and Measuring lab included (ENH-0054 checks the error screen in all 6). */
 type AnyGame = { readonly id: string; readonly p: string };
-const ALL_GAMES: readonly AnyGame[] = [...GAMES, { id: 'fraction-bakery', p: 'fb' }];
+const ALL_GAMES: readonly AnyGame[] = [
+  ...GAMES,
+  { id: 'fraction-bakery', p: 'fb' },
+  { id: 'measure-lab', p: 'ml' },
+];
 
 /** A fresh kid (admin API) whose account language is `language`, signed in on `page`. */
 async function newKid(page: Page, prefix: string, language: Lang) {

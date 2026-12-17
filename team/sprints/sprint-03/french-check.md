@@ -926,3 +926,91 @@ A wrong answer colours a 10 x 10 chocolate bar and shows `3/4 = 75/100 = 75 % = 
 | * {{count}} of 100 equal squares are coloured. | {{count}} carrés égaux sur 100 sont coloriés. | `app.fraction-bakery:say.hundred_other` |  |  |
 | * {{count}} of 100 equal squares is coloured. | {{count}} carré égal sur 100 est colorié. | `app.fraction-bakery:say.hundred_one` |  |  |
 | * {{a}} is {{pct}} and {{dec}}. | {{a}}, c’est {{pct}} et {{dec}}. | `app.fraction-bakery:say.chain` |  |  |
+
+### Measuring lab (ENH-0058)
+
+A new game: convert and compare length, mass, volume and time units. A wrong answer draws the unit
+staircase (or the time ladder h -> min -> s) with the "from" and "to" steps tagged, a worked line
+and, when the pick is a typical slip, a sentence naming it. Rows marked * were not in the item's
+table. Deviations: level 4 is "la comparaison des mesures" (the item's "comparer" does not fit
+"Entraînons-nous encore un peu sur {{what}}"); the unit symbols (mm ... l, h, min, s) are in
+`unit.*`, so "l" can become "L". Result, goal and button lines are the same as Fraction bakery's.
+Checker questions: (1) Do French schools write "l" or "L" for litre? (2) Is "tableau de
+conversion" the term kids know for the staircase (`why.stairs`)? (3) "départ" / "arrivée" as the
+tags on the lit steps?
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Measuring lab | Le labo des mesures | `app.measure-lab:title` |  |  |
+| Convert and compare metres, grams, litres and minutes. | Convertis et compare des mètres, des grammes, des litres et des minutes. | `app.measure-lab:description` |  |  |
+| How much is {{amount}} in {{unit}}? | Combien font {{amount}} en {{unit}} ? | `app.measure-lab:question.convert` |  |  |
+| Which is more? | Lequel est le plus grand ? | `app.measure-lab:question.compare` |  |  |
+| They are the same. | C’est pareil. | `app.measure-lab:answer.same` |  |  |
+| * millimetre | millimètre | `app.measure-lab:unitName.mm.one` |  |  |
+| * millimetres | millimètres | `app.measure-lab:unitName.mm.other` |  |  |
+| * centimetre | centimètre | `app.measure-lab:unitName.cm.one` |  |  |
+| * centimetres | centimètres | `app.measure-lab:unitName.cm.other` |  |  |
+| * decimetre | décimètre | `app.measure-lab:unitName.dm.one` |  |  |
+| * decimetres | décimètres | `app.measure-lab:unitName.dm.other` |  |  |
+| * metre | mètre | `app.measure-lab:unitName.m.one` |  |  |
+| * metres | mètres | `app.measure-lab:unitName.m.other` |  |  |
+| * kilometre | kilomètre | `app.measure-lab:unitName.km.one` |  |  |
+| * kilometres | kilomètres | `app.measure-lab:unitName.km.other` |  |  |
+| * gram | gramme | `app.measure-lab:unitName.g.one` |  |  |
+| * grams | grammes | `app.measure-lab:unitName.g.other` |  |  |
+| * kilogram | kilogramme | `app.measure-lab:unitName.kg.one` |  |  |
+| * kilograms | kilogrammes | `app.measure-lab:unitName.kg.other` |  |  |
+| * millilitre | millilitre | `app.measure-lab:unitName.ml.one` |  |  |
+| * millilitres | millilitres | `app.measure-lab:unitName.ml.other` |  |  |
+| * centilitre | centilitre | `app.measure-lab:unitName.cl.one` |  |  |
+| * centilitres | centilitres | `app.measure-lab:unitName.cl.other` |  |  |
+| * decilitre | décilitre | `app.measure-lab:unitName.dl.one` |  |  |
+| * decilitres | décilitres | `app.measure-lab:unitName.dl.other` |  |  |
+| * litre | litre | `app.measure-lab:unitName.l.one` |  |  |
+| * litres | litres | `app.measure-lab:unitName.l.other` |  |  |
+| * second | seconde | `app.measure-lab:unitName.s.one` |  |  |
+| * seconds | secondes | `app.measure-lab:unitName.s.other` |  |  |
+| * minute | minute | `app.measure-lab:unitName.min.one` |  |  |
+| * minutes | minutes | `app.measure-lab:unitName.min.other` |  |  |
+| * hour | heure | `app.measure-lab:unitName.h.one` |  |  |
+| * hours | heures | `app.measure-lab:unitName.h.other` |  |  |
+| * hours and minutes | heures et minutes | `app.measure-lab:unitName.hmin.one` |  |  |
+| * hours and minutes | heures et minutes | `app.measure-lab:unitName.hmin.other` |  |  |
+| * minutes and seconds | minutes et secondes | `app.measure-lab:unitName.mins.one` |  |  |
+| * minutes and seconds | minutes et secondes | `app.measure-lab:unitName.mins.other` |  |  |
+| * × | × | `app.measure-lab:sign.times` |  |  |
+| * ÷ | : | `app.measure-lab:sign.divide` |  |  |
+| * {{amount}} is more. | {{amount}}, c’est plus. | `app.measure-lab:feedback.more` |  |  |
+| Let's walk down the staircase together! | Descendons l’escalier ensemble ! | `app.measure-lab:otto.look` |  |  |
+| * Let's climb the time ladder together! | Grimpons ensemble sur l’échelle du temps ! | `app.measure-lab:otto.lookTime` |  |  |
+| length | les longueurs | `app.measure-lab:levelName.1` |  |  |
+| mass and volume | les masses et les volumes | `app.measure-lab:levelName.2` |  |  |
+| decimals | les nombres décimaux | `app.measure-lab:levelName.3` |  |  |
+| comparing amounts | la comparaison des mesures | `app.measure-lab:levelName.4` |  |  |
+| time | les durées | `app.measure-lab:levelName.5` |  |  |
+| * Let's look at the units | Regardons les unités | `app.measure-lab:why.title` |  |  |
+| * The unit staircase: every step down is × 10 | L’escalier des unités : chaque marche vers le bas, c’est × 10 | `app.measure-lab:why.stairs` |  |  |
+| * The time ladder: every step down is × 60 | L’échelle du temps : chaque marche vers le bas, c’est × 60 | `app.measure-lab:why.ladder` |  |  |
+| * from | départ | `app.measure-lab:why.from` |  |  |
+| * to | arrivée | `app.measure-lab:why.to` |  |  |
+| One step down the staircase is × 10. | Une marche vers le bas, c’est × 10. | `app.measure-lab:why.rule` |  |  |
+| * From {{from}} to {{to}} is {{steps}} step down, so multiply by {{factor}}. | De {{from}} à {{to}}, on descend de {{steps}} marche, donc on multiplie par {{factor}}. | `app.measure-lab:why.down.one` |  |  |
+| From {{from}} to {{to}} is {{steps}} steps down, so multiply by {{factor}}. | De {{from}} à {{to}}, on descend de {{steps}} marches, donc on multiplie par {{factor}}. | `app.measure-lab:why.down.other` |  |  |
+| * From {{from}} to {{to}} is {{steps}} step up, so divide by {{factor}}. | De {{from}} à {{to}}, on monte de {{steps}} marche, donc on divise par {{factor}}. | `app.measure-lab:why.up.one` |  |  |
+| From {{from}} to {{to}} is {{steps}} steps up, so divide by {{factor}}. | De {{from}} à {{to}}, on monte de {{steps}} marches, donc on divise par {{factor}}. | `app.measure-lab:why.up.other` |  |  |
+| * {{a}} = {{b}}. | {{a}} = {{b}}. | `app.measure-lab:why.equals` |  |  |
+| * {{more}} is more than {{less}}. | {{more}}, c’est plus que {{less}}. | `app.measure-lab:why.compare.more` |  |  |
+| * {{a}} and {{b}} are the same amount. | {{a}} et {{b}}, c’est pareil. | `app.measure-lab:why.compare.same` |  |  |
+| * One hour is 60 minutes, and one minute is 60 seconds. | Une heure, c’est 60 minutes, et une minute, c’est 60 secondes. | `app.measure-lab:why.time.rule` |  |  |
+| * {{a}} = {{n}} × 60 {{unit}} = {{b}}. | {{a}} = {{n}} × 60 {{unit}} = {{b}}. | `app.measure-lab:why.time.times` |  |  |
+| * {{n}} ÷ 60 = {{m}}, so {{a}} = {{b}}. | {{n}} : 60 = {{m}}, donc {{a}} = {{b}}. | `app.measure-lab:why.time.divide` |  |  |
+| * {{whole}} = {{wholeIn}}, and {{n}} + {{m}} = {{b}}. | {{whole}} = {{wholeIn}}, et {{n}} + {{m}} = {{b}}. | `app.measure-lab:why.time.fromMixed` |  |  |
+| * {{a}} = {{whole}} + {{rest}} = {{b}}. | {{a}} = {{whole}} + {{rest}} = {{b}}. | `app.measure-lab:why.time.toMixed` |  |  |
+| * {{part}} = {{partIn}}, so {{a}} = {{b}}. | {{part}} = {{partIn}}, donc {{a}} = {{b}}. | `app.measure-lab:why.time.decimalHours` |  |  |
+| You multiplied by {{used}}, but it is {{factor}}. | Tu as multiplié par {{used}}, mais c’est {{factor}}. | `app.measure-lab:why.slip.factorTimes` |  |  |
+| * You divided by {{used}}, but it is {{factor}}. | Tu as divisé par {{used}}, mais c’est {{factor}}. | `app.measure-lab:why.slip.factorDivide` |  |  |
+| A smaller unit needs a bigger number. You went the wrong way. | Une unité plus petite donne un plus grand nombre. Tu as pris le mauvais sens. | `app.measure-lab:why.slip.directionDown` |  |  |
+| * A bigger unit needs a smaller number. You went the wrong way. | Une unité plus grande donne un plus petit nombre. Tu as pris le mauvais sens. | `app.measure-lab:why.slip.directionUp` |  |  |
+| * Watch the decimal point: {{a}} is {{right}}, not {{wrong}}. | Attention à la virgule : {{a}}, c’est {{right}}, pas {{wrong}}. | `app.measure-lab:why.slip.comma` |  |  |
+| One hour is 60 minutes, not 100. | Une heure, c’est 60 minutes, pas 100. | `app.measure-lab:why.slip.hour100` |  |  |
+| * One minute is 60 seconds, not 100. | Une minute, c’est 60 secondes, pas 100. | `app.measure-lab:why.slip.minute100` |  |  |

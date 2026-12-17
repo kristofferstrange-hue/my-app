@@ -155,3 +155,12 @@ New backlog items: none
 Blockers / needs from human: none
 Main owner: tech-lead until CI and Deploy staging on this push are green.
 Retro note: A background e2e run hit my own 10-minute limit; long e2e runs need the 1-hour limit.
+
+## Handoff — developer — ENH-0058
+Outcome: done (in-review)
+Changed: branch feat/ENH-0058-measure-lab: new src/apps/measure-lab/**, one line in src/apps/registry.ts (client.ts needs none, it finds apps by convention), new e2e/measure-lab.spec.ts, game-list lines in e2e/back-to-menu.spec.ts (ALL_GAMES) and e2e/mascot.spec.ts (GAMES), CHANGELOG, french-check.md (new section)
+Tests: full e2e on 3 projects on base 190c6e6: 937 passed, 0 failed, 74 skipped (30.7 min, CI fonts). Final base c39ead2 (+ENH-0024): lint, typecheck OK; unit 2074/2074 (59 new); test:scripts 83/83; measure-lab + back-to-menu + mascot specs 168 passed, 0 failed
+New backlog items: none
+Blockers / needs from human: none
+Notes: language.spec/layout.spec needed no lines (they check home cards generically), so no overlap with dev B. Staircase draws hm/dam/hg/dag as faint steps so every step is x 10. The e2e matrix adds about 3-4 min of mobile time; devops may want to watch shard length (TL risk note).
+Retro note: The 320/200 matrix found two real overflows (long French unit words, big option numbers) before review; picking seeds from the generator keeps the variant list from falling behind the game.
