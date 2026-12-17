@@ -99,3 +99,11 @@ New backlog items: BUG-0046 (S4), TASK-0062 (jsdom `__APP_VERSION__`)
 Blockers / needs from human: none
 Main owner: tech-lead until CI and Deploy staging (applying 0009) on this push are green.
 Retro note: The dev's failing-test-first on the reused id made the id-reuse audit quick.
+## Handoff — developer (dev A) — TASK-0035
+Outcome: done (in-review); needs one rebase after ENH-0057 merges
+Changed: branch `chore/TASK-0035-admin-authz-matrix`: new src/worker/routes/admin-authz.test.ts (only), CHANGELOG, backlog
+Tests: lint, typecheck OK; vitest 1870/1870 (13 new: 9 routes x 401/403/foreign-Origin/no D1 change, plus self-tests); test:scripts 83/83; no e2e affected (unit test only)
+ENH-0057 was not on main at push. After it merges, rebase: /api/admin/reports* join the matrix via app.routes with no code change. If a report route has a param after a segment other than users/requests, it gets a user id (harmless: the guard answers first)
+New backlog items: none
+Blockers / needs from human: none
+Retro note: Building the checker as a function let a leaky test route prove the matrix fails loudly.
