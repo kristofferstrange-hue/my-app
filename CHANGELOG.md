@@ -12,6 +12,7 @@ One line per done backlog item, ending with its ID.
 ### Added
 
 - An hourly uptime check of production `/api/health` (GitHub Actions). If the site is down, the repo owner gets GitHub's "Run failed" e-mail; nothing to set up. Developers only. TASK-0012
+- Fraction bakery levels 6-7: percent ("3/4 = ? %", "75 % = ?") and decimals with hundredths ("0,07"), written the local way (0.75 / 0,75, 75% / 75 %). A wrong answer colours a 100-square chocolate bar and shows 3/4 = 75/100 = 75 % = 0,75, and calls out the "0,4 is not 4 hundredths" slip. Rolling back lowers a stored level 6-7 to 5. ENH-0049
 
 ### Changed
 
