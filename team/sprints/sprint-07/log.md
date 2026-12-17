@@ -68,3 +68,15 @@ Tests: lint, typecheck OK; vitest 1897/1897; test:scripts 83/83; e2e save-retry,
 New backlog items: none
 Blockers / needs from human: none. QA: rollback to v0.13.0 on local D1 with 0008 applied
 Retro note: A Proxy around env.DB made the constraint-race path deterministic in a unit test.
+
+## Uptime dispatch — TASK-0012
+Run 50079896215 on 3315425: success (HTTP 200, status ok). Prod subdomain not in the log (checked via gh api). Main CI 50079842040 + Deploy staging 50079842147 green.
+
+## Handoff — tech-lead — BUG-0044 (review + merge)
+Outcome: done (merged ahead of BUG-0043 on Scrum Master's instruction)
+Changed: main faaa067 (squash of fix/BUG-0044-round-key @ 0b925e9, migration 0008); BUG-0044 → in-test. Log conflict resolved keeping both sides.
+Tests: lint pass; test:scripts 83/83; vitest 1897/1897; build pass. Replay/race/409/no-key/rollback reviewed (see item note).
+New backlog items: none (follow-up after ENH-0057: api() takes headers, drop postResult copy; noted in BUG-0044)
+Blockers / needs from human: none
+Main owner: tech-lead until CI and Deploy staging (applying 0008) on this push are green.
+Retro note: A migration test that replays the previous release's exact SQL makes rollback review quick.
