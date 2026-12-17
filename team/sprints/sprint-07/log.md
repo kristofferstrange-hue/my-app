@@ -228,3 +228,11 @@ Tests: docs only (*.md in .prettierignore). Facts checked against v0.13.0 (42c27
 New backlog items: none
 Blockers / needs from human: none
 Retro note: Each item's rollback note in its log made this a quick check against the tagged code.
+
+## Handoff — tech-lead — TASK-0063 (+ sprint 07 docs pass: ENH-0057, ENH-0058, ENH-0049, ENH-0024, BUG-0044)
+Outcome: done
+Changed: main: squash 5415563 of docs/TASK-0063-rollback-lines (9fd979c, stacked on docs/s07-user-guide 1e586ce); bookkeeping commit on top. TASK-0063 in-test.
+Tests: docs only; prettier --check pass; .github/scripts/ci-paths.mjs isIgnored true for all 7 paths, so CI and Deploy staging do not run on this push (expected; c73563c CI and staging green). Statements checked against main c73563c and rollback lines against v0.13.0 (42c27d7). No URLs, e-mails or secrets.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: A stacked docs branch with each fact traceable to a file or item log made review a grep exercise.
