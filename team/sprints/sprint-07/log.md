@@ -245,3 +245,13 @@ Tests: lint, typecheck, build pass; vitest 2104/2104 (+8; the 6 new App tests fa
 New backlog items: none
 Blockers / needs from human: none
 Retro note: The mixed mouse-after-keyboard case looked like a ring for mouse users until a 20-line browser probe showed it was Chromium keeping keyboard modality on an already focused button.
+
+## Handoff — tech-lead — ENH-0056
+Outcome: done (review pass, merged, in-test)
+Changed: main: squash 231cf7a of feat/ENH-0056-focus-try-again (1f6d547, code 7a7bfac) on 1329de0; sprint-log conflict kept both entries; bookkeeping 5331fb9 + this entry. ENH-0056 in-test.
+Review: TryAgainButton only renders in the error branch (never the initial phase), so no focus moves on first render or in play; each retry goes error -> saving -> error, so it remounts and refocuses. role=alert unchanged (1 alert per failure, e2e checks). Back to menu confirm unchanged: the modal dialog makes the page inert, so a late focus() cannot steal from it. No CSS changes.
+Tests (merge result 231cf7a): lint, typecheck, build pass; vitest 2104/2104; test:scripts 83/83; full e2e desktop/mobile/tablet (CI fonts, trace off) 964 passed, 74 skipped, 0 failed, 0 flaky (incl. large-text).
+CI: 50143992659 success (shards 9m47s / 10m39s / 10m08s, all under 15 min, no task filed). Deploy staging: 50143992615 success (deploy + smoke).
+New backlog items: none
+Blockers / needs from human: none
+Retro note: The scratchpad holds hundreds of old logs and worktrees from earlier sprints; a sprint-end cleanup would save shared disk.
