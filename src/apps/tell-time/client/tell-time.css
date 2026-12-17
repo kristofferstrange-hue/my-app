@@ -334,11 +334,11 @@
 
 /* Otto's line on the result screen (ENH-0027); at 0 stars it is ENH-0012's encouraging line.
    Never red.
-   BUG-0042: `.tt-result` in the selector so it wins over the global `.hello p` (max-width 32rem,
-   font-size 1.125rem), which kept the line wider than the card. The size is capped by the screen
-   width, so "Bel entraînement ! On recommence ?" (a French word and its "!" never split) fits
-   in the card at 320 px with 200% text. Same 1.125rem as before at normal text. */
-.tt-result .tt-result__otto {
+   BUG-0042: kept inside the card (max-width 100%). The size is capped by the screen width, so
+   "Bel entraînement ! On recommence ?" (a French word and its "!" never split) fits in the card
+   at 320 px with 200% text. Same 1.125rem as before at normal text. (ENH-0055: one class is
+   enough now that the global `p` default has no class weight.) */
+.tt-result__otto {
   max-width: 100%;
   overflow-wrap: break-word;
   margin: 0;

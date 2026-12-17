@@ -174,8 +174,9 @@
     flex-direction: column;
   }
 
-  /* `.game-mascot` in the selector: wins over the global `.hello p` max-width (32rem). */
-  .game-mascot .game-mascot__line {
+  /* Later than the base rule, so it wins over its 18rem (ENH-0055: no longer needs
+     `.game-mascot` in the selector to beat the global `p` default). */
+  .game-mascot__line {
     max-width: 100%;
     /* As TASK-0051: side padding capped by the screen width, so long words keep their room. */
     padding: 0.25rem min(0.75rem, 3vw);
