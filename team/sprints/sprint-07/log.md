@@ -220,3 +220,11 @@ Tests: docs only (*.md in .prettierignore). Every statement checked against code
 New backlog items: TASK-0063 (runbook rollback lines for 0008/BUG-0044, ENH-0049, ENH-0058; devops)
 Blockers / needs from human: none. Not written per "Ship first, docs later": release notes. BUG-0043, ENH-0055 and TASK-0012 need no user-guide change (CHANGELOG covers them; runbook uptime section already done by devops).
 Retro note: The item logs carried rollback facts "runbook-style" but nobody moved them into the runbook; a one-line runbook rollback entry per migration or level change at merge would avoid the catch-up task.
+
+## Handoff — devops-engineer — TASK-0063
+Outcome: done (in-review)
+Changed: branch `docs/TASK-0063-rollback-lines` (on docs/s07-user-guide 1e586ce): docs/runbook.md (Roll back: Fraction bakery levels 6-7 -> 5 (ENH-0049), Measuring lab (ENH-0058), saved once / migration 0008 (BUG-0044); D1 migrations: 0008 bullet), team/backlog/TASK-0063.md
+Tests: docs only (*.md in .prettierignore). Facts checked against v0.13.0 (42c27d7): /api/apps lists only known games, /api/apps/measure-lab/* -> 404 APP_NOT_FOUND, admin Progress falls back to the raw app id; migration 0008 header; merger's check v0.13.0 worker tests on 0008+0009 DB 508/509 (schema snapshot only). No URLs, e-mails or secrets added.
+New backlog items: none
+Blockers / needs from human: none
+Retro note: Each item's rollback note in its log made this a quick check against the tagged code.
