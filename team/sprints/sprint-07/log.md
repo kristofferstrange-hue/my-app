@@ -183,3 +183,13 @@ Tests: lint, typecheck pass; unit 1857/1857 + scripts 83/83; e2e tell-time + lay
 New backlog items: none
 Blockers / needs from human: none
 Retro note: The "cap doesn't hold" symptom was the `.hello p` specificity bug again; flipping the live rule in the browser finds these quickly.
+
+## Handoff — tech-lead — BUG-0043
+Outcome: done (merged 74a0f24, in-test)
+Changed: main (squash of fix/BUG-0043-tell-time-wrap @ 35f33d1 from old base 13bfae4; sprint log kept both sides; CHANGELOG duplicate "### Fixed" heading merged)
+Tests: lint, typecheck, build pass; vitest 2096/2096; test:scripts 83/83; e2e tell-time, layout, language on 3 projects 216/216
+Note: ENH-0058 CI shards after merge 9.5 / 9.5 / 10.4 min (run 50115567372): under 15, no 4th-shard task
+New backlog items: none
+Blockers / needs from human: none
+Main owner: tech-lead until CI and Deploy staging on this push are green.
+Retro note: Squashing an old-base branch was painless because it only touched its own files.
