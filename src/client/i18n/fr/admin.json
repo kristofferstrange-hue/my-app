@@ -99,5 +99,22 @@
     "rejectBody": "{{name}} n’aura pas de compte. Il ou elle peut redemander.",
     "rejectConfirm": "Oui, refuser",
     "rejectCancel": "Annuler"
+  },
+  "reports": {
+    "title": "Messages ({{count}})",
+    "intro": "Les problèmes et les idées envoyés par les enfants avec « Dis-nous ». Copiez-les pour l’équipe, puis appuyez sur Traité.",
+    "loading": "Chargement des messages...",
+    "empty": "Aucun message pour l’instant.",
+    "where": "Où",
+    "language": "Langue",
+    "version": "Version",
+    "screen": "Écran",
+    "textSize": "Taille du texte",
+    "when": "Quand",
+    "done": "Traité",
+    "doneLabel": "Traité : retirer le message de {{name}}",
+    "copyAll": "Tout copier",
+    "copied": "Copié",
+    "copyFailed": "Impossible de copier. Réessayez."
   }
 }

@@ -99,5 +99,22 @@
     "rejectBody": "{{name}} får ikke en konto. De kan be igjen.",
     "rejectConfirm": "Ja, avvis",
     "rejectCancel": "Avbryt"
+  },
+  "reports": {
+    "title": "Meldinger ({{count}})",
+    "intro": "Feil og ideer barna har sendt med «Si fra». Kopier dem til teamet, og trykk så Ferdig.",
+    "loading": "Laster meldinger...",
+    "empty": "Ingen meldinger nå.",
+    "where": "Hvor",
+    "language": "Språk",
+    "version": "Versjon",
+    "screen": "Skjerm",
+    "textSize": "Tekststørrelse",
+    "when": "Når",
+    "done": "Ferdig",
+    "doneLabel": "Ferdig: fjern meldingen fra {{name}}",
+    "copyAll": "Kopier alle",
+    "copied": "Kopiert",
+    "copyFailed": "Kunne ikke kopiere. Prøv igjen."
   }
 }

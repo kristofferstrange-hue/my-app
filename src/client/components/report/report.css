@@ -1,0 +1,237 @@
+/*
+ * ENH-0057: the "Tell us" button at the bottom of every signed-in page and its dialog.
+ * Both fit 320 px at 200% text: the button wraps its label between words, the dialog's side gap
+ * and padding are capped by the screen width (as `.game-leave`), the two choices and the
+ * buttons stack when there is no room. Selectors inside the dialog use two classes, so page
+ * rules such as `.hello p` (game host) do not change it.
+ */
+.report-bar {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 1.5rem;
+}
+
+.report-bar .report-button {
+  margin: 0;
+  min-height: 2.75rem;
+  min-width: min(8rem, 100%);
+  padding: 0.375rem min(1.25rem, 6vw);
+  font-size: max(1rem, min(1.125rem, 9vw));
+}
+
+.report-dialog {
+  width: min(34rem, calc(100vw - min(2rem, 5vw)));
+  max-width: 100vw;
+  max-height: calc(100dvh - 2rem);
+  box-sizing: border-box;
+  padding: min(1.25rem, 4vw);
+  border: 3px solid #4338ca;
+  border-radius: 1rem;
+  background: #ffffff;
+  color: #111827;
+  text-align: start;
+  overflow-y: auto;
+}
+
+.report-dialog::backdrop {
+  background: rgb(17 24 39 / 60%);
+}
+
+.report-dialog .report-dialog__title {
+  margin: 0 0 0.75rem;
+  font-size: 1.5rem;
+  color: #111827;
+  overflow-wrap: break-word;
+}
+
+.report-dialog .report-dialog__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.report-dialog .report-dialog__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.report-dialog .report-kind {
+  flex: 1 1 12rem;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3.5rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem min(1rem, 4vw);
+  border: 3px solid #4338ca;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  color: #3730a3;
+  font-size: max(1rem, min(1.25rem, 9vw));
+  font-weight: 700;
+  overflow-wrap: break-word;
+  cursor: pointer;
+}
+
+.report-dialog .report-kind span {
+  min-width: 0;
+}
+
+.report-dialog .report-kind input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: #4338ca;
+}
+
+.report-dialog .report-kind:has(input:checked) {
+  background: #e0e7ff;
+  border-width: 4px;
+}
+
+.report-dialog .report-kind:has(input:focus-visible) {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.report-dialog .report-dialog__label {
+  font-weight: 700;
+  font-size: 1.125rem;
+  overflow-wrap: break-word;
+}
+
+.report-dialog .report-dialog__message {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 6rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid #4b5563;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 1.125rem;
+  resize: vertical;
+}
+
+.report-dialog .report-dialog__message:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.report-dialog .report-dialog__left,
+.report-dialog .report-dialog__small {
+  max-width: none;
+  margin: 0;
+  font-size: 1rem;
+  color: #374151;
+  overflow-wrap: break-word;
+}
+
+.report-dialog .report-dialog__context {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+/* The context line ("/apps/math · nb · dev · 390×844 · 200 %") may break anywhere: it has no
+   words, and a long path must not widen the dialog. */
+.report-dialog [data-testid='report-context'] {
+  overflow-wrap: anywhere;
+}
+
+.report-dialog .report-dialog__problem,
+.report-dialog .report-dialog__thanks {
+  max-width: none;
+  margin: 0;
+  font-size: 1.125rem;
+  overflow-wrap: break-word;
+}
+
+.report-dialog .report-dialog__thanks {
+  margin-bottom: 1rem;
+  font-weight: 700;
+}
+
+.report-dialog .report-dialog__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.report-dialog .report-dialog__buttons .button {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .report-dialog[open] {
+    animation: report-dialog-in 150ms ease-out;
+  }
+}
+
+@keyframes report-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+/* ENH-0057: "Reports (N)" at the top of the admin page (cards as the user list). */
+.admin-reports {
+  margin-top: 1.5rem;
+}
+
+.admin-reports h2:focus {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.admin-reports .admin-reports__intro,
+.admin-reports .admin-reports__empty {
+  margin: 0 0 0.75rem;
+  overflow-wrap: break-word;
+  font-size: 1.125rem;
+}
+
+.admin-reports .admin-reports__notice {
+  margin: 0;
+  min-height: 0;
+  font-weight: 600;
+}
+
+.admin-reports .admin-reports__copy .button {
+  margin: 0;
+}
+
+.admin-reports .admin-report:focus {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.admin-reports .admin-report__kind {
+  margin: 0.125rem 0 0;
+  font-weight: 700;
+  color: #3730a3;
+  overflow-wrap: break-word;
+}
+
+/* The kid's text: plain text with its line breaks kept; a long unbroken string wraps anywhere
+   rather than widening the page. */
+.admin-reports .admin-report__text {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid #c7d2fe;
+  background: #f9fafb;
+  font-size: 1.125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

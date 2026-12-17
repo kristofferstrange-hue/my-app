@@ -13,6 +13,7 @@ import { api } from '../api';
 import { Mascot, useSetOttoOutfit } from '../components/mascot';
 import { PageTop } from '../components/sound';
 import { RewardPicture } from '../components/rewards/RewardPicture';
+import { ReportButton } from '../components/report/ReportButton';
 import '../components/rewards/rewards.css';
 import { HOME_PATH } from '../router';
 
@@ -82,6 +83,7 @@ export function RewardsPage() {
       <Link className="button button--secondary rewards__back" to={HOME_PATH}>
         {t('back')}
       </Link>
+      <ReportButton />
     </main>
   );
 }

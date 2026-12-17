@@ -99,5 +99,22 @@
     "rejectBody": "{{name}} will not get an account. They can ask again.",
     "rejectConfirm": "Yes, reject",
     "rejectCancel": "Cancel"
+  },
+  "reports": {
+    "title": "Reports ({{count}})",
+    "intro": "Bugs and ideas the kids sent with \"Tell us\". Copy them to the team, then press Done.",
+    "loading": "Loading reports...",
+    "empty": "No reports right now.",
+    "where": "Where",
+    "language": "Language",
+    "version": "Version",
+    "screen": "Screen",
+    "textSize": "Text size",
+    "when": "When",
+    "done": "Done",
+    "doneLabel": "Done: remove the report from {{name}}",
+    "copyAll": "Copy all",
+    "copied": "Copied",
+    "copyFailed": "Could not copy. Try again."
   }
 }

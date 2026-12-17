@@ -1,0 +1,19 @@
+{
+  "button": "Dis-nous",
+  "title": "Dis-nous",
+  "kind": {
+    "bug": "Quelque chose ne marche pas",
+    "idea": "J’ai une idée"
+  },
+  "message": "Qu’est-ce qui s’est passé ? Quelle est ton idée ?",
+  "left_one": "Encore {{count}} caractère",
+  "left_other": "Encore {{count}} caractères",
+  "context": "On envoie aussi : la page, la langue, la version, la taille de l’écran.",
+  "send": "Envoyer",
+  "cancel": "Annuler",
+  "close": "Fermer",
+  "hint": "Choisis une réponse et écris quelques mots.",
+  "thanks": "Merci ! Un adulte va le lire.",
+  "rateLimited": "Tu as envoyé beaucoup de messages. Réessaie plus tard.",
+  "full": "La boîte à messages est pleine. Demande à un adulte de lire les messages."
+}
