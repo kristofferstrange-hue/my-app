@@ -1,0 +1,447 @@
+/*
+ * "Measuring lab" (ENH-0058). Mobile first: fits 320 px, also with 200% text, no horizontal
+ * scroll. Built from Fraction bakery's layout. Nothing here animates (so nothing moves with
+ * prefers-reduced-motion either), and nothing floats over the text (no sticky or fixed).
+ */
+
+.ml {
+  width: 100%;
+  max-width: 34rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  /* Side padding shrinks on a narrow phone with large text, to leave room for words. */
+  padding: 1rem min(1rem, 4vw);
+  border-radius: 1.5rem;
+  background: #ffffff;
+  box-shadow: 0 6px 0 #ccfbf1;
+}
+
+.ml-meta {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: #115e59;
+}
+
+.ml-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: #fde68a;
+  color: #78350f;
+}
+
+.ml-question {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ml-question:focus,
+.ml-result__title:focus {
+  outline: none;
+}
+
+.ml-question:focus-visible,
+.ml-result__title:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 4px;
+}
+
+.ml-question__prompt {
+  margin: 0;
+  max-width: 100%;
+  font-size: clamp(1.1rem, 5vw, 1.35rem);
+  font-weight: 700;
+  color: #1f2937;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+/* A number and its unit (and the punctuation after them) never wrap apart. */
+.ml-nowrap,
+.ml-amount {
+  white-space: nowrap;
+}
+
+.ml-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+/* "3 m = ? cm": the question as a sum, big. */
+.ml-equation {
+  margin: 0;
+  max-width: 100%;
+  font-size: clamp(1.6rem, 8vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.2;
+  color: #134e4a;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Which is more?": the two amounts side by side (one above the other when narrow). */
+.ml-pair {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+}
+
+.ml-pair li {
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.75rem;
+  background: #f0fdfa;
+}
+
+.ml-amount--big {
+  font-size: clamp(1.6rem, 8vw, 2.25rem);
+  font-weight: 800;
+  color: #134e4a;
+}
+
+.ml-feedback-slot {
+  width: 100%;
+  min-height: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ml-feedback {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+.ml-feedback > span {
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
+}
+
+.ml-feedback--right {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.ml-feedback--wrong {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+/*
+ * As in Fraction bakery (BUG-0028): one column when two would not fit, so on a 320 or 375 px
+ * phone with 200% text every answer gets the full width; at most two columns (2 x 2) on wide
+ * screens.
+ */
+.ml-options {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(40%, min(100%, 7.5rem)), 1fr));
+  gap: 0.625rem;
+}
+
+.ml-option {
+  min-height: 3.5rem;
+  min-width: 2.75rem;
+  display: flex;
+  /* The check or cross may wrap above the amount when both do not fit side by side. */
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 3px solid #0f766e;
+  border-radius: 1rem;
+  background: #f0fdfa;
+  color: #134e4a;
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+/* "They are the same." in a button: words, smaller than an amount. */
+.ml-option > span:not(.ml-amount) {
+  font-size: 1.125rem;
+  font-weight: 700;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  text-align: center;
+}
+
+.ml-option:hover:not(:disabled) {
+  background: #ccfbf1;
+}
+
+.ml-option:focus-visible,
+.ml-button:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.ml-option:disabled {
+  cursor: default;
+  color: #374151;
+  border-color: #9ca3af;
+  background: #f9fafb;
+}
+
+.ml-option--right,
+.ml-option--right:disabled {
+  border-color: #15803d;
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.ml-option--wrong,
+.ml-option--wrong:disabled {
+  border-color: #b91c1c;
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+.ml-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+}
+
+.ml-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.ml-button {
+  min-height: 3rem;
+  min-width: min(8rem, 100%);
+  max-width: 100%;
+  /* Narrower sides on a small phone, so "Skjønner!" fits at 200% text. */
+  padding: 0.625rem min(1.5rem, 4vw);
+  border: 3px solid #0f766e;
+  border-radius: 999px;
+  background: #0f766e;
+  color: #ffffff;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  overflow-wrap: break-word;
+  cursor: pointer;
+}
+
+.ml-button--secondary {
+  background: #ffffff;
+  color: #115e59;
+}
+
+/* ---- "Let's look at the units" after a wrong answer ---- */
+
+.ml-why {
+  padding: 0.75rem min(1rem, 4vw);
+  border: 3px solid #fde047;
+  border-radius: 1rem;
+  background: #fefce8;
+  color: #1f2937;
+  text-align: left;
+}
+
+.ml-why__title {
+  margin: 0 0 0.375rem;
+  font-weight: 800;
+  color: #78350f;
+}
+
+.ml-why__line {
+  margin: 0 0 0.375rem;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+.ml-why__mistake {
+  font-weight: 700;
+  color: #7f1d1d;
+}
+
+/*
+ * The staircase: each step one row lower and further right (the biggest unit top left). The
+ * indent is a share of the width, so 7 steps fit a 320 px phone with 200% text; the "x 10"
+ * and the from/to tag wrap under the unit when the row is too narrow.
+ */
+.ml-stairs,
+.ml-ladder {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.ml-step,
+.ml-rung {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.5rem;
+  min-width: 0;
+}
+
+.ml-step {
+  margin-left: calc(var(--ml-i) / var(--ml-n) * 40%);
+  padding-left: 0.375rem;
+  border-left: 3px solid #a8a29e;
+  border-bottom: 3px solid #a8a29e;
+}
+
+.ml-step__unit {
+  min-width: 2.75em;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.375rem;
+  background: #ffffff;
+  border: 2px solid #78716c;
+  font-weight: 800;
+  text-align: center;
+}
+
+.ml-step--minor .ml-step__unit {
+  border-style: dashed;
+  color: #57534e;
+  font-weight: 600;
+}
+
+.ml-step__times {
+  color: #57534e;
+  font-weight: 700;
+  font-size: 0.95em;
+  white-space: nowrap;
+}
+
+.ml-step__tag {
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  font-size: 0.9em;
+  font-weight: 700;
+}
+
+/* Lit steps: colour AND a tag ("from" / "to"), never colour alone. */
+.ml-step--from .ml-step__unit,
+.ml-rung--from .ml-step__unit {
+  background: #ccfbf1;
+  border-color: #0f766e;
+  color: #134e4a;
+}
+
+.ml-step--from .ml-step__tag,
+.ml-rung--from .ml-step__tag {
+  background: #ccfbf1;
+  color: #134e4a;
+}
+
+.ml-step--to .ml-step__unit,
+.ml-rung--to .ml-step__unit {
+  background: #fde68a;
+  border-color: #b45309;
+  color: #78350f;
+}
+
+.ml-step--to .ml-step__tag,
+.ml-rung--to .ml-step__tag {
+  background: #fde68a;
+  color: #78350f;
+}
+
+/* The time ladder: rungs straight down, the rail on the left. */
+.ml-rung {
+  padding: 0.125rem 0 0.125rem 0.5rem;
+  border-left: 4px solid #a8a29e;
+}
+
+/* ---- result ---- */
+
+.ml-result__head {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.ml-result__mascot {
+  flex: none;
+}
+
+.ml-result__intro {
+  flex: 1 1 10rem;
+  max-width: 22rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  text-align: center;
+}
+
+.ml-result__title {
+  margin: 0;
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  color: #115e59;
+}
+
+.ml-result__otto {
+  max-width: 100%;
+  overflow-wrap: break-word;
+  margin: 0;
+  font-weight: 700;
+  color: #115e59;
+}
+
+.ml-result__xp {
+  margin: 0;
+  max-width: 28rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  color: #b45309;
+}
+
+.ml-result__level,
+.ml-result__goal {
+  margin: 0;
+  max-width: 28rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.ml-result__level {
+  font-weight: 700;
+  color: #0f766e;
+}
+
+.ml-result__goal {
+  color: #374151;
+}

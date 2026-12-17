@@ -1,5 +1,6 @@
 import { fractionBakery } from './fraction-bakery/manifest';
 import { math } from './math/manifest';
+import { measureLab } from './measure-lab/manifest';
 import { patternHunt } from './pattern-hunt/manifest';
 import { tellTime } from './tell-time/manifest';
 import { worldTrip } from './world-trip/manifest';
@@ -24,6 +25,7 @@ export const APPS: readonly AnyAppDefinition[] = [
   worldTrip,
   patternHunt,
   fractionBakery,
+  measureLab,
 ];
 
 /** The installed app with this id, or undefined. */

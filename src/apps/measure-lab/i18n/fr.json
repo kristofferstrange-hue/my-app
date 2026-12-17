@@ -1,0 +1,183 @@
+{
+  "title": "Le labo des mesures",
+  "description": "Convertis et compare des mètres, des grammes, des litres et des minutes.",
+  "question": {
+    "convert": "Combien font {{amount}} en {{unit}} ?",
+    "compare": "Lequel est le plus grand ?"
+  },
+  "answer": {
+    "same": "C’est pareil."
+  },
+  "unit": {
+    "mm": "mm",
+    "cm": "cm",
+    "dm": "dm",
+    "m": "m",
+    "km": "km",
+    "g": "g",
+    "kg": "kg",
+    "ml": "ml",
+    "cl": "cl",
+    "dl": "dl",
+    "l": "l",
+    "s": "s",
+    "min": "min",
+    "h": "h"
+  },
+  "unitName": {
+    "mm": {
+      "one": "millimètre",
+      "other": "millimètres"
+    },
+    "cm": {
+      "one": "centimètre",
+      "other": "centimètres"
+    },
+    "dm": {
+      "one": "décimètre",
+      "other": "décimètres"
+    },
+    "m": {
+      "one": "mètre",
+      "other": "mètres"
+    },
+    "km": {
+      "one": "kilomètre",
+      "other": "kilomètres"
+    },
+    "g": {
+      "one": "gramme",
+      "other": "grammes"
+    },
+    "kg": {
+      "one": "kilogramme",
+      "other": "kilogrammes"
+    },
+    "ml": {
+      "one": "millilitre",
+      "other": "millilitres"
+    },
+    "cl": {
+      "one": "centilitre",
+      "other": "centilitres"
+    },
+    "dl": {
+      "one": "décilitre",
+      "other": "décilitres"
+    },
+    "l": {
+      "one": "litre",
+      "other": "litres"
+    },
+    "s": {
+      "one": "seconde",
+      "other": "secondes"
+    },
+    "min": {
+      "one": "minute",
+      "other": "minutes"
+    },
+    "h": {
+      "one": "heure",
+      "other": "heures"
+    },
+    "hmin": {
+      "one": "heures et minutes",
+      "other": "heures et minutes"
+    },
+    "mins": {
+      "one": "minutes et secondes",
+      "other": "minutes et secondes"
+    }
+  },
+  "sign": {
+    "times": "×",
+    "divide": ":"
+  },
+  "progress": "Question {{n}} sur {{total}}",
+  "level": "Niveau {{level}}",
+  "options": "Choisis la réponse",
+  "feedback": {
+    "right": "C’est juste !",
+    "wrong": "Pas tout à fait.",
+    "answer": "La bonne réponse est {{answer}}.",
+    "more": "{{amount}}, c’est plus."
+  },
+  "otto": {
+    "look": "Descendons l’escalier ensemble !",
+    "lookTime": "Grimpons ensemble sur l’échelle du temps !"
+  },
+  "streak": "{{n}} d’affilée !",
+  "levelName": {
+    "1": "les longueurs",
+    "2": "les masses et les volumes",
+    "3": "les nombres décimaux",
+    "4": "la comparaison des mesures",
+    "5": "les durées"
+  },
+  "why": {
+    "title": "Regardons les unités",
+    "stairs": "L’escalier des unités : chaque marche vers le bas, c’est × 10",
+    "ladder": "L’échelle du temps : chaque marche vers le bas, c’est × 60",
+    "from": "départ",
+    "to": "arrivée",
+    "rule": "Une marche vers le bas, c’est × 10.",
+    "down": {
+      "one": "De {{from}} à {{to}}, on descend de {{steps}} marche, donc on multiplie par {{factor}}.",
+      "other": "De {{from}} à {{to}}, on descend de {{steps}} marches, donc on multiplie par {{factor}}."
+    },
+    "up": {
+      "one": "De {{from}} à {{to}}, on monte de {{steps}} marche, donc on divise par {{factor}}.",
+      "other": "De {{from}} à {{to}}, on monte de {{steps}} marches, donc on divise par {{factor}}."
+    },
+    "equals": "{{a}} = {{b}}.",
+    "compare": {
+      "more": "{{more}}, c’est plus que {{less}}.",
+      "same": "{{a}} et {{b}}, c’est pareil."
+    },
+    "time": {
+      "rule": "Une heure, c’est 60 minutes, et une minute, c’est 60 secondes.",
+      "times": "{{a}} = {{n}} × 60 {{unit}} = {{b}}.",
+      "divide": "{{n}} : 60 = {{m}}, donc {{a}} = {{b}}.",
+      "fromMixed": "{{whole}} = {{wholeIn}}, et {{n}} + {{m}} = {{b}}.",
+      "toMixed": "{{a}} = {{whole}} + {{rest}} = {{b}}.",
+      "decimalHours": "{{part}} = {{partIn}}, donc {{a}} = {{b}}."
+    },
+    "slip": {
+      "factorTimes": "Tu as multiplié par {{used}}, mais c’est {{factor}}.",
+      "factorDivide": "Tu as divisé par {{used}}, mais c’est {{factor}}.",
+      "directionDown": "Une unité plus petite donne un plus grand nombre. Tu as pris le mauvais sens.",
+      "directionUp": "Une unité plus grande donne un plus petit nombre. Tu as pris le mauvais sens.",
+      "comma": "Attention à la virgule : {{a}}, c’est {{right}}, pas {{wrong}}.",
+      "hour100": "Une heure, c’est 60 minutes, pas 100.",
+      "minute100": "Une minute, c’est 60 secondes, pas 100."
+    },
+    "gotIt": "J’ai compris"
+  },
+  "next": "Suivant",
+  "finish": "Voir mon résultat",
+  "result": {
+    "title": "Tu as {{correct}} sur {{total}}",
+    "xp": "+{{xp}} XP",
+    "xpBonus": "+{{xp}} XP, dont +{{bonus}} de bonus de série",
+    "stars": "{{n}} étoiles sur {{max}}",
+    "tryAgain": "Bel entraînement ! On recommence ?",
+    "totalXp": "{{xp}} XP",
+    "levelUp": "Niveau supérieur ! Tu es maintenant au niveau {{level}}.",
+    "oneMore": "Super manche ! Encore une comme ça et tu passes au niveau {{level}}.",
+    "top": "Super manche ! Tu es au plus haut niveau.",
+    "stay": "Tu restes au niveau {{level}}. Continue à t’entraîner !",
+    "down": "Entraînons-nous encore un peu sur {{what}}. Tu es au niveau {{level}} maintenant, et tu gardes tous tes XP.",
+    "floor": "Bel entraînement ! On continue.",
+    "saving": "Enregistrement de ton résultat…",
+    "error": "Nous n’avons pas pu enregistrer ton résultat.",
+    "retry": "Réessayer",
+    "again": "Rejouer",
+    "home": "Retour à l’accueil"
+  },
+  "goal": {
+    "top": "Plus haut niveau !",
+    "oneMore": "Encore une manche avec {{good}} sur 10 pour atteindre le niveau {{level}}",
+    "rounds": "Obtiens {{good}} sur 10 deux manches d’affilée pour atteindre le niveau {{level}}"
+  }
+}

@@ -1,0 +1,183 @@
+{
+  "title": "Measuring lab",
+  "description": "Convert and compare metres, grams, litres and minutes.",
+  "question": {
+    "convert": "How much is {{amount}} in {{unit}}?",
+    "compare": "Which is more?"
+  },
+  "answer": {
+    "same": "They are the same."
+  },
+  "unit": {
+    "mm": "mm",
+    "cm": "cm",
+    "dm": "dm",
+    "m": "m",
+    "km": "km",
+    "g": "g",
+    "kg": "kg",
+    "ml": "ml",
+    "cl": "cl",
+    "dl": "dl",
+    "l": "l",
+    "s": "s",
+    "min": "min",
+    "h": "h"
+  },
+  "unitName": {
+    "mm": {
+      "one": "millimetre",
+      "other": "millimetres"
+    },
+    "cm": {
+      "one": "centimetre",
+      "other": "centimetres"
+    },
+    "dm": {
+      "one": "decimetre",
+      "other": "decimetres"
+    },
+    "m": {
+      "one": "metre",
+      "other": "metres"
+    },
+    "km": {
+      "one": "kilometre",
+      "other": "kilometres"
+    },
+    "g": {
+      "one": "gram",
+      "other": "grams"
+    },
+    "kg": {
+      "one": "kilogram",
+      "other": "kilograms"
+    },
+    "ml": {
+      "one": "millilitre",
+      "other": "millilitres"
+    },
+    "cl": {
+      "one": "centilitre",
+      "other": "centilitres"
+    },
+    "dl": {
+      "one": "decilitre",
+      "other": "decilitres"
+    },
+    "l": {
+      "one": "litre",
+      "other": "litres"
+    },
+    "s": {
+      "one": "second",
+      "other": "seconds"
+    },
+    "min": {
+      "one": "minute",
+      "other": "minutes"
+    },
+    "h": {
+      "one": "hour",
+      "other": "hours"
+    },
+    "hmin": {
+      "one": "hours and minutes",
+      "other": "hours and minutes"
+    },
+    "mins": {
+      "one": "minutes and seconds",
+      "other": "minutes and seconds"
+    }
+  },
+  "sign": {
+    "times": "×",
+    "divide": "÷"
+  },
+  "progress": "Question {{n}} of {{total}}",
+  "level": "Level {{level}}",
+  "options": "Choose the answer",
+  "feedback": {
+    "right": "Right!",
+    "wrong": "Not quite.",
+    "answer": "The right answer is {{answer}}.",
+    "more": "{{amount}} is more."
+  },
+  "otto": {
+    "look": "Let's walk down the staircase together!",
+    "lookTime": "Let's climb the time ladder together!"
+  },
+  "streak": "{{n}} in a row!",
+  "levelName": {
+    "1": "length",
+    "2": "mass and volume",
+    "3": "decimals",
+    "4": "comparing amounts",
+    "5": "time"
+  },
+  "why": {
+    "title": "Let's look at the units",
+    "stairs": "The unit staircase: every step down is × 10",
+    "ladder": "The time ladder: every step down is × 60",
+    "from": "from",
+    "to": "to",
+    "rule": "One step down the staircase is × 10.",
+    "down": {
+      "one": "From {{from}} to {{to}} is {{steps}} step down, so multiply by {{factor}}.",
+      "other": "From {{from}} to {{to}} is {{steps}} steps down, so multiply by {{factor}}."
+    },
+    "up": {
+      "one": "From {{from}} to {{to}} is {{steps}} step up, so divide by {{factor}}.",
+      "other": "From {{from}} to {{to}} is {{steps}} steps up, so divide by {{factor}}."
+    },
+    "equals": "{{a}} = {{b}}.",
+    "compare": {
+      "more": "{{more}} is more than {{less}}.",
+      "same": "{{a}} and {{b}} are the same amount."
+    },
+    "time": {
+      "rule": "One hour is 60 minutes, and one minute is 60 seconds.",
+      "times": "{{a}} = {{n}} × 60 {{unit}} = {{b}}.",
+      "divide": "{{n}} ÷ 60 = {{m}}, so {{a}} = {{b}}.",
+      "fromMixed": "{{whole}} = {{wholeIn}}, and {{n}} + {{m}} = {{b}}.",
+      "toMixed": "{{a}} = {{whole}} + {{rest}} = {{b}}.",
+      "decimalHours": "{{part}} = {{partIn}}, so {{a}} = {{b}}."
+    },
+    "slip": {
+      "factorTimes": "You multiplied by {{used}}, but it is {{factor}}.",
+      "factorDivide": "You divided by {{used}}, but it is {{factor}}.",
+      "directionDown": "A smaller unit needs a bigger number. You went the wrong way.",
+      "directionUp": "A bigger unit needs a smaller number. You went the wrong way.",
+      "comma": "Watch the decimal point: {{a}} is {{right}}, not {{wrong}}.",
+      "hour100": "One hour is 60 minutes, not 100.",
+      "minute100": "One minute is 60 seconds, not 100."
+    },
+    "gotIt": "Got it"
+  },
+  "next": "Next",
+  "finish": "See my result",
+  "result": {
+    "title": "You got {{correct}} of {{total}}",
+    "xp": "+{{xp}} XP",
+    "xpBonus": "+{{xp}} XP, including +{{bonus}} streak bonus",
+    "stars": "{{n}} of {{max}} stars",
+    "tryAgain": "Good practice! Try again?",
+    "totalXp": "{{xp}} XP",
+    "levelUp": "Level up! You are now on level {{level}}.",
+    "oneMore": "Great round! One more like that and you reach level {{level}}.",
+    "top": "Great round! You are on the top level.",
+    "stay": "You stay on level {{level}}. Keep practising!",
+    "down": "Let's practise {{what}} a bit more. You're on level {{level}} now, and you keep all your XP.",
+    "floor": "Good practice! Let's keep going.",
+    "saving": "Saving your result…",
+    "error": "We couldn't save your result.",
+    "retry": "Try again",
+    "again": "Play again",
+    "home": "Back to the start page"
+  },
+  "goal": {
+    "top": "Top level!",
+    "oneMore": "One more round with {{good}} of 10 to reach level {{level}}",
+    "rounds": "Get {{good}} of 10 two rounds in a row to reach level {{level}}"
+  }
+}
