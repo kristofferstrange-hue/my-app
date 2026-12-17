@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Gamified learning app for kids aged 10-14 (React SPA + Hono API on one Cloudflare Worker, D1).",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.22.0"
   },
   "scripts": {
     "dev": "node scripts/ensure-dev-vars.mjs && npm run cf-typegen && npm run db:migrate:local && vite dev",

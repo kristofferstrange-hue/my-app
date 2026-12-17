@@ -5,7 +5,9 @@ Hosting and CI/CD: [ADR-0002](adr/0002-hosting.md).
 
 ## Prerequisites
 
-- **Node 22 LTS**, pinned in `.nvmrc` (`nvm use` / `fnm use`). Any Node >= 22.12 works.
+- **Node 22 LTS, 22.22.0 or newer** (`engines` in `package.json`; react-router needs it). `.nvmrc`
+  says `22`, so `nvm install` / `fnm install` picks the latest 22.x; on an older 22 run `nvm install`
+  again. npm warns if your Node is too old.
 - npm (comes with Node) and Git.
 - Python 3 only for the team backlog CLI (`py -3 scripts/backlog.py` on Windows, `python3` elsewhere).
 - No Docker and no Cloudflare account. Local dev runs the real Workers runtime (workerd) and a

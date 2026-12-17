@@ -8,3 +8,11 @@ New backlog items: ENH-0058 (new game Measuring lab, L, value 4)
 Capacity: 22 (sprint 06 velocity). Committed 20: ENH-0057 5, ENH-0058 5, BUG-0044 3, BUG-0043 1, ENH-0056 1, ENH-0055 1, TASK-0035 1, TASK-0012 1, TASK-0026 1, TASK-0054 1. Stretch 4: ENH-0049 3, ENH-0024 1.
 Blockers / needs from human: none
 Retro note: Fixing migration numbers and merge order at planning removes the riskiest merge conflict before it exists.
+
+## Handoff — devops-engineer — TASK-0026
+Outcome: done
+Changed: branch `chore/TASK-0026-node-engines`: package.json (engines.node `>=22.22.0`), package-lock.json (root `engines` mirror only), docs/development.md (prerequisites), CHANGELOG.md, team/backlog/TASK-0026.md. `.nvmrc` already existed with `22` (latest 22.x) and satisfies the minimum, so it is unchanged.
+Tests: npm run lint pass; npm run test:scripts 83/83 pass (Node 22.23.5)
+New backlog items: none
+Blockers / needs from human: none
+Retro note: The worktree path name `wt` was taken by another agent; per-item worktree names avoid that.
