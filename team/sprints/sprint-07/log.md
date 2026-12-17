@@ -84,7 +84,7 @@ Retro note: A migration test that replays the previous release's exact SQL makes
 ## Handoff — developer (dev B) — ENH-0057
 Outcome: done (in-review)
 Changed: branch `feat/ENH-0057-tell-us`: migration 0009 + test, shared/reports.ts, worker routes reports/admin-reports + db/reports (+tests), REPORT_POLICY, report button/dialog on 5 pages, admin Reports section, report/admin i18n en/nb/fr, e2e/report.spec.ts + report lines in language/layout specs, CHANGELOG, french-check
-Tests: lint, typecheck OK; vitest 1950/1950; test:scripts 83/83; e2e on desktop, mobile and tablet with CI fonts: report+language+layout+a11y+back-to-menu+mascot+daily-goal 288/288 passed, no flaky tests; extra page specs (admin, home, rewards, i18n, french, math, ...) 292 passed, 2 skipped
+Tests (after rebase onto BUG-0044, so 0008 + 0009): lint, typecheck OK; vitest 1990/1990; test:scripts 83/83; e2e on desktop, mobile and tablet with CI fonts: report+language+layout+a11y+back-to-menu+mascot+daily-goal+save-retry 294/294, no flaky tests; before rebase, extra page specs (admin, home, rewards, i18n, french, math, ...) 292 passed, 2 skipped
 Outside file list (for review): `db/adminUsers.ts` delete also clears `f:<id>` (SQLite reuses ids; failing test first); `HomePage.test.tsx` child order includes `report-bar`
 New backlog items: none (proposed: the jsdom vitest project lacks `__APP_VERSION__` define)
 Blockers / needs from human: none
