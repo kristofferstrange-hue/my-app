@@ -7,6 +7,7 @@ import {
   TooFastNote,
   useAnswerFocus,
   WhyRegion,
+  TryAgainButton,
 } from '../../../client/components/game';
 import {
   GameMascot,
@@ -324,9 +325,9 @@ export default function MeasureLabApp({
           {tt('result.error')}
         </p>
         <div className="ml-actions">
-          <button type="button" className="ml-button" onClick={() => void send(answers)}>
+          <TryAgainButton className="ml-button" onClick={() => void send(answers)}>
             {tt('result.retry')}
-          </button>
+          </TryAgainButton>
           {/* ENH-0054: the host's "Back to menu" is the only leave button here. */}
         </div>
       </section>

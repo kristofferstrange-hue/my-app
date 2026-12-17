@@ -7,6 +7,7 @@ import {
   TooFastNote,
   useAnswerFocus,
   WhyRegion,
+  TryAgainButton,
 } from '../../../client/components/game';
 import {
   GameMascot,
@@ -603,9 +604,9 @@ export default function FractionBakeryApp({
           {tt('result.error')}
         </p>
         <div className="fb-actions">
-          <button type="button" className="fb-button" onClick={() => void send(answers)}>
+          <TryAgainButton className="fb-button" onClick={() => void send(answers)}>
             {tt('result.retry')}
-          </button>
+          </TryAgainButton>
           {/* ENH-0054: no own "Back to the start page" here. The host's "Back to menu" is the
               only leave button and asks "Leave this round?" (round still in progress). */}
         </div>

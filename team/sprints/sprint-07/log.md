@@ -236,3 +236,12 @@ Tests: docs only; prettier --check pass; .github/scripts/ci-paths.mjs isIgnored 
 New backlog items: none
 Blockers / needs from human: none
 Retro note: A stacked docs branch with each fact traceable to a file or item log made review a grep exercise.
+
+## Handoff — developer — ENH-0056
+Outcome: done
+Changed: branch feat/ENH-0056-focus-try-again (code 7a7bfac on c73563c): new src/client/components/game/TryAgain.tsx (+test, index export); the "Try again" button in the error branch of all 6 src/apps/*/client/App.tsx (+1 App test each: 1st and 2nd failure); e2e/back-to-menu.spec.ts (+1 test); CHANGELOG.md
+Note: focus on mount; every failure remounts the error branch (error -> saving -> error), so focus returns each time. role=alert, Back to menu + confirm, CSS unchanged. Pure mouse/touch: focus but no ring (Chromium :focus-visible); keyboard: ring.
+Tests: lint, typecheck, build pass; vitest 2104/2104 (+8; the 6 new App tests fail on main); test:scripts 83/83; e2e back-to-menu + a11y + save-retry on 3 projects 117 passed (32 per device project), 0 failed, 0 flaky
+New backlog items: none
+Blockers / needs from human: none
+Retro note: The mixed mouse-after-keyboard case looked like a ring for mouse users until a 20-line browser probe showed it was Chromium keeping keyboard modality on an already focused button.

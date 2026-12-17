@@ -22,6 +22,7 @@ One line per done backlog item, ending with its ID.
 - README, user guide and admin guide match the live app: production is live in English, Norwegian and French; the user guide covers Math and Music and sounds; the admin guide gives the click paths for Edit (incl. a kid's new PIN), Unlock and Delete. TASK-0054
 - Every admin API route is checked automatically, from the app's own route list, to refuse signed-out users, kids and foreign origins without changing data; a new admin route is covered without extra tests. Developers only. TASK-0035
 - One account can save at most 60 game rounds a minute (a real kid plays fewer than 20), so a looping or forged client cannot use up the free database budget; past it the game shows "could not save" with Try again, which works after a minute. ENH-0024
+- When a game cannot save a round (offline or server error), keyboard focus now starts on "Try again" in every game, and again after each failed retry, instead of falling back to the top of the page. Mouse and touch users see no change. ENH-0056
 
 ### Fixed
 

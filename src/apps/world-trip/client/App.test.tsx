@@ -289,3 +289,36 @@ describe('WorldTripApp: "Got it" in the page flow (BUG-0022, BUG-0030)', () => {
     expectNextAfterAnswers(container, next);
   });
 });
+
+describe('WorldTripApp: focus on "Try again" when saving fails (ENH-0056)', () => {
+  const tryAgain = () =>
+    [...container.querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.textContent === 'Try again',
+    );
+
+  it('first failure: focus is on "Try again"; a second failure puts it there again', async () => {
+    const { submit, questions } = render('en');
+    // Offline first, then a server error, then the save works.
+    submit.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('INTERNAL'));
+    for (const q of questions) {
+      now += 2000;
+      pick('en', q, q.country);
+      act(() => ($('.wt-next') as HTMLButtonElement).click());
+    }
+    await settle();
+    expect(container.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(tryAgain()).toBeDefined();
+    expect(document.activeElement).toBe(tryAgain());
+
+    act(() => tryAgain()!.click());
+    await settle();
+    expect(submit).toHaveBeenCalledTimes(2);
+    expect(container.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(document.activeElement).toBe(tryAgain());
+
+    act(() => tryAgain()!.click());
+    await settle();
+    expect(submit).toHaveBeenCalledTimes(3);
+    expect($('h2')!.textContent).toBe('You got 10 of 10');
+  });
+});
