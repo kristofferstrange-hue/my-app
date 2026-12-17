@@ -89,3 +89,13 @@ Outside file list (for review): `db/adminUsers.ts` delete also clears `f:<id>` (
 New backlog items: none (proposed: the jsdom vitest project lacks `__APP_VERSION__` define)
 Blockers / needs from human: none
 Retro note: The fixed-seed 320/200 checks found 4 real layout bugs before review, and e2e also caught the reused-id lock.
+
+## Handoff — tech-lead — ENH-0057
+Outcome: done (merged; ENH-0057 → in-test)
+Changed: main 1dcc027 (squash of feat/ENH-0057-tell-us @ 017d026, migration 0009). Accepted outside list: adminUsers.ts clears `f:<id>` on delete; HomePage.test child order.
+Tests: lint, typecheck pass; vitest 1990/1990; test:scripts 83/83; build pass; e2e report+language+layout+a11y+admin-users+admin-progress+home+home-new+back-to-menu+save-retry, 3 projects, CI fonts 333/333. Rollback: v0.13.0 worker tests on 0008+0009 DB 508/509 (only its schema snapshot sees round_key).
+User-id reuse (ids are reused, no AUTOINCREMENT): server side safe. sessions, app_progress, app_results, user_rewards, user_daily_goal, feedback_reports all ON DELETE CASCADE; u:/d:/f: rate keys cleared by deleteUserAsAdmin (the only prod delete path); no other id-keyed stores. Client leak: localStorage sound settings `skillquest.sound.v1.<id>` → BUG-0046 (S4).
+New backlog items: BUG-0046 (S4), TASK-0062 (jsdom `__APP_VERSION__`)
+Blockers / needs from human: none
+Main owner: tech-lead until CI and Deploy staging (applying 0009) on this push are green.
+Retro note: The dev's failing-test-first on the reused id made the id-reuse audit quick.
