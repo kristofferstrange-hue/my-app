@@ -1450,6 +1450,119 @@ test.describe('tell the time: Match the clock at 320 px / 200% text, fixed round
 });
 
 /**
+ * BUG-0043 (retro 06: every string variant per language): after a wrong 24-hour time in Match
+ * the clock, every part of the day the "15 is 3 in the afternoon (15 - 12 = 3)" line can say
+ * (nb "om ettermiddagen" / "om kvelden", en afternoon / evening / night, fr après-midi / soir)
+ * wraps between words, and both answer tags ("Bonne réponse", "Ta réponse"...) fit inside their
+ * clock buttons, on 320 and 375 px phones with 200% text. Level 5 and, per part of the day, the
+ * fixed seed whose feedback line is the longest, so the longest words show.
+ */
+const PARTS_24H = {
+  en: ['in the afternoon', 'in the evening', 'at night'],
+  nb: ['om ettermiddagen', 'om kvelden'],
+  fr: ['de l’après-midi', 'du soir'],
+} as const;
+
+/** The fixed seed (level 5) whose first question is a 24-hour time said with `part`, longest feedback first. */
+function hour24Seed(lang: Lang, part: string) {
+  let best: { seed: number; round: Question[]; length: number } | undefined;
+  for (let seed = MATCH_SEED_BASE; seed < MATCH_SEED_BASE + 3000; seed++) {
+    const round = makeMatchRound(5, seededRng(seed));
+    const t = round[0]!.time;
+    if (t.h < 13 || partOfDay(t.h, lang) !== part) continue;
+    const length = digitalInWords(t, lang).length;
+    if (!best || length > best.length) best = { seed, round, length };
+  }
+  if (!best) throw new Error(`no level 5 seed for ${lang} "${part}"`);
+  return best;
+}
+
+for (const width of [320, 375] as const) {
+  test.describe(`tell the time: Match the clock 24-hour lines and tags at ${width} px / 200% text (BUG-0043)`, () => {
+    test.skip(!isLocalTarget(), 'creates a kid in the local database');
+    test.describe.configure({ timeout: SEEDED_TIMEOUT_MS + 60_000 });
+    test.use({ viewport: { width, height: 700 }, hasTouch: true, isMobile: true });
+
+    let kid: { username: string } | undefined;
+    test.afterEach(() => deleteKid(kid));
+
+    for (const lang of ['en', 'nb', 'fr'] as const) {
+      const L = MATCH[lang];
+
+      test(`${lang}: every part of the day on the 24-hour line, both tags inside their clocks`, async ({
+        page,
+        pageErrors,
+      }, testInfo) => {
+        kid = await newKid(page, `tt-h24-${width}${lang}`, lang);
+        await levelUp(page, 1, 5);
+
+        for (const part of PARTS_24H[lang]) {
+          const { seed, round } = hour24Seed(lang, part);
+          const q = round[0]!;
+          const face = faceTime(q.time);
+          const label = `${lang} ${width} ${digitalTime(q.time)} "${part}"`;
+          await openMatch(page, L, seed, 5);
+          await bigText(page);
+          await expect(page.getByTestId('tt-digital')).toHaveText(digitalTime(q.time));
+          const index = await clockButtons(page, L).evaluateAll(
+            (els, sel) =>
+              els.findIndex(
+                (el) =>
+                  !(el as unknown as { querySelector(s: string): unknown }).querySelector(sel),
+              ),
+            handsSelector(q.time),
+          );
+          await clockButtons(page, L).nth(index).click();
+          const status = page.getByRole('status');
+          await expect(status.getByTestId('tt-hour24')).toHaveText(
+            L.hour24(q.time.h, face.h, part),
+          );
+          await expect(page.getByTestId('tt-feedback')).toHaveText(
+            `${L.wrong} ${L.says(digitalTime(q.time), digitalInWords(q.time, lang))}`,
+          );
+          await expect(clockButtons(page, L).nth(index).getByTestId('tt-clock-tag')).toHaveText(
+            L.wrongTag,
+          );
+          await expect(clockFor(page, q.time).getByTestId('tt-clock-tag')).toHaveText(L.rightTag);
+
+          await expectWholeWords(page, `${label} 24-hour line`, '.tt-why__hour24');
+          await expectWholeWords(page, `${label} feedback`, '.tt-feedback');
+          await expectWholeWords(page, `${label} how to read it`, '.tt-why');
+          await expectWholeWords(page, `${label} tags`, '.tt-clock-option__tag');
+          await expectWholeWords(page, `${label} clock names`, '.tt-clock-option__name');
+          await expectButtonsFit(page, `${label} clocks`, '.tt-clock-option', width);
+          // Each tag fits its clock button: nothing wider than the button's content box.
+          const spills = await page.locator('.tt-clock-option').evaluateAll((els) =>
+            els.flatMap((el) => {
+              const e = el as unknown as {
+                scrollWidth: number;
+                clientWidth: number;
+                textContent: string | null;
+                querySelector(s: string): { scrollWidth: number; clientWidth: number } | null;
+              };
+              const tag = e.querySelector('.tt-clock-option__tag');
+              const out: string[] = [];
+              if (e.scrollWidth > e.clientWidth)
+                out.push(`"${e.textContent}" button ${e.scrollWidth} > ${e.clientWidth}`);
+              if (tag && tag.scrollWidth > tag.clientWidth)
+                out.push(`"${e.textContent}" tag ${tag.scrollWidth} > ${tag.clientWidth}`);
+              return out;
+            }),
+          );
+          expect(spills, `${label}: tag wider than its clock`).toEqual([]);
+          await noSidewaysScroll(page, label);
+          await page.screenshot({
+            path: testInfo.outputPath(`bug-0043-${width}-${lang}-${q.time.h}.png`),
+            fullPage: true,
+          });
+        }
+        expect(pageErrors).toEqual([]);
+      });
+    }
+  });
+}
+
+/**
  * BUG-0042: the 0-star result line ("Bel entraînement ! On recommence ?") wraps inside the result
  * card at whole words on a 320 px phone with 200% text, in every language. Fixed page clock: every
  * answer takes 0 ms, so none counts and the round ends with 0 stars.
