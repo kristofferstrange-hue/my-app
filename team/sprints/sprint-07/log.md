@@ -49,3 +49,12 @@ Tests: lint pass; test:scripts 83/83 pass. Both workflow steps were run locally 
 New backlog items: none
 Blockers / needs from human: none. The workflow-file write was not blocked. GitHub e-mails the user who last changed the cron line about scheduled runs, so that is whoever's account merges this (the repo owner).
 Retro note: Running the step scripts locally against a mock caught that the url command prints the URL itself, so the uptime step had to send that output to a temp dir before masking.
+
+## Handoff — tech-lead — TASK-0012 (review + merge)
+Outcome: done (dispatch run result follows in TASK-0012's note)
+Changed: main 53df25e (squash of chore/TASK-0012-uptime @ c643cf9); TASK-0012 → in-test. CHANGELOG (Added above Changed) and log conflicts resolved keeping both sides.
+Tests: lint pass; test:scripts 83/83. Security review pass: contents: read, SHA-pinned actions, mask before output, body never printed, no github.event.*.
+New backlog items: BUG-0045 (S3: deploy logs already print the prod/staging URL unmasked, so uptime masking protects nothing yet)
+Blockers / needs from human: none
+Main owner: tech-lead until CI and Deploy staging on this push are green.
+Retro note: Reviewing the mask in one workflow surfaced the same value leaking unmasked in another; check siblings when reviewing masking.
