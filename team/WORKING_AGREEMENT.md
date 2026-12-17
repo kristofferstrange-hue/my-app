@@ -131,3 +131,9 @@ S3 workaround exists or minor feature · S4 cosmetic.
   done; the reviewer removes the developer's worktree after merging. Disk is shared and limited.
 - Security-relevant workflow logic never trusts `github.event.*` alone (re-runs reuse old event data); read live
   state via the API and fail closed. Assumptions about repo visibility or environments are recorded in an ADR.
+
+## Main and test coverage (retro sprint 06)
+- The reviewer who merges owns `main` until its CI is green. If `main` goes red, fixing it comes before any other merge.
+- When a UI rule or string changes, grep every e2e spec for the old rule, not only the specs the item owns.
+  Fixed-seed large-text e2e covers every string variant per language (longest words, 24-hour/afternoon lines),
+  not only every question kind.
