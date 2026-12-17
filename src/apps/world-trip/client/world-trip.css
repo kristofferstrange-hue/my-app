@@ -378,10 +378,15 @@
   color: #3730a3;
 }
 
+/* ENH-0055: max-width 100% applies now (the global `.hello p` 32rem used to let the line grow
+   wider than the card at 320 px with 200% text). As tell-time's BUG-0042: the size is capped by
+   the screen width, so "Bel entraînement ! On recommence ?" keeps whole words inside the card.
+   Same 1.125rem as before at normal text. */
 .wt-result__otto {
   max-width: 100%;
   overflow-wrap: break-word;
   margin: 0;
+  font-size: min(1.125rem, 8vw);
   font-weight: 700;
   color: #3730a3;
 }
