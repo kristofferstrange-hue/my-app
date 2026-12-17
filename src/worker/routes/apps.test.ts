@@ -3,9 +3,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoCounter } from '../../apps/__fixtures__/demo-counter/manifest';
 import { defineApp, MAX_XP_PER_ROUND, type AppsListResponse } from '../../apps/types';
 import { createApp } from '../app';
+import { getDailyGoalState } from '../db/daily-goal';
 import { getProgress, listResults, saveResult } from '../db/progress';
+import { getRewardState } from '../db/rewards';
 import { resetDb } from '../db/test-helpers';
-import { createTestUser, get, postJson, sidCookie, testClock, type TestApp } from '../test/api';
+import {
+  createTestUser,
+  get,
+  postJson,
+  sidCookie,
+  testClock,
+  testEnv,
+  type TestApp,
+} from '../test/api';
 
 const T0 = new Date('2026-11-26T10:00:00.000Z');
 
@@ -184,6 +194,176 @@ describe('POST /api/apps/:appId/results', () => {
     );
     expect(res.status).toBe(403);
     expect(await resultRows()).toEqual([]);
+  });
+});
+
+describe('POST /api/apps/:appId/results with Idempotency-Key (BUG-0044)', () => {
+  const K1 = '3f2b8c1e-7d4a-4b6e-9c0f-1a2b3c4d5e6f';
+  const K2 = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
+  const ROUND = { total: 4, correct: 3 };
+
+  const send = (
+    body: unknown,
+    key: string | null,
+    opts: { cookie?: string; app?: TestApp; bindings?: Env; path?: string } = {},
+  ) =>
+    postJson(opts.app ?? app, opts.path ?? '/api/apps/demo-counter/results', body, {
+      cookie: opts.cookie ?? cookie,
+      headers: key === null ? {} : { 'Idempotency-Key': key },
+      ...(opts.bindings ? { bindings: opts.bindings } : {}),
+    });
+
+  async function counts(uid = userId) {
+    const rows = await env.DB.prepare('SELECT round_key FROM app_results WHERE user_id = ?')
+      .bind(uid)
+      .all<{ round_key: string | null }>();
+    return {
+      rows: rows.results.map((r) => r.round_key),
+      xp: (await getProgress(env.DB, uid, 'demo-counter'))?.xp ?? 0,
+      rewardXp: (await getRewardState(env.DB, uid)).rewardXp,
+      goalRounds: (await getDailyGoalState(env.DB, uid)).rounds,
+    };
+  }
+
+  it('stores the key with the round; a resend is a replay: same answer, stored once', async () => {
+    const first = await send(ROUND, K1);
+    expect(first.status).toBe(200);
+    const firstBody = await first.json();
+
+    const again = await send(ROUND, K1);
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual({
+      ...(firstBody as object),
+      // Replays repeat the first save's XP and today's state, without "new" flags.
+      reward: { xpAdded: 0, capped: false, capReachedNow: false, unlocked: [] },
+      dailyGoal: { view: { goal: 3, today: 1, metToday: false, daysInRow: 0 }, justMet: false },
+    });
+    expect(await counts()).toEqual({ rows: [K1], xp: 30, rewardXp: 30, goalRounds: 1 });
+  });
+
+  it('a replay of the round that met the goal says justMet false and repeats no unlock', async () => {
+    await send(ROUND, K2);
+    await send(ROUND, null);
+    const met = (await (await send(ROUND, K1)).json()) as { dailyGoal: { justMet: boolean } };
+    expect(met.dailyGoal.justMet).toBe(true);
+    const replay = (await (await send(ROUND, K1)).json()) as Record<string, unknown>;
+    expect(replay).toMatchObject({
+      xpAwarded: 30,
+      progress: { xp: 90 },
+      reward: { xpAdded: 0, capReachedNow: false, unlocked: [] },
+      dailyGoal: { view: { today: 3, metToday: true }, justMet: false },
+    });
+    expect(await counts()).toEqual({ rows: [K2, null, K1], xp: 90, rewardXp: 90, goalRounds: 3 });
+  });
+
+  it('a replayed 0 XP round has no dailyGoal, like the first answer', async () => {
+    const zero = { total: 4, correct: 0 };
+    expect(await (await send(zero, K1)).json()).not.toHaveProperty('dailyGoal');
+    const replay = await send(zero, K1);
+    expect(await replay.json()).toEqual({
+      progress: { xp: 0, level: 1, data: { rounds: 1, best: 0, lastPlayedAt: T0.toISOString() } },
+      xpAwarded: 0,
+      reward: { xpAdded: 0, capped: false, capReachedNow: false, unlocked: [] },
+    });
+    expect((await counts()).rows).toEqual([K1]);
+  });
+
+  it('two identical rounds with different keys both count (the key is per submission)', async () => {
+    await send(ROUND, K1);
+    await send(ROUND, K2);
+    expect(await counts()).toEqual({ rows: [K1, K2], xp: 60, rewardXp: 60, goalRounds: 2 });
+  });
+
+  it('no key (a page still open from v0.13.0): saved as today, every time', async () => {
+    expect((await send(ROUND, null)).status).toBe(200);
+    expect((await send(ROUND, null)).status).toBe(200);
+    expect(await counts()).toEqual({ rows: [null, null], xp: 60, rewardXp: 60, goalRounds: 2 });
+  });
+
+  it('accepts an upper-case UUID and treats it as the same key', async () => {
+    await send(ROUND, K1.toUpperCase());
+    await send(ROUND, K1);
+    expect((await counts()).rows).toEqual([K1]);
+  });
+
+  it.each(['', 'not-a-uuid', `${K1}x`, K1.replace(/-/g, ''), `{${K1}}`])(
+    '400 VALIDATION {fields: [roundKey]} for key %j, nothing stored',
+    async (key) => {
+      const res = await send(ROUND, key);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({
+        error: { code: 'VALIDATION', details: { fields: ['roundKey'] } },
+      });
+      expect(await resultRows()).toEqual([]);
+      expect(await getProgress(env.DB, userId, 'demo-counter')).toBeNull();
+    },
+  );
+
+  it('the same key from two users is two rounds', async () => {
+    const kari = await createTestUser('kari', '1234');
+    const kariCookie = await signIn(app, 'kari');
+    await send(ROUND, K1);
+    await send(ROUND, K1, { cookie: kariCookie });
+    expect((await counts()).rows).toEqual([K1]);
+    expect(await counts(kari.id)).toEqual({ rows: [K1], xp: 30, rewardXp: 30, goalRounds: 1 });
+  });
+
+  it('a key already used for another app is 409 CONFLICT, nothing stored', async () => {
+    const other = defineApp({ ...demoCounter, id: 'demo-two' });
+    const both = createApp({ now: () => T0, apps: [demoCounter, other] });
+    await send(ROUND, K1, { app: both });
+    const res = await send(ROUND, K1, { app: both, path: '/api/apps/demo-two/results' });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: { code: 'CONFLICT' } });
+    expect(await getProgress(env.DB, userId, 'demo-two')).toBeNull();
+    expect((await counts()).rows).toEqual([K1]);
+  });
+
+  it('race: the same key saved between lookup and batch -> rolled back, answered as a replay', async () => {
+    // The losing request has already looked the key up (not found) when the winner stores it.
+    // The proxy runs the winner right before the loser's batch, so the batch hits the index.
+    let winner: Response | undefined;
+    const racing = new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop === 'batch') {
+          return async (stmts: D1PreparedStatement[]) => {
+            winner ??= await send(ROUND, K1);
+            return target.batch(stmts);
+          };
+        }
+        const value = Reflect.get(target, prop) as unknown;
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    const loser = await send(ROUND, K1, { bindings: testEnv({ DB: racing }) });
+    expect(winner?.status).toBe(200);
+    expect(loser.status).toBe(200);
+    const w = (await winner!.json()) as { xpAwarded: number; progress: unknown };
+    expect(await loser.json()).toMatchObject({ xpAwarded: w.xpAwarded, progress: w.progress });
+    expect(await counts()).toEqual({ rows: [K1], xp: 30, rewardXp: 30, goalRounds: 1 });
+  });
+
+  it('race: two requests with one key at the same time -> one row, both 200', async () => {
+    const [a, b] = await Promise.all([send(ROUND, K1), send(ROUND, K1)]);
+    expect([a.status, b.status]).toEqual([200, 200]);
+    const [ja, jb] = (await Promise.all([a.json(), b.json()])) as { xpAwarded: number }[];
+    expect([ja!.xpAwarded, jb!.xpAwarded]).toEqual([30, 30]);
+    expect(await counts()).toEqual({ rows: [K1], xp: 30, rewardXp: 30, goalRounds: 1 });
+  });
+
+  it('another batch failure is not mistaken for a replay', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const broken = new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop === 'batch') return async () => Promise.reject(new Error('D1_ERROR: disk full'));
+        const value = Reflect.get(target, prop) as unknown;
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    const res = await send(ROUND, K1, { bindings: testEnv({ DB: broken }) });
+    expect(res.status).toBe(500);
+    expect(await resultRows()).toEqual([]);
+    log.mockRestore();
   });
 });
 

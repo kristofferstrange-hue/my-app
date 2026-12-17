@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  findResultByRoundKey,
   getProgress,
+  isRoundKeyConflict,
   listProgressForUser,
   listResults,
   purgeResultsBefore,
@@ -100,5 +102,48 @@ describe('progress repository', () => {
     expect(await listResults(db(), ola.id, 'tell-time', 2)).toHaveLength(2);
     expect(await purgeResultsBefore(db(), at(2 * DAY))).toBe(2);
     expect(await listResults(db(), ola.id, 'tell-time')).toHaveLength(3);
+  });
+
+  describe('round keys (BUG-0044, migration 0008)', () => {
+    const KEY = '5c0f2a9e-1b3d-4c7e-8f6a-2d4b6c8e0a1f';
+
+    it('stores the key and finds the round by user + key only', async () => {
+      const ola = await makeUser('ola');
+      const kari = await makeUser('kari');
+      expect(await findResultByRoundKey(db(), ola.id, KEY)).toBeNull();
+      await saveResult(db(), { ...round(ola.id, 'tell-time', 10, 1), roundKey: KEY }, T0);
+      expect(await findResultByRoundKey(db(), ola.id, KEY)).toEqual({
+        appId: 'tell-time',
+        xpAwarded: 10,
+      });
+      expect(await findResultByRoundKey(db(), kari.id, KEY)).toBeNull();
+    });
+
+    it('a second save with the same key fails as a whole and is recognised as a key conflict', async () => {
+      const ola = await makeUser('ola');
+      await saveResult(db(), { ...round(ola.id, 'tell-time', 10, 1), roundKey: KEY }, T0);
+      const error = await saveResult(
+        db(),
+        { ...round(ola.id, 'tell-time', 20, 2), roundKey: KEY },
+        at(DAY),
+      ).catch((e: unknown) => e);
+      expect(isRoundKeyConflict(error)).toBe(true);
+      // The progress upsert in the same batch was rolled back.
+      expect(await getProgress(db(), ola.id, 'tell-time')).toMatchObject({ xp: 10 });
+      expect(await listResults(db(), ola.id, 'tell-time')).toHaveLength(1);
+    });
+
+    it('without a key (or null) every save is its own round', async () => {
+      const ola = await makeUser('ola');
+      await saveResult(db(), round(ola.id, 'tell-time', 10, 1), T0);
+      await saveResult(db(), { ...round(ola.id, 'tell-time', 20, 2), roundKey: null }, T0);
+      expect(await listResults(db(), ola.id, 'tell-time')).toHaveLength(2);
+    });
+
+    it('isRoundKeyConflict ignores other errors', () => {
+      expect(isRoundKeyConflict(new Error('CHECK constraint failed: xp_awarded >= 0'))).toBe(false);
+      expect(isRoundKeyConflict(new Error('UNIQUE constraint failed: users.username'))).toBe(false);
+      expect(isRoundKeyConflict(undefined)).toBe(false);
+    });
   });
 });

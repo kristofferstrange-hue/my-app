@@ -100,6 +100,12 @@ export interface SaveResultInput<Data, Result> {
   progress: { xp: number; level: number; data: Data };
   result: Result;
   xpAwarded: number;
+  /**
+   * BUG-0044: the submission's `Idempotency-Key` (a UUID), stored in `app_results.round_key`
+   * (migration 0008). A second insert with the same key for this user fails the whole batch
+   * with a UNIQUE constraint error (see `isRoundKeyConflict`). Omitted = NULL, as before 0008.
+   */
+  roundKey?: string | null;
 }
 
 /**
@@ -140,11 +146,18 @@ export async function saveResult<Data, Result>(
       ),
     db
       .prepare(
-        `INSERT INTO app_results (user_id, app_id, result, xp_awarded, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5)
+        `INSERT INTO app_results (user_id, app_id, result, xp_awarded, created_at, round_key)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
          RETURNING id, user_id, app_id, result, xp_awarded, created_at`,
       )
-      .bind(input.userId, input.appId, JSON.stringify(input.result), input.xpAwarded, ts),
+      .bind(
+        input.userId,
+        input.appId,
+        JSON.stringify(input.result),
+        input.xpAwarded,
+        ts,
+        input.roundKey ?? null,
+      ),
     ...extra,
   ]);
   const progressRow = progressRes?.results[0] as ProgressRow | undefined;
@@ -155,6 +168,34 @@ export async function saveResult<Data, Result>(
     result: resultFromRow<Result>(resultRow),
     extra: extraRes,
   };
+}
+
+/** BUG-0044: what a replayed submission needs from the round that was already stored. */
+export interface StoredRoundKey {
+  appId: string;
+  xpAwarded: number;
+}
+
+/** The round this user already stored under `roundKey`, or null (BUG-0044, migration 0008). */
+export async function findResultByRoundKey(
+  db: D1Database,
+  userId: number,
+  roundKey: string,
+): Promise<StoredRoundKey | null> {
+  const row = await db
+    .prepare('SELECT app_id, xp_awarded FROM app_results WHERE user_id = ? AND round_key = ?')
+    .bind(userId, roundKey)
+    .first<{ app_id: string; xp_awarded: number }>();
+  return row ? { appId: row.app_id, xpAwarded: row.xp_awarded } : null;
+}
+
+/**
+ * True for the error D1 raises when a batch hits `idx_app_results_round_key`: two requests with
+ * the same key raced past the lookup. The whole batch was rolled back, so nothing was stored.
+ */
+export function isRoundKeyConflict(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /UNIQUE constraint failed: app_results\.user_id, app_results\.round_key/.test(message);
 }
 
 /** Most recent results first. */
