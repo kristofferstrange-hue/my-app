@@ -2,9 +2,10 @@
 
 For the parent who manages accounts.
 
-> This guide matches the live app (v0.13.0): the admin page, adding, editing, unlocking and
-> deleting users, each user's progress, account requests and a new PIN for a grown-up who
-> forgot theirs.
+> This guide matches the app after sprint 07: the live app (v0.13.0) plus the changes on `main`
+> for the next release. It covers the admin page, the kids' **Tell us** reports, adding,
+> editing, unlocking and deleting users, each user's progress, account requests and a new PIN
+> for a grown-up who forgot theirs.
 
 ## Before you start
 
@@ -29,8 +30,42 @@ Use nicknames, not real names. The app is designed to store no personal data.
 1. Sign in with your grown-up account.
 2. On the home page, tap **Admin**. Only grown-ups see this button.
 
-The admin page has two parts: **New user** and **Users**. To leave it, tap
-**Back to the home page**.
+The admin page has these parts, from the top: **Reports (N)**, **Requests (N)**, **New user**
+and **Users**. To leave it, tap **Back to the home page**.
+
+## Read the kids' reports
+
+Kids (and grown-ups) send bugs and ideas with the **Tell us** button at the bottom of every
+page. See [user guide: Tell us](user-guide.md#tell-us-about-a-problem-or-an-idea).
+
+1. Open the admin page. See [Open the admin page](#open-the-admin-page).
+2. Find **Reports (N)** at the top. N is how many reports are open. The newest is first.
+3. Each report shows:
+   - who sent it,
+   - **Something is wrong** or **I have an idea**,
+   - the text, with its line breaks,
+   - **Where**: the game name, or the page if it was not sent from a game,
+   - **Language**, **Version**, **Screen** and **Text size**,
+   - **When** it was sent.
+4. To send the reports to the team, tap **Copy all**. The page says "Copied". Paste the text
+   in your chat with the Scrum Master.
+5. When a report is handled, tap **Done** on it. This deletes the report.
+
+| You see | What it means |
+|---|---|
+| "No reports right now." | Nothing to read. |
+| "Could not copy. Try again." | The browser did not allow copying. Tap **Copy all** again. |
+
+Good to know:
+
+- **Done** cannot be undone. Copy the reports first if the team still needs them.
+- **Copy all** copies the open reports as plain text in English, with the time in UTC, so the
+  team reads every paste the same way.
+- At most 200 reports can wait. Then kids see "The report box is full. Ask a grown-up to read
+  the reports." Tap **Done** on old reports to make room.
+- One user can send at most 5 reports in one hour. **Unlock** does not change this; it ends by
+  itself after an hour.
+- Deleting a user also deletes their reports.
 
 ## Add a kid
 
@@ -105,7 +140,8 @@ Good to know:
 1. Under **Users**, find the user and tap **Delete**.
 2. The page asks "Delete ola_99?". Tap **Yes, delete**, or **Cancel**.
 
-Deleting a user also deletes their sessions and all their game progress. This cannot be undone.
+Deleting a user also deletes their sessions, all their game progress and their **Tell us**
+reports. This cannot be undone.
 
 You cannot delete yourself, and you cannot delete the last grown-up.
 

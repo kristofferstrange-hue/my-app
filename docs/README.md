@@ -7,9 +7,9 @@ for clarity and consistency.
 
 | Doc | Owner | Read it when you want to |
 |---|---|---|
-| [User guide](user-guide.md) | tech-writer | Sign in, ask for an account, change language, see today's goal, play "Tell the time" (also "Match the clock"), "World trip", "Pattern hunt" and "Fraction bakery", leave a game, dress up Otto on My rewards |
+| [User guide](user-guide.md) | tech-writer | Sign in, ask for an account, change language, see today's goal, play "Tell the time" (also "Match the clock"), "World trip", "Pattern hunt", "Fraction bakery" and "Measuring lab", leave a game, send a problem or idea with "Tell us", dress up Otto on My rewards |
 | [First sign-in for the grown-up](runbook.md#parent-create-the-grown-up-account) | devops | Make the first grown-up account on `/setup` with a one-time code |
-| [Admin guide](admin-guide.md) | tech-writer | Add a kid or a grown-up, see all users, approve or reject account requests, choose a new PIN if you forgot yours |
+| [Admin guide](admin-guide.md) | tech-writer | Read and close the kids' "Tell us" reports, add a kid or a grown-up, see all users, approve or reject account requests, choose a new PIN if you forgot yours |
 
 ## For developers
 
@@ -26,7 +26,7 @@ for clarity and consistency.
 
 | Doc | Owner | Read it when you want to |
 |---|---|---|
-| [Runbook](runbook.md) | devops | Deploy, roll back, run migrations, rotate secrets, make an admin recovery code, handle incidents |
+| [Runbook](runbook.md) | devops | Deploy, roll back, run migrations, rotate secrets, make an admin recovery code, check rate limits and "Tell us" reports, react to an uptime e-mail, handle incidents |
 | [Changelog](../CHANGELOG.md) | tech-writer | See what changed in each release |
 
 ## Other places

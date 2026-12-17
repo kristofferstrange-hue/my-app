@@ -352,6 +352,7 @@ Pattern hunt: rolling back below ENH-0047 lowers Pattern hunt level 6 ("detectiv
 Tell the time "Match the clock": rolling back below ENH-0011 (to v0.12.x) is safe. The mode picker and Match the clock are gone until the roll-forward, and Read the clock works as before. Progress keeps data version 3: this build stores tricky and recent times as clock faces (hours 1-12), which v0.12.x reads (test `rollback-safe` in `src/apps/tell-time/server.test.ts`); level and XP are shared by both modes, so nothing is lost. A Match the clock round already open in a tab when the rollback lands is refused with `400 VALIDATION` ("could not save") if it asked a 24-hour time (levels 4-5), as v0.12.x accepts only hours 1-12; a level 1-3 match round is saved as a normal round (v0.12.x drops the unknown `mode` field). The next round works.
 Fraction bakery: rolling back below ENH-0048 (to v0.12.x or earlier) lowers Fraction bakery levels 4-5 ("equal fractions", "simplest form") to 3 on the next round: older builds clamp any stored level above 3 in `clampFractionLevel` (no `500`, XP kept, data version 1 unchanged). A level-4/5 round already open in a tab when the rollback lands is refused with `400 VALIDATION` ("could not save"), as the old build does not know `equiv`/`simplify`; the next round works.
 Otto outfits: rolling back below ENH-0040 is safe. Migration 0006 only adds `user_rewards.equipped` (nullable); older builds ignore it, so Otto shows no outfit and the outfits drop off My rewards until the roll-forward (no `500`, reward XP and the choice kept). Never drop the column by hand.
+Tell us reports: rolling back below ENH-0057 (to v0.13.x) is safe. Migration 0009 only adds the new table `feedback_reports`; older builds never read or write it, so the **Tell us** button and the admin **Reports** section are gone until the roll-forward (no `500`; stored reports are kept and show again after it). Never drop the table by hand.
 Daily goal: rolling back below ENH-0020 (to v0.12.x) is safe. Migration 0007 only adds the new table `user_daily_goal`; older builds never read or write it, so the home card and the goal notice are gone until the roll-forward, and rounds played on the old build do not count towards the goal (no `500`; the stored count and days in a row are kept and simply go on from where they were). Never drop the table by hand.
 
 What to do instead:
@@ -452,6 +453,10 @@ Actions -> Uptime -> **Enable workflow**. While it is off there is no uptime e-m
   code went live. Rollback: see [Roll back](#roll-back) (v0.12.x and older never read or write the
   table, so no database rollback is needed). Any later
   migration that rebuilds `users` must keep this table's rows too (ADR-0005).
+- **`0009_feedback_reports` (ENH-0057)** adds one new table, `feedback_reports` (the **Tell us**
+  reports, `ON DELETE CASCADE` from `users`). Additive like 0007: no existing table changes, no
+  row counts needed. Rollback: see [Roll back](#roll-back). Any later migration that rebuilds
+  `users` must keep this table's rows too (ADR-0005). See also [Tell us reports](#tell-us-reports).
 
 ## D1 backups and restore
 
@@ -728,6 +733,47 @@ new rows and the next write purges them once they are 24 hours old.
 
 Locally you may clear all locks:
 `npx wrangler d1 execute DB --local --config wrangler.jsonc --command "DELETE FROM login_attempts"`.
+
+### Other per-user limits
+
+Two more limits use the same `login_attempts` counters, keyed by the signed-in user's id (from
+the session, so nobody else can lock a kid). Both answer `429 RATE_LIMITED` with `Retry-After`
+and write nothing. **Unlock** does not clear them; they end by themselves. Deleting a user clears
+them (`deleteUserAsAdmin`), so a new user who gets a reused id starts clean.
+
+| Limit | Key | Rule | What the user sees |
+|---|---|---|---|
+| Saved game rounds (ENH-0024) | `p:<userId>` | 60 saved rounds a minute, then a 1-minute lock. Only saved rounds count: a resend with the same `Idempotency-Key` (BUG-0044) and a `400` never count. | The game's "We couldn't save your result." with **Try again**, which works after a minute. |
+| **Tell us** reports (ENH-0057) | `f:<userId>` | 5 accepted reports an hour, then a 1-hour lock. | "You have sent a lot of reports. Try again later." |
+
+A real kid cannot reach 60 rounds a minute: a round is 10 answers, and an answer under 300 ms
+never counts, so even the fastest play is under 20 rounds a minute. A `p:` lock on production
+therefore means a looping or forged client. Check the logs; file a bug if it is our own client.
+
+## Tell us reports
+
+**Tell us** (ENH-0057) lets every signed-in user send a bug or idea from any signed-in page.
+Each report is one row in D1 `feedback_reports`: the kind (`bug` or `idea`), the text (1-500
+characters), the page path, the game id, the language, the app version, the screen size, the
+text size, the user id and the time. No user agent and no IP. Nothing is e-mailed or sent to a
+third party.
+
+- **Read and close:** the grown-up uses the **Reports** section of the admin page: **Copy all**
+  for the team, **Done** to delete one. See
+  [admin guide: Read the kids' reports](admin-guide.md#read-the-kids-reports). Routes:
+  `POST /api/reports` (signed in), `GET /api/admin/reports` and `DELETE /api/admin/reports/:id`
+  (admin only).
+- **Box full:** at most 200 reports are kept. Report 201 gets `429 RATE_LIMITED` with
+  `details.reason` `full`, and the kid sees "The report box is full. Ask a grown-up to read the
+  reports." Fix: the grown-up copies the reports and presses **Done**. This cap protects the free
+  D1 quota.
+- **Per-user limit:** 5 an hour, see [Other per-user limits](#other-per-user-limits).
+- **Privacy (the repo is public):** the text is the kid's own words. It lives only in D1 and on
+  the admin page. Never log it, and never copy report rows into issues, test fixtures, smoke
+  output or job summaries. To check the count only:
+  `npx wrangler d1 execute DB --remote --env production --config wrangler.jsonc --command "SELECT count(*) FROM feedback_reports"`.
+- Do not delete rows by hand; **Done** is the supported way. Deleting a user deletes their
+  reports (`ON DELETE CASCADE`).
 
 ## Change `PBKDF2_ITERATIONS`
 

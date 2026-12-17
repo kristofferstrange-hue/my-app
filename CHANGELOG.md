@@ -12,7 +12,7 @@ One line per done backlog item, ending with its ID.
 ### Added
 
 - An hourly uptime check of production `/api/health` (GitHub Actions). If the site is down, the repo owner gets GitHub's "Run failed" e-mail; nothing to set up. Developers only. TASK-0012
-- "Tell us": a small button at the bottom of every signed-in page (home, every game, My rewards, settings, admin) opens a dialog where a kid picks "Something is wrong" or "I have an idea" and writes up to 500 characters; a round in progress is kept. The page, game, language, version, screen and text size are attached and shown before sending. The admin page lists them first under "Reports (n)" with "Done" and "Copy all". Limits: 5 per kid per hour, 200 stored. Migration 0009 (additive; rolling back to v0.13.x is safe). ENH-0057
+- "Tell us": a small button at the bottom of every signed-in page (home, every game, My rewards, settings, admin) opens a dialog where a kid (or a grown-up) picks "Something is wrong" or "I have an idea" and writes up to 500 characters; a round in progress is kept. The page, language, version, screen size and text size are attached and shown before sending. The admin page lists them first under "Reports (n)" with "Done" (deletes the report) and "Copy all". Limits: 5 per user per hour, 200 open reports. Migration 0009 (additive; rolling back to v0.13.x is safe). ENH-0057
 - Fraction bakery levels 6-7: percent ("3/4 = ? %", "75 % = ?") and decimals with hundredths ("0,07"), written the local way (0.75 / 0,75, 75% / 75 %). A wrong answer colours a 100-square chocolate bar and shows 3/4 = 75/100 = 75 % = 0,75, and calls out the "0,4 is not 4 hundredths" slip. Rolling back lowers a stored level 6-7 to 5. ENH-0049
 - New game "Measuring lab": convert and compare metres, grams, litres and minutes over 5 levels (length; mass and volume; decimals; compare; time). A wrong answer shows the unit staircase or time ladder with a worked line and names the typical slip; numbers use a decimal comma in nb and fr. The server checks every answer in whole base units. No migration: older builds just ignore the game. ENH-0058
 
@@ -27,7 +27,7 @@ One line per done backlog item, ending with its ID.
 
 - A round is saved once when the answer to "save" is lost and the kid presses "Try again" (no double XP or daily goal count): the game host sends an `Idempotency-Key` and the server answers a resend as a replay. Migration 0008 adds `app_results.round_key` and a partial unique index (additive; v0.13.0 ignores them). BUG-0044
 - Match the clock with large text on a phone: "ettermiddagen" in the 24-hour line no longer splits mid-word, and the "Bonne réponse" tag and clock names stay inside their clock buttons. BUG-0043
-- In every game Otto's speech bubble keeps its intended width (at most 18rem) on wide screens: the page-wide paragraph style no longer overrides game text styles. Everything else looks as before. ENH-0055
+- In every game Otto's speech bubble keeps its intended width (at most 18rem) on wide screens: the page-wide paragraph style no longer overrides game text styles. On a small phone with large text the 0-star line on the result screen of Math, Fraction bakery, Pattern hunt and World trip now stays inside the card, as in Tell the time. Everything else looks as before. ENH-0055
 
 ## [0.13.0] - 2026-12-17
 
