@@ -137,3 +137,10 @@ S3 workaround exists or minor feature · S4 cosmetic.
 - When a UI rule or string changes, grep every e2e spec for the old rule, not only the specs the item owns.
   Fixed-seed large-text e2e covers every string variant per language (longest words, 24-hour/afternoon lines),
   not only every question kind.
+
+## Merge-time rules (retro sprint 07)
+- A merge that adds a D1 migration, changes a game's level range, or adds or removes a game also adds
+  its line to the Roll back section of `docs/runbook.md` in the same merge. Don't leave it in the item log only.
+- A branch that changes shared CSS or shared game components (`src/client/components/game/`, global styles)
+  gets the full e2e on desktop, mobile and tablet against the current `main` at merge time. Games that landed
+  after the branch was cut are covered too.
