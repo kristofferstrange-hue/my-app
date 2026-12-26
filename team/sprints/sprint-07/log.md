@@ -263,3 +263,13 @@ Tests: lint, typecheck, build green; vitest 2104/2104; test:scripts 83/83; backl
 New backlog items: BUG-0047 (S4), BUG-0048 (S4), TASK-0064, ENH-0061
 Blockers / needs from human: none (production deploy needs the human's go as usual)
 Retro note: Checking right/wrong from the numbers on screen, not from the game's own generator, is what makes a new maths game trustworthy. It took one probe per game and found 0 mismatches in 690 questions.
+
+## Handoff — devops-engineer — Release v0.14.0 to production (run 51945045403)
+Outcome: done. Production runs v0.14.0 (`231cf7a`).
+Run: Deploy production [51945045403](https://github.com/kristofferstrange-hue/my-app/actions/runs/51945045403) (tag push v0.14.0, queued 12:04Z, success 12:08Z). Release guard passed: tag on main, evidence commit `231cf7a` itself (no ancestor). Gate lint + unit tests green. D1: `0008_app_results_round_key.sql` and `0009_feedback_reports.sql` applied, both ✅, 12:06:40 UTC (Time Travel restore point 2026-12-26T12:06:38Z). Deployed 12:06:48 UTC, Worker version `31444e77-0152-41a7-bf06-f1b504747819`. `PIN_PEPPER` kept and verified. Live visibility `public`, so no admin setup code or artifact. Reachable after 1 attempt. Smoke 11/11 passed (job 160604937964, playwright v1.65.1-noble container, `EXPECTED_VERSION=231cf7a`).
+Uptime: no scheduled Uptime run since the deploy yet (last 51930575645 at 09:50Z, success; GitHub runs the hourly cron irregularly).
+Changed: main: CHANGELOG.md ([0.14.0] - 2026-12-26 + empty [Unreleased]), docs/runbook.md (Release history v0.14.0 row), README.md (live v0.14.0, Measuring lab in the game list), team/backlog/BUG-0049.md, this entry. No re-runs, no rollback, admin-access.yml not run.
+Tests: none run locally (CI gate and smoke above).
+New backlog items: BUG-0049 (S2, ci): the deploy job prints the full workers.dev URL unmasked in the public repo's logs ("Resolve public URL" and the env block of "Wait until reachable").
+Blockers / needs from human: none for the release. BUG-0049: decide whether old public run logs that show the URL should be deleted after the fix.
+Retro note: Assuming "the logs mask the URL" was wrong. Workers.dev URLs are not secrets, so GitHub only masks them if the workflow calls ::add-mask:: itself.

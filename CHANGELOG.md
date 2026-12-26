@@ -9,6 +9,11 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-26
+
+Released from `231cf7a` (Deploy production run 51945045403). Migrations 0008 and 0009 (additive);
+rolling back to v0.13.0 is safe (see the runbook).
+
 ### Added
 
 - An hourly uptime check of production `/api/health` (GitHub Actions). If the site is down, the repo owner gets GitHub's "Run failed" e-mail; nothing to set up. Developers only. TASK-0012

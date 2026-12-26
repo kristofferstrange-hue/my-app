@@ -12,9 +12,9 @@ one skill. Kids earn points, streaks, levels and rewards. A parent manages the a
 
 ## Live app
 
-Production is live (v0.13.0), in English, Norwegian (bokmål) and French.
+Production is live (v0.14.0), in English, Norwegian (bokmål) and French.
 
-- Games: Math, Tell the time, World trip, Pattern hunt and Fraction bakery.
+- Games: Math, Tell the time, World trip, Pattern hunt, Fraction bakery and Measuring lab.
 - Production: `https://skillquest.<account-subdomain>.workers.dev`
 - Staging: `https://skillquest-staging.<account-subdomain>.workers.dev`
 
