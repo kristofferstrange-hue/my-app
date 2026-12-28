@@ -32,6 +32,11 @@
 // Unknown, missing or empty values (also an API error) count as public (fail closed). `admin-code` then skips with exit 0 (a deploy
 // must not fail); `admin-recovery-code` fails. Local runs (no GITHUB_ACTIONS) are not affected.
 //
+// BUG-0045: the public address (workers.dev subdomain, host, URL) is masked in the job log as soon as
+// a command learns it (maskAddress), and is never written to the job summary, except as the /setup
+// link of an admin code, which a public repository never gets. Masks last for one job only, so
+// every job that needs the address runs `url` itself.
+//
 // Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the environment. Values of secrets are
 // never printed. CLOUDFLARE_API_BASE_URL (also honoured by wrangler) can point at a mock API.
 import { spawnSync } from 'node:child_process';
@@ -67,6 +72,25 @@ function setOutput(name, value) {
 
 function summary(line) {
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`);
+}
+
+const WORKERS_DEV = '.workers.dev';
+
+/**
+ * Hides the public address in the rest of this job's log. Call it as soon as the host is known,
+ * before any other output. Order: bare subdomain, host, URL.
+ */
+function maskAddress(host) {
+  const values = [host, `https://${host}`];
+  if (host.endsWith(WORKERS_DEV)) {
+    values.unshift(host.slice(0, -WORKERS_DEV.length).split('.').pop());
+  }
+  for (const value of values) console.log(`::add-mask::${value}`);
+}
+
+/** For error texts from elsewhere (Cloudflare, Node), which may quote an address not yet masked. */
+function hideHosts(text) {
+  return String(text).replace(/[a-z0-9.-]+\.workers\.dev/gi, '***');
 }
 
 function parseArgs(argv) {
@@ -144,9 +168,17 @@ function wrangler(args, { input } = {}) {
 
 // --- preflight --------------------------------------------------------------------------------
 
-async function workersDevSubdomain(account) {
+/** Returns the Worker's workers.dev host, already masked. */
+async function workersDevHost(account, workerName) {
   const res = await api('GET', `/accounts/${account}/workers/subdomain`);
-  if (res.status === 200 && res.body?.result?.subdomain) return res.body.result.subdomain;
+  if (res.status === 200 && res.body?.result?.subdomain) {
+    const { subdomain } = res.body.result;
+    // Also keeps odd characters out of the ::add-mask:: command. Never quote the value.
+    if (!/^[a-z0-9-]+$/i.test(subdomain)) fail('Cloudflare returned an unexpected subdomain');
+    const host = `${workerName}.${subdomain}${WORKERS_DEV}`;
+    maskAddress(host);
+    return host;
+  }
   if (res.status === 404 || hasErrorCode(res, 10007)) {
     fail(
       'This Cloudflare account has no workers.dev subdomain yet. Log in to the Cloudflare ' +
@@ -176,11 +208,11 @@ async function preflight(env) {
     );
   }
 
-  const subdomain = await workersDevSubdomain(account);
-  setOutput('subdomain', subdomain);
+  // Masks the address for the whole job, so `wrangler deploy` cannot show it later.
+  await workersDevHost(account, workerName);
   console.log(
     `Preflight OK: env=${env}, Worker=${workerName}, D1=${db.database_name}, ` +
-      `workers.dev subdomain=${subdomain}`,
+      'workers.dev subdomain exists',
   );
 }
 
@@ -368,19 +400,21 @@ async function resolveUrl(env) {
   let resolved = urlFromWranglerOutput();
   let source = 'wrangler deploy output';
   if (!resolved) {
-    resolved = `https://${workerName}.${await workersDevSubdomain(account)}.workers.dev`;
+    resolved = `https://${await workersDevHost(account, workerName)}`;
     source = 'Cloudflare API (workers.dev subdomain)';
   }
   resolved = resolved.replace(/\/+$/, '');
-  if (!/^https:\/\/[a-z0-9.-]+$/i.test(resolved)) fail(`Unexpected deploy URL '${resolved}'`);
+  if (!/^https:\/\/[a-z0-9.-]+$/i.test(resolved)) {
+    fail(`Unexpected deploy URL (from ${source}); not shown, because this log may be public`);
+  }
+  maskAddress(resolved.slice('https://'.length));
   return { resolved, source };
 }
 
 async function url(env) {
   const { resolved, source } = await resolveUrl(env);
   setOutput('url', resolved);
-  summary(`- URL: ${resolved}`);
-  console.log(`Deployed ${env} URL (from ${source}): ${resolved}`);
+  console.log(`Resolved the ${env} URL (from ${source}). It is masked in this log.`);
 }
 
 // --- admin-code -------------------------------------------------------------------------------
@@ -541,9 +575,9 @@ try {
   await run(env);
 } catch (err) {
   if (err instanceof Failure) {
-    console.log(`::error::${err.message}`);
+    console.log(`::error::${hideHosts(err.message)}`);
   } else {
-    console.log(`::error::Unexpected error: ${err?.message ?? err}`);
+    console.log(`::error::Unexpected error: ${hideHosts(err?.message ?? err)}`);
   }
   process.exit(1);
 }

@@ -9,6 +9,10 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Fixed
+
+- Deploy and smoke logs, step names, summaries and artifacts on GitHub no longer show the app's web address: each job finds it itself and masks it first, and the smoke test fails if it has no address to test. Developers only. BUG-0045
+
 ## [0.14.0] - 2026-12-26
 
 Released from `231cf7a` (Deploy production run 51945045403). Migrations 0008 and 0009 (additive);

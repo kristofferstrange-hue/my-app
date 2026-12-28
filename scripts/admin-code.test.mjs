@@ -467,6 +467,11 @@ describe('cf-deploy.mjs admin-code (CI step, fake wrangler binary)', () => {
 
     // Log: only the two ::add-mask:: lines contain the code, and they come first.
     const lines = (res.stdout + res.stderr).split(/\r?\n/);
+    // BUG-0045: the address is masked before any other output.
+    assert.deepEqual(
+      lines.slice(0, 3),
+      ['example', URL_.slice('https://'.length), URL_].map((v) => `::add-mask::${v}`),
+    );
     const leaking = lines.filter((l) => l.includes(code) || l.includes(normalizeCode(code)));
     assert.deepEqual(leaking, [`::add-mask::${code}`, `::add-mask::${normalizeCode(code)}`]);
     assert.ok(
@@ -544,6 +549,11 @@ describe('cf-deploy.mjs admin-code (CI step, fake wrangler binary)', () => {
     assert.equal(rows[0].purpose, 'recovery');
 
     const lines = (res.stdout + res.stderr).split(/\r?\n/);
+    // BUG-0045: the address is masked before any other output.
+    assert.deepEqual(
+      lines.slice(0, 3),
+      ['example', URL_.slice('https://'.length), URL_].map((v) => `::add-mask::${v}`),
+    );
     const leaking = lines.filter((l) => l.includes(code) || l.includes(normalizeCode(code)));
     assert.deepEqual(leaking, [`::add-mask::${code}`, `::add-mask::${normalizeCode(code)}`]);
 

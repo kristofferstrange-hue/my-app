@@ -10,3 +10,12 @@ Tests: none run (no code changed). A throwaway prototype of the Robot route gene
 New backlog items: none. TASK-0065 will propose items for vite-plugin 2 and vitest 5.
 Blockers / needs from human: none blocking. Decision: delete about 200 old deploy runs that show the app's address (recommended after v0.15.0), or leave them.
 Retro note: Reading how each job passes the address on, not only where it is printed, showed that masking alone would have broken the smoke test.
+
+## Handoff — devops-engineer — BUG-0045
+Outcome: done, in review. The count check on a real staging run is still open (after the merge).
+Changed: branch `fix/BUG-0045-mask-address`: `_deploy.yml`, `uptime.yml`, `cf-deploy.mjs`, new `scripts/cf-deploy-mask.test.mjs`, `admin-code.test.mjs`, runbook, CHANGELOG.
+Tests: lint and typecheck ok; test:scripts 91/91. The new workflow checks fail against the old `_deploy.yml`. Vitest and Playwright not run locally (no app code changed).
+Only provable on staging: GitHub shows `***` everywhere (count 0), the address lookup works in the Playwright container, smoke runs all specs. Uptime: its first run after the merge.
+New backlog items: none filed. Proposed: the address is also written in 36 tracked files (docs/release-notes/ and team/), so masking logs alone does not hide it.
+Blockers / needs from human: none for the merge. Decision needed on those files, together with the one on old deploy logs.
+Retro note: Searching the repo itself for the address, not only the logs, showed the bigger leak.

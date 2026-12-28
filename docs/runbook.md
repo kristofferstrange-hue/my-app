@@ -95,8 +95,9 @@ On the next push to `main` that changes code (or Actions → Deploy staging → 
 The first production deploy (after the human's "go", see [Production](#production)) does the same
 for `skillquest-db` and the production Worker, with its own independently generated pepper.
 
-The run summary (Actions → the run → Summary) shows the D1 database (created or existing), whether
-the pepper was generated or kept, and the URL.
+The run summary (Actions → the run → Summary) shows the D1 database (created or existing) and whether
+the pepper was generated or kept. The app's address is masked in all logs (`***`, BUG-0045); find it in the
+Cloudflare dashboard → Workers & Pages → the Worker → Settings → Domains & Routes.
 
 #### Recovery
 
@@ -384,7 +385,7 @@ What to do instead:
 - **Live:** `npx wrangler tail skillquest --format pretty` (or `skillquest-staging`).
 - **Stored:** Workers Logs are enabled (`observability.enabled`): dashboard → Workers & Pages →
   the Worker → Logs. The free plan keeps a limited daily volume for a few days.
-- **CI:** GitHub → Actions → the run. Failed Playwright runs upload `playwright-report-*` artifacts.
+- **CI:** GitHub → Actions → the run. Failed Playwright runs in `ci.yml` upload `playwright-report-*` artifacts; a failed smoke run has only its log (BUG-0045).
 - The app must never log PINs, session tokens, `PIN_PEPPER` or raw IPs.
 
 ### Monitoring and limits
