@@ -1,0 +1,109 @@
+{
+  "title": "Le chemin du robot",
+  "description": "Prépare les étapes qui mènent le robot au drapeau.",
+  "progress": "Énigme {{n}} sur {{total}}",
+  "try": "Essai {{n}} sur {{max}}",
+  "prompt": {
+    "plain": "Fais une liste d’étapes qui mène le robot au drapeau. Puis appuie sur « C’est parti ! »",
+    "repeat": "La liste est courte, mais le robot peut la faire plusieurs fois. Trouve le motif qui mène au drapeau !"
+  },
+  "grid": {
+    "size": "Une grille de {{size}} lignes et {{size}} colonnes.",
+    "robot": "Le robot est à la {{cell}} et regarde vers {{dir}}.",
+    "flag": "Le drapeau est à la {{cell}}.",
+    "rocks": "Rochers : {{cells}}.",
+    "noRocks": "Il n’y a pas de rochers.",
+    "cell": "ligne {{row}}, colonne {{col}}",
+    "dir": {
+      "0": "le haut",
+      "1": "la droite",
+      "2": "le bas",
+      "3": "la gauche"
+    }
+  },
+  "step": {
+    "F": "Avance",
+    "L": "Tourne à gauche",
+    "R": "Tourne à droite",
+    "named": "Étape {{n}} : {{name}}"
+  },
+  "pad": "Ajouter une étape",
+  "list": {
+    "title": "Ta liste",
+    "count": "Étapes : {{n}} sur {{max}}",
+    "empty": "Ta liste est vide. Ajoute la première étape !",
+    "tap": "Touche une étape pour changer la liste à cet endroit.",
+    "after": "Les nouvelles étapes vont après l’étape {{n}}.",
+    "first": "Les nouvelles étapes vont au début.",
+    "full": "La liste est pleine.",
+    "remove": "Enlever l’étape {{n}}",
+    "removeLast": "Enlever la dernière étape",
+    "clear": "Vider la liste"
+  },
+  "repeat": {
+    "one": "Fais la liste {{n}} fois",
+    "other": "Fais la liste {{n}} fois"
+  },
+  "go": "C’est parti !",
+  "skip": "Aller à la fin",
+  "lap": "Passage {{n}} sur {{total}}",
+  "outcome": {
+    "goal": "Le robot est arrivé au drapeau !",
+    "rock": "Le robot a heurté un rocher à l’étape {{step}}.",
+    "edge": "Le robot a heurté le bord à l’étape {{step}}.",
+    "rockLap": "Le robot a heurté un rocher à l’étape {{step}}, au passage {{lap}} de la liste.",
+    "edgeLap": "Le robot a heurté le bord à l’étape {{step}}, au passage {{lap}} de la liste.",
+    "end": "La liste s’est terminée avant le drapeau."
+  },
+  "points": {
+    "one": "+{{n}} point de route",
+    "other": "+{{n}} points de route"
+  },
+  "otto": {
+    "rock": "Bel essai ! Comment le robot peut-il contourner le rocher ?",
+    "edge": "Tout près ! Où le robot doit-il tourner ?",
+    "end": "Tu es sur la bonne voie ! Que doit faire le robot ensuite ?",
+    "way": "Pas facile, celle-là ! Regardons ensemble un chemin."
+  },
+  "way": {
+    "title": "Un chemin qui marche",
+    "plain": "Suis les numéros du robot jusqu’au drapeau."
+  },
+  "levelName": {
+    "1": "les chemins courts",
+    "2": "le contournement des rochers",
+    "3": "les longs chemins",
+    "4": "la répétition d’une liste",
+    "5": "les longues listes à répéter"
+  },
+  "result": {
+    "title": "Énigmes résolues : {{solved}} sur {{total}}",
+    "xp": "+{{xp}} XP",
+    "xpBonus": "+{{xp}} XP, dont +{{bonus}} de bonus de série",
+    "stars": "{{n}} étoiles sur {{max}}",
+    "tryAgain": "Bel entraînement ! On recommence ?",
+    "totalXp": "{{xp}} XP",
+    "levelUp": "Niveau supérieur ! Tu es maintenant au niveau {{level}}.",
+    "oneMore": "Super manche ! Encore une comme ça et tu passes au niveau {{level}}.",
+    "top": "Super manche ! Tu es au plus haut niveau.",
+    "stay": "Tu restes au niveau {{level}}. Continue à t’entraîner !",
+    "down": "Entraînons-nous encore un peu sur {{what}}. Tu es au niveau {{level}} maintenant, et tu gardes tous tes XP.",
+    "floor": "Bel entraînement ! On continue.",
+    "saving": "Enregistrement de ton résultat…",
+    "error": "Nous n’avons pas pu enregistrer ton résultat.",
+    "retry": "Réessayer",
+    "again": "Rejouer",
+    "home": "Retour à l’accueil",
+    "points": "Points de route : {{points}} sur {{max}}"
+  },
+  "goal": {
+    "top": "Plus haut niveau !",
+    "oneMore": "Encore une manche avec {{good}} points de route sur 10 pour atteindre le niveau {{level}}",
+    "rounds": "Obtiens {{good}} points de route sur 10 deux manches d’affilée pour atteindre le niveau {{level}}"
+  },
+  "level": "Niveau {{level}}",
+  "streak": "{{n}} d’affilée !",
+  "next": "Suivant",
+  "finish": "Voir mon résultat",
+  "gotIt": "J’ai compris"
+}
