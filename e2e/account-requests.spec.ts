@@ -77,7 +77,16 @@ test('kid asks, admin approves, kid signs in with their own PIN', async ({ page,
     const card = requests.getByRole('listitem').filter({ hasText: username });
     await expect(card).toContainText('today');
     await card.getByRole('button', { name: `Approve ${username}` }).click();
-    await expect(requests).toContainText(`${username} can now sign in.`);
+    // ENH-0023: the "give this to your child" card, closed with the keyboard.
+    const status = page.locator('main').getByRole('status');
+    await expect(status.getByText(username, { exact: true })).toBeVisible();
+    await expect(status).toContainText(
+      `Tell ${username} they can sign in now with the PIN they chose.`,
+    );
+    await expect(page.locator('.child-card__close')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(status).toBeEmpty();
+    await expect(page.locator('#admin-requests')).toBeFocused();
     await expect(card).toHaveCount(0);
     await expect(
       page.getByRole('region', { name: 'Users' }).getByText(username, { exact: true }),

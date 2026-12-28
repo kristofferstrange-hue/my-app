@@ -29,17 +29,19 @@ const FIELD_IDS: Record<TextField, string> = {
 };
 
 export interface NewUserFormProps {
-  /** Called with the new user after `201`. */
+  /** Called with the new user (never the PIN) after `201`. */
   onCreated: (user: AdminUser) => void;
+  /** The username field, so the page can move the focus there. */
+  usernameRef: RefObject<HTMLInputElement | null>;
 }
 
 /**
  * "New user" form (ENH-0007): username, PIN typed twice, role (Kid / Grown-up) and language.
  * Checks the input with the shared rules before sending (a grown-up's PIN is 6 to 8 digits,
  * a kid's 4 to 8), then `POST /api/admin/users`. The first problem field gets the focus.
- * On success the form empties and announces "User <name> created." (polite live region).
+ * On success the form empties, PIN included; the page shows the ChildCard (ENH-0023).
  */
-export function NewUserForm({ onCreated }: NewUserFormProps) {
+export function NewUserForm({ onCreated, usernameRef }: NewUserFormProps) {
   const { t } = useTranslation('admin');
   const { language: uiLanguage } = useLanguage();
   const [text, setText] = useState<Record<TextField, string>>({
@@ -55,10 +57,9 @@ export function NewUserForm({ onCreated }: NewUserFormProps) {
   );
   const [problems, setProblems] = useState<Partial<Record<TextField, Problem>>>({});
   const [error, setError] = useState<UiErrorCode | null>(null);
-  const [created, setCreated] = useState<string | null>(null);
   const busy = useRef(false);
   const refs: Record<TextField, RefObject<HTMLInputElement | null>> = {
-    username: useRef<HTMLInputElement>(null),
+    username: usernameRef,
     pin: useRef<HTMLInputElement>(null),
     pinConfirm: useRef<HTMLInputElement>(null),
   };
@@ -73,7 +74,6 @@ export function NewUserForm({ onCreated }: NewUserFormProps) {
     event.preventDefault();
     if (busy.current) return;
     setError(null);
-    setCreated(null);
 
     const input = validateCreateUser({
       username: text.username.trim(),
@@ -100,7 +100,6 @@ export function NewUserForm({ onCreated }: NewUserFormProps) {
 
     if (res.ok) {
       setText({ username: '', pin: '', pinConfirm: '' });
-      setCreated(res.data.user.username);
       onCreated(res.data.user);
       return;
     }
@@ -223,9 +222,6 @@ export function NewUserForm({ onCreated }: NewUserFormProps) {
       </fieldset>
 
       {error ? <ErrorMessage code={error} /> : null}
-      <p className="admin-form__status" role="status">
-        {created ? t('form.created', { name: created }) : ''}
-      </p>
 
       <button type="submit" className="button button--primary">
         {t('form.submit')}

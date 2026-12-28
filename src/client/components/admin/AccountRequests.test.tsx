@@ -120,7 +120,8 @@ describe('AccountRequests (ENH-0009)', () => {
     expect(calls).toContain('POST /api/admin/requests/7/approve');
     expect(names()).toEqual(['per']);
     expect(onApproved).toHaveBeenCalledWith(expect.objectContaining({ username: 'kari' }));
-    expect($('.admin-requests__notice')?.textContent).toBe('kari can now sign in.');
+    // ENH-0023: the page's ChildCard announces it; no second announcement here.
+    expect($('.admin-requests__notice')?.textContent).toBe('');
   });
 
   it('Reject asks first; Cancel changes nothing; confirm removes the request', async () => {

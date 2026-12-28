@@ -56,8 +56,13 @@
     "pinMismatch": "The two PINs are not the same. Type them again.",
     "role": "Who is it for?",
     "language": "Language",
-    "submit": "Create",
-    "created": "User {{name}} created."
+    "submit": "Create"
+  },
+  "card": {
+    "created": "Tell your child the PIN you chose. We can't show it again.",
+    "createdAdmin": "Pass on the PIN you chose. We can't show it again.",
+    "approved": "Tell {{name}} they can sign in now with the PIN they chose.",
+    "close": "Close"
   },
   "notice": {
     "saved": "Changes for {{name}} saved.",
@@ -81,6 +86,7 @@
     "cancel": "Cancel"
   },
   "requests": {
+    "heading": "Requests",
     "title": "Requests ({{count}})",
     "intro": "Kids who asked for an account. Approve to create the account with the PIN they chose.",
     "loading": "Loading requests...",
@@ -91,7 +97,6 @@
     "approveLabel": "Approve {{name}}",
     "reject": "Reject",
     "rejectLabel": "Reject {{name}}",
-    "approved": "{{name}} can now sign in.",
     "rejected": "The request from {{name}} was removed.",
     "gone": "That request was already handled. The list is up to date now.",
     "taken": "Someone already has the name {{name}}. Reject this request; the kid can ask again with another nickname.",
@@ -101,6 +106,7 @@
     "rejectCancel": "Cancel"
   },
   "reports": {
+    "heading": "Reports",
     "title": "Reports ({{count}})",
     "intro": "Bugs and ideas the kids sent with \"Tell us\". Copy them to the team, then press Done.",
     "loading": "Loading reports...",

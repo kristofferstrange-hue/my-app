@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import type {
@@ -12,6 +12,7 @@ import { api } from '../api';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { AccountRequests } from '../components/admin/AccountRequests';
+import { ChildCard, type ChildCardData } from '../components/admin/ChildCard';
 import { DeleteUserDialog } from '../components/admin/DeleteUserDialog';
 import { EditUserDialog } from '../components/admin/EditUserDialog';
 import { NewUserForm } from '../components/admin/NewUserForm';
@@ -49,6 +50,9 @@ const byUsername = (a: AdminUser, b: AdminUser) =>
  *
  * ENH-0009: "Requests (N)" at the top: approve or reject kids' account requests.
  *
+ * ENH-0023: a new account (created or approved) shows the ChildCard, which holds the page's one
+ * status region.
+ *
  * ENH-0018: each card's "Progress" button shows the games played, level, XP and last played.
  *
  * ENH-0057: "Reports (N)" first: the kids' "Tell us" bug and idea reports, with Done and Copy all.
@@ -59,6 +63,9 @@ export function AdminPage() {
   const [list, setList] = useState<ListState>({ status: 'loading' });
   const [dialog, setDialog] = useState<Dialog>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [card, setCard] = useState<ChildCardData | null>(null);
+  const usernameRef = useRef<HTMLInputElement>(null);
+  const requestsHeadingRef = useRef<HTMLHeadingElement>(null);
   const [progress, setProgress] = useState<ProgressView>({ status: 'loading' });
 
   // ENH-0018: everyone's games in one request, shown behind each card's "Progress" button.
@@ -110,10 +117,23 @@ export function AdminPage() {
     [updateUsers],
   );
 
-  const onCreated = useCallback(
-    (user: AdminUser) => updateUsers((users) => [...users, user]),
+  const addUser = useCallback(
+    (kind: ChildCardData['kind'], user: AdminUser) => {
+      updateUsers((users) => [...users, user]);
+      setCard({ kind, user });
+    },
     [updateUsers],
   );
+
+  function closeCard() {
+    const target = card?.kind === 'approved' ? requestsHeadingRef : usernameRef;
+    setCard(null);
+    target.current?.focus();
+  }
+
+  /** The card is out of date once its user is edited (new name or PIN) or deleted. */
+  const dropCardOf = (user: AdminUser) =>
+    setCard((prev) => (prev?.user.id === user.id ? null : prev));
 
   const closeDialog = useCallback(() => setDialog(null), []);
 
@@ -154,12 +174,16 @@ export function AdminPage() {
       {/* ENH-0057: "Tell us" reports first, then ENH-0009's account requests. */}
       <Reports />
       {/* ENH-0009: kids' account requests, above the user list. */}
-      <AccountRequests onApproved={onCreated} />
+      <AccountRequests
+        onApproved={(user) => addUser('approved', user)}
+        headingRef={requestsHeadingRef}
+      />
+      <ChildCard card={card} onClose={closeCard} />
 
       <div className="admin__columns">
         <section className="admin__section" aria-labelledby="admin-new-user">
           <h2 id="admin-new-user">{t('admin:form.title')}</h2>
-          <NewUserForm onCreated={onCreated} />
+          <NewUserForm onCreated={(user) => addUser('created', user)} usernameRef={usernameRef} />
         </section>
 
         <section
@@ -169,7 +193,7 @@ export function AdminPage() {
         >
           <h2 id="admin-users">{t('admin:users.title')}</h2>
           {notice && 'error' in notice ? <ErrorMessage code={notice.error} /> : null}
-          {/* Not role="status": the New user form owns the page's one status region. */}
+          {/* Not role="status": the ChildCard owns the page's one status region. */}
           <p className="admin__notice" aria-live="polite">
             {notice && 'kind' in notice
               ? t(`admin:notice.${notice.kind}`, { name: notice.name })
@@ -196,6 +220,7 @@ export function AdminPage() {
           onClose={closeDialog}
           onSaved={(user) => {
             replaceUser(user);
+            dropCardOf(user);
             setDialog(null);
             setNotice({ kind: 'saved', name: user.username });
           }}
@@ -207,6 +232,7 @@ export function AdminPage() {
           onClose={closeDialog}
           onDeleted={(user) => {
             updateUsers((users) => users.filter((u) => u.id !== user.id));
+            dropCardOf(user);
             setDialog(null);
             setNotice({ kind: 'deleted', name: user.username });
           }}
