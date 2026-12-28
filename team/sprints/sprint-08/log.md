@@ -74,7 +74,7 @@ Blockers / needs from human: none.
 Retro note: Property tests over many seeds sit close to the 5 s limit; four agents on 4 cores push them over it.
 
 ## Handoff — tech-lead — ENH-0059 (review and merge)
-Outcome: merged to main as 2b33bd5, in-test. Deploy staging 52347341558 and CI 52347341384: running when this was written. Main owner: tech-lead.
+Outcome: merged to main as 2b33bd5, in-test. Deploy staging 52347341558 and CI 52347341384: green.
 Review: one CSS size plus tests; nothing else in Tell the time changes. CHANGELOG and log conflicts resolved, both sides kept.
 Tests on the merge result: lint and typecheck ok; e2e tell-time, layout, language on 3 projects 219/219. Branch CI 52341483608 green.
 New backlog items: none. Blockers / needs from human: none.
@@ -88,3 +88,10 @@ Tests: lint, typecheck, build, scripts 83/83 OK. E2e fraction-bakery + game-p-ru
 New backlog items: none.
 Blockers / needs from human: none.
 Retro note: A fixed-seed case should assert the exact question it is there for; this one silently tested another fraction.
+
+## Handoff — tech-lead — BUG-0047 (review and merge)
+Outcome: merged to main as e440cb3, in-test. Deploy staging 52388779324 and CI 52388779293: running when this was written. Main owner: tech-lead.
+Review: one CSS size; unchanged at normal text. The large-text test now picks the right fraction, asserts that the slip line is visible and covers every plural slip in en, nb and fr.
+Tests: lint and typecheck ok; e2e fraction-bakery, measure-lab, game-p-rules, layout, tell-time on 3 projects, run on a local tree with ENH-0059, BUG-0047 and ENH-0060 together: 231 passed, 0 failed, 72 skipped (cases that run in one project only). Branch CI 52341533628 green.
+New backlog items: none. Blockers / needs from human: none.
+Retro note: testing small CSS branches together saved one long e2e run.
