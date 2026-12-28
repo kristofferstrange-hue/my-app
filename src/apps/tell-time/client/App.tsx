@@ -20,6 +20,7 @@ import { sameTime, toMinuteOfHalfDay, type ClockTime } from '../logic/clock';
 import { isRushed, type LevelNote } from '../logic/levels';
 import { digitalInWords, digitalTime, faceTime, partOfDay } from '../logic/digital';
 import { makeMatchRound } from '../logic/match';
+import { makeSetRound, minuteStep } from '../logic/set';
 import { clampLevel, makeRound, ROUND_LENGTH, seededRng, type Question } from '../logic/questions';
 import { currentRun, MAX_STARS, STREAK_FROM } from '../logic/scoring';
 import { nextGoal, type NextGoal } from '../logic/summary';
@@ -33,6 +34,8 @@ import {
 } from '../server';
 import { AnalogClock } from './AnalogClock';
 import { Explanation } from './Explanation';
+import { FeedbackIcon } from './FeedbackIcon';
+import { SetClock } from './SetClock';
 import './tell-time.css';
 
 /** ENH-0027: on the result screen Otto cheers from this many right answers; below it he helps. */
@@ -49,7 +52,7 @@ export function resultMood(correct: number, stars: number | null): MascotMood {
 type Answer = TellTimeResult['answers'][number];
 
 type Phase =
-  /** ENH-0011: choose "Read the clock" or "Match the clock". No round is in progress here. */
+  /** Choose a mode (ENH-0011, ENH-0019). No round is in progress here. */
   | { name: 'pick' }
   | { name: 'play' }
   | { name: 'saving' }
@@ -78,20 +81,31 @@ function trickyOf(data: Partial<TellTimeData> | null | undefined): TrickyTime[] 
   return Array.isArray(data?.tricky) ? data.tricky : [];
 }
 
+const MAKE_ROUND: Record<TellTimeMode, typeof makeRound> = {
+  'read-clock': makeRound,
+  'match-clock': makeMatchRound,
+  'set-clock': makeSetRound,
+};
+
 function newRound(
   progress: AppProgress<TellTimeData>,
   mode: TellTimeMode,
   seed = Date.now(),
 ): Question[] {
   const rounds = typeof progress.data?.rounds === 'number' ? progress.data.rounds : 0;
-  const make = mode === 'match-clock' ? makeMatchRound : makeRound;
-  return make(clampLevel(progress.level), seededRng(seed), trickyOf(progress.data), rounds + 1);
+  return MAKE_ROUND[mode](
+    clampLevel(progress.level),
+    seededRng(seed),
+    trickyOf(progress.data),
+    rounds + 1,
+  );
 }
 
-/** i18n key part for each mode (`mode.readClock`, `mode.matchClock`). */
+/** i18n key part for each mode (`mode.readClock`, `mode.matchClock`, `mode.setClock`). */
 const MODE_KEY: Record<TellTimeMode, string> = {
   'read-clock': 'readClock',
   'match-clock': 'matchClock',
+  'set-clock': 'setClock',
 };
 
 /** "3:05": the digital time next to the words on the result screen. */
@@ -152,6 +166,9 @@ function levelLine(
  * from. Feedback, Otto, sounds, the explanation and the result are the same in both modes; a
  * 24-hour time adds the part of the day and one "15 is 3 in the afternoon" line. "Play again"
  * keeps the mode.
+ *
+ * ENH-0019: the third mode, "Set the clock", shows a time in words or digital; the kid sets the
+ * hands (`SetClock`) and presses "Check". Everything around it is the same as in the other modes.
  *
  * ENH-0027: Otto reacts to every answer with a small picture and a short line inside the live
  * region, under the feedback line: "cheer" when right, a gentle "help" when not. After a wrong
@@ -423,11 +440,10 @@ export default function TellTimeApp({
 
   const wasRight = picked ? sameTime(picked, question.time) : false;
   const match = mode === 'match-clock';
-  // Read the clock: the time in words. Match the clock: the digital time in words, with the part
-  // of the day for a 24-hour time ("quarter to four in the afternoon"), ENH-0011.
-  const correctWords = match
-    ? digitalInWords(question.time, locale)
-    : timeInWords(question.time, locale);
+  const set = mode === 'set-clock';
+  // The time in words, with the part of the day for a 24-hour time (Match and Set the clock:
+  // "quarter to four in the afternoon", ENH-0011).
+  const correctWords = digitalInWords(question.time, locale);
   // ENH-0012: "3 in a row!" from the 3rd right answer in a row (same rule as the server's bonus).
   const run = picked ? currentRun(answers) : 0;
   const showStreak = wasRight && run >= STREAK_FROM;
@@ -439,7 +455,7 @@ export default function TellTimeApp({
   const face = faceTime(question.time);
 
   let feedbackText: string;
-  if (match) {
+  if (match || set) {
     const says = tt('match.says', { digits: digitalTime(question.time), time: correctWords });
     feedbackText = `${tt(wasRight ? 'feedback.right' : 'feedback.wrong')} ${says}`;
   } else {
@@ -448,8 +464,8 @@ export default function TellTimeApp({
       : `${tt('feedback.wrong')} ${tt('feedback.answer', { time: correctWords })}`;
   }
 
-  // The live region: feedback, Otto, the nudge and "How to read it". The same for both modes, so
-  // Otto (ENH-0027) and his sounds (ENH-0030) work in "Match the clock" too.
+  // The live region: feedback, Otto, the nudge and "How to read it". The same for every mode, so
+  // Otto (ENH-0027) and his sounds (ENH-0030) work in all of them.
   const feedback = (
     <div className="tt-feedback-slot" role="status" aria-live="polite">
       {picked ? (
@@ -475,7 +491,7 @@ export default function TellTimeApp({
         <WhyRegion ref={whyRef} label={tt('why.title')}>
           <Explanation time={face} locale={locale} t={tt} />
           {/* ENH-0011: "15 is 3 in the afternoon (15 - 12 = 3)" after a wrong 24-hour time. */}
-          {match && question.time.h >= 13 ? (
+          {question.time.h >= 13 ? (
             <p className="tt-why__hour24" data-testid="tt-hour24">
               {tt('match.hour24', {
                 h24: question.time.h,
@@ -508,9 +524,13 @@ export default function TellTimeApp({
     </>
   );
 
+  let prompt = 'question';
+  if (match) prompt = 'match.question';
+  if (set) prompt = 'set.question';
+
   return (
     <section
-      className={`tell-time${match ? ' tt-match' : ''}`}
+      className={`tell-time${match || set ? ' tt-match' : ''}`}
       data-testid="tell-time"
       data-locale={locale}
       data-mode={mode}
@@ -522,13 +542,30 @@ export default function TellTimeApp({
         </span>
       </div>
       <p className="tt-question" ref={questionRef} tabIndex={-1}>
-        {tt(match ? 'match.question' : 'question')}
+        {tt(prompt)}
       </p>
       {question.retry ? (
         <p className="tt-retry" data-testid="tt-retry">
           <RetryIcon />
           <span>{tt('retry')}</span>
         </p>
+      ) : null}
+      {set ? (
+        <>
+          <SetClock
+            key={index}
+            time={question.time}
+            show={question.show ?? 'digital'}
+            step={minuteStep(level)}
+            answer={picked}
+            handLabels={handLabels}
+            clockRef={clockRef}
+            onCheck={choose}
+            locale={locale}
+            t={tt}
+          />
+          {feedbackAndGotIt}
+        </>
       ) : null}
       {match ? (
         <>
@@ -573,7 +610,8 @@ export default function TellTimeApp({
           </div>
           {feedbackAndGotIt}
         </>
-      ) : (
+      ) : null}
+      {mode === 'read-clock' ? (
         <>
           <div className="tt-clock-wrap" ref={clockRef}>
             <AnalogClock
@@ -607,13 +645,13 @@ export default function TellTimeApp({
             })}
           </div>
         </>
-      )}
+      ) : null}
       {picked && !showWhy ? nextButton : null}
     </section>
   );
 }
 
-/** A small picture on each mode button: an analog face, or digits. Decorative. */
+/** A small picture on each mode button: an analog face, digits, or a hand that turns. Decorative. */
 function ModeIcon({ mode }: { mode: TellTimeMode }) {
   return (
     <svg className="tt-mode__icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
@@ -628,7 +666,8 @@ function ModeIcon({ mode }: { mode: TellTimeMode }) {
             strokeLinecap="round"
           />
         </>
-      ) : (
+      ) : null}
+      {mode === 'match-clock' ? (
         <>
           <rect x="3" y="11" width="42" height="26" rx="6" fill="#1e293b" />
           <text
@@ -643,34 +682,27 @@ function ModeIcon({ mode }: { mode: TellTimeMode }) {
             15:45
           </text>
         </>
-      )}
-    </svg>
-  );
-}
-
-/** A check (right) or a cross (wrong). Decorative: the text next to it says the same. */
-function FeedbackIcon({ right }: { right: boolean }) {
-  return (
-    <svg className="tt-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="12" r="11" fill={right ? '#15803d' : '#b91c1c'} />
-      {right ? (
-        <path
-          d="M6.5 12.5l3.5 3.5 7.5-8"
-          fill="none"
-          stroke="#fff"
-          strokeWidth="2.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ) : (
-        <path
-          d="M8 8l8 8M16 8l-8 8"
-          fill="none"
-          stroke="#fff"
-          strokeWidth="2.8"
-          strokeLinecap="round"
-        />
-      )}
+      ) : null}
+      {mode === 'set-clock' ? (
+        <>
+          <circle cx="24" cy="24" r="21" fill="#fffbeb" stroke="#0d9488" strokeWidth="4" />
+          <path
+            d="M24 24V11M24 24h9"
+            fill="none"
+            stroke="#4338ca"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M30 12.5a13 13 0 0 1 5.5 5M36.5 12.5v5.5H31"
+            fill="none"
+            stroke="#be185d"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </>
+      ) : null}
     </svg>
   );
 }

@@ -89,7 +89,8 @@
   "mode": {
     "title": "How do you want to play?",
     "readClock": "Read the clock",
-    "matchClock": "Match the clock"
+    "matchClock": "Match the clock",
+    "setClock": "Set the clock"
   },
   "match": {
     "question": "Which clock shows this time?",
@@ -99,5 +100,22 @@
     "wrongTag": "Not this one",
     "says": "{{digits}} is {{time}}.",
     "hour24": "{{h24}} is {{h12}} {{part}} ({{h24}} - 12 = {{h12}})"
+  },
+  "set": {
+    "question": "Set the clock to this time.",
+    "hour": "Hour",
+    "minutes": "Minutes",
+    "hourBack": "Hour, one back",
+    "hourForward": "Hour, one forward",
+    "minuteBack_one": "Minutes, {{count}} back",
+    "minuteBack_other": "Minutes, {{count}} back",
+    "minuteForward_one": "Minutes, {{count}} forward",
+    "minuteForward_other": "Minutes, {{count}} forward",
+    "check": "Check",
+    "hands": "Short hand: {{hour}}. Long hand: {{minute}}.",
+    "handsPast_one": "Short hand: {{hour}}. Long hand: {{count}} small mark past {{minute}}.",
+    "handsPast_other": "Short hand: {{hour}}. Long hand: {{count}} small marks past {{minute}}.",
+    "mine": "Your clock",
+    "right": "The right clock"
   }
 }

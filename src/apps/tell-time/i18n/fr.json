@@ -89,7 +89,8 @@
   "mode": {
     "title": "Comment veux-tu jouer ?",
     "readClock": "Lire l’horloge",
-    "matchClock": "Trouver la bonne horloge"
+    "matchClock": "Trouver la bonne horloge",
+    "setClock": "Règle l’horloge"
   },
   "match": {
     "question": "Quelle horloge montre cette heure ?",
@@ -99,5 +100,22 @@
     "wrongTag": "Pas celle-ci",
     "says": "{{digits}}, c’est {{time}}.",
     "hour24": "{{h24}} h, c’est {{h12}} h {{part}} ({{h24}} - 12 = {{h12}})"
+  },
+  "set": {
+    "question": "Règle l’horloge sur cette heure.",
+    "hour": "Heure",
+    "minutes": "Minutes",
+    "hourBack": "Heure, une en arrière",
+    "hourForward": "Heure, une en avant",
+    "minuteBack_one": "Minutes, {{count}} en arrière",
+    "minuteBack_other": "Minutes, {{count}} en arrière",
+    "minuteForward_one": "Minutes, {{count}} en avant",
+    "minuteForward_other": "Minutes, {{count}} en avant",
+    "check": "Vérifier",
+    "hands": "Petite aiguille : {{hour}}. Grande aiguille : {{minute}}.",
+    "handsPast_one": "Petite aiguille : {{hour}}. Grande aiguille : {{count}} petit trait après le {{minute}}.",
+    "handsPast_other": "Petite aiguille : {{hour}}. Grande aiguille : {{count}} petits traits après le {{minute}}.",
+    "mine": "Ton horloge",
+    "right": "La bonne horloge"
   }
 }

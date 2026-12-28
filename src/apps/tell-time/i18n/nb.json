@@ -89,7 +89,8 @@
   "mode": {
     "title": "Hvordan vil du spille?",
     "readClock": "Les klokka",
-    "matchClock": "Finn riktig klokke"
+    "matchClock": "Finn riktig klokke",
+    "setClock": "Still klokka"
   },
   "match": {
     "question": "Hvilken klokke viser denne tiden?",
@@ -99,5 +100,22 @@
     "wrongTag": "Ikke denne",
     "says": "{{digits}} er {{time}}.",
     "hour24": "{{h24}} er {{h12}} {{part}} ({{h24}} - 12 = {{h12}})"
+  },
+  "set": {
+    "question": "Still klokka til denne tiden.",
+    "hour": "Time",
+    "minutes": "Minutter",
+    "hourBack": "Time, én tilbake",
+    "hourForward": "Time, én fram",
+    "minuteBack_one": "Minutter, {{count}} tilbake",
+    "minuteBack_other": "Minutter, {{count}} tilbake",
+    "minuteForward_one": "Minutter, {{count}} fram",
+    "minuteForward_other": "Minutter, {{count}} fram",
+    "check": "Sjekk",
+    "hands": "Kort viser: {{hour}}. Lang viser: {{minute}}.",
+    "handsPast_one": "Kort viser: {{hour}}. Lang viser: {{count}} liten strek etter {{minute}}.",
+    "handsPast_other": "Kort viser: {{hour}}. Lang viser: {{count}} små streker etter {{minute}}.",
+    "mine": "Din klokke",
+    "right": "Riktig klokke"
   }
 }

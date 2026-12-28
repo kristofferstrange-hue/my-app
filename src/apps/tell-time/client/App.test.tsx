@@ -8,6 +8,7 @@ import { handAngles, sameTime } from '../logic/clock';
 import { digitalTime, faceTime, is24Hour } from '../logic/digital';
 import { makeMatchRound } from '../logic/match';
 import { makeRound, seededRng, type Question } from '../logic/questions';
+import { makeSetRound, startTime } from '../logic/set';
 import { timeInWords } from '../logic/wording';
 import { tellTime } from '../manifest';
 import type { TrickyTime } from '../logic/tricky';
@@ -1035,13 +1036,14 @@ describe('Mode picker and "Match the clock" (ENH-0011)', () => {
     if (!stay) act(() => next().click());
   }
 
-  it('starts on the picker: two big mode buttons and my level; no round in progress', () => {
+  it('starts on the picker: three big mode buttons and my level; no round in progress', () => {
     render('en', vi.fn(), vi.fn(), LEVEL4, null);
     const modes = [...container.querySelectorAll<HTMLButtonElement>('.tt-mode')];
     // The text is the name; the small picture next to it is aria-hidden.
     expect(modes.map((b) => b.querySelector('span')!.textContent)).toEqual([
       'Read the clock',
       'Match the clock',
+      'Set the clock',
     ]);
     expect(modes.every((b) => b.querySelector('svg')!.getAttribute('aria-hidden') === 'true')).toBe(
       true,
@@ -1054,8 +1056,12 @@ describe('Mode picker and "Match the clock" (ENH-0011)', () => {
   });
 
   it.each([
-    ['nb', 'Hvordan vil du spille?', ['Les klokka', 'Finn riktig klokke']],
-    ['fr', 'Comment veux-tu jouer\u202f?', ['Lire l’horloge', 'Trouver la bonne horloge']],
+    ['nb', 'Hvordan vil du spille?', ['Les klokka', 'Finn riktig klokke', 'Still klokka']],
+    [
+      'fr',
+      'Comment veux-tu jouer\u202f?',
+      ['Lire l’horloge', 'Trouver la bonne horloge', 'Règle l’horloge'],
+    ],
   ] as const)('picker in %s', (locale, title, names) => {
     render(locale, vi.fn(), vi.fn(), LEVEL4, null);
     expect($('h2')!.textContent).toBe(title);
@@ -1256,5 +1262,132 @@ describe('TellTimeApp: focus on "Try again" when saving fails (ENH-0056)', () =>
     await settle();
     expect(submit).toHaveBeenCalledTimes(3);
     expect($('h2')!.textContent).toBe('You got 10 of 10');
+  });
+});
+
+describe('"Set the clock" (ENH-0019)', () => {
+  const at = (level: number): AppProgress<TellTimeData> => ({ xp: 0, level, data: initialData() });
+  const press = (name: string) => act(() => $button(name).click());
+  const $button = (name: string) =>
+    container.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!;
+  const check = () => act(() => $<HTMLButtonElement>('.tt-check').click());
+  const next = () => act(() => $<HTMLButtonElement>('.tt-next').click());
+  const hands = () => container.querySelector('[data-testid="tt-hands"]')!;
+  const angles = (svg: Element) => ({
+    hour: Number(svg.getAttribute('data-hour-angle')),
+    minute: Number(svg.getAttribute('data-minute-angle')),
+  });
+  function $<T extends Element>(sel: string): T {
+    const el = container.querySelector<T>(sel);
+    if (!el) throw new Error(`no ${sel}`);
+    return el;
+  }
+
+  /** Sets the hands to the time of `q` with the buttons only (en). */
+  function setTo(q: Question, step: 1 | 5) {
+    const from = startTime(q.time);
+    const to = faceTime(q.time);
+    for (let i = 0; i < (to.h - from.h + 12) % 12; i++) press('Hour, one forward');
+    for (let i = 0; i < to.m / step; i++) press(`Minutes, ${step} forward`);
+  }
+
+  it('shows words, then digital; 4 named buttons; says where the hands point, not the time', () => {
+    const round = makeSetRound(4, seededRng(SEED));
+    render('en', vi.fn(), vi.fn(), at(4), 'set-clock');
+    expect($('.tt-question').textContent).toBe('Set the clock to this time.');
+    expect($('[data-testid="tt-words"]').textContent).toBe(timeInWords(round[0]!.time, 'en'));
+    expect([...container.querySelectorAll('.tt-step')].map((b) => b.ariaLabel)).toEqual([
+      'Hour, one back',
+      'Hour, one forward',
+      'Minutes, 5 back',
+      'Minutes, 5 forward',
+    ]);
+    expect(hands().getAttribute('aria-live')).toBe('polite');
+    expect(clock().getAttribute('aria-label')).toBe('Analog clock');
+
+    const start = startTime(round[0]!.time);
+    expect(angles(clock())).toEqual(handAngles(start));
+    for (let i = 0; i < (3 - start.h + 12) % 12; i++) press('Hour, one forward');
+    for (let i = 0; i < 9; i++) press('Minutes, 5 forward');
+    expect(hands().textContent).toBe('Short hand: 3. Long hand: 9.');
+    expect(angles(clock())).toEqual({ hour: 112.5, minute: 270 });
+    // Past 12: the hour the kid chose stays.
+    for (let i = 0; i < 3; i++) press('Minutes, 5 forward');
+    expect(hands().textContent).toBe('Short hand: 3. Long hand: 12.');
+    press('Minutes, 5 back');
+    press('Hour, one back');
+    expect(hands().textContent).toBe('Short hand: 2. Long hand: 11.');
+  });
+
+  it('level 5 moves minute by minute and names the small marks (en, nb, fr)', () => {
+    const lines = {
+      en: ['Minutes, 1 forward', 'Long hand: 1 small mark past 12.', '2 small marks past 12.'],
+      nb: ['Minutter, 1 fram', 'Lang viser: 1 liten strek etter 12.', '2 små streker etter 12.'],
+      fr: ['Minutes, 1 en avant', '1 petit trait après le 12.', '2 petits traits après le 12.'],
+    } as const;
+    for (const lang of ['en', 'nb', 'fr'] as const) {
+      const [name, one, two] = lines[lang];
+      render(lang, vi.fn(), vi.fn(), at(5), 'set-clock');
+      press(name);
+      expect(hands().textContent).toContain(one);
+      press(name);
+      expect(hands().textContent).toContain(two);
+      act(() => root.unmount());
+      root = createRoot(container);
+    }
+  });
+
+  it('wrong on a 24-hour time: my clock and the right clock, labelled, and the explanation', () => {
+    const round = makeSetRound(4, seededRng(SEED));
+    const i = round.findIndex((q) => is24Hour(q.time));
+    render('en', vi.fn(), vi.fn(), at(4), 'set-clock');
+    for (let n = 0; n < i; n++) {
+      setTo(round[n]!, 5);
+      check();
+      expect($('[data-testid="tt-feedback"]').textContent).toContain('Right!');
+      expect(container.querySelector('.tt-step')).toBeNull();
+      next();
+    }
+    const { time } = round[i]!;
+    expect($('[data-testid="tt-digital"]').textContent).toBe(digitalTime(time));
+    check(); // the start position is never right
+    const cards = [...container.querySelectorAll('[data-testid="tt-set-card"]')];
+    expect(
+      cards.map((c) => [
+        c.textContent!.replace(/hour|minutes|\d/g, ''),
+        c.getAttribute('data-state'),
+      ]),
+    ).toEqual([
+      ['Your clock', 'wrong'],
+      ['The right clock', 'right'],
+    ]);
+    const [mine, right] = cards.map((c) => c.querySelector('svg.tt-clock')!);
+    expect(angles(mine!)).toEqual(handAngles(startTime(time)));
+    expect(angles(right!)).toEqual(handAngles(faceTime(time)));
+    expect(mine!.hasAttribute('data-highlight')).toBe(false);
+    expect(right!.getAttribute('data-highlight')).toBe('true');
+    expect($('[role="status"] [data-testid="tt-why"]')).toBeTruthy();
+    expect($('[data-testid="tt-hour24"]').textContent).toContain(`${time.h} is ${time.h - 12} `);
+    expectWhyFocus(container, $<HTMLButtonElement>('.tt-next'), 'How to read it');
+  });
+
+  it('a full round with the buttons is sent as set-clock, scored, and Play again keeps the mode', async () => {
+    const { tick } = fakeClock();
+    const submit = realServer(at(5));
+    render('en', submit, vi.fn(), at(5), 'set-clock');
+    const round = makeSetRound(5, seededRng(SEED));
+    for (const q of round) {
+      setTo(q, 1);
+      tick(2500);
+      check();
+      next();
+    }
+    await settle();
+    const sent = submit.mock.calls[0]![0] as TellTimeResult;
+    expect(sent.mode).toBe('set-clock');
+    expect(sent.answers.map((a) => ({ h: a.h, m: a.m }))).toEqual(round.map((q) => q.time));
+    expect($('h2').textContent).toBe('You got 10 of 10');
+    act(() => buttonByText('Play again').click());
+    expect($('[data-mode="set-clock"] .tt-check')).toBeTruthy();
   });
 });

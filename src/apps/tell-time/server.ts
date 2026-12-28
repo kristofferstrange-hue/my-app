@@ -25,18 +25,21 @@ const hour = z.number().int().min(1).max(12);
 const minute = z.number().int().min(0).max(59);
 const clockTime = z.object({ h: hour, m: minute });
 
-/** The two ways to play (ENH-0011). A result without `mode` is "read-clock" (older clients). */
-export const TELL_TIME_MODES = ['read-clock', 'match-clock'] as const;
+/**
+ * The ways to play (ENH-0011, "set-clock" ENH-0019). A result without `mode` is "read-clock"
+ * (older clients).
+ */
+export const TELL_TIME_MODES = ['read-clock', 'match-clock', 'set-clock'] as const;
 export type TellTimeMode = (typeof TELL_TIME_MODES)[number];
 
 export const tellTimeAnswer = z.object({
   /**
-   * The time asked. "read-clock": the clock face, 1..12. "match-clock" (ENH-0011): the digital
-   * time, 0..23 (15:45). The mode-specific range is checked on the whole result below.
+   * The time asked. "read-clock": the clock face, 1..12. "match-clock" (ENH-0011) and
+   * "set-clock" (ENH-0019): the time shown, 0..23 (15:45). The mode-specific range is checked on the whole result below.
    */
   h: z.number().int().min(0).max(23),
   m: minute,
-  /** The time (read-clock) or the clock (match-clock) the kid picked: always a face, 1..12. */
+  /** The time or clock the kid picked, or the hands as set (set-clock): always a face, 1..12. */
   chosen: clockTime,
   /** Time to answer, in milliseconds (capped at 10 minutes). */
   ms: z.number().int().min(0).max(600_000),
@@ -45,10 +48,10 @@ export const tellTimeAnswer = z.object({
 /**
  * Exactly 10 answers, no time asked twice (a round never repeats a time, ENH-0012): a round
  * with a repeated time is not plausible and gets `400 VALIDATION` on `answers`. In
- * "match-clock" 3:45 and 15:45 are the same clock, so they count as the same time.
+ * "match-clock" and "set-clock" 3:45 and 15:45 are the same clock, so they count as one time.
  *
  * Forged or impossible rounds are refused, never scored: a "read-clock" answer asks a face time
- * (h 1..12), and a mode other than the two known ones is a bad shape. The client never sends a
+ * (h 1..12), and a mode other than the known ones is a bad shape. The client never sends a
  * score or which answers were right; the server works that out (`applyResult`).
  */
 export const tellTimeResult = z
@@ -57,9 +60,9 @@ export const tellTimeResult = z
     answers: z.array(tellTimeAnswer).length(ROUND_LENGTH),
   })
   .superRefine((result, ctx) => {
-    const match = result.mode === 'match-clock';
+    const faceOnly = result.mode === undefined || result.mode === 'read-clock';
     result.answers.forEach((a, i) => {
-      if (!match && (a.h < 1 || a.h > 12)) {
+      if (faceOnly && (a.h < 1 || a.h > 12)) {
         ctx.addIssue({ code: 'custom', path: ['answers', i, 'h'], message: 'h is 1-12' });
       }
     });
@@ -202,8 +205,8 @@ export const tellTimeServer: AppServer<TellTimeResult, TellTimeData> = {
   initialProgress: () => ({ xp: 0, level: 1, data: initialData() }),
   applyResult(prev: AppProgress<TellTimeData>, result: TellTimeResult, now: Date) {
     const data = normalizeData(prev.data);
-    // ENH-0011: a match-clock answer asks a digital time (15:45); it is right when the kid picked
-    // the 3:45 clock. From here on every answer is a clock-face time (h 1..12), so the stored
+    // ENH-0011: a match-clock or set-clock answer can ask 15:45; it is right when the kid picked
+    // (or set) the 3:45 clock. From here on every answer is a clock-face time (h 1..12), so the stored
     // tricky and wrong times stay 1..12 and an older build (v0.12.x, rollback) still reads them.
     const answers = result.answers.map((a) => ({ ...a, h: normalizeHour(a.h) }));
     // ENH-0012: 10 XP per right answer that counts (>= MIN_PLAUSIBLE_MS) plus the streak

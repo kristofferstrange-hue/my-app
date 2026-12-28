@@ -131,6 +131,8 @@ export interface Question {
   options: ClockTime[];
   /** A tricky time asked again (ENH-0032): shows "Let's try this one again". */
   retry?: true;
+  /** "Set the clock" (ENH-0019) only: the time is shown in words or digital. */
+  show?: 'words' | 'digital';
 }
 
 export function makeQuestion(time: ClockTime, level: number, rng: Rng): Question {

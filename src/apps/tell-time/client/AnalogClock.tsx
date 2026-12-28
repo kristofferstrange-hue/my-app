@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { handAngles, type ClockTime } from '../logic/clock';
 
 const CENTER = 100;
@@ -92,12 +93,15 @@ export function AnalogClock({
   label,
   highlight,
   className = '',
+  children,
 }: {
   time: ClockTime;
   /** The accessible name, e.g. "Analog clock". Leave out when the clock sits inside a button. */
   label?: string;
   highlight?: HandLabels;
   className?: string;
+  /** Drawn on top, in the 200 x 200 face: the drag areas of "Set the clock" (ENH-0019). */
+  children?: ReactNode;
 }) {
   const { hour, minute } = handAngles(time);
   const a11y =
@@ -217,6 +221,7 @@ export function AnalogClock({
           />
         </>
       ) : null}
+      {children}
     </svg>
   );
 }

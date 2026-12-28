@@ -1014,3 +1014,29 @@ tags on the lit steps?
 | * Watch the decimal point: {{a}} is {{right}}, not {{wrong}}. | Attention à la virgule : {{a}}, c’est {{right}}, pas {{wrong}}. | `app.measure-lab:why.slip.comma` |  |  |
 | One hour is 60 minutes, not 100. | Une heure, c’est 60 minutes, pas 100. | `app.measure-lab:why.slip.hour100` |  |  |
 | * One minute is 60 seconds, not 100. | Une minute, c’est 60 secondes, pas 100. | `app.measure-lab:why.slip.minute100` |  |  |
+
+### Tell the time: Set the clock (ENH-0019)
+
+The child gets a time ("quatre heures moins le quart" or 15:45), sets the two hands of a clock and
+presses "Vérifier". The lines with "en avant", "en arrière" and "aiguille" are read aloud by screen
+readers: the names of the plus and minus buttons, and where the hands point after each press.
+"Petits traits" are the small minute marks between two numbers.
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Set the clock | Règle l’horloge | `app.tell-time:mode.setClock` |  |  |
+| Set the clock to this time. | Règle l’horloge sur cette heure. | `app.tell-time:set.question` |  |  |
+| Hour | Heure | `app.tell-time:set.hour` |  |  |
+| Minutes | Minutes | `app.tell-time:set.minutes` |  |  |
+| Hour, one back | Heure, une en arrière | `app.tell-time:set.hourBack` |  |  |
+| Hour, one forward | Heure, une en avant | `app.tell-time:set.hourForward` |  |  |
+| Minutes, {{count}} back | Minutes, {{count}} en arrière | `app.tell-time:set.minuteBack.one` |  |  |
+| Minutes, {{count}} back | Minutes, {{count}} en arrière | `app.tell-time:set.minuteBack.other` |  |  |
+| Minutes, {{count}} forward | Minutes, {{count}} en avant | `app.tell-time:set.minuteForward.one` |  |  |
+| Minutes, {{count}} forward | Minutes, {{count}} en avant | `app.tell-time:set.minuteForward.other` |  |  |
+| Check | Vérifier | `app.tell-time:set.check` |  |  |
+| Short hand: {{hour}}. Long hand: {{minute}}. | Petite aiguille : {{hour}}. Grande aiguille : {{minute}}. | `app.tell-time:set.hands` |  |  |
+| Short hand: {{hour}}. Long hand: {{count}} small mark past {{minute}}. | Petite aiguille : {{hour}}. Grande aiguille : {{count}} petit trait après le {{minute}}. | `app.tell-time:set.handsPast.one` |  |  |
+| Short hand: {{hour}}. Long hand: {{count}} small marks past {{minute}}. | Petite aiguille : {{hour}}. Grande aiguille : {{count}} petits traits après le {{minute}}. | `app.tell-time:set.handsPast.other` |  |  |
+| Your clock | Ton horloge | `app.tell-time:set.mine` |  |  |
+| The right clock | La bonne horloge | `app.tell-time:set.right` |  |  |

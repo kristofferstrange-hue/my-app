@@ -443,7 +443,7 @@ describe('tell-time "Match the clock" results (ENH-0011)', () => {
   });
 
   it('an unknown mode is a bad shape', () => {
-    for (const mode of ['set-clock', '', 1, null]) {
+    for (const mode of ['draw-clock', '', 1, null]) {
       expect(parse({ ...round(10), mode }).success, String(mode)).toBe(false);
     }
   });
@@ -549,5 +549,75 @@ describe('tell-time "Match the clock" results (ENH-0011)', () => {
     const { next } = apply(listed, r);
     expect(next.data.tricky).toEqual([]);
     expect(next.data.lastLearned).toBe(1);
+  });
+});
+
+describe('tell-time "Set the clock" results (ENH-0019)', () => {
+  const now = new Date('2026-12-28T12:00:00.000Z');
+
+  /** 13:45 .. 22:45, the first `right` set right, the others one hour off. */
+  function setRound(right: number) {
+    return {
+      mode: 'set-clock' as const,
+      answers: Array.from({ length: 10 }, (_, i) => ({
+        h: 13 + i,
+        m: 45,
+        chosen: { h: i < right ? 1 + i : ((1 + i) % 12) + 1, m: 45 },
+        ms: 2500,
+      })),
+    };
+  }
+  const withFirst = (first: object) => {
+    const r = setRound(10);
+    return { ...r, answers: [{ ...r.answers[0]!, ...first }, ...r.answers.slice(1)] };
+  };
+
+  it('a full round scores like the other modes; 15:45 is the 3:45 clock', () => {
+    for (const right of [0, 4, 7, 9, 10]) {
+      const set = tellTimeServer.applyResult(
+        start,
+        tellTimeServer.resultSchema.parse(setRound(right)),
+        now,
+      );
+      const match = tellTimeServer.applyResult(
+        start,
+        tellTimeServer.resultSchema.parse({ ...setRound(right), mode: 'match-clock' }),
+        now,
+      );
+      expect(set, `${right} right`).toEqual(match);
+      expect(set.next.data.last).toBe(right);
+    }
+  });
+
+  it('wrong 24-hour times are stored as clock faces (h 1..12), data version 3', () => {
+    const { next } = tellTimeServer.applyResult(
+      start,
+      tellTimeServer.resultSchema.parse(setRound(0)),
+      now,
+    );
+    expect(TELL_TIME_DATA_VERSION).toBe(3);
+    expect(next.data.tricky.map((t) => t.h)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(next.data.lastWrong.every((t) => t.h >= 1 && t.h <= 12)).toBe(true);
+    expect(normalizeData(JSON.parse(JSON.stringify(next.data)))).toEqual(next.data);
+  });
+
+  it('forged rounds are refused', () => {
+    expect(parse(setRound(10)).success).toBe(true);
+    const bad: Record<string, unknown> = {
+      'unknown mode': { ...setRound(10), mode: 'set-clocks' },
+      'hour 24': withFirst({ h: 24 }),
+      'hour -1': withFirst({ h: -1 }),
+      'minute 60': withFirst({ m: 60 }),
+      'set to hour 13': withFirst({ chosen: { h: 13, m: 45 } }),
+      'set to minute 60': withFirst({ chosen: { h: 1, m: 60 } }),
+      'the same time twice': withFirst({ h: 14 }),
+      'the same clock twice': withFirst({ h: 2 }),
+      '9 answers': { ...setRound(10), answers: setRound(10).answers.slice(0, 9) },
+      '11 answers': {
+        ...setRound(10),
+        answers: [...setRound(10).answers, { h: 1, m: 0, chosen: { h: 1, m: 0 }, ms: 2500 }],
+      },
+    };
+    for (const [what, body] of Object.entries(bad)) expect(parse(body).success, what).toBe(false);
   });
 });
