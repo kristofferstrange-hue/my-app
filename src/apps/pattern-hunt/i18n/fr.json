@@ -1,6 +1,4 @@
 {
-  "title": "Chasse aux suites",
-  "description": "Trouve ce qui vient ensuite dans la suite.",
   "question": "Qu’est-ce qui vient ensuite ?",
   "questionMissing": "Qu’est-ce qui manque ?",
   "say": {

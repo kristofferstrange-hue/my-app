@@ -1,6 +1,4 @@
 {
-  "title": "World trip",
-  "description": "Travel through Europe: countries, capitals and flags.",
   "question": {
     "capitalOf": "What is the capital of {{country}}?",
     "countryOf": "{{capital}} is the capital of ...?",

@@ -1,0 +1,14 @@
+{
+  "en": {
+    "title": "Math",
+    "description": "Do sums and find the right number."
+  },
+  "nb": {
+    "title": "Matte",
+    "description": "Regn og finn det riktige tallet."
+  },
+  "fr": {
+    "title": "Maths",
+    "description": "Calcule et trouve le bon nombre."
+  }
+}

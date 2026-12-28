@@ -1,0 +1,14 @@
+{
+  "en": {
+    "title": "Demo counter",
+    "description": "A test-only app."
+  },
+  "nb": {
+    "title": "Demoteller",
+    "description": "En app bare for tester."
+  },
+  "fr": {
+    "title": "Compteur de démo",
+    "description": "Une appli seulement pour les tests."
+  }
+}

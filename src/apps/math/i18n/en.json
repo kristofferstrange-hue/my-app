@@ -1,6 +1,4 @@
 {
-  "title": "Math",
-  "description": "Do sums and find the right number.",
   "question": {
     "result": "What is the answer?",
     "missing": "Which number is missing?"

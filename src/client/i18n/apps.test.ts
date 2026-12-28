@@ -6,10 +6,8 @@ import { checkParity } from './parity';
 
 const demoApp = {
   id: 'demo-clock',
-  i18n: {
-    en: { title: 'Tell the time', score: '{{count}} stars' },
-    nb: { title: 'Klokka', score: '{{count}} stjerner' },
-  },
+  card: { en: { title: 'Tell the time' }, nb: { title: 'Klokka' } },
+  i18n: { en: { score: '{{count}} stars' }, nb: { score: '{{count}} stjerner' } },
 };
 
 // The demo namespace is not part of the typed resources (real apps augment
@@ -24,10 +22,10 @@ describe('learning-app namespaces', () => {
     expect(appNamespace('tell-time')).toBe('app.tell-time');
   });
 
-  it('registers a manifest catalog as namespace app.<id> in every locale', async () => {
+  it('createI18n registers the card texts only, as namespace app.<id> in every locale', async () => {
     const i18n = createI18n({ lng: 'en', apps: [demoApp] });
     expect(appT(i18n, 'app.demo-clock')('title')).toBe('Tell the time');
-    expect(appT(i18n, 'app.demo-clock')('score', { count: 3 })).toBe('3 stars');
+    expect(i18n.exists('score', { ns: 'app.demo-clock' as never })).toBe(false);
 
     await i18n.changeLanguage('nb');
     expect(appT(i18n, 'app.demo-clock')('title')).toBe('Klokka');
@@ -35,10 +33,15 @@ describe('learning-app namespaces', () => {
     expect(i18n.hasResourceBundle('nb', 'app.demo-clock')).toBe(true);
   });
 
-  it('can register apps after the instance was created', () => {
-    const i18n = createI18n({ lng: 'nb' });
+  it('the game texts join the card texts later, in every language at once (ENH-0061)', async () => {
+    const i18n = createI18n({ lng: 'nb', apps: [demoApp] });
     registerAppNamespaces(i18n, [demoApp]);
-    expect(appT(i18n, 'app.demo-clock')('score', { count: 2 })).toBe('2 stjerner');
+    const t = () => appT(i18n, 'app.demo-clock');
+    expect(t()('score', { count: 2 })).toBe('2 stjerner');
+    expect(t()('title')).toBe('Klokka');
+    await i18n.changeLanguage('en');
+    expect(t()('score', { count: 3 })).toBe('3 stars');
+    expect(t()('title')).toBe('Tell the time');
   });
 
   it('a locale the app does not ship falls back to the English game text', async () => {

@@ -39,8 +39,8 @@ import nbSetup from './nb/setup.json';
  * 2. import them below and add them to `coreResources`,
  * 3. `npm test`: the parity test checks the files on disk against this list.
  *
- * Learning-app namespaces (`app.<id>`) are NOT listed here; they come from each app's
- * manifest (see `apps.ts`).
+ * Learning-app namespaces (`app.<id>`) are NOT listed here: the card texts come from each app's
+ * manifest and the rest loads with the game (see `apps.ts`).
  */
 export const coreResources = {
   en: {

@@ -1,6 +1,4 @@
 {
-  "title": "Le labo des mesures",
-  "description": "Convertis et compare des mètres, des grammes, des litres et des minutes.",
   "question": {
     "convert": "Combien font {{amount}} en {{unit}} ?",
     "compare": "Lequel est le plus grand ?"

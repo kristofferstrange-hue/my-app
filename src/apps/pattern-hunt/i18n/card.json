@@ -1,0 +1,14 @@
+{
+  "en": {
+    "title": "Pattern hunt",
+    "description": "Find what comes next in the pattern."
+  },
+  "nb": {
+    "title": "Mønsterjakt",
+    "description": "Finn det som kommer etter i mønsteret."
+  },
+  "fr": {
+    "title": "Chasse aux suites",
+    "description": "Trouve ce qui vient ensuite dans la suite."
+  }
+}

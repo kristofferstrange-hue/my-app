@@ -1,6 +1,4 @@
 {
-  "title": "Lær klokka",
-  "description": "Les klokka og velg riktig tid.",
   "clock": {
     "label": "Analog klokke",
     "hourHand": "time",

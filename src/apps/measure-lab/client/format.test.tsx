@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createI18n } from '../../../client/i18n';
+import { createI18n } from '../../test-i18n';
 import type { Locale } from '../../types';
 import { LINE_KEYS } from '../logic/explain';
 import { UNITS } from '../logic/units';

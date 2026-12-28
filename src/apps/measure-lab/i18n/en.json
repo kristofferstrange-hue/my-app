@@ -1,6 +1,4 @@
 {
-  "title": "Measuring lab",
-  "description": "Convert and compare metres, grams, litres and minutes.",
   "question": {
     "convert": "How much is {{amount}} in {{unit}}?",
     "compare": "Which is more?"

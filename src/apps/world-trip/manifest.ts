@@ -1,7 +1,5 @@
 import { defineApp } from '../types';
-import en from './i18n/en.json';
-import fr from './i18n/fr.json';
-import nb from './i18n/nb.json';
+import card from './i18n/card.json';
 import { WORLD_TRIP_DATA_VERSION, worldTripServer } from './server';
 
 /**
@@ -14,6 +12,6 @@ export const worldTrip = defineApp({
   version: WORLD_TRIP_DATA_VERSION,
   titleKey: 'title',
   descriptionKey: 'description',
-  i18n: { en, nb, fr },
+  card,
   server: worldTripServer,
 });

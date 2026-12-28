@@ -3,13 +3,15 @@ import {
   Suspense,
   use,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
   type ComponentType,
   type ReactNode,
 } from 'react';
-import { useTranslation } from 'react-i18next';
+import type { i18n as I18n } from 'i18next';
+import { I18nContext, getI18n, useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { APP_MANIFESTS } from '../../apps/client';
 import { findApp } from '../../apps/registry';
@@ -30,15 +32,15 @@ import { DailyGoalNotice } from '../components/home/DailyGoalNotice';
 import { ReportButton } from '../components/report/ReportButton';
 import { RewardNotice, hasRewardNews } from '../components/rewards/RewardNotice';
 import { PageTop } from '../components/sound';
-import { appNamespace, useLanguage, type UiErrorCode } from '../i18n';
+import { appNamespace, registerAppNamespaces, useLanguage, type UiErrorCode } from '../i18n';
 import { errorCodeFromBody } from '../i18n/errors';
 import { HOME_PATH } from '../router';
 
 /**
  * `/apps/:appId` (TASK-0007): runs one learning app. Looks the id up in the registry, loads the
- * user's progress (`GET /api/apps/:appId/progress`) and the app's own chunk (`loadClient`, so a
- * game's code is only downloaded when it is opened), then renders the app with
- * `AppComponentProps`: `locale`, `progress`, `submitResult`, `exit`, `setRoundInProgress`.
+ * user's progress (`GET /api/apps/:appId/progress`) and the app's own code and texts
+ * (`loadClient`, `loadTexts`: only downloaded when a game is opened, ADR-0007), then renders the
+ * app with `AppComponentProps`: `locale`, `progress`, `submitResult`, `exit`, `setRoundInProgress`.
  *
  * ENH-0053: a shared "Back to menu" button sits above every game's title. The game says whether a
  * round is in progress (`setRoundInProgress`); if so, the button asks "Leave this round?" first.
@@ -60,23 +62,42 @@ export function AppHost({ apps = APP_MANIFESTS }: { apps?: readonly AnyAppManife
 
 type ClientModule = { default: ComponentType<AppComponentProps<unknown>> };
 
-/** One `loadClient()` per manifest, so the chunk is fetched once and the promise is stable. */
-const clientLoads = new WeakMap<AnyAppManifest, Promise<ClientModule>>();
-function loadClientOnce(manifest: AnyAppManifest): Promise<ClientModule> {
-  let load = clientLoads.get(manifest);
-  if (!load) {
-    load = manifest.loadClient() as Promise<ClientModule>;
-    clientLoads.set(manifest, load);
-  }
+/**
+ * Code and texts of a game, side by side. Resolves only when both are here and the texts of every
+ * language are registered, so the game's first render never shows a raw key or a flash of
+ * English, and a later language switch needs no network. One failing part fails the whole load.
+ */
+async function loadClient(manifest: AnyAppManifest, i18n: I18n): Promise<ClientModule> {
+  const [client, texts] = await Promise.all([manifest.loadClient(), manifest.loadTexts()]);
+  registerAppNamespaces(i18n, [{ id: manifest.id, i18n: texts }]);
+  return client as ClientModule;
+}
+
+/** One load per i18n instance and manifest: fetched once, and the promise is stable. */
+const clientLoads = new WeakMap<I18n, WeakMap<AnyAppManifest, Promise<ClientModule>>>();
+function loadClientOnce(manifest: AnyAppManifest, i18n: I18n): Promise<ClientModule> {
+  let loads = clientLoads.get(i18n);
+  if (!loads) clientLoads.set(i18n, (loads = new WeakMap()));
+  let load = loads.get(manifest);
+  if (!load) loads.set(manifest, (load = loadClient(manifest, i18n)));
   return load;
 }
 
-/** Suspends until the app chunk is loaded, then renders the app. */
+/**
+ * The i18n instance itself. `useTranslation().i18n` is a new wrapper object on every language
+ * change: as a key it would load the game again and lose the round in progress.
+ */
+function useI18nInstance(): I18n {
+  return useContext(I18nContext)?.i18n ?? getI18n();
+}
+
+/** Suspends until the app's code and texts are loaded, then renders the app. */
 function AppClient({
   manifest,
   ...props
 }: AppComponentProps<unknown> & { manifest: AnyAppManifest }) {
-  const { default: Client } = use(loadClientOnce(manifest));
+  const i18n = useI18nInstance();
+  const { default: Client } = use(loadClientOnce(manifest, i18n));
   return <Client {...props} />;
 }
 
@@ -87,6 +108,7 @@ type ProgressState =
 
 function AppRunner({ manifest }: { manifest: AnyAppManifest }) {
   const { t } = useTranslation('apps');
+  const i18n = useI18nInstance();
   const { language } = useLanguage();
   const navigate = useNavigate();
   const [state, setState] = useState<ProgressState>({ status: 'loading' });
@@ -103,8 +125,8 @@ function AppRunner({ manifest }: { manifest: AnyAppManifest }) {
 
   useEffect(() => {
     let cancelled = false;
-    // Fetch the game's chunk while the progress loads (a failure shows in LoadBoundary later).
-    loadClientOnce(manifest).catch(() => undefined);
+    // Fetch the game's code and texts while the progress loads (LoadBoundary shows a failure).
+    loadClientOnce(manifest, i18n).catch(() => undefined);
     void api<ProgressResponse>(`${base}/progress`).then((res) => {
       if (cancelled) return;
       setState(
@@ -116,7 +138,7 @@ function AppRunner({ manifest }: { manifest: AnyAppManifest }) {
     return () => {
       cancelled = true;
     };
-  }, [base, manifest]);
+  }, [base, manifest, i18n]);
 
   // BUG-0044: the last submission that failed (its exact body and key). Lives as long as this
   // game is open: `AppRunner` is keyed by app id, so leaving or switching games clears it.
@@ -249,7 +271,7 @@ function HostMessage({ code, text, inline }: { code?: unknown; text?: string; in
   );
 }
 
-/** Shows `fallback` when the app chunk fails to load (offline, new deploy) or the app throws. */
+/** Shows `fallback` when code or texts fail to load (offline, new deploy) or the app throws. */
 class LoadBoundary extends Component<{ fallback: ReactNode; children: ReactNode }> {
   state = { failed: false };
 

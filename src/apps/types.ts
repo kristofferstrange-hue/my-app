@@ -9,30 +9,41 @@ import type { RoundReward } from '../shared/rewards';
  *
  * An app is one folder `src/apps/<appId>/` plus one line in `src/apps/registry.ts`:
  *
- *   manifest.ts      `defineApp({...})`: id, version, i18n keys + catalogs, server part.
+ *   manifest.ts      `defineApp({...})`: id, version, card texts, server part.
  *                    Server-safe (no React, no DOM): the Worker imports it through the registry.
  *   server.ts        `resultSchema` (Zod) + `initialProgress` + `applyResult`. Pure.
  *   client/App.tsx   default export: the game, a component taking `AppComponentProps`.
  *                    Found by convention and lazy-loaded as its own chunk (`src/apps/client.ts`).
  *   icon.svg         found by convention, bundled.
- *   i18n/en.json, i18n/nb.json   namespace `app.<id>` (more languages optional, e.g. fr.json;
- *                    every OFFERED language is required, see `appCatalogLocales`).
+ *   i18n/card.json   `{en: {title, description}, nb: {...}, fr: {...}}`: what home and admin show.
+ *                    In the main bundle, through the manifest (ADR-0007).
+ *   i18n/en.json, i18n/nb.json, i18n/fr.json   every other text of the game. Found by convention
+ *                    and loaded with the game, all languages together. NEVER import them outside
+ *                    tests: a static import puts them back in the main bundle.
+ *                    Both parts share the namespace `app.<id>`; every OFFERED language is
+ *                    required (`appCatalogLocales`).
  *
  * The client joins the definition with its client part into the documented `AppManifest`.
  */
 export type { Locale };
+
+/** One set of texts per language; every offered language is checked by the tests. */
+export type AppTexts = AppCatalogs<Record<string, unknown>>;
 
 export interface AppManifest<Result = unknown, Data = unknown> {
   /** kebab-case, stable forever (used in the DB and in URLs). */
   id: string;
   /** Bump when the shape of progress `data` changes (and add `server.migrate`). */
   version: number;
-  /** Key in the app's own i18n namespace `app.<id>`. */
+  /** Key in `card` (and so in the app's own i18n namespace `app.<id>`). */
   titleKey: string;
   descriptionKey: string;
   /** URL of the bundled SVG (`src/apps/<id>/icon.svg`). */
   icon: string;
-  i18n: AppCatalogs<Record<string, unknown>>;
+  /** `i18n/card.json`: title and description, always loaded. */
+  card: AppTexts;
+  /** The rest of the game's texts, every language at once (ADR-0007). */
+  loadTexts: () => Promise<AppTexts>;
   loadClient: () => Promise<{ default: ComponentType<AppComponentProps<Data>> }>;
   server: AppServer<Result, Data>;
 }
@@ -87,13 +98,13 @@ export interface AppComponentProps<Data> {
 }
 
 /**
- * What `src/apps/<id>/manifest.ts` exports: the server-safe part of the manifest. `icon` and
- * `loadClient` are added on the client by convention (`src/apps/client.ts`), so the Worker
- * never bundles React or game UI.
+ * What `src/apps/<id>/manifest.ts` exports: the server-safe part of the manifest. `icon`,
+ * `loadClient` and `loadTexts` are added on the client by convention (`src/apps/client.ts`), so
+ * the Worker never bundles React, game UI or game texts.
  */
 export type AppDefinition<Result = unknown, Data = unknown> = Omit<
   AppManifest<Result, Data>,
-  'icon' | 'loadClient'
+  'icon' | 'loadClient' | 'loadTexts'
 >;
 
 // Lists of apps mix Result/Data types; `applyResult` takes Result as a parameter, so a

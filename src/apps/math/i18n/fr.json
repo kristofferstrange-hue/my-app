@@ -1,6 +1,4 @@
 {
-  "title": "Maths",
-  "description": "Calcule et trouve le bon nombre.",
   "question": {
     "result": "Quel est le résultat ?",
     "missing": "Quel nombre manque ?"

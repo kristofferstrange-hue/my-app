@@ -1,6 +1,4 @@
 {
-  "title": "Le tour du monde",
-  "description": "Voyage à travers l’Europe : pays, capitales et drapeaux.",
   "question": {
     "capitalOf": "{{country}} : quelle est sa capitale ?",
     "countryOf": "{{capital}} est la capitale de quel pays ?",

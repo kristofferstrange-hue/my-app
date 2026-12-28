@@ -3,10 +3,16 @@ import { LOCALES, type AppCatalogs, type Locale } from '../../shared/i18n/locale
 import type { Catalog } from './parity';
 
 /**
- * The part of a learning-app manifest the i18n layer needs (docs/architecture.md section 4,
- * `AppManifest.id` and `AppManifest.i18n`). Every `AppManifest` satisfies this type, so the
- * registry (TASK-0007) can pass its manifests straight in.
+ * The part of a learning-app manifest the i18n layer needs at start-up (docs/architecture.md
+ * section 4): the card texts. Every `AppManifest` satisfies this type, so the registry
+ * (TASK-0007) can pass its manifests straight in.
  */
+export interface AppCardSource {
+  id: string;
+  card: AppCatalogs<Catalog>;
+}
+
+/** A game's own texts, loaded when it is opened (`AppManifest.loadTexts`, ADR-0007). */
 export interface AppCatalogSource {
   id: string;
   i18n: AppCatalogs<Catalog>;
@@ -18,8 +24,8 @@ export function appNamespace(id: string): `app.${string}` {
 }
 
 /**
- * Registers each app's catalogs as namespace `app.<id>` in every locale. Safe to call again
- * (catalogs are merged, so re-registering after a hot reload keeps working). A locale the app
+ * Registers each app's catalogs as namespace `app.<id>` in every locale. Catalogs are merged, so
+ * a game's texts join the card texts already there, and calling it again is safe. A locale the app
  * does not ship gets an empty bundle, so i18next falls back to English for that game.
  */
 export function registerAppNamespaces(i18n: I18n, apps: readonly AppCatalogSource[]): void {
@@ -29,6 +35,14 @@ export function registerAppNamespaces(i18n: I18n, apps: readonly AppCatalogSourc
       i18n.addResourceBundle(locale, ns, app.i18n[locale] ?? {}, true, true);
     }
   }
+}
+
+/** Registers title and description of every app, so home and admin never wait for a game. */
+export function registerAppCards(i18n: I18n, apps: readonly AppCardSource[]): void {
+  registerAppNamespaces(
+    i18n,
+    apps.map(({ id, card }) => ({ id, i18n: card })),
+  );
 }
 
 /** The app catalogs in the shape `checkParity` expects: `{ 'app.<id>': { en, nb } }`. */

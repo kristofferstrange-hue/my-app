@@ -1,4 +1,4 @@
-import { appCatalogLocales } from '../shared/i18n/locales';
+import { appCatalogLocales, type Locale } from '../shared/i18n/locales';
 import { APP_ID_MAX_LENGTH, APP_ID_PATTERN, type AnyAppDefinition } from './types';
 
 /** Looks up a dotted key (`round.title`) in a nested catalog. */
@@ -12,12 +12,21 @@ function hasKey(catalog: Record<string, unknown>, key: string): boolean {
 }
 
 /**
- * Problems with a list of app definitions plus the ids that have a client and an icon. Pure, so
+ * Problems with a list of app definitions plus what was found on disk for each id: a client, an
+ * icon and the languages with a text file (`i18n/<locale>.json`). Pure, so
  * the registry test can run it on the real registry and on broken examples. Empty means fine.
  */
 export function checkApps(
   apps: readonly AnyAppDefinition[],
-  { clientIds, iconIds }: { clientIds: ReadonlySet<string>; iconIds: ReadonlySet<string> },
+  {
+    clientIds,
+    iconIds,
+    textLocales,
+  }: {
+    clientIds: ReadonlySet<string>;
+    iconIds: ReadonlySet<string>;
+    textLocales: ReadonlyMap<string, ReadonlySet<Locale>>;
+  },
 ): string[] {
   const problems: string[] = [];
   const seen = new Set<string>();
@@ -29,11 +38,13 @@ export function checkApps(
     seen.add(id);
     if (!Number.isInteger(app.version) || app.version < 1)
       problems.push(`${id}: version must be a whole number >= 1`);
-    for (const locale of appCatalogLocales(app.i18n)) {
-      const catalog = app.i18n[locale] ?? {};
+    for (const locale of appCatalogLocales(app.card)) {
+      const catalog = app.card[locale] ?? {};
       for (const key of [app.titleKey, app.descriptionKey]) {
         if (!hasKey(catalog, key)) problems.push(`${id}: "${key}" is missing in ${locale}`);
       }
+      if (!textLocales.get(id)?.has(locale))
+        problems.push(`${id}: no src/apps/${id}/i18n/${locale}.json`);
     }
     if (!clientIds.has(id)) problems.push(`${id}: no src/apps/${id}/client/App.tsx`);
     if (!iconIds.has(id)) problems.push(`${id}: no src/apps/${id}/icon.svg`);

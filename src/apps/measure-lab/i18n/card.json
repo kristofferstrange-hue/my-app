@@ -1,0 +1,14 @@
+{
+  "en": {
+    "title": "Measuring lab",
+    "description": "Convert and compare metres, grams, litres and minutes."
+  },
+  "nb": {
+    "title": "Målelaben",
+    "description": "Gjør om og sammenlign meter, gram, liter og minutter."
+  },
+  "fr": {
+    "title": "Le labo des mesures",
+    "description": "Convertis et compare des mètres, des grammes, des litres et des minutes."
+  }
+}

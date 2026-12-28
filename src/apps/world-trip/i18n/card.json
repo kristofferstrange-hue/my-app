@@ -1,0 +1,14 @@
+{
+  "en": {
+    "title": "World trip",
+    "description": "Travel through Europe: countries, capitals and flags."
+  },
+  "nb": {
+    "title": "Jorden rundt",
+    "description": "Reis gjennom Europa: land, hovedsteder og flagg."
+  },
+  "fr": {
+    "title": "Le tour du monde",
+    "description": "Voyage à travers l’Europe : pays, capitales et drapeaux."
+  }
+}

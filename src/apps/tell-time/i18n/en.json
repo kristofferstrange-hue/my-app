@@ -1,6 +1,4 @@
 {
-  "title": "Tell the time",
-  "description": "Read the clock and pick the right time.",
   "clock": {
     "label": "Analog clock",
     "hourHand": "hour",

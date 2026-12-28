@@ -1,6 +1,4 @@
 {
-  "title": "Jorden rundt",
-  "description": "Reis gjennom Europa: land, hovedsteder og flagg.",
   "question": {
     "capitalOf": "Hva er hovedstaden i {{country}}?",
     "countryOf": "{{capital}} er hovedstaden i ...?",

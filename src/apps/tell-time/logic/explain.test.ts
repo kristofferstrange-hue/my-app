@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createI18n } from '../../../client/i18n';
+import { createI18n } from '../../test-i18n';
 import { explanationSentences } from '../client/Explanation';
 import en from '../i18n/en.json';
 import nb from '../i18n/nb.json';

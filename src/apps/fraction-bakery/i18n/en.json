@@ -1,6 +1,4 @@
 {
-  "title": "Fraction bakery",
-  "description": "Cut pizzas and bars into slices and learn fractions.",
   "question": {
     "name": "What fraction is coloured?",
     "pick": "Which picture shows {{fraction}}?",

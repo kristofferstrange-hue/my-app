@@ -1,6 +1,4 @@
 {
-  "title": "Pattern hunt",
-  "description": "Find what comes next in the pattern.",
   "question": "What comes next?",
   "questionMissing": "What is missing?",
   "say": {

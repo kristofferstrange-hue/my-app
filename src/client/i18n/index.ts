@@ -10,18 +10,24 @@ import {
   toLocale,
   type Locale,
 } from '../../shared/i18n/locales';
-import { registerAppNamespaces, type AppCatalogSource } from './apps';
+import { registerAppCards, type AppCardSource } from './apps';
 import type { UiErrorCode } from './errors';
 import { CORE_NAMESPACES, DEFAULT_NAMESPACE, coreResources } from './resources';
 
-export { appNamespace, registerAppNamespaces, type AppCatalogSource } from './apps';
+export {
+  appNamespace,
+  registerAppNamespaces,
+  type AppCardSource,
+  type AppCatalogSource,
+} from './apps';
 export { errorCodeFromBody, errorKey, type UiErrorCode } from './errors';
 
 /**
  * i18n setup for the SPA (ADR-0001, docs/architecture.md section 5).
  *
- * - `createI18n` makes a ready-to-use instance synchronously (all catalogs are bundled), so the
- *   first render is already in the right language and never flashes English.
+ * - `createI18n` makes a ready-to-use instance synchronously (core catalogs and game cards are
+ *   bundled), so the first render is already in the right language and never flashes English.
+ *   A game's own texts are added by `AppHost` before the game renders (ADR-0007).
  * - `detectInitialLocale` is the pre-login order: `lang` cookie, browser languages, `en`.
  *   After sign-in and on every reload, `SessionProvider` calls `setLanguage(i18n, user.language)`:
  *   the user setting wins (ENH-0005).
@@ -31,8 +37,8 @@ export { errorCodeFromBody, errorKey, type UiErrorCode } from './errors';
 
 export interface CreateI18nOptions {
   lng: Locale;
-  /** Learning-app catalogs to register as `app.<id>` (from the app registry, TASK-0007). */
-  apps?: readonly AppCatalogSource[];
+  /** Learning apps whose card texts to register as `app.<id>` (from the app registry). */
+  apps?: readonly AppCardSource[];
 }
 
 export function createI18n({ lng, apps = [] }: CreateI18nOptions): I18n {
@@ -50,7 +56,7 @@ export function createI18n({ lng, apps = [] }: CreateI18nOptions): I18n {
     // React already escapes text it renders.
     interpolation: { escapeValue: false },
   });
-  registerAppNamespaces(i18n, apps);
+  registerAppCards(i18n, apps);
   return i18n;
 }
 

@@ -1,0 +1,14 @@
+{
+  "en": {
+    "title": "Tell the time",
+    "description": "Read the clock and pick the right time."
+  },
+  "nb": {
+    "title": "Lær klokka",
+    "description": "Les klokka og velg riktig tid."
+  },
+  "fr": {
+    "title": "Lire l’heure",
+    "description": "Lis l’horloge et choisis la bonne heure."
+  }
+}

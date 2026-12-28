@@ -1,6 +1,4 @@
 {
-  "title": "Mønsterjakt",
-  "description": "Finn det som kommer etter i mønsteret.",
   "question": "Hva kommer etterpå?",
   "questionMissing": "Hva mangler?",
   "say": {

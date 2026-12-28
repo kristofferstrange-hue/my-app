@@ -1,6 +1,4 @@
 {
-  "title": "La boulangerie des fractions",
-  "description": "Coupe des pizzas et des barres en parts et apprends les fractions.",
   "question": {
     "name": "Quelle fraction est coloriée ?",
     "pick": "Quelle image montre {{fraction}} ?",

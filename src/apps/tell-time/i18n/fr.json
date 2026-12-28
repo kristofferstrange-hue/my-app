@@ -1,6 +1,4 @@
 {
-  "title": "Lire l’heure",
-  "description": "Lis l’horloge et choisis la bonne heure.",
   "clock": {
     "label": "Horloge à aiguilles",
     "hourHand": "heures",

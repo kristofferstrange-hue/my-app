@@ -6,7 +6,8 @@ import { App } from './App';
 import { bindDocumentLanguage, createI18n, detectInitialLocale } from './i18n';
 import './styles.css';
 
-// Each installed learning app brings its own namespace `app.<id>` (TASK-0007).
+// Name and description of each installed learning app (`app.<id>`); a game's other texts load
+// when it is opened (ADR-0007).
 const i18n = createI18n({ lng: detectInitialLocale(), apps: APP_MANIFESTS });
 bindDocumentLanguage(i18n);
 

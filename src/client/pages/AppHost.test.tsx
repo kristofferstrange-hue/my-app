@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoCounter } from '../../apps/__fixtures__/demo-counter/manifest';
 import type { DemoCounterData } from '../../apps/__fixtures__/demo-counter/server';
 import { toManifest } from '../../apps/client';
+import { gameTexts } from '../../apps/test-i18n';
 import {
   AppResultError,
   type AnyAppManifest,
@@ -103,6 +104,7 @@ describe('AppHost (/apps/:appId)', () => {
   let i18n: I18n;
   let fake: Fake;
   let loadClient: ReturnType<typeof vi.fn>;
+  let loadTexts: ReturnType<typeof vi.fn>;
   let manifest: AnyAppManifest;
   /** The props the fixture app received on its last render. */
   let seen: Props | null;
@@ -121,7 +123,13 @@ describe('AppHost (/apps/:appId)', () => {
         },
       };
     });
-    manifest = toManifest(demoCounter, loadClient as AnyAppManifest['loadClient'], '');
+    loadTexts = vi.fn(async () => gameTexts('demo-counter'));
+    manifest = toManifest(
+      demoCounter,
+      loadClient as AnyAppManifest['loadClient'],
+      '',
+      loadTexts as AnyAppManifest['loadTexts'],
+    );
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -133,21 +141,24 @@ describe('AppHost (/apps/:appId)', () => {
     vi.unstubAllGlobals();
   });
 
-  async function render(path: string, lng: 'en' | 'nb' = 'en') {
+  /** The host on a page of its own, with a fresh i18n instance (card texts only, as in main.tsx). */
+  function tree(path: string, lng: 'en' | 'nb') {
     i18n = createI18n({ lng, apps: [manifest] });
-    act(() =>
-      root.render(
-        <I18nextProvider i18n={i18n}>
-          <MemoryRouter initialEntries={[path]}>
-            <Routes>
-              <Route path={HOME_PATH} element={<p>home page</p>} />
-              <Route path={APP_PATH} element={<AppHost apps={[manifest]} />} />
-            </Routes>
-            <Where />
-          </MemoryRouter>
-        </I18nextProvider>,
-      ),
+    return (
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path={HOME_PATH} element={<p>home page</p>} />
+            <Route path={APP_PATH} element={<AppHost apps={[manifest]} />} />
+          </Routes>
+          <Where />
+        </MemoryRouter>
+      </I18nextProvider>
     );
+  }
+
+  async function render(path: string, lng: 'en' | 'nb' = 'en') {
+    act(() => root.render(tree(path, lng)));
     // Done when nothing is loading any more (progress fetched, chunk imported or failed).
     await waitUntil(() => !container.querySelector('[aria-busy="true"]'));
   }
@@ -172,10 +183,60 @@ describe('AppHost (/apps/:appId)', () => {
   it('lazy-loads the app only when its route is opened', async () => {
     await render(HOME_PATH);
     expect(loadClient).not.toHaveBeenCalled();
+    expect(loadTexts).not.toHaveBeenCalled();
     act(() => root.unmount());
     root = createRoot(container);
     await render('/apps/demo-counter');
     expect(loadClient).toHaveBeenCalledTimes(1);
+    expect(loadTexts).toHaveBeenCalledTimes(1);
+  });
+
+  describe('game texts load with the game (ENH-0061)', () => {
+    it('shows the title and "loading", never a raw key, until the texts are here', async () => {
+      let arrive!: () => void;
+      loadTexts.mockImplementation(
+        () => new Promise((resolve) => (arrive = () => resolve(gameTexts('demo-counter')))),
+      );
+      act(() => root.render(tree('/apps/demo-counter', 'nb')));
+      await waitUntil(() => fake.calls.length > 0 && loadClient.mock.settledResults.length > 0);
+      await settle();
+      // The code and the progress are here, the texts are not: no game yet.
+      expect(loadClient).toHaveBeenCalledTimes(1);
+      expect(seen).toBeNull();
+      expect(container.querySelector('h1')?.textContent).toBe('Demoteller');
+      expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+      arrive();
+      await waitUntil(() => !container.querySelector('[aria-busy="true"]'));
+      expect(button('Spill en runde')).toBeTruthy();
+    });
+
+    it('texts that fail to load show "did not load" with a way home, not raw keys', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      loadTexts.mockRejectedValue(new TypeError('Failed to fetch dynamically imported module'));
+      await render('/apps/demo-counter');
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain("didn't load");
+      expect(container.querySelector('a')?.getAttribute('href')).toBe('/');
+      expect(seen).toBeNull();
+      expect(container.querySelector('[data-testid="demo-counter"]')).toBeNull();
+      log.mockRestore();
+    });
+
+    it('switching to every language mid-round keeps the round and loads nothing more', async () => {
+      await render('/apps/demo-counter');
+      await act(async () => button('Answer one').click());
+      for (const [language, answer] of [
+        ['Norsk (bokmål)', 'Svar på én'],
+        ['Français', 'Répondre à une'],
+        ['English', 'Answer one'],
+      ] as const) {
+        await act(async () => button(language).click());
+        await settle();
+        expect(button(answer)).toBeTruthy();
+        expect(container.querySelector('[data-testid="demo-answered"]')?.textContent).toBe('1');
+      }
+      expect(loadTexts).toHaveBeenCalledTimes(1);
+      document.cookie = 'lang=; Path=/; Max-Age=0';
+    });
   });
 
   it('renders the app with locale, the loaded progress, submitResult and exit', async () => {
@@ -547,7 +608,7 @@ describe('AppHost (/apps/:appId)', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const failing: AnyAppManifest['loadClient'] = () =>
       Promise.reject(new TypeError('Failed to fetch dynamically imported module'));
-    manifest = toManifest(demoCounter, failing, '');
+    manifest = toManifest(demoCounter, failing, '', async () => gameTexts('demo-counter'));
     await render('/apps/demo-counter');
     expect(container.querySelector('[role="alert"]')?.textContent).toContain("didn't load");
     expect(container.querySelector('a')?.getAttribute('href')).toBe('/');

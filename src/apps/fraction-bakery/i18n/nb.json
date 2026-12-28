@@ -1,6 +1,4 @@
 {
-  "title": "Brøkbakeriet",
-  "description": "Del pizzaer og plater i biter og lær brøk.",
   "question": {
     "name": "Hvilken brøk er farget?",
     "pick": "Hvilket bilde viser {{fraction}}?",

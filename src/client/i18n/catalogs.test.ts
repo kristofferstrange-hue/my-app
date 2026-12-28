@@ -16,16 +16,21 @@ import { CORE_NAMESPACES, coreResources } from './resources';
  * Reads the catalog files from disk, so a new file is covered the moment it exists:
  * - core namespaces: `src/client/i18n/<locale>/<namespace>.json`
  * - learning apps:   `src/apps/<appId>/i18n/<locale>.json` -> namespace `app.<appId>`
+ * - their cards:     `src/apps/<appId>/i18n/card.json`, all languages in one file (ADR-0007)
  * A failure message names the namespace, the key and the locale.
  */
 
 type Namespaces = Record<string, Partial<Record<Locale, Catalog>>>;
 
 const coreFiles = import.meta.glob<Catalog>('./*/*.json', { eager: true, import: 'default' });
-const appFiles = import.meta.glob<Catalog>('../../apps/*/i18n/*.json', {
-  eager: true,
-  import: 'default',
-});
+const appFiles = import.meta.glob<Catalog>(
+  ['../../apps/*/i18n/*.json', '!../../apps/*/i18n/card.json'],
+  { eager: true, import: 'default' },
+);
+const cardFiles = import.meta.glob<Partial<Record<Locale, Catalog>>>(
+  '../../apps/*/i18n/card.json',
+  { eager: true, import: 'default' },
+);
 
 function collect(files: Record<string, Catalog>, pattern: RegExp, prefix: string): Namespaces {
   const out: Namespaces = {};
@@ -43,6 +48,9 @@ function collect(files: Record<string, Catalog>, pattern: RegExp, prefix: string
 
 const core = collect(coreFiles, /^\.\/(?<locale>[^/]+)\/(?<ns>[^/]+)\.json$/, '');
 const apps = collect(appFiles, /\/apps\/(?<ns>[^/]+)\/i18n\/(?<locale>[^/]+)\.json$/, 'app.');
+const cards: Namespaces = Object.fromEntries(
+  Object.entries(cardFiles).map(([path, card]) => [`app.${path.split('/').at(-3)}`, card]),
+);
 
 describe('translation catalogs (release-blocking)', () => {
   it('found the core catalogs on disk', () => {
@@ -62,6 +70,31 @@ describe('translation catalogs (release-blocking)', () => {
       .sort()
       .flatMap((ns) => checkNamespaceParity(ns, apps[ns] ?? {}, appCatalogLocales(apps[ns] ?? {})));
     expect(problems, `Translation problems:\n${problems.join('\n')}`).toEqual([]);
+  });
+
+  it('app cards: every game has title and description in every offered language', () => {
+    expect(Object.keys(cards).sort()).toEqual(Object.keys(apps).sort());
+    const problems = Object.entries(cards).flatMap(([ns, card]) => {
+      const locales = appCatalogLocales(card);
+      const missing = locales.flatMap((l) =>
+        ['title', 'description']
+          .filter((key) => !(key in (card[l] ?? {})))
+          .map((key) => `${ns} card: "${key}" is missing in ${l}`),
+      );
+      return missing.length ? missing : checkNamespaceParity(`${ns} card`, card, locales);
+    });
+    expect(problems, `Translation problems:\n${problems.join('\n')}`).toEqual([]);
+  });
+
+  it('app cards: each text has one home (card.json or <locale>.json, not both)', () => {
+    const twice = Object.entries(cards).flatMap(([ns, card]) =>
+      LOCALES.flatMap((l) =>
+        Object.keys(card[l] ?? {})
+          .filter((key) => key in (apps[ns]?.[l] ?? {}))
+          .map((key) => `${ns}: "${key}" is in card.json and ${l}.json`),
+      ),
+    );
+    expect(twice).toEqual([]);
   });
 
   it('offers only supported languages, English first', () => {

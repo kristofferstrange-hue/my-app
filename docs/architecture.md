@@ -245,8 +245,10 @@ src/apps/tell-time/
   logic/             # pure game logic (question generation, clock math, wording), unit-tested
   client/App.tsx     # default export: React component implementing AppComponentProps
   client/…           # app-specific components (AnalogClock, DigitalClock, …)
-  i18n/en.json
+  i18n/card.json     # title + description in every language, in the main bundle
+  i18n/en.json       # every other text, loaded with the game (nb.json and fr.json too)
   i18n/nb.json
+  i18n/fr.json
   *.test.ts
 ```
 
@@ -254,11 +256,18 @@ Contract (`src/apps/types.ts`). How the files are found differs from the first d
 ([ADR-0004](adr/0004-app-manifest-split.md), TASK-0007):
 
 - `manifest.ts` exports a **server-safe** `AppDefinition`, made with `defineApp({...})`. It is
-  the `AppManifest` below without `icon` and `loadClient`. The Worker imports every manifest
+  the `AppManifest` below without `icon`, `loadClient` and `loadTexts`. The Worker imports every manifest
   through the registry, so a manifest must never import React or the game UI.
 - `src/apps/client.ts` (browser bundle only) finds `client/App.tsx` and `icon.svg` **by file name**
   with `import.meta.glob`, and joins them with the definition into the full `AppManifest`. Vite
   emits each `client/App.tsx` as its own chunk, loaded the first time `/apps/<id>` opens.
+- **Texts** ([ADR-0007](adr/0007-game-texts-load-with-the-game.md), ENH-0061). The manifest imports
+  only `i18n/card.json` (`{en: {title, description}, nb: {...}, fr: {...}}`). `client.ts` finds
+  `i18n/{en,nb,fr}.json` by file name, and `loadTexts()` fetches all languages of one game together.
+  `AppHost` waits for code and texts, registers the texts as `app.<id>` (merged with the card) and
+  only then renders the game. Never import the big files statically in app code: that puts them back
+  in the main bundle (`src/apps/registry.test.ts` checks it). A game's tests use `createI18n` from
+  `src/apps/test-i18n.ts`, which registers the full texts.
 - Import `z` from `src/shared/zod`, never from `'zod'`. That module sets `jitless`, because Zod's
   default `new Function` probe is a CSP violation in the browser. `src/apps/conventions.test.ts`
   enforces the import.
@@ -279,7 +288,8 @@ export interface AppManifest<Result = unknown, Data = unknown> {
   titleKey: string;           // key in the app's own i18n namespace "app.<id>"
   descriptionKey: string;
   icon: string;               // path to a bundled SVG
-  i18n: Record<Locale, Record<string, unknown>>;
+  card: AppTexts;             // i18n/card.json: title + description per language
+  loadTexts: () => Promise<AppTexts>;  // the other texts, all languages at once
   loadClient: () => Promise<{ default: ComponentType<AppComponentProps<Data>> }>;
   server: AppServer<Result, Data>;
 }
@@ -508,8 +518,8 @@ later, "set the clock" modes.
 ## 5. i18n approach
 
 - `i18next` + `react-i18next`. Core namespaces are in `src/client/i18n/<locale>/*.json` and are
-  listed in `src/client/i18n/resources.ts`. Each app namespace `app.<id>` is registered from its
-  manifest when the registry loads.
+  listed in `src/client/i18n/resources.ts`. Each app namespace `app.<id>` starts with the card texts
+  from its manifest; the game's other texts join it when the game is opened (section 4).
 - Core namespaces:
 
   | Namespace | Contents | Status |

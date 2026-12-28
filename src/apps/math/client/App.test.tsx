@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createI18n } from '../../../client/i18n';
+import { createI18n } from '../../test-i18n';
 import type { AppProgress, SubmitResultResponse } from '../../types';
 import { answerOf, makeRound, seededRng } from '../logic/problems';
 import { math } from '../manifest';

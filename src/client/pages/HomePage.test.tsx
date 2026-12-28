@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import type { i18n as I18n } from 'i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoCounter } from '../../apps/__fixtures__/demo-counter/manifest';
+import { gameTexts } from '../../apps/test-i18n';
 import { toManifest } from '../../apps/client';
 import type { AnyAppManifest, AppsListResponse } from '../../apps/types';
 import type { MeUser } from '../../shared/auth';
@@ -118,6 +119,7 @@ describe('HomePage (ENH-0004)', () => {
       demoCounter,
       () => import('../../apps/__fixtures__/demo-counter/client/App'),
       ICON,
+      async () => gameTexts('demo-counter'),
     );
     container = document.createElement('div');
     document.body.appendChild(container);

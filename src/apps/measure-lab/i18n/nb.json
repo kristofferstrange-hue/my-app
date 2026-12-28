@@ -1,6 +1,4 @@
 {
-  "title": "Målelaben",
-  "description": "Gjør om og sammenlign meter, gram, liter og minutter.",
   "question": {
     "convert": "Hvor mye er {{amount}} i {{unit}}?",
     "compare": "Hva er mest?"
