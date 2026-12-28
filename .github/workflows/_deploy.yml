@@ -5,6 +5,11 @@
 #   -> admin setup code (only while zero admins) -> resolve workers.dev URL -> wait until
 #   reachable -> smoke suite
 #
+# BUG-0045: logs, step names, summaries and artifacts of this public repo are public, so the app's
+# address must not show in any of them. cf-deploy.mjs masks it. Masks last for one job, and GitHub
+# drops job outputs that contain a masked value, so never pass the URL between jobs: each job runs
+# `cf-deploy.mjs url` itself. Never put it in a `name:`. scripts/cf-deploy-mask.test.mjs checks.
+#
 # Everything Cloudflare-side is provisioned automatically and idempotently by
 # .github/scripts/cf-deploy.mjs. The only inputs are the repo secrets CLOUDFLARE_API_TOKEN and
 # CLOUDFLARE_ACCOUNT_ID. No GitHub environments or repo variables are needed. See ADR-0002 and
@@ -27,10 +32,6 @@ on:
         required: false
       CLOUDFLARE_ACCOUNT_ID:
         required: false
-    outputs:
-      url:
-        description: Public URL of the deployed Worker
-        value: ${{ jobs.deploy.outputs.url }}
 
 permissions:
   contents: read
@@ -46,7 +47,6 @@ jobs:
     # Deliberately no `environment:`. Secrets are repository secrets; production is gated by the
     # explicit-trigger guard in deploy-production.yml, so nothing has to be pre-created in GitHub.
     outputs:
-      url: ${{ steps.url.outputs.url }}
       version: ${{ steps.build.outputs.version }}
     env:
       TARGET_ENV: ${{ inputs.environment }}
@@ -187,7 +187,7 @@ jobs:
             if curl -fsS -o /dev/null --max-time 10 "$URL/"; then echo "Up after $i attempt(s)"; exit 0; fi
             sleep 10
           done
-          echo "::error::$URL did not respond with 2xx within 6 minutes"; exit 1
+          echo "::error::The $TARGET_ENV site did not respond with 2xx within 6 minutes"; exit 1
 
   # TASK-0045: the smoke job runs in the official Playwright image, which already contains
   # Chromium and its system libraries, so it never runs apt (a slow Ubuntu mirror cancelled the
@@ -195,12 +195,14 @@ jobs:
   # scripts/playwright-image.test.mjs (part of `npm test`, so CI and the deploy gate) fails on
   # drift, e.g. when dependabot bumps Playwright. Bump both together.
   # Separate job from `deploy`: "Re-run failed jobs" on a failed smoke re-runs only this job and
-  # never redeploys (it reuses the deploy job's url/version outputs).
+  # never redeploys (it reuses the deploy job's version output).
   smoke:
     name: Smoke test ${{ inputs.environment }}
     needs: deploy
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      TARGET_ENV: ${{ inputs.environment }}
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
     steps:
@@ -219,20 +221,28 @@ jobs:
             echo "::warning::No smoke specs in e2e/smoke/ yet (TASK-0003). Only reachability was checked."
             echo "present=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Run smoke suite against ${{ needs.deploy.outputs.url }}
+      # Read-only. Finds the address again and masks it for this job (see the top of this file).
+      - name: Resolve public URL
+        id: url
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node .github/scripts/cf-deploy.mjs url --env "$TARGET_ENV"
+      - name: Run smoke suite
         if: steps.specs.outputs.present == 'true'
         env:
-          BASE_URL: ${{ needs.deploy.outputs.url }}
+          BASE_URL: ${{ steps.url.outputs.url }}
+          # No colour codes: one in the middle of the address would hide it from the mask.
+          FORCE_COLOR: '0'
           # E2E_ENV=production makes write specs skip (e2e/helpers/env.ts).
           E2E_ENV: ${{ inputs.environment }}
           # Same version string the build baked in (deploy job output, so no git needed in the
           # container); the smoke suite checks /api/health reports it.
           EXPECTED_VERSION: ${{ needs.deploy.outputs.version }}
-        run: npm run test:smoke
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-report-smoke-${{ inputs.environment }}
-          path: playwright-report/
-          retention-days: 14
+        run: |
+          # Without BASE_URL Playwright would start and test a local server, and pass.
+          case "$BASE_URL" in https://?*) ;; *)
+            echo "::error::No address to test, so the smoke suite did not run"; exit 1;; esac
+          npm run test:smoke
+      # Deliberately no Playwright report upload: artifacts are never masked, and traces hold the
+      # address. The masked log above is the evidence of a failure.
