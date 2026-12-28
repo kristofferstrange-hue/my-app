@@ -42,11 +42,11 @@ Blockers / needs from human: none. For the tech-lead: the item's text "Tell your
 Retro note: the property tests that take 5 s or more under load make `npm test` unreliable when several agents share the machine.
 
 ## Handoff — tech-lead — ENH-0023, BUG-0048 (review and merge)
-Outcome: merged to main as bafa212, both in-test. Deploy staging 52343865005 and CI 52343865094: running when this was written. Main owner: tech-lead.
+Outcome: merged to main as bafa212, both in-test. Deploy staging 52343865005 (smoke 11/11, address count 0) and CI 52343865094: green.
 Review: the card gets only id, username and role, never the PIN; the form empties after submit. One status region, text only, always on the page; Close is outside it and gets the focus, and closing moves the focus on. Checked in the DOM and with axe, not with a real screen reader.
 Changed at merge: neutral text for a new Grown-up (`card.createdAdmin`, en/nb/fr), with unit and large-text e2e tests; criterion corrected; French string in french-check.md; CHANGELOG and log conflicts resolved (both sides kept).
 Tests: lint and typecheck ok; client unit tests 393/393; e2e admin, requests, report, a11y, layout, language on 3 projects: 241 passed, 2 skipped. Branch CI 52341296931 green, 2131 unit tests.
-New backlog items: TASK-0067. A Fraction bakery test takes 4.2 s of the 5 s limit in CI too.
+New backlog items: TASK-0067, closed as a duplicate of TASK-0068 (a Fraction bakery test takes 4.2 s of the 5 s limit in CI too).
 Blockers / needs from human: none.
 Retro note: a background e2e run reported success although no admin spec had run (missing browser build); read the pass count, not the exit status.
 
@@ -72,3 +72,10 @@ Note: with the default 5 s limit, the Fraction bakery test "every level: 10 diff
 New backlog items: none.
 Blockers / needs from human: none.
 Retro note: Property tests over many seeds sit close to the 5 s limit; four agents on 4 cores push them over it.
+
+## Handoff — tech-lead — ENH-0059 (review and merge)
+Outcome: merged to main as 2b33bd5, in-test. Deploy staging 52347341558 and CI 52347341384: running when this was written. Main owner: tech-lead.
+Review: one CSS size plus tests; nothing else in Tell the time changes. CHANGELOG and log conflicts resolved, both sides kept.
+Tests on the merge result: lint and typecheck ok; e2e tell-time, layout, language on 3 projects 219/219. Branch CI 52341483608 green.
+New backlog items: none. Blockers / needs from human: none.
+Retro note: none.
