@@ -16,6 +16,7 @@ One line per done backlog item, ending with its ID.
 ### Changed
 
 - Match the clock: the digital time you have to find is now big (56 px, it was as small as normal text) and still fits on one line on a small phone with large text. ENH-0059
+- Updated hono (4.13.26, fixes a low-severity advisory in a part we do not use), wrangler and the other Cloudflare tools, the React types and the Node setup step in CI. Dependabot no longer offers four majors we have postponed; security updates still come. Developers only. TASK-0065
 
 ### Fixed
 
