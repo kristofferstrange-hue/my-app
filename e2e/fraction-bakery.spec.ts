@@ -3,6 +3,7 @@ import {
   choiceKey,
   compareTypeOf,
   gcd,
+  HUNDREDTHS,
   hundredthsOf,
   isHundredKind,
   isDecimalKind,
@@ -10,6 +11,7 @@ import {
   isSwapped,
   KINDS,
   makeRound,
+  PERCENT_BASES,
   questionKey,
   sameValue,
   seededRng,
@@ -48,6 +50,7 @@ import { expectWholeWords } from './helpers/words';
  * ENH-0049: levels 6-7 (percent and decimals) add every new kind, and pinned fractions for every
  * string variant: 1/100 ("1 square ... 1 hundredth", "0,01 is 1 hundredth", the 0,1 slip "not 10
  * hundredths"), 1/10 (the 0,01 slip "not 1 hundredth"), and the level-down line that names level 6.
+ * BUG-0047: every plural tenths/hundredths slip, both ways, has its own round at 320 px / 200%.
  */
 
 test.skip(isProductionTarget(), 'plays rounds (writes progress)');
@@ -219,7 +222,7 @@ const toAnswer = (q: AskedQuestion, chosen: Choice, ms = 2000) => ({
 /** Perfect rounds through the API (scored as usual) until the kid is on `target`. */
 async function levelUpTo(page: Page, from: number, target: number) {
   let level = from;
-  for (let i = 0; i < 10 && level < target; i++) {
+  for (let i = 0; i < 14 && level < target; i++) {
     const answers = makeRound(level, seededRng(2000 + i)).map((q) =>
       toAnswer(
         q,
@@ -375,7 +378,7 @@ interface Case {
   shape: Shape;
   compare?: CompareType;
   blank?: Blank;
-  /** ENH-0049: this exact fraction (`1/100`), or any in hundredths (`/100`). */
+  /** ENH-0049: exactly this fraction (`1/100`, never 41/100), or any in hundredths (`/100`). */
   frac?: string;
 }
 
@@ -407,6 +410,16 @@ const CASES: Case[] = [
   { level: 7, kind: 'fromPercent', shape: 'bar', frac: '/100' },
 ];
 
+/**
+ * BUG-0047: every decimal question whose tenths/hundredths slip is plural ("Not 6 hundredths: that
+ * is 0.06."), both ways, from the game's own fractions.
+ */
+const SLIP_CASES: Case[] = (['toDecimal', 'fromDecimal'] as const).flatMap((kind) =>
+  [...PERCENT_BASES, ...HUNDREDTHS]
+    .filter((f) => (slipOf(hundredthsOf(f)) ?? 1) > 1)
+    .map((f) => ({ level: 7, kind, shape: 'bar' as const, frac: `${f.n}/${f.d}` })),
+);
+
 const label = (c: Case) =>
   `L${c.level} ${c.kind}:${c.shape}${c.compare ? `:${c.compare}` : ''}${c.blank ? `:${c.blank}` : ''}${c.frac ? `:${c.frac}` : ''}`;
 
@@ -425,8 +438,10 @@ function seedFor(c: Case): { seed: number; q: AskedQuestion } {
       if (q.kind !== c.kind || q.shape !== c.shape) continue;
       if (c.compare && compareTypeOf(q) !== c.compare) continue;
       if (c.blank && q.blank !== c.blank) continue;
-      if (c.frac && !`${q.n}/${q.d}`.endsWith(c.frac)) continue;
-      if (c.frac && c.frac.startsWith('/') && strict && q.n < 10) continue; // two digits
+      if (c.frac?.startsWith('/')) {
+        if (`/${q.d}` !== c.frac) continue;
+        if (strict && q.n < 10) continue; // two digits
+      } else if (c.frac && `${q.n}/${q.d}` !== c.frac) continue;
       if (isHundredKind(c.kind)) return { seed, q };
       if (strict && c.kind !== 'half' && c.kind !== 'compare' && cut(q) !== finest) continue;
       return { seed, q };
@@ -534,6 +549,14 @@ async function checkCase(page: Page, lang: Lang, c: Case, width: number, large: 
     await expect(why.getByTestId('fb-why-line')).toHaveCount(keys.length);
     for (const [i, key] of keys.entries()) {
       await expect(why.getByTestId('fb-why-line').nth(i)).toHaveAttribute('data-line', key);
+    }
+    if (keys.includes('slip')) {
+      const slip = why.locator('[data-line="slip"]');
+      await expect(slip).toBeVisible();
+      await expectWholeWords(page, `${what} slip`, '.fb-why [data-line="slip"]');
+      // BUG-0047: smaller only with large text on a narrow phone; 1.125rem bold otherwise.
+      if (!large) await expect(slip).toHaveCSS('font-size', '18px');
+      await expect(slip).toHaveCSS('font-weight', '700');
     }
     await expectWholeWords(page, `${what} chain`, '.fb-chain');
     await expectPicturesBig(page, `${what} bar`, '.fb-why .fb-hundred');
@@ -652,6 +675,22 @@ for (const vp of VIEWPORTS) {
     }
   });
 }
+
+test.describe('fraction bakery: every plural decimal slip at 320 px / 200% text (BUG-0047)', () => {
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+  test.setTimeout(240_000);
+
+  for (const lang of LANGS) {
+    test(`${lang}: the slip line keeps whole words`, async ({ page, pageErrors }, testInfo) => {
+      test.skip(testInfo.project.name !== 'mobile-chromium', 'runs once, in mobile-chromium');
+      expect(SLIP_CASES.length).toBeGreaterThan(0);
+      await newKid(page, `fbslip${lang}`, lang);
+      await levelUpTo(page, 1, 7);
+      for (const c of SLIP_CASES) await checkCase(page, lang, c, 320, true);
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});
 
 // BUG-0022, BUG-0030: "Got it" in the page flow after the explanation, at 320/200 and 375 x 667.
 describeGotIt({ id: 'fraction-bakery', p: 'fb', picture: '.fb-question' });
