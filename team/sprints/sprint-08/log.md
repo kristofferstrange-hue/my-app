@@ -19,3 +19,14 @@ Only provable on staging: GitHub shows `***` everywhere (count 0), the address l
 New backlog items: none filed. Proposed: the address is also written in 36 tracked files (docs/release-notes/ and team/), so masking logs alone does not hide it.
 Blockers / needs from human: none for the merge. Decision needed on those files, together with the one on old deploy logs.
 Retro note: Searching the repo itself for the address, not only the logs, showed the bigger leak.
+
+## Handoff — tech-lead — BUG-0045 (review and merge)
+Outcome: done, in-test. Merged to main as ed455bd without changes to the branch.
+Review: the address is masked before any other output, also on error paths. The Cloudflare secrets reach only the smoke job's lookup step; Playwright runs in a later step without them. Admin-code guard unchanged. Losing the smoke report is acceptable: the masked log still names the failing spec, and the specs can be rerun locally.
+Proof: Deploy staging 52340109137 green. Address count in all job logs, step names and annotations: 0 (the same count on old run 50143992615: 5). No artifacts. Smoke 11/11 against staging, health version ed455bd.
+Not checked: the job summary page cannot be fetched from the cloud session. By code it only gets D1, pepper and admin-code lines.
+Tests: lint, typecheck, test:scripts 91/91 on the merge result. CI 52340109096: running when this was written.
+Open for QA: the run summary, the next Uptime run on this code, and the same count after the next production deploy.
+New backlog items: none.
+Blockers / needs from human: none.
+Retro note: running the count on an old run first showed that a 0 means something.
