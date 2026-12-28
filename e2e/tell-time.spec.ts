@@ -1163,6 +1163,60 @@ async function expectClocksAtLeast(page: Page, label: string, min: number) {
   for (const size of boxes) expect(size, `${label}: clock size`).toBeGreaterThanOrEqual(min);
 }
 
+/**
+ * ENH-0059: the digital time is `px` big, on one line, inside its box, and the box is on screen.
+ */
+async function expectDigitalTime(page: Page, label: string, px: number) {
+  const box = page.getByTestId('tt-digital');
+  const m = await box.evaluate((el) => {
+    type Rect = { left: number; right: number; height: number };
+    const win = globalThis as unknown as {
+      document: {
+        documentElement: { clientWidth: number };
+        createRange(): { selectNodeContents(n: unknown): void; getClientRects(): ArrayLike<Rect> };
+      };
+      getComputedStyle(e: unknown): Record<'fontSize' | 'lineHeight' | 'paddingTop', string>;
+    };
+    const range = win.document.createRange();
+    range.selectNodeContents(el);
+    const text = Array.from(range.getClientRects());
+    const b = (el as unknown as { getBoundingClientRect(): Rect }).getBoundingClientRect();
+    const css = win.getComputedStyle(el);
+    return {
+      font: parseFloat(css.fontSize),
+      lines: (b.height - 2 * parseFloat(css.paddingTop)) / parseFloat(css.lineHeight),
+      box: { left: b.left, right: b.right },
+      text: {
+        left: Math.min(...text.map((r) => r.left)),
+        right: Math.max(...text.map((r) => r.right)),
+      },
+      screen: win.document.documentElement.clientWidth,
+    };
+  });
+  expect(m.font, `${label}: digital time font size`).toBeCloseTo(px, 1);
+  expect(m.lines, `${label}: digital time on one line`).toBeCloseTo(1, 1);
+  expect(m.text.left, `${label}: digital time inside its box`).toBeGreaterThanOrEqual(m.box.left);
+  expect(m.text.right, `${label}: digital time inside its box`).toBeLessThanOrEqual(m.box.right);
+  expect(m.box.left, `${label}: digital box on screen`).toBeGreaterThanOrEqual(0);
+  expect(m.box.right, `${label}: digital box on screen`).toBeLessThanOrEqual(m.screen);
+}
+
+test.describe('tell the time: the digital time is big (ENH-0059)', () => {
+  test.skip(!isLocalTarget(), 'creates a kid in the local database');
+  test.describe.configure({ timeout: SEEDED_TIMEOUT_MS });
+
+  let kid: { username: string } | undefined;
+  test.afterEach(() => deleteKid(kid));
+
+  test('56 px with normal text on this device; the question keeps its size', async ({ page }) => {
+    kid = await newKid(page, 'tt-dig', 'en');
+    await openMatch(page, MATCH.en, MATCH_SEED_BASE, 1);
+    await expectDigitalTime(page, 'normal text', 56);
+    await expect(page.locator('.tt-question')).toHaveCSS('font-size', '18px');
+    await noSidewaysScroll(page, 'normal text');
+  });
+});
+
 test.describe('tell the time: mode picker (ENH-0011)', () => {
   test.skip(!isLocalTarget(), 'creates a kid in the local database');
   test.describe.configure({ timeout: SEEDED_TIMEOUT_MS });
@@ -1337,6 +1391,7 @@ test.describe('tell the time: Match the clock at 320 px / 200% text, fixed round
   /** The question screen: clocks fit (2 x 2, or 1 column rather than < 120 px), whole words. */
   async function checkQuestion(page: Page, label: string) {
     await expect(page.locator('.tt-clock-option')).toHaveCount(4);
+    await expectDigitalTime(page, label, 57.6); // 18vw of 320 px (ENH-0059)
     await expectButtonsFit(page, label, '.tt-clock-option', 320);
     await expectClocksAtLeast(page, label, 120);
     await expectWholeWords(page, `${label} question`, '.tt-question');

@@ -504,8 +504,9 @@
   border-radius: 1rem;
   background: #1e293b;
   color: #fde047;
-  /* ENH-0055: was hidden by the global `.hello p`; kids have always seen 1.125rem (designed: clamp(2.5rem, 12vw, 3.5rem)). */
-  font-size: 1.125rem;
+  /* ENH-0059: 56 px with normal text. Capped by the screen width, so "23:55" stays on one line
+     inside its box on a 320 px phone with 200% text (57.6 px there). */
+  font-size: min(3.5rem, 18vw);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.05em;

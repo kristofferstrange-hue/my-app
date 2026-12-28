@@ -9,6 +9,10 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Changed
+
+- Match the clock: the digital time you have to find is now big (56 px, it was as small as normal text) and still fits on one line on a small phone with large text. ENH-0059
+
 ## [0.14.0] - 2026-12-26
 
 Released from `231cf7a` (Deploy production run 51945045403). Migrations 0008 and 0009 (additive);
