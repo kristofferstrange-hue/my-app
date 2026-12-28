@@ -560,6 +560,19 @@ describe('Admin console (/admin, ENH-0007)', () => {
       expect(document.activeElement).toBe(cardClose());
     });
 
+    it('goes away when its user is edited, so it never shows an old name or PIN reminder', async () => {
+      await renderApp('en');
+      await fillAndSubmit({ username: 'ola', pin: '4321' });
+      await click($('button[aria-label="Edit ola"]')!);
+      type($<HTMLInputElement>('dialog input[name="username"]')!, 'ola2');
+      await act(async () => {
+        $('dialog form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      });
+      await settle();
+      expect(usernames()).toContain('ola2');
+      expect(cardClose()).toBeNull();
+    });
+
     it('goes away when its user is deleted, not when another one is', async () => {
       await renderApp('en');
       await fillAndSubmit({ username: 'ola', pin: '4321' });

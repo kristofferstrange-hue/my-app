@@ -10,3 +10,13 @@ Tests: none run (no code changed). A throwaway prototype of the Robot route gene
 New backlog items: none. TASK-0065 will propose items for vite-plugin 2 and vitest 5.
 Blockers / needs from human: none blocking. Decision: delete about 200 old deploy runs that show the app's address (recommended after v0.15.0), or leave them.
 Retro note: Reading how each job passes the address on, not only where it is printed, showed that masking alone would have broken the smoke test.
+
+## Handoff — developer (dev D) — ENH-0023, BUG-0048
+Outcome: done, in review. Branch `feat/ENH-0023-child-card`, cut from 79e67c5.
+Changed: new `ChildCard.tsx`; `AdminPage`, `NewUserForm`, `AccountRequests`, `Reports` (heading only, not `useGameTitle`), `admin.css`, `admin.json` en/nb/fr, `admin-users` and `account-requests` e2e, CHANGELOG, french-check.md.
+Choices: opening the card moves the focus to Close (the Approve button is gone by then, and the card can be off screen). Editing or deleting the user removes the card.
+Tests: lint, typecheck and build green. Vitest 2131 tests: 2130 passed in one full run, plus 1 test added afterwards (AdminPage file rerun, green). Script tests 83 passed. E2e (admin-users, account-requests, report, a11y, layout, admin-progress; desktop, mobile, tablet) 181 passed, 2 skipped.
+Note: `npm test` with its normal 5 s limit was red twice on the loaded machine: timeouts in the fraction-bakery (both runs) and pattern-hunt (one run) property tests, not touched here. The green full run used `--testTimeout=60000`.
+New backlog items: none.
+Blockers / needs from human: none. For the tech-lead: the item's text "Tell your child the PIN you chose" is also shown for a new Grown-up, as the criteria say; it reads oddly there. `docs/admin-guide.md` still quotes "ola_99 can now sign in." (sprint-end docs pass).
+Retro note: the property tests that take 5 s or more under load make `npm test` unreliable when several agents share the machine.
