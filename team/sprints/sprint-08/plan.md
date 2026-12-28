@@ -4,12 +4,13 @@
 planning game, Robot route (ENH-0062). The public deploy logs stop showing the app's address (BUG-0045).
 
 Approved by the Scrum Master on 2026-12-28 under the stakeholder's standing delegation ("don't ask me, just get it done").
-Capacity 22 (sprint 07 delivered 25). Estimates are provisional until the tech lead has refined the items.
+Capacity 22 (sprint 07 delivered 25). Refined 2026-12-28: BUG-0045 went from 1 to 3 points, so 24 are committed.
+If something must go: ENH-0060 first, then TASK-0064. Order and ownership: `tech-lead-input.md`.
 
-## Committed (22 pts)
+## Committed (24 pts)
 | ID | Title | Pts |
 |---|---|---|
-| BUG-0045 | S3: deploy logs show the app address (first) | 1 |
+| BUG-0045 | S3: deploy logs show the app address (first) | 3 |
 | ENH-0062 | New game: Robot route | 5 |
 | ENH-0017 | Badges for milestones across all games | 3 |
 | ENH-0019 | Tell the time: set the clock hands myself | 3 |
