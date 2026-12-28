@@ -12,6 +12,7 @@ One line per done backlog item, ending with its ID.
 ### Added
 
 - After you create a user or approve a kid's request, the admin page shows a card with the nickname, "Kid" or "Grown-up", and a reminder to pass on the PIN (the PIN itself is never shown). It replaces the "User ... created" and "can now sign in" lines. ENH-0023
+- New game "Robot route": build a list of steps (forward, turn left, turn right) that brings a robot to its flag, press Go and watch it follow the list. 5 puzzles a round, up to 3 tries each, 5 levels; from level 4 "Do the list N times". Any route that reaches the flag counts, and after three misses one way that works is shown. Works with keyboard, touch and reduced motion. The server runs every list again itself. No migration: older builds just ignore the game. ENH-0062
 
 ### Fixed
 

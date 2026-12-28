@@ -61,7 +61,7 @@
   },
   "otto": {
     "rock": "Bel essai ! Comment le robot peut-il contourner le rocher ?",
-    "edge": "Tout près ! Où le robot doit-il tourner ?",
+    "edge": "Bel essai ! Où le robot doit-il tourner ?",
     "end": "Tu es sur la bonne voie ! Que doit faire le robot ensuite ?",
     "way": "Pas facile, celle-là ! Regardons ensemble un chemin."
   },

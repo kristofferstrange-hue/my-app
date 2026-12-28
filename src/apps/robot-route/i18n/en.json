@@ -61,7 +61,7 @@
   },
   "otto": {
     "rock": "Good try! How can the robot get around the rock?",
-    "edge": "So close! Where should the robot turn?",
+    "edge": "Good try! Where should the robot turn?",
     "end": "You are on the way! What should the robot do next?",
     "way": "That was a tricky one! Let's look at one way together."
   },

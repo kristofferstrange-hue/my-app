@@ -122,7 +122,8 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
+  /* Sides capped by the screen width, so the pills below keep whole words at 320 px / 200%. */
+  padding: 0.5rem min(0.75rem, 2vw);
   border-radius: 0.75rem;
   font-weight: 700;
   overflow-wrap: break-word;
@@ -145,17 +146,23 @@
 }
 
 .rr-points {
-  padding: 0.125rem 0.625rem;
+  padding: 0.125rem min(0.625rem, 2vw);
   border-radius: 999px;
   background: #ffffff;
   color: #14532d;
+}
+
+/* "2 in a row!" may wrap between words when the text is large and the phone small. */
+.rr-feedback .game-streak {
+  padding-inline: min(0.625rem, 2vw);
+  white-space: normal;
 }
 
 /* The add buttons: three in a row, one under the other when the words do not fit. */
 .rr-pad {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr));
   gap: 0.5rem;
 }
 
@@ -268,8 +275,8 @@
   line-height: 1.1;
 }
 
-.rr-step:hover:not(:disabled),
-.rr-times:hover:not(:disabled) {
+.rr-step:hover:not(:disabled, [aria-pressed='true']),
+.rr-times:hover:not(:disabled, [aria-pressed='true']) {
   background: #ede9fe;
 }
 

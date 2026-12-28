@@ -1027,3 +1027,72 @@ tags on the lit steps?
 | Reports | Messages | `admin:reports.heading` |  |  |
 
 Removed with ENH-0023: `admin:form.created` and `admin:requests.approved`.
+
+### Robot route (ENH-0062)
+
+New game: plan a list of steps that brings a robot to a flag. Buttons, result and level lines shared with
+Measuring lab are not repeated here. `*` = only seen in some situations.
+Checker questions: (1) Is "énigme" right for one puzzle of five? (2) Does a child understand "motif" as the
+pattern in a list of steps? (3) Is "au passage 3 de la liste" clear for "the 3rd time through the list"?
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Robot route | Le chemin du robot | `app.robot-route:title` |  |  |
+| Plan the steps that bring the robot to the flag. | Prépare les étapes qui mènent le robot au drapeau. | `app.robot-route:description` |  |  |
+| Puzzle {{n}} of {{total}} | Énigme {{n}} sur {{total}} | `app.robot-route:progress` |  |  |
+| Try {{n}} of {{max}} | Essai {{n}} sur {{max}} | `app.robot-route:try` |  |  |
+| Make a list of steps that brings the robot to the flag. Then press Go! | Fais une liste d’étapes qui mène le robot au drapeau. Puis appuie sur « C’est parti ! » | `app.robot-route:prompt.plain` |  |  |
+| The list is short, but the robot can do it many times. Find the pattern that leads to the flag! | La liste est courte, mais le robot peut la faire plusieurs fois. Trouve le motif qui mène au drapeau ! | `app.robot-route:prompt.repeat` |  |  |
+| A grid with {{size}} rows and {{size}} columns. | Une grille de {{size}} lignes et {{size}} colonnes. | `app.robot-route:grid.size` |  |  |
+| The robot is in {{cell}} and faces {{dir}}. | Le robot est à la {{cell}} et regarde vers {{dir}}. | `app.robot-route:grid.robot` |  |  |
+| The flag is in {{cell}}. | Le drapeau est à la {{cell}}. | `app.robot-route:grid.flag` |  |  |
+| Rocks: {{cells}}. | Rochers : {{cells}}. | `app.robot-route:grid.rocks` |  |  |
+| There are no rocks. | Il n’y a pas de rochers. | `app.robot-route:grid.noRocks` |  |  |
+| row {{row}}, column {{col}} | ligne {{row}}, colonne {{col}} | `app.robot-route:grid.cell` |  |  |
+| up | le haut | `app.robot-route:grid.dir.0` |  |  |
+| right | la droite | `app.robot-route:grid.dir.1` |  |  |
+| down | le bas | `app.robot-route:grid.dir.2` |  |  |
+| left | la gauche | `app.robot-route:grid.dir.3` |  |  |
+| Forward | Avance | `app.robot-route:step.F` |  |  |
+| Turn left | Tourne à gauche | `app.robot-route:step.L` |  |  |
+| Turn right | Tourne à droite | `app.robot-route:step.R` |  |  |
+| Step {{n}}: {{name}} | Étape {{n}} : {{name}} | `app.robot-route:step.named` |  |  |
+| Add a step | Ajouter une étape | `app.robot-route:pad` |  |  |
+| Your list | Ta liste | `app.robot-route:list.title` |  |  |
+| {{n}} of {{max}} steps | Étapes : {{n}} sur {{max}} | `app.robot-route:list.count` |  |  |
+| Your list is empty. Add the first step! | Ta liste est vide. Ajoute la première étape ! | `app.robot-route:list.empty` |  |  |
+| Tap a step to change the list there. | Touche une étape pour changer la liste à cet endroit. | `app.robot-route:list.tap` |  |  |
+| * New steps go in after step {{n}}. | Les nouvelles étapes vont après l’étape {{n}}. | `app.robot-route:list.after` |  |  |
+| * New steps go in first. | Les nouvelles étapes vont au début. | `app.robot-route:list.first` |  |  |
+| * The list is full. | La liste est pleine. | `app.robot-route:list.full` |  |  |
+| Remove step {{n}} | Enlever l’étape {{n}} | `app.robot-route:list.remove` |  |  |
+| Remove last step | Enlever la dernière étape | `app.robot-route:list.removeLast` |  |  |
+| Clear the list | Vider la liste | `app.robot-route:list.clear` |  |  |
+| Do the list {{n}} time | Fais la liste {{n}} fois | `app.robot-route:repeat.one` |  |  |
+| Do the list {{n}} times | Fais la liste {{n}} fois | `app.robot-route:repeat.other` |  |  |
+| Go! | C’est parti ! | `app.robot-route:go` |  |  |
+| Skip to the end | Aller à la fin | `app.robot-route:skip` |  |  |
+| Time {{n}} of {{total}} | Passage {{n}} sur {{total}} | `app.robot-route:lap` |  |  |
+| * The robot reached the flag! | Le robot est arrivé au drapeau ! | `app.robot-route:outcome.goal` |  |  |
+| * The robot bumped into a rock at step {{step}}. | Le robot a heurté un rocher à l’étape {{step}}. | `app.robot-route:outcome.rock` |  |  |
+| * The robot bumped into the edge at step {{step}}. | Le robot a heurté le bord à l’étape {{step}}. | `app.robot-route:outcome.edge` |  |  |
+| * The robot bumped into a rock at step {{step}}, time {{lap}} through the list. | Le robot a heurté un rocher à l’étape {{step}}, au passage {{lap}} de la liste. | `app.robot-route:outcome.rockLap` |  |  |
+| * The robot bumped into the edge at step {{step}}, time {{lap}} through the list. | Le robot a heurté le bord à l’étape {{step}}, au passage {{lap}} de la liste. | `app.robot-route:outcome.edgeLap` |  |  |
+| * The list ended before the robot reached the flag. | La liste s’est terminée avant le drapeau. | `app.robot-route:outcome.end` |  |  |
+| * +{{n}} route point | +{{n}} point de route | `app.robot-route:points.one` |  |  |
+| +{{n}} route points | +{{n}} points de route | `app.robot-route:points.other` |  |  |
+| * Good try! How can the robot get around the rock? | Bel essai ! Comment le robot peut-il contourner le rocher ? | `app.robot-route:otto.rock` |  |  |
+| * Good try! Where should the robot turn? | Bel essai ! Où le robot doit-il tourner ? | `app.robot-route:otto.edge` |  |  |
+| * You are on the way! What should the robot do next? | Tu es sur la bonne voie ! Que doit faire le robot ensuite ? | `app.robot-route:otto.end` |  |  |
+| * That was a tricky one! Let's look at one way together. | Pas facile, celle-là ! Regardons ensemble un chemin. | `app.robot-route:otto.way` |  |  |
+| * One way that works | Un chemin qui marche | `app.robot-route:way.title` |  |  |
+| * Follow the numbers from the robot to the flag. | Suis les numéros du robot jusqu’au drapeau. | `app.robot-route:way.plain` |  |  |
+| * short routes | les chemins courts | `app.robot-route:levelName.1` |  |  |
+| * going around rocks | le contournement des rochers | `app.robot-route:levelName.2` |  |  |
+| * long routes | les longs chemins | `app.robot-route:levelName.3` |  |  |
+| * repeating a list | la répétition d’une liste | `app.robot-route:levelName.4` |  |  |
+| * long lists that repeat | les longues listes à répéter | `app.robot-route:levelName.5` |  |  |
+| You solved {{solved}} of {{total}} | Énigmes résolues : {{solved}} sur {{total}} | `app.robot-route:result.title` |  |  |
+| {{points}} of {{max}} route points | Points de route : {{points}} sur {{max}} | `app.robot-route:result.points` |  |  |
+| * One more round with {{good}} of 10 route points to reach level {{level}} | Encore une manche avec {{good}} points de route sur 10 pour atteindre le niveau {{level}} | `app.robot-route:goal.oneMore` |  |  |
+| * Get {{good}} of 10 route points two rounds in a row to reach level {{level}} | Obtiens {{good}} points de route sur 10 deux manches d’affilée pour atteindre le niveau {{level}} | `app.robot-route:goal.rounds` |  |  |
