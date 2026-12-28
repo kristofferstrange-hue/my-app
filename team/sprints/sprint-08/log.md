@@ -79,3 +79,12 @@ Review: one CSS size plus tests; nothing else in Tell the time changes. CHANGELO
 Tests on the merge result: lint and typecheck ok; e2e tell-time, layout, language on 3 projects 219/219. Branch CI 52341483608 green.
 New backlog items: none. Blockers / needs from human: none.
 Retro note: none.
+
+## Handoff — developer (dev E) — BUG-0047
+Outcome: done, in review.
+Changed: branch `fix/BUG-0047-slip-line`: fraction-bakery.css (`.fb-why__mistake` is `min(1.125rem, 9vw)`), e2e/fraction-bakery.spec.ts, CHANGELOG.
+Cause of the missed e2e: not `wrongChoice()`, as the item guessed. The seed picker matched "1/100" with `endsWith` and chose 41/100, which has no slip. It now matches exactly and asserts the slip line; a new test covers every plural slip, both ways, in 3 languages. With main's CSS both fail in en and nb ("hundredths:", "hundredeler:" split); fr passed there too.
+Tests: lint, typecheck, build, scripts 83/83 OK. E2e fraction-bakery + game-p-rules + layout, 3 projects: 78 passed, 24 skipped (tests that run in one project only), 0 failed, 0 flaky. Vitest 2104/2104 only with `--testTimeout=60000`: with the default 5 s, two property tests (fractions, patterns) timed out on the loaded machine (load 12-20), and the fractions one did so in all 3 runs. No logic changed; CI should confirm at the default timeout.
+New backlog items: none.
+Blockers / needs from human: none.
+Retro note: A fixed-seed case should assert the exact question it is there for; this one silently tested another fraction.
