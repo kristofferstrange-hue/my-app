@@ -25,7 +25,7 @@ Outcome: done, in-test. Merged to main as ed455bd without changes to the branch.
 Review: the address is masked before any other output, also on error paths. The Cloudflare secrets reach only the smoke job's lookup step; Playwright runs in a later step without them. Admin-code guard unchanged. Losing the smoke report is acceptable: the masked log still names the failing spec, and the specs can be rerun locally.
 Proof: Deploy staging 52340109137 green. Address count in all job logs, step names and annotations: 0 (the same count on old run 50143992615: 5). No artifacts. Smoke 11/11 against staging, health version ed455bd.
 Not checked: the job summary page cannot be fetched from the cloud session. By code it only gets D1, pepper and admin-code lines.
-Tests: lint, typecheck, test:scripts 91/91 on the merge result. CI 52340109096: running when this was written.
+Tests: lint, typecheck, test:scripts 91/91 on the merge result. CI 52340109096: green.
 Open for QA: the run summary, the next Uptime run on this code, and the same count after the next production deploy.
 New backlog items: none.
 Blockers / needs from human: none.
@@ -40,3 +40,12 @@ Note: `npm test` with its normal 5 s limit was red twice on the loaded machine: 
 New backlog items: none.
 Blockers / needs from human: none. For the tech-lead: the item's text "Tell your child the PIN you chose" is also shown for a new Grown-up, as the criteria say; it reads oddly there. `docs/admin-guide.md` still quotes "ola_99 can now sign in." (sprint-end docs pass).
 Retro note: the property tests that take 5 s or more under load make `npm test` unreliable when several agents share the machine.
+
+## Handoff — tech-lead — ENH-0023, BUG-0048 (review and merge)
+Outcome: merged to main as bafa212, both in-test. Deploy staging 52343865005 and CI 52343865094: running when this was written. Main owner: tech-lead.
+Review: the card gets only id, username and role, never the PIN; the form empties after submit. One status region, text only, always on the page; Close is outside it and gets the focus, and closing moves the focus on. Checked in the DOM and with axe, not with a real screen reader.
+Changed at merge: neutral text for a new Grown-up (`card.createdAdmin`, en/nb/fr), with unit and large-text e2e tests; criterion corrected; French string in french-check.md; CHANGELOG and log conflicts resolved (both sides kept).
+Tests: lint and typecheck ok; client unit tests 393/393; e2e admin, requests, report, a11y, layout, language on 3 projects: 241 passed, 2 skipped. Branch CI 52341296931 green, 2131 unit tests.
+New backlog items: TASK-0067. A Fraction bakery test takes 4.2 s of the 5 s limit in CI too.
+Blockers / needs from human: none.
+Retro note: a background e2e run reported success although no admin spec had run (missing browser build); read the pass count, not the exit status.
