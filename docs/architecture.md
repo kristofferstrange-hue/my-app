@@ -96,8 +96,12 @@ Rules for every route:
   | Key | Counts | Limit |
   |---|---|---|
   | `u:<username>` | Failed sign-ins for one username | 5 in 15 min, then locked for 15 min |
+  | `d:<username>` | The same failed sign-ins, over a day | 10 in 24 h, then locked for 24 h (BUG-0038) |
   | `c:<client>` | Failed sign-ins from one client (any usernames) | 20 in 15 min, then locked for 15 min |
   | `s:<client>` | Wrong or malformed codes on `POST /api/setup` | 5 in 15 min, then locked for 15 min |
+  | `r:<client>` | Accepted account requests on `POST /api/auth/requests` | 3 in 1 h, then locked for 1 h (ENH-0006) |
+  | `q:<client>` | `409 USERNAME_TAKEN` answers on `POST /api/auth/requests` | 10 in 1 h, then locked for 1 h (BUG-0038) |
+  | `f:<userId>` | Accepted "Tell us" reports on `POST /api/reports` | 5 in 1 h, then locked for 1 h (ENH-0057) |
   | `p:<userId>` | Rounds saved by `POST /api/apps/:appId/results` (BUG-0044 replays do not count, and are answered while locked) | 60 in 1 min, then locked for 1 min (ENH-0024) |
 
   `<client>` is an HMAC of IP + date, so raw IPs are never stored.

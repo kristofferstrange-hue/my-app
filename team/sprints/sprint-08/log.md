@@ -10,3 +10,11 @@ Tests: none run (no code changed). A throwaway prototype of the Robot route gene
 New backlog items: none. TASK-0065 will propose items for vite-plugin 2 and vitest 5.
 Blockers / needs from human: none blocking. Decision: delete about 200 old deploy runs that show the app's address (recommended after v0.15.0), or leave them.
 Retro note: Reading how each job passes the address on, not only where it is printed, showed that masking alone would have broken the smoke test.
+
+## Handoff — developer (dev E) — TASK-0064
+Outcome: done, in review.
+Changed: branch `chore/TASK-0064-rate-limit-table`, docs/architecture.md section 2: rows added for `d:`, `r:`, `q:` and `f:`. The table now has all 8 keys in rate-limit.ts, each number checked against its policy and the route that counts it. The runbook already agrees, so it is unchanged. No CHANGELOG line (nothing users notice).
+Tests: none needed (docs only).
+New backlog items: none filed. Proposed bug: redeeming a recovery code clears only the `u:` lock (`src/worker/db/setupCodes.ts`), not the daily `d:` lock, so a grown-up locked for the day who gets a new PIN with a recovery code would still be refused at the next sign-in for up to 24 h. Found by reading the code, not reproduced.
+Blockers / needs from human: none.
+Retro note: Checking each number at the place it is counted, not only in the policy list, turned up the recovery-code gap.
