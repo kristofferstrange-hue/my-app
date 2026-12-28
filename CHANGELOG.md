@@ -9,6 +9,10 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Changed
+
+- Measuring lab: the sum ("11 cm = ? mm") is now shown big, up to twice the size, and still fits a small phone with large text. ENH-0060
+
 ### Fixed
 
 - Deploy and smoke logs, step names, summaries and artifacts on GitHub no longer show the app's web address: each job finds it itself and masks it first, and the smoke test fails if it has no address to test. Developers only. BUG-0045
