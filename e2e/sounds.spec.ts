@@ -209,6 +209,62 @@ test.describe('sounds and music (ENH-0030)', () => {
     await expect(soundsButton(page)).toHaveAttribute('aria-pressed', 'false');
   });
 
+  // BUG-0046: SQLite gives a deleted kid's id to the next new kid. `/api/me` is answered with a
+  // changed `createdAt`, so the test does not depend on today's date.
+  test('a new kid with a deleted kid’s id gets the defaults; a kid from before keeps their choice', async ({
+    gotoApp,
+    page,
+  }) => {
+    test.skip(isProductionTarget(), 'signs in (writes a session)');
+    await loginViaApi(page, requireCredentials('learner'));
+    let createdAt = '';
+    let id = 0;
+    await page.route('**/api/me', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { user: { id: number; createdAt: string } };
+      id = body.user.id;
+      await route.fulfill({ response, json: { ...body, user: { ...body.user, createdAt } } });
+    });
+    type WithStorage = {
+      localStorage: { setItem(k: string, v: string): void; getItem(k: string): string | null };
+    };
+    /** Leaves the switches of a kid with this id as the app before v2 stored them. */
+    const leaveOldChoice = () =>
+      page.evaluate(
+        (key) =>
+          (globalThis as unknown as WithStorage).localStorage.setItem(
+            key,
+            '{"music":true,"sounds":false}',
+          ),
+        `skillquest.sound.v1.${id}`,
+      );
+    const oldChoice = () =>
+      page.evaluate(
+        (key) => (globalThis as unknown as WithStorage).localStorage.getItem(key),
+        `skillquest.sound.v1.${id}`,
+      );
+
+    // A new kid; the deleted kid with the same id had Music on and Sounds off.
+    createdAt = '2030-01-01T10:00:00.000Z';
+    await gotoApp('/');
+    await expect(musicButton(page)).toHaveAttribute('aria-pressed', 'false');
+    await leaveOldChoice();
+    await page.reload();
+    await expect(musicButton(page)).toHaveAttribute('aria-pressed', 'false');
+    await expect(soundsButton(page)).toHaveAttribute('aria-pressed', 'true');
+    expect(await oldChoice()).toBeNull();
+
+    // A kid who had an account before the new key: their choice moves along.
+    createdAt = '2026-11-28T10:00:00.000Z';
+    await leaveOldChoice();
+    await page.reload();
+    await expect(musicButton(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect(soundsButton(page)).toHaveAttribute('aria-pressed', 'false');
+    expect(await oldChoice()).toBeNull();
+    await page.reload();
+    await expect(musicButton(page)).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('in a game: switches shown; an answer makes a sound only with Sounds on', async ({
     gotoApp,
     page,

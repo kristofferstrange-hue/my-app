@@ -42,7 +42,10 @@ export function App() {
 function SessionSounds({ children }: { children: ReactNode }) {
   const { state } = useSession();
   return (
-    <SoundProvider userId={state.status === 'signed-in' ? state.user.id : null}>
+    <SoundProvider
+      userId={state.status === 'signed-in' ? state.user.id : null}
+      createdAt={state.status === 'signed-in' ? state.user.createdAt : undefined}
+    >
       {children}
     </SoundProvider>
   );

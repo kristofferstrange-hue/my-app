@@ -24,6 +24,7 @@ One line per done backlog item, ending with its ID.
 - The admin page's "Reports" and "Requests" headings show a number only once the list has loaded, instead of "(0)" while loading or next to an error. BUG-0048
 - Deploy and smoke logs, step names, summaries and artifacts on GitHub no longer show the app's web address: each job finds it itself and masks it first, and the smoke test fails if it has no address to test. Developers only. BUG-0045
 - Fraction bakery with large text on a small phone: "hundredths:" and "hundredeler:" in the line about a tenths/hundredths mix-up no longer split mid-word. BUG-0047
+- A new kid on a shared device no longer starts with the Music and Sounds switches of a deleted kid; everyone else keeps their own choices. BUG-0046
 
 ## [0.14.0] - 2026-12-26
 

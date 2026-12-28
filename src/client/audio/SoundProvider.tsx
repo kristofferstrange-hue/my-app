@@ -15,6 +15,7 @@ import {
   saveSoundSettings,
   type SettingsStorage,
   type SoundSettings,
+  type SoundUser,
 } from './settings';
 
 export interface SoundSettingsApi extends SoundSettings {
@@ -24,36 +25,37 @@ export interface SoundSettingsApi extends SoundSettings {
 
 const SoundContext = createContext<SoundSettingsApi | null>(null);
 
+const sameUser = (a: SoundUser | null, b: SoundUser | null) =>
+  a?.id === b?.id && a?.createdAt === b?.createdAt;
+
 /**
  * The signed-in kid's sound settings (ENH-0030), `{ music, sounds }` in `localStorage` under a
- * key with their user id. `userId` null (signed out) gives everything off and nothing stored.
- * Another kid signing in on the same device gets their own settings or the defaults.
+ * key with their user id and account date (BUG-0046). `user` null (signed out) gives everything
+ * off and nothing stored. Another kid signing in on the same device gets their own settings or
+ * the defaults.
  */
 export function useSoundSettings(
-  userId: number | null,
+  user: SoundUser | null,
   storage: SettingsStorage | null = browserStorage(),
 ): SoundSettingsApi {
-  const read = useCallback(
-    (id: number | null): SoundSettings =>
-      id === null
-        ? { music: false, sounds: false }
-        : loadSoundSettings(id, storage, prefersReducedMotion()),
-    [storage],
-  );
-  const [state, setState] = useState(() => ({ userId, settings: read(userId) }));
+  const read = (who: SoundUser | null): SoundSettings =>
+    who === null
+      ? { music: false, sounds: false }
+      : loadSoundSettings(who, storage, prefersReducedMotion());
+  const [state, setState] = useState(() => ({ user, settings: read(user) }));
   let current = state;
-  if (state.userId !== userId) {
+  if (!sameUser(state.user, user)) {
     // Another kid (or signed out): load their settings during render, no flash of the old ones.
-    current = { userId, settings: read(userId) };
+    current = { user, settings: read(user) };
     setState(current);
   }
 
   const change = useCallback(
     (patch: Partial<SoundSettings>) =>
       setState((prev) => {
-        if (prev.userId === null) return prev;
+        if (prev.user === null) return prev;
         const settings = { ...prev.settings, ...patch };
-        saveSoundSettings(prev.userId, storage, settings);
+        saveSoundSettings(prev.user, storage, settings);
         return { ...prev, settings };
       }),
     [storage],
@@ -81,16 +83,22 @@ const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'] as
  */
 export function SoundProvider({
   userId,
+  createdAt,
   children,
   engine = defaultEngine,
   storage,
 }: {
   userId: number | null;
+  /** The user's `createdAt` from `MeUser`; always pass it for a signed-in user (BUG-0046). */
+  createdAt?: string;
   children: ReactNode;
   engine?: AudioEngine;
   storage?: SettingsStorage | null;
 }) {
-  const stored = useSoundSettings(userId, storage === undefined ? browserStorage() : storage);
+  const stored = useSoundSettings(
+    userId === null ? null : { id: userId, createdAt },
+    storage === undefined ? browserStorage() : storage,
+  );
   const { music, sounds } = stored;
   // The engine hears a switch at once, in the same tap: turning Sounds off makes no click,
   // turning it on does, and Music starts inside the gesture (autoplay rules).
