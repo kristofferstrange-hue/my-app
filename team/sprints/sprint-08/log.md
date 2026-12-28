@@ -57,3 +57,9 @@ Tests: none needed (docs only).
 New backlog items: none filed. Proposed bug: redeeming a recovery code clears only the `u:` lock (`src/worker/db/setupCodes.ts`), not the daily `d:` lock, so a grown-up locked for the day who gets a new PIN with a recovery code would still be refused at the next sign-in for up to 24 h. Found by reading the code, not reproduced.
 Blockers / needs from human: none.
 Retro note: Checking each number at the place it is counted, not only in the policy list, turned up the recovery-code gap.
+
+## Handoff — tech-lead — TASK-0064 (review and merge)
+Outcome: done, in-test. Merged to main as 042173b, docs only, so no CI run or staging deploy.
+Review: all 8 keys and their numbers match `src/worker/auth/rate-limit.ts`.
+Tests: none needed. New backlog items: none. Blockers / needs from human: none.
+Retro note: none.
