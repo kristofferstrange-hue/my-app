@@ -164,22 +164,32 @@ describe('options (distractors)', () => {
 describe('makeRound (property test over many seeds)', () => {
   const kinds = (round: AskedQuestion[]) => round.map((q) => `${q.kind}:${q.shape}`);
 
-  it('every level: 10 different valid questions, options with exactly one right', () => {
-    for (let level = 1; level <= MAX_LEVEL; level++)
-      for (const seed of SEEDS) {
-        const round = makeRound(level, seededRng(seed));
-        expect(round).toHaveLength(ROUND_LENGTH);
-        expect(new Set(round.map(questionKey)).size).toBe(ROUND_LENGTH);
-        for (const q of round) {
-          expect(isValidQuestion(q), JSON.stringify(q)).toBe(true);
-          const want = q.kind === 'half' || q.kind === 'compare' ? 3 : OPTION_COUNT;
-          expect(q.options).toHaveLength(want);
-          expect(new Set(q.options.map(choiceKey)).size).toBe(want);
-          expect(q.options.filter((o) => isRightChoice(q, o))).toHaveLength(1);
-          for (const o of q.options) expect(isValidChoice(q, o)).toBe(true);
-        }
-      }
-  });
+  // Plain checks and one `expect` per level: making a round takes about 0.03 ms, but an `expect`
+  // per option of 21 000 questions took seconds (TASK-0068).
+  const problemsIn = (round: AskedQuestion[]): string[] => {
+    const problems: string[] = [];
+    if (round.length !== ROUND_LENGTH) problems.push(`${round.length} questions`);
+    if (new Set(round.map(questionKey)).size !== ROUND_LENGTH) problems.push('a question twice');
+    for (const q of round) {
+      const bad = (what: string) => problems.push(`${what}: ${JSON.stringify(q)}`);
+      const want = q.kind === 'half' || q.kind === 'compare' ? 3 : OPTION_COUNT;
+      if (!isValidQuestion(q)) bad('not a valid question');
+      if (q.options.length !== want) bad(`not ${want} options`);
+      if (new Set(q.options.map(choiceKey)).size !== want) bad(`not ${want} different options`);
+      if (q.options.filter((o) => isRightChoice(q, o)).length !== 1) bad('not one right option');
+      if (!q.options.every((o) => isValidChoice(q, o))) bad('an option that is not valid');
+    }
+    return problems;
+  };
+
+  for (let level = 1; level <= MAX_LEVEL; level++) {
+    it(`level ${level}: 10 different valid questions, options with exactly one right`, () => {
+      const problems = SEEDS.flatMap((seed) =>
+        problemsIn(makeRound(level, seededRng(seed))).map((p) => `seed ${seed}: ${p}`),
+      );
+      expect(problems).toEqual([]);
+    });
+  }
 
   it('level 1: name and pick with pizzas and bars cut in 2 to 6', () => {
     for (const seed of SEEDS.slice(0, 50)) {

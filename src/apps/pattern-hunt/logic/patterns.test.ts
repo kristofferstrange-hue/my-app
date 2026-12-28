@@ -143,22 +143,33 @@ describe('makeRound (property test over seeds)', () => {
     6: ['add', 'sub', 'mul', 'half', 'square', 'alt', 'grow', 'fib', 'dbl1', 'shape2'],
   };
 
+  // Plain checks and one `expect` per level: making a round takes about 0.03 ms, but an `expect`
+  // per option of 18 000 questions took seconds (TASK-0068).
+  const problemsIn = (level: number, round: ReturnType<typeof makeRound>): string[] => {
+    const problems: string[] = [];
+    if (round.length !== ROUND_LENGTH) problems.push(`${round.length} questions`);
+    if (new Set(round.map(patternKey)).size !== ROUND_LENGTH) problems.push('a question twice');
+    for (const q of round) {
+      const bad = (what: string) => problems.push(`${what}: ${JSON.stringify(q)}`);
+      if (!isValidQuestion(q)) bad('not a valid question');
+      if (!KINDS_BY_LEVEL[level]!.includes(q.kind)) bad('a kind of another level');
+      if (termsOf(q).length !== SHOWN) bad(`not ${SHOWN} terms`);
+      if (q.options.length !== OPTION_COUNT) bad(`not ${OPTION_COUNT} options`);
+      if (new Set(q.options).size !== OPTION_COUNT) bad(`not ${OPTION_COUNT} different options`);
+      if (q.options.filter((o) => o === nextOf(q)).length !== 1) bad('not one right option');
+      if (!q.options.every((o) => isValidChoice(q, o))) bad('an option that is not valid');
+    }
+    return problems;
+  };
+
   for (let level = 1; level <= MAX_LEVEL; level++) {
     it(`level ${level}: 10 different valid questions, 4 different options, one right`, () => {
+      const problems: string[] = [];
       for (let seed = 1; seed <= 300; seed++) {
         const round = makeRound(level, seededRng(seed * 7919 + level));
-        expect(round).toHaveLength(ROUND_LENGTH);
-        expect(new Set(round.map(patternKey)).size).toBe(ROUND_LENGTH);
-        for (const q of round) {
-          expect(isValidQuestion(q), patternKey(q)).toBe(true);
-          expect(KINDS_BY_LEVEL[level]).toContain(q.kind);
-          expect(termsOf(q)).toHaveLength(SHOWN);
-          expect(q.options).toHaveLength(OPTION_COUNT);
-          expect(new Set(q.options).size).toBe(OPTION_COUNT);
-          expect(q.options.filter((o) => o === nextOf(q))).toHaveLength(1);
-          for (const o of q.options) expect(isValidChoice(q, o)).toBe(true);
-        }
+        problems.push(...problemsIn(level, round).map((p) => `seed ${seed}: ${p}`));
       }
+      expect(problems).toEqual([]);
     });
   }
 
@@ -326,6 +337,7 @@ describe('shape and colour (ENH-0047)', () => {
   });
 
   it('never depends on colour alone: tokens of one question differ by shape or fill', () => {
+    const problems: string[] = []; // One `expect` for all pairs (TASK-0068).
     for (let seed = 1; seed <= 300; seed++) {
       for (const q of makeRound(6, seededRng(seed))) {
         if (q.kind !== 'shape2') continue;
@@ -334,13 +346,16 @@ describe('shape and colour (ENH-0047)', () => {
         for (const x of tokens)
           for (const y of tokens) {
             if (x === y) continue;
+            const pair = `seed ${seed}: ${patternKey(q)} ${x} ${y}`;
             const sameShape = shapeOfToken(x) === shapeOfToken(y);
-            const sameFill = fills[colourOfToken(x)] === fills[colourOfToken(y)];
-            expect(fills[colourOfToken(x)]).toBeGreaterThanOrEqual(0);
-            expect(sameShape && sameFill, `${patternKey(q)} ${x} ${y}`).toBe(false);
+            const fill = fills[colourOfToken(x)];
+            if (!(fill !== undefined && fill >= 0)) problems.push(`${pair}: no fill`);
+            if (sameShape && fill === fills[colourOfToken(y)])
+              problems.push(`${pair}: only the colour differs`);
           }
       }
     }
+    expect(problems).toEqual([]);
   });
 
   it('options: the answer, right shape wrong colour, right colour wrong shape, both wrong', () => {
