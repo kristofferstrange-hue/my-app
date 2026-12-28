@@ -49,3 +49,11 @@ Tests: lint and typecheck ok; client unit tests 393/393; e2e admin, requests, re
 New backlog items: TASK-0067. A Fraction bakery test takes 4.2 s of the 5 s limit in CI too.
 Blockers / needs from human: none.
 Retro note: a background e2e run reported success although no admin spec had run (missing browser build); read the pass count, not the exit status.
+
+## Handoff — developer (dev E) — TASK-0064
+Outcome: done, in review.
+Changed: branch `chore/TASK-0064-rate-limit-table`, docs/architecture.md section 2: rows added for `d:`, `r:`, `q:` and `f:`. The table now has all 8 keys in rate-limit.ts, each number checked against its policy and the route that counts it. The runbook already agrees, so it is unchanged. No CHANGELOG line (nothing users notice).
+Tests: none needed (docs only).
+New backlog items: none filed. Proposed bug: redeeming a recovery code clears only the `u:` lock (`src/worker/db/setupCodes.ts`), not the daily `d:` lock, so a grown-up locked for the day who gets a new PIN with a recovery code would still be refused at the next sign-in for up to 24 h. Found by reading the code, not reproduced.
+Blockers / needs from human: none.
+Retro note: Checking each number at the place it is counted, not only in the policy list, turned up the recovery-code gap.
