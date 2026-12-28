@@ -412,6 +412,8 @@
 }
 
 .fb-why__mistake {
+  /* BUG-0047: "hundredths:" and "hundredeler:" stay whole at 320 px with 200% text; 1.125rem at normal text. */
+  font-size: min(1.125rem, 9vw);
   font-weight: 700;
   color: #7f1d1d;
 }

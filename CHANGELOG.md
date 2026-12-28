@@ -9,6 +9,10 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Fixed
+
+- Fraction bakery with large text on a small phone: "hundredths:" and "hundredeler:" in the line about a tenths/hundredths mix-up no longer split mid-word. BUG-0047
+
 ## [0.14.0] - 2026-12-26
 
 Released from `231cf7a` (Deploy production run 51945045403). Migrations 0008 and 0009 (additive);
