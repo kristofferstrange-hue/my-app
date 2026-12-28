@@ -9,6 +9,10 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Added
+
+- Tell the time has a third way to play, "Set the clock": you get a time in words or digital (24-hour times from level 4) and set the hands yourself, with plus and minus buttons or by dragging them, then press Check. A wrong answer shows your clock next to the right one. Works by keyboard, touch and screen reader. No migration; rolling back only removes the mode. ENH-0019
+
 ### Changed
 
 - Match the clock: the digital time you have to find is now big (56 px, it was as small as normal text) and still fits on one line on a small phone with large text. ENH-0059
