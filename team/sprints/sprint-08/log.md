@@ -10,3 +10,12 @@ Tests: none run (no code changed). A throwaway prototype of the Robot route gene
 New backlog items: none. TASK-0065 will propose items for vite-plugin 2 and vitest 5.
 Blockers / needs from human: none blocking. Decision: delete about 200 old deploy runs that show the app's address (recommended after v0.15.0), or leave them.
 Retro note: Reading how each job passes the address on, not only where it is printed, showed that masking alone would have broken the smoke test.
+
+## Handoff — developer (dev C) — ENH-0059
+Outcome: done, in-review. Branch `fix/ENH-0059-digital-size` from main 79e67c5.
+Changed: `.tt-digital` in `tell-time.css` (`min(3.5rem, 18vw)`, was 1.125rem), `e2e/tell-time.spec.ts`, CHANGELOG.
+Tests: lint, typecheck and build green; vitest 2104/2104, scripts 83/83; e2e tell-time + layout + language 219/219 on desktop, mobile and tablet, incl. 320 px / 200 % in en, nb, fr on all levels (font size, one line, inside the box).
+Note: with the default 5 s limit, the Fraction bakery test "every level: 10 different valid questions" timed out in both full vitest runs on the shared, busy machine. It passes alone (3.7 s), and the 2104/2104 run used `--testTimeout=30000` on the command line. Nothing in the repo changed for this.
+New backlog items: none.
+Blockers / needs from human: none.
+Retro note: Property tests over many seeds sit close to the 5 s limit; four agents on 4 cores push them over it.
