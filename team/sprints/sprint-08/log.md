@@ -90,7 +90,7 @@ Blockers / needs from human: none.
 Retro note: A fixed-seed case should assert the exact question it is there for; this one silently tested another fraction.
 
 ## Handoff — tech-lead — BUG-0047 (review and merge)
-Outcome: merged to main as e440cb3, in-test. Deploy staging 52388779324 and CI 52388779293: running when this was written. Main owner: tech-lead.
+Outcome: merged to main as e440cb3, in-test. Deploy staging 52388779324 and CI 52388779293: green.
 Review: one CSS size; unchanged at normal text. The large-text test now picks the right fraction, asserts that the slip line is visible and covers every plural slip in en, nb and fr.
 Tests: lint and typecheck ok; e2e fraction-bakery, measure-lab, game-p-rules, layout, tell-time on 3 projects, run on a local tree with ENH-0059, BUG-0047 and ENH-0060 together: 231 passed, 0 failed, 72 skipped (cases that run in one project only). Branch CI 52341533628 green.
 New backlog items: none. Blockers / needs from human: none.
@@ -104,3 +104,11 @@ Tests: lint, typecheck, build OK; vitest 2104/2104 and scripts 91/91 at the defa
 New backlog items: none filed. Proposed task: the property test "every level: 10 different valid questions" in fractions.test.ts runs close to vitest's 5 s limit and times out on a busy machine; give it its own limit or fewer seeds.
 Blockers / needs from human: none.
 Retro note: Running the new test against the old, known-bad size proved that it catches the split.
+
+## Handoff — tech-lead — ENH-0060 (review and merge)
+Outcome: merged to main as 52bf486, in-test. Deploy staging 52391376964 and CI 52391376949: running when this was written. Main owner: tech-lead.
+Review: one CSS size plus tests; the other lines keep their size, and the longest sums fit at 320 px / 200 % in en, nb and fr.
+Tests: the combined e2e run under BUG-0047 (231 passed, 0 failed); the merged code is identical to that tree. Branch CI 52345387814 green.
+Also: ENH-0019 (7fa5e72) reviewed and approved; it merges after ENH-0061.
+New backlog items: none. Blockers / needs from human: none.
+Retro note: none.
