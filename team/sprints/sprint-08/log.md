@@ -112,3 +112,18 @@ Tests: the combined e2e run under BUG-0047 (231 passed, 0 failed); the merged co
 Also: ENH-0019 (7fa5e72) reviewed and approved; it merges after ENH-0061.
 New backlog items: none. Blockers / needs from human: none.
 Retro note: none.
+
+## Handoff — devops-engineer — TASK-0065
+Outcome: done, in review. Branch `chore/TASK-0065-dependencies`, code 743d6c1, based on main 1ddd90b. One commit per group.
+Versions: hono 4.13.26, @types/react 19.3.4, setup-node 7.2.0, wrangler 4.177.0, vitest-plugin 1.13.2, vite-plugin 1.72.4.
+setup-node: SHA 8fccf15 checked with `git ls-remote` on actions/setup-node: it is the v7.2.0 tag. CI ran with it.
+Added: an `overrides` entry in package.json, because vite-plugin 1.72.4 pins wrangler 4.176.1 and `npm ls` would show two. Now it shows one.
+dependabot.yml: majors of @types/node, vite-plugin, vitest and jsdom ignored with `update-types`, which GitHub documents as version updates only. Whether security updates are switched on in the repo settings could not be read.
+Dependabot alert 2 (low, hono < 4.13.26, AWS Lambda adapter, which we do not use): fixed by this; it closes once main has it. `npm audit`: 1 low before, 0 now.
+Tests: lint, typecheck, build, staging deploy dry run ok; vitest 2133, scripts 91. CI 52389212759 green: e2e 3 shards, 1017 passed, 74 skipped, 1 flaky.
+Flaky: tell-time.spec.ts:1406 (tablet) got a 500 from SQLITE_BUSY in the local D1 and passed on retry. `levelUp` posts without the retry from BUG-0014. Not in the 7 CI runs before it, so watch it with the new tools.
+Not checked: real staging deploy, smoke and address masking with the new wrangler. That is only possible after the merge.
+Dependabot PRs after merge: 11, 9, 5 redundant; 8 replaced in part; 7, 6, 3 postponed. None merged or closed.
+New backlog items: TASK-0070 (vite-plugin 2), TASK-0071 (vitest 5). Proposed: retry on 500/503 in `levelUp`.
+Blockers / needs from human: none.
+Retro note: `npm install pkg@^x` took a newer hono than agreed and npm 10 dropped `libc` fields from the lock file; exact versions with npm 11 did not.
