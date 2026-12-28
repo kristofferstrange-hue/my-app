@@ -135,3 +135,14 @@ Tests on the merge result: npm ci, lint, typecheck, build ok; test:scripts 91/91
 Watch: SQLITE_BUSY 500 in tell-time e2e (1 flaky on the branch). One flaky staging smoke on run 52347341558 (ENH-0059): the redirect to /login took over 5 s right after the deploy, passed on retry, not seen in the next two deploys.
 New backlog items: TASK-0070, TASK-0071 (from devops). Blockers / needs from human: none.
 Retro note: none.
+
+## Handoff — developer — ENH-0061
+Outcome: done, in-review. Branch `feat/ENH-0061-lazy-game-texts`, rebased on main 590e0b7.
+Changed: `src/apps/{types,check,client}.ts`, new `src/apps/test-i18n.ts`, all 6 games + demo-counter (`manifest.ts`, `i18n/card.json`, title/description out of `en/nb/fr.json`, test import line), `src/client/i18n/**` code, `main.tsx`, `AppHost.tsx`, new `e2e/game-texts.spec.ts`, architecture sections 4-5, CHANGELOG. Outside my row, one setup change each: `HomePage.test.tsx`, `tell-time/logic/explain.test.ts`.
+Bundle: index chunk 144.03 -> 127.95 KB gzip (-16.08) on the same main; Worker 110.61 KB gzip.
+Tests: lint, typecheck, build green; vitest 2147/2147, scripts 91/91. Final code, 3 projects: game-texts, measure-lab, fraction-bakery, language, layout, admin, csp 324 passed, 72 skipped, 0 failed. Full e2e (1030 passed, 74 skipped, 0 failed) ran before the two rebases, so it is still due at merge.
+For ENH-0062 / ENH-0019: a game's manifest imports only `i18n/card.json`; the text files are found by name; game tests import `createI18n` from `src/apps/test-i18n.ts`.
+Differs from ADR-0007: each game's texts are three small chunks fetched together (all or nothing), not one chunk. One chunk needs `vite.config.ts` or an extra file per game.
+Note: after several e2e runs on one local D1 (802 users) the admin axe specs time out (4 failed, 2 flaky); with a fresh `.wrangler/state` they pass 99/99.
+New backlog items: none. Blockers / needs from human: none.
+Retro note: `useTranslation().i18n` is a new object on every language change; as a cache key it restarted the game. The existing mid-game switch test caught it.

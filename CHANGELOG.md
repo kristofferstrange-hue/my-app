@@ -18,7 +18,7 @@ One line per done backlog item, ending with its ID.
 - Match the clock: the digital time you have to find is now big (56 px, it was as small as normal text) and still fits on one line on a small phone with large text. ENH-0059
 - Measuring lab: the sum ("11 cm = ? mm") is now shown big, up to twice the size, and still fits a small phone with large text. ENH-0060
 - Updated hono (4.13.26, fixes a low-severity advisory in a part we do not use), wrangler and the other Cloudflare tools, the React types and the Node setup step in CI. Dependabot no longer offers four majors we have postponed; security updates still come. Developers only. TASK-0065
-- The first page loads faster: each game's texts now load when the game is opened, not on every page (main bundle 144.02 -> 127.95 KB gzip). All languages come together, so switching language in a round still works at once, also offline. ENH-0061
+- The first page loads faster: each game's texts now load when the game is opened, not on every page (main bundle 144.03 -> 127.95 KB gzip). All languages come together, so switching language in a round still works at once, also offline. ENH-0061
 
 ### Fixed
 
