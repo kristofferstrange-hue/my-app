@@ -49,3 +49,13 @@ Tests: lint and typecheck ok; client unit tests 393/393; e2e admin, requests, re
 New backlog items: TASK-0067. A Fraction bakery test takes 4.2 s of the 5 s limit in CI too.
 Blockers / needs from human: none.
 Retro note: a background e2e run reported success although no admin spec had run (missing browser build); read the pass count, not the exit status.
+
+## Handoff — developer (dev B) — ENH-0062
+Outcome: partial. The game is finished and tested; the lines that wait for ENH-0061 are left (it was not on main yet).
+Changed: branch feat/ENH-0062-robot-route, code 5d63924: src/apps/robot-route/**, e2e/robot-route.spec.ts, CHANGELOG, french-check.md.
+Tests (game registered locally, not committed): lint, typecheck, build ok; vitest 2183 of 2184, the one failure is a 5 s timeout in fraction-bakery's fractions.test.ts on the busy machine (34 of 34 alone). After the last rebase: unit + dom 1578 of 1578. E2e robot-route.spec.ts on desktop, mobile, tablet: 63 passed, 48 skipped by project; includes 320 px / 200 % on every level in en, nb, fr.
+Left when ENH-0061 is on main: (1) move title/description to i18n/card.json, `card` instead of `i18n` in manifest.ts, createI18n from test-i18n in client/App.test.tsx; (2) registry line; (3) game lists in back-to-menu, game-p-rules, mascot specs: they click one option and expect 10 questions, so this game needs its own way to answer; (4) Roll back line in docs/runbook.md; (5) rerun checks, full e2e.
+Until (2) the branch's CI e2e is red: its own spec opens a game that is not registered.
+New backlog items: none filed. Proposed: check the "N in a row!" pill at 320 px / 200 % in the other games (it overflowed here until this game let it wrap).
+Blockers / needs from human: none. Waits for ENH-0061.
+Retro note: A test per forged field found that Zod runs superRefine even when a number is out of range; that would have been a 500.
