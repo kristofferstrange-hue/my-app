@@ -86,17 +86,6 @@ a.button:focus-visible {
   align-self: flex-start;
 }
 
-.admin-form__status {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #166534;
-}
-
-.admin-form__status:empty {
-  display: none;
-}
-
 .admin .error-message {
   margin: 0;
   font-size: 1.125rem;
@@ -269,6 +258,45 @@ a.button:focus-visible {
 /* ENH-0009: "Requests (N)" sits above the two columns, full width. */
 .admin-requests {
   margin-top: 1.5rem;
+}
+
+.admin-requests h2:focus {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+/* ENH-0023: the new account and what to tell the child, between the requests and the columns.
+   The empty wrapper stays in the page (live region) and takes no space. */
+.child-card--open {
+  margin-top: 1.5rem;
+  /* Side padding capped by the screen width, so words stay whole at 320 px with 200% text. */
+  padding: 1rem min(1.25rem, 4vw);
+  border: 3px solid #166534;
+  border-radius: 0.75rem;
+  background: #f0fdf4;
+}
+
+.child-card p {
+  margin: 0;
+  overflow-wrap: break-word;
+  font-size: 1.125rem;
+}
+
+.child-card .child-card__name {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.child-card .child-card__role {
+  color: #4b5563;
+}
+
+.child-card .child-card__text {
+  margin-top: 0.5rem;
+}
+
+.child-card__close {
+  margin-top: 0.75rem;
 }
 
 .admin-requests__intro,

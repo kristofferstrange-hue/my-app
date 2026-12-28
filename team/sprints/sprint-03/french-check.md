@@ -1014,3 +1014,15 @@ tags on the lit steps?
 | * Watch the decimal point: {{a}} is {{right}}, not {{wrong}}. | Attention à la virgule : {{a}}, c’est {{right}}, pas {{wrong}}. | `app.measure-lab:why.slip.comma` |  |  |
 | One hour is 60 minutes, not 100. | Une heure, c’est 60 minutes, pas 100. | `app.measure-lab:why.slip.hour100` |  |  |
 | * One minute is 60 seconds, not 100. | Une minute, c’est 60 secondes, pas 100. | `app.measure-lab:why.slip.minute100` |  |  |
+
+### Admin: "give this to your child" card, headings without a number (ENH-0023, BUG-0048)
+
+| English | French | Where (key) | OK? | Better wording |
+|---|---|---|---|---|
+| Tell your child the PIN you chose. We can't show it again. | Donnez à votre enfant le code PIN que vous avez choisi. Nous ne pourrons plus l’afficher. | `admin:card.created` |  |  |
+| Tell {{name}} they can sign in now with the PIN they chose. | Dites à {{name}} qu’il ou elle peut se connecter maintenant avec le code PIN choisi. | `admin:card.approved` |  |  |
+| Close | Fermer | `admin:card.close` |  |  |
+| Requests | Demandes | `admin:requests.heading` |  |  |
+| Reports | Messages | `admin:reports.heading` |  |  |
+
+Removed with ENH-0023: `admin:form.created` and `admin:requests.approved`.

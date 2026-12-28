@@ -56,8 +56,12 @@
     "pinMismatch": "De to PIN-kodene er ikke like. Skriv dem igjen.",
     "role": "Hvem er den for?",
     "language": "Språk",
-    "submit": "Opprett",
-    "created": "Brukeren {{name}} er opprettet."
+    "submit": "Opprett"
+  },
+  "card": {
+    "created": "Fortell barnet PIN-koden du valgte. Vi kan ikke vise den igjen.",
+    "approved": "Si til {{name}} at de kan logge inn nå med PIN-koden de valgte.",
+    "close": "Lukk"
   },
   "notice": {
     "saved": "Endringene for {{name}} er lagret.",
@@ -81,6 +85,7 @@
     "cancel": "Avbryt"
   },
   "requests": {
+    "heading": "Forespørsler",
     "title": "Forespørsler ({{count}})",
     "intro": "Barn som har bedt om en konto. Godkjenn for å lage kontoen med PIN-koden de valgte.",
     "loading": "Laster forespørsler...",
@@ -91,7 +96,6 @@
     "approveLabel": "Godkjenn {{name}}",
     "reject": "Avvis",
     "rejectLabel": "Avvis {{name}}",
-    "approved": "{{name}} kan logge inn nå.",
     "rejected": "Forespørselen fra {{name}} er fjernet.",
     "gone": "Den forespørselen er allerede behandlet. Listen er oppdatert nå.",
     "taken": "Noen har allerede navnet {{name}}. Avvis denne forespørselen; barnet kan be igjen med et annet kallenavn.",
@@ -101,6 +105,7 @@
     "rejectCancel": "Avbryt"
   },
   "reports": {
+    "heading": "Meldinger",
     "title": "Meldinger ({{count}})",
     "intro": "Feil og ideer barna har sendt med «Si fra». Kopier dem til teamet, og trykk så Ferdig.",
     "loading": "Laster meldinger...",

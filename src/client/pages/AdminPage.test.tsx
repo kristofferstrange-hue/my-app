@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminUser } from '../../shared/admin';
 import type { MeUser } from '../../shared/auth';
 import type { AdminReport } from '../../shared/reports';
+import type { PendingRequest } from '../../shared/requests';
 import { OFFERED_LOCALES, type Locale } from '../../shared/i18n/locales';
 import { App } from '../App';
 import { formatCreated } from '../components/admin/UserList';
@@ -45,6 +46,8 @@ interface FakeServer {
   answer?: [number, unknown];
   /** ENH-0057: stored "Tell us" reports (newest first). */
   reports?: AdminReport[];
+  /** ENH-0009: waiting account requests. */
+  requests?: PendingRequest[];
 }
 
 function json(status: number, body: unknown): Response {
@@ -71,8 +74,23 @@ function installFakeApi(server: FakeServer) {
         server.me = null;
         return new Response(null, { status: 204 });
       }
-      // ENH-0009: no account requests waiting (AccountRequests.test.tsx covers that section).
-      if (path === '/api/admin/requests') return json(200, { requests: [] });
+      // ENH-0009: none unless a test sets `server.requests` (see also AccountRequests.test.tsx).
+      if (path === '/api/admin/requests') return json(200, { requests: server.requests ?? [] });
+      const approve = /^\/api\/admin\/requests\/(\d+)\/approve$/.exec(path);
+      if (approve) {
+        const request = server.requests!.find((r) => r.id === Number(approve[1]))!;
+        server.requests = server.requests!.filter((r) => r !== request);
+        const { username, language } = request;
+        const user: AdminUser = {
+          id: 50,
+          username,
+          role: 'learner',
+          language,
+          createdAt: CREATED,
+        };
+        server.users.push(user);
+        return json(201, { user });
+      }
       // ENH-0057: "Tell us" reports (none unless a test sets `server.reports`).
       if (path === '/api/admin/reports') return json(200, { reports: server.reports ?? [] });
       const report = /^\/api\/admin\/reports\/(\d+)$/.exec(path);
@@ -343,7 +361,7 @@ describe('Admin console (/admin, ENH-0007)', () => {
       if (!OFFERED_LOCALES.includes('fr')) expect(radio('English').checked).toBe(true);
     });
 
-    it('creates a kid: sends the right body, the user appears at once, "User ola created."', async () => {
+    it('creates a kid: sends the right body, the user appears at once, the form empties', async () => {
       await renderApp('en');
       await fillAndSubmit({ username: ' Ola ', pin: '4321', language: 'Norsk (bokmål)' });
 
@@ -355,18 +373,16 @@ describe('Admin console (/admin, ENH-0007)', () => {
         },
       ]);
       expect(usernames()).toEqual(['kari', 'mamma', 'ola']);
-      expect($('[role="status"]')?.textContent).toBe('User ola created.');
       expect(input('new-user-username').value).toBe('');
       expect(input('new-user-pin').value).toBe('');
       expect(input('new-user-pin-confirm').value).toBe('');
     });
 
-    it('in Norwegian: "Brukeren ola er opprettet."', async () => {
+    it('in Norwegian: the language choice starts on Norwegian', async () => {
       await renderApp('nb');
       expect(radio('Norsk (bokmål)').checked).toBe(true);
       await fillAndSubmit({ username: 'ola', pin: '4321' });
       expect(posts()[0]?.body).toMatchObject({ language: 'nb', role: 'learner' });
-      expect($('[role="status"]')?.textContent).toBe('Brukeren ola er opprettet.');
     });
 
     it('a grown-up needs 6 to 8 digits: the hint changes and a short PIN is caught', async () => {
@@ -447,6 +463,114 @@ describe('Admin console (/admin, ENH-0007)', () => {
       await click(byText<HTMLAnchorElement>('a', 'Back to the home page'));
       expect(window.location.pathname).toBe('/');
       expect(container.textContent).toContain('Ahoy, mamma!');
+    });
+  });
+
+  describe('"give this to your child" card (ENH-0023)', () => {
+    const lines = () =>
+      [...container.querySelectorAll('[role="status"] p')].map((el) => el.textContent);
+    const cardClose = () => $<HTMLButtonElement>('.child-card button');
+
+    it.each([
+      [
+        'en',
+        'Kid',
+        "Tell your child the PIN you chose. We can't show it again.",
+        'Tell siri they can sign in now with the PIN they chose.',
+        'Close',
+      ],
+      [
+        'nb',
+        'Barn',
+        'Fortell barnet PIN-koden du valgte. Vi kan ikke vise den igjen.',
+        'Si til siri at de kan logge inn nå med PIN-koden de valgte.',
+        'Lukk',
+      ],
+      [
+        'fr',
+        'Enfant',
+        'Donnez à votre enfant le code PIN que vous avez choisi. Nous ne pourrons plus l’afficher.',
+        'Dites à siri qu’il ou elle peut se connecter maintenant avec le code PIN choisi.',
+        'Fermer',
+      ],
+    ] as const)('shows both texts (%s)', async (lng, kid, created, approved, close) => {
+      server.requests = [{ id: 7, username: 'siri', language: 'nb', createdAt: CREATED }];
+      await renderApp(lng);
+      expect(lines()).toEqual([]);
+      await fillAndSubmit({ username: 'ola', pin: '4321' });
+      expect(lines()).toEqual(['ola', kid, created]);
+      expect(cardClose()?.textContent).toBe(close);
+
+      await click($('.admin-request button')!);
+      expect(lines()).toEqual(['siri', kid, approved]);
+    });
+
+    it('says "Grown-up" for a grown-up', async () => {
+      await renderApp('en');
+      await fillAndSubmit({ username: 'pappa', pin: '135792', role: 'Grown-up' });
+      expect(lines().slice(0, 2)).toEqual(['pappa', 'Grown-up']);
+    });
+
+    it('has the PIN nowhere in the page after submit, not even in a field', async () => {
+      await renderApp('en');
+      await fillAndSubmit({ username: 'ola', pin: '73915' });
+      expect(cardClose()).not.toBeNull();
+      expect(document.documentElement.outerHTML).not.toContain('73915');
+      for (const el of container.querySelectorAll('input')) expect(el.value).not.toContain('73915');
+    });
+
+    it('is the one status region: always there, text only, no second announcement', async () => {
+      server.requests = [{ id: 7, username: 'siri', language: 'nb', createdAt: CREATED }];
+      await renderApp('en');
+      const region = $('[role="status"]');
+      expect(region).not.toBeNull();
+      await click($('.admin-request button')!);
+      expect(container.querySelectorAll('[role="status"]')).toHaveLength(1);
+      expect($('[role="status"]')).toBe(region);
+      expect(region?.querySelector('button')).toBeNull();
+      for (const el of container.querySelectorAll('[aria-live]')) expect(el.textContent).toBe('');
+    });
+
+    it('takes the focus to Close; closing goes to the username field', async () => {
+      await renderApp('en');
+      await fillAndSubmit({ username: 'ola', pin: '4321' });
+      expect(document.activeElement).toBe(cardClose());
+      await click(cardClose()!);
+      expect(cardClose()).toBeNull();
+      expect(lines()).toEqual([]);
+      expect(document.activeElement).toBe(input('new-user-username'));
+    });
+
+    it('after an approval, closing goes to the Requests heading', async () => {
+      server.requests = [{ id: 7, username: 'siri', language: 'nb', createdAt: CREATED }];
+      await renderApp('en');
+      await click($('.admin-request button')!);
+      expect(document.activeElement).toBe(cardClose());
+      await click(cardClose()!);
+      expect(document.activeElement).toBe($('#admin-requests'));
+      expect($('#admin-requests')?.textContent).toBe('Requests (0)');
+    });
+
+    it('another new user replaces the card', async () => {
+      await renderApp('en');
+      await fillAndSubmit({ username: 'ola', pin: '4321' });
+      await fillAndSubmit({ username: 'per', pin: '4321' });
+      expect(container.querySelectorAll('.child-card__name')).toHaveLength(1);
+      expect(lines()[0]).toBe('per');
+      expect(document.activeElement).toBe(cardClose());
+    });
+
+    it('goes away when its user is deleted, not when another one is', async () => {
+      await renderApp('en');
+      await fillAndSubmit({ username: 'ola', pin: '4321' });
+      for (const [name, left] of [
+        ['kari', 'ola'],
+        ['ola', undefined],
+      ] as const) {
+        await click($(`button[aria-label="Delete ${name}"]`)!);
+        await click(byText('dialog button', 'Yes, delete'));
+        expect(lines()[0]).toBe(left);
+      }
     });
   });
 

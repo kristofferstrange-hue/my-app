@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CreateUserResponse, AdminUser } from '../../../shared/admin';
 import { LOCALE_NAMES } from '../../../shared/i18n/locales';
@@ -15,13 +15,15 @@ type ListState =
   | { status: 'error'; code: UiErrorCode };
 
 type Notice =
-  | { kind: 'approved' | 'rejected' | 'taken'; name: string }
+  | { kind: 'rejected' | 'taken'; name: string }
   | { kind: 'gone' }
   | { kind: 'error'; code: UiErrorCode };
 
 export interface AccountRequestsProps {
-  /** A request was approved: the new learner, for the user list. */
+  /** A request was approved: the new learner, for the user list and the card (ENH-0023). */
   onApproved: (user: AdminUser) => void;
+  /** The "Requests" heading, so the page can move the focus there. */
+  headingRef?: RefObject<HTMLHeadingElement | null>;
 }
 
 /**
@@ -29,12 +31,13 @@ export interface AccountRequestsProps {
  * (ENH-0006), oldest first, with nickname, language and "asked N days ago". The API only
  * returns requests younger than 30 days.
  *
- * Approve creates the learner from the stored name, PIN hash and language. Reject asks first in
+ * Approve creates the learner from the stored name, PIN hash and language; the page then shows
+ * the ChildCard (ENH-0023), so nothing is announced here. Reject asks first in
  * an AdminDialog (focus trap, Esc = Cancel, Cancel has the first focus). A request that someone
  * already handled (other tab, `404`) refreshes the list. `409 USERNAME_TAKEN` keeps the request
  * and says so, so it can be rejected.
  */
-export function AccountRequests({ onApproved }: AccountRequestsProps) {
+export function AccountRequests({ onApproved, headingRef }: AccountRequestsProps) {
   const { t } = useTranslation(['admin', 'common']);
   const [list, setList] = useState<ListState>({ status: 'loading' });
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -82,8 +85,7 @@ export function AccountRequests({ onApproved }: AccountRequestsProps) {
     busy.current = false;
     if (res.ok) {
       remove(request.id);
-      onApproved(res.data.user);
-      return setNotice({ kind: 'approved', name: request.username });
+      return onApproved(res.data.user);
     }
     if (res.code === 'USERNAME_TAKEN') return setNotice({ kind: 'taken', name: request.username });
     if (res.code === 'NOT_FOUND') {
@@ -110,15 +112,18 @@ export function AccountRequests({ onApproved }: AccountRequestsProps) {
     return res.code;
   }
 
-  const count = list.status === 'ready' ? list.requests.length : 0;
-
   return (
     <section
       className="admin__section admin-requests"
       aria-labelledby="admin-requests"
       aria-busy={list.status === 'loading'}
     >
-      <h2 id="admin-requests">{t('requests.title', { count })}</h2>
+      <h2 id="admin-requests" ref={headingRef} tabIndex={-1}>
+        {/* BUG-0048: no number until the list has loaded. */}
+        {list.status === 'ready'
+          ? t('requests.title', { count: list.requests.length })
+          : t('requests.heading')}
+      </h2>
       <p className="admin-requests__intro">{t('requests.intro')}</p>
       {notice?.kind === 'error' ? <ErrorMessage code={notice.code} /> : null}
       {notice?.kind === 'taken' ? (
@@ -127,8 +132,8 @@ export function AccountRequests({ onApproved }: AccountRequestsProps) {
         </p>
       ) : null}
       <p className="admin-requests__notice" aria-live="polite">
-        {notice?.kind === 'approved' || notice?.kind === 'rejected'
-          ? t(`requests.${notice.kind}`, { name: notice.name })
+        {notice?.kind === 'rejected'
+          ? t('requests.rejected', { name: notice.name })
           : notice?.kind === 'gone'
             ? t('requests.gone')
             : ''}

@@ -139,8 +139,6 @@ export function Reports() {
     }
   }
 
-  const count = list.status === 'ready' ? list.reports.length : 0;
-
   return (
     <section
       className="admin__section admin-reports"
@@ -148,7 +146,10 @@ export function Reports() {
       aria-busy={list.status === 'loading'}
     >
       <h2 id="admin-reports" ref={headingRef} tabIndex={-1}>
-        {t('admin:reports.title', { count })}
+        {/* BUG-0048: no number until the list has loaded. */}
+        {list.status === 'ready'
+          ? t('admin:reports.title', { count: list.reports.length })
+          : t('admin:reports.heading')}
       </h2>
       <p className="admin-reports__intro">{t('admin:reports.intro')}</p>
       {notice?.kind === 'error' ? <ErrorMessage code={notice.code} /> : null}

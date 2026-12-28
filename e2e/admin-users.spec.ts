@@ -2,6 +2,8 @@ import { test, expect, type Page } from './fixtures';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { deleteJson, errorCode, patchJson, postJson } from './helpers/api';
 import { LABELS, loginViaApi, requireCredentials } from './helpers/auth';
+import { expectButtonsFit } from './helpers/layout';
+import { expectWholeWords } from './helpers/words';
 import {
   isLocalTarget,
   isProductionTarget,
@@ -36,7 +38,8 @@ const TEXT = {
     norwegian: 'Norsk (bokmål)',
     create: /^create$/i,
     back: 'Back to the home page',
-    created: (name: string) => `User ${name} created.`,
+    tellPin: "Tell your child the PIN you chose. We can't show it again.",
+    close: 'Close',
     taken: 'That username is taken',
     adminPin: "A grown-up's PIN must be 6 to 8 numbers.",
     mismatch: 'The two PINs are not the same. Type them again.',
@@ -72,7 +75,8 @@ const TEXT = {
     norwegian: 'Norsk (bokmål)',
     create: /^opprett$/i,
     back: 'Tilbake til forsiden',
-    created: (name: string) => `Brukeren ${name} er opprettet.`,
+    tellPin: 'Fortell barnet PIN-koden du valgte. Vi kan ikke vise den igjen.',
+    close: 'Lukk',
     taken: 'Det brukernavnet er tatt',
     adminPin: 'PIN-koden til en voksen må være 6 til 8 tall.',
     mismatch: 'De to PIN-kodene er ikke like. Skriv dem igjen.',
@@ -158,6 +162,13 @@ async function openAdmin(page: Page, lang: Lang) {
 const usersRegion = (page: Page, lang: Lang) =>
   page.getByRole('region', { name: TEXT[lang].users });
 
+/** ENH-0023: the card names the user and says to pass on the PIN; Close has the focus. */
+async function expectChildCard(page: Page, lang: Lang, username: string, role: string) {
+  const status = page.getByRole('status');
+  await expect(status.locator('p')).toHaveText([username, role, TEXT[lang].tellPin]);
+  await expect(page.getByRole('button', { name: TEXT[lang].close, exact: true })).toBeFocused();
+}
+
 async function fillNewUser(
   page: Page,
   lang: Lang,
@@ -220,7 +231,10 @@ for (const [lang, locale] of [
         user: { username: kid, role: 'learner', language: 'nb' },
       });
 
-      await expect(page.getByRole('status')).toHaveText(t.created(kid));
+      // ENH-0023: the "give this to your child" card, without the PIN.
+      await expectChildCard(page, lang, kid, t.kid);
+      await expect(page.getByLabel(t.pin)).toHaveValue('');
+      await expect(page.getByLabel(t.pinConfirm)).toHaveValue('');
       const card = usersRegion(page, lang).getByRole('listitem').filter({ hasText: kid });
       await expect(card).toContainText(t.kid);
       await expect(card).toContainText('Norsk (bokmål)');
@@ -601,7 +615,11 @@ test.describe('admin console with the keyboard only', () => {
     await expect(page.getByRole('button', { name: t.create })).toBeFocused();
     await page.keyboard.press('Enter');
 
-    await expect(page.getByRole('status')).toHaveText(t.created(name));
+    // ENH-0023: the card has the focus on Close; closing goes back to the username field.
+    await expectChildCard(page, 'en', name, t.grownUp);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('status')).toBeEmpty();
+    await expect(page.getByLabel(t.username)).toBeFocused();
     await expect(
       usersRegion(page, 'en').getByRole('listitem').filter({ hasText: name }),
     ).toContainText(t.grownUp);
@@ -668,4 +686,81 @@ test.describe('admin console accessibility', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
     await expectNoA11yViolations(page);
   });
+});
+
+/** ENH-0023: the card at 320 px with 200% text, with the longest nickname. All answers are mocked. */
+test.describe('"give this to your child" card with large text (ENH-0023)', () => {
+  test.setTimeout(90_000);
+  const NAME = 'wwwwwwwwwwwwwwwwwwww'; // 20 characters, the widest letter
+  const NOW = Date.UTC(2026, 11, 28, 9);
+  const WORDS = '.child-card__role, .child-card__text, .child-card__close';
+
+  for (const [lang, button] of [
+    ['en', 'English'],
+    ['nb', 'Norsk (bokmål)'],
+    ['fr', 'Français'],
+  ] as const) {
+    test(`both texts fit and pass axe (${lang})`, async ({ page, pageErrors }) => {
+      const createdAt = new Date(NOW).toISOString();
+      const user = { username: NAME, role: 'learner', language: lang, createdAt };
+      await page.clock.setFixedTime(NOW);
+      await page.route('**/api/me', (route) =>
+        route.request().method() === 'PATCH' ? route.abort() : route.fallback(),
+      );
+      await page.route('**/api/admin/users', (route) =>
+        route.request().method() === 'POST'
+          ? route.fulfill({ status: 201, json: { user: { ...user, id: 900001 } } })
+          : route.fallback(),
+      );
+      await page.route('**/api/admin/requests', (route) =>
+        route.fulfill({
+          status: 200,
+          json: { requests: [{ id: 900002, username: NAME, language: lang, createdAt }] },
+        }),
+      );
+      await page.route('**/api/admin/requests/900002/approve', (route) =>
+        route.fulfill({ status: 201, json: { user: { ...user, id: 900002 } } }),
+      );
+      await signInAsAdmin(page);
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto('/admin');
+      await page.getByRole('button', { name: button }).first().click();
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      await page.evaluate(() => {
+        (
+          globalThis as unknown as {
+            document: { documentElement: { style: { fontSize: string } } };
+          }
+        ).document.documentElement.style.fontSize = '200%';
+      });
+
+      async function expectCardFits(what: string) {
+        const label = `${what} (${lang}, 320 px, 200%)`;
+        await expect(page.locator('.child-card__name')).toHaveText(NAME);
+        await expect(page.locator('.child-card__close')).toBeFocused();
+        await expectWholeWords(page, label, WORDS);
+        await expectButtonsFit(page, label, '.child-card__close', 320);
+        // The nickname may break, but nothing spills out of the card.
+        const spill = await page.locator('.child-card, .child-card p').evaluateAll((els) =>
+          els.map((el) => {
+            const e = el as unknown as { scrollWidth: number; clientWidth: number };
+            return e.scrollWidth - e.clientWidth;
+          }),
+        );
+        expect(Math.max(...spill), `${label}: spills`).toBeLessThanOrEqual(0);
+        await expectNoA11yViolations(page);
+      }
+
+      // Keyboard, not a tap: with 200% text the phone emulation can keep a zoomed view.
+      await page.locator('.admin-request .button--primary').press('Enter');
+      await expectCardFits('approved');
+      await page.locator('#new-user-username').fill(NAME);
+      await page.locator('#new-user-pin').fill('4321');
+      await page.locator('#new-user-pin-confirm').fill('4321');
+      await page.locator('#new-user-pin-confirm').press('Enter');
+      await expect(page.locator('.child-card__text')).not.toContainText(NAME);
+      await expectCardFits('created');
+      expect(pageErrors).toEqual([]);
+    });
+  }
 });

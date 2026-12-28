@@ -56,8 +56,12 @@
     "pinMismatch": "Les deux codes PIN ne sont pas identiques. Retapez-les.",
     "role": "Pour qui ?",
     "language": "Langue",
-    "submit": "Créer",
-    "created": "Utilisateur {{name}} créé."
+    "submit": "Créer"
+  },
+  "card": {
+    "created": "Donnez à votre enfant le code PIN que vous avez choisi. Nous ne pourrons plus l’afficher.",
+    "approved": "Dites à {{name}} qu’il ou elle peut se connecter maintenant avec le code PIN choisi.",
+    "close": "Fermer"
   },
   "notice": {
     "saved": "Modifications pour {{name}} enregistrées.",
@@ -81,6 +85,7 @@
     "cancel": "Annuler"
   },
   "requests": {
+    "heading": "Demandes",
     "title": "Demandes ({{count}})",
     "intro": "Les enfants qui ont demandé un compte. Accepte pour créer le compte avec le code PIN qu’ils ont choisi.",
     "loading": "Chargement des demandes...",
@@ -91,7 +96,6 @@
     "approveLabel": "Accepter {{name}}",
     "reject": "Refuser",
     "rejectLabel": "Refuser {{name}}",
-    "approved": "{{name}} peut maintenant se connecter.",
     "rejected": "La demande de {{name}} a été supprimée.",
     "gone": "Cette demande a déjà été traitée. La liste est à jour maintenant.",
     "taken": "Quelqu’un a déjà le nom {{name}}. Refuse cette demande ; l’enfant peut redemander avec un autre pseudo.",
@@ -101,6 +105,7 @@
     "rejectCancel": "Annuler"
   },
   "reports": {
+    "heading": "Messages",
     "title": "Messages ({{count}})",
     "intro": "Les problèmes et les idées envoyés par les enfants avec « Dis-nous ». Copiez-les pour l’équipe, puis appuyez sur Traité.",
     "loading": "Chargement des messages...",

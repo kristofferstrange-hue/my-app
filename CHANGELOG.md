@@ -9,6 +9,14 @@ One line per done backlog item, ending with its ID.
 
 ## [Unreleased]
 
+### Added
+
+- After you create a user or approve a kid's request, the admin page shows a card with the nickname, "Kid" or "Grown-up", and what to tell your child about the PIN (the PIN itself is never shown). It replaces the "User ... created" and "can now sign in" lines. ENH-0023
+
+### Fixed
+
+- The admin page's "Reports" and "Requests" headings show a number only once the list has loaded, instead of "(0)" while loading or next to an error. BUG-0048
+
 ## [0.14.0] - 2026-12-26
 
 Released from `231cf7a` (Deploy production run 51945045403). Migrations 0008 and 0009 (additive);
