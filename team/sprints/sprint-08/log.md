@@ -19,3 +19,14 @@ Note: with the default 5 s limit, the Fraction bakery test "every level: 10 diff
 New backlog items: none.
 Blockers / needs from human: none.
 Retro note: Property tests over many seeds sit close to the 5 s limit; four agents on 4 cores push them over it.
+
+## Handoff — developer (dev C) — ENH-0019
+Outcome: done, in-review. Branch `feat/ENH-0019-set-clock`, started from `fix/ENH-0059-digital-size` (9e61967), so ENH-0059 merges first; then rebase on ENH-0061.
+Changed: new `logic/set.ts`, `client/SetClock.tsx`, `client/FeedbackIcon.tsx` (moved out of `App.tsx`); `App.tsx`, `AnalogClock.tsx`, CSS, `server.ts` (`set-clock` mode), texts en/nb/fr, French check, runbook Roll back line, CHANGELOG.
+Tests: lint, typecheck and build green; vitest 2127/2127 (with `--testTimeout=30000` on the command line, busy machine), scripts 83/83; e2e tell-time + layout + language 249/249 on desktop, mobile and tablet: a keyboard-only round with axe, mouse drag, finger drag, a swipe beside the hands scrolls, 320 px / 200 % on all levels in en, nb, fr.
+Merge with ENH-0061: `manifest.ts`, title/description lines and the i18n setup line are untouched. The new client tests use the existing `render()` in `App.test.tsx`, so they follow ENH-0061's setup.
+Changed existing tests: `server.test.ts` used `set-clock` as its unknown mode (now `draw-clock`); the picker tests expect 3 modes.
+For review: the hands always jump, also without reduced motion. Finger dragging is tested in Chromium only, not on a real iPhone or iPad.
+New backlog items: none filed. Proposal: hold a minute button to repeat; on level 5 a time can take 30 presses without dragging.
+Blockers / needs from human: none.
+Retro note: The finger-drag e2e found that `touch-action` does nothing on an invisible SVG line in Chromium; a mouse test alone would have passed.
