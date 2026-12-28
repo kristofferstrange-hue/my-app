@@ -129,7 +129,7 @@ Blockers / needs from human: none.
 Retro note: `npm install pkg@^x` took a newer hono than agreed and npm 10 dropped `libc` fields from the lock file; exact versions with npm 11 did not.
 
 ## Handoff — tech-lead — TASK-0065 (review and merge)
-Outcome: merged to main as 5c52b75, in-test. Deploy staging 52393512099 and CI 52393512050: running when this was written. Main owner: tech-lead.
+Outcome: merged to main as 5c52b75, in-test. Deploy staging 52393512099 (wrangler 4.177.0, smoke 11/11, address count 0 in logs, step names and annotations) and CI 52393512050: green. Main is green and free.
 Review: the wrangler override is needed and safe: vite-plugin 1.72.4 pins 4.176.1, but its own peer range (^4.176.1) allows 4.177.0, with the same workerd. Development tools only. Lock file: all from registry.npmjs.org with integrity hashes, no new install scripts. setup-node SHA is the v7.2.0 tag. Dependabot ignores version-update majors only, so security updates still come.
 Tests on the merge result: npm ci, lint, typecheck, build ok; test:scripts 91/91; one wrangler; npm audit (production) 0. Branch CI 52389212759 green.
 Watch: SQLITE_BUSY 500 in tell-time e2e (1 flaky on the branch). One flaky staging smoke on run 52347341558 (ENH-0059): the redirect to /login took over 5 s right after the deploy, passed on retry, not seen in the next two deploys.
