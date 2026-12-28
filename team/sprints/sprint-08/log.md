@@ -95,3 +95,12 @@ Review: one CSS size; unchanged at normal text. The large-text test now picks th
 Tests: lint and typecheck ok; e2e fraction-bakery, measure-lab, game-p-rules, layout, tell-time on 3 projects, run on a local tree with ENH-0059, BUG-0047 and ENH-0060 together: 231 passed, 0 failed, 72 skipped (cases that run in one project only). Branch CI 52341533628 green.
 New backlog items: none. Blockers / needs from human: none.
 Retro note: testing small CSS branches together saved one long e2e run.
+
+## Handoff — developer (dev E) — ENH-0060
+Outcome: done, in review.
+Changed: branch `fix/ENH-0060-sum-size` (from main aa3e7ae): measure-lab.css (`.ml-equation` is `min(2.25rem, 9vw)`: 36 px on desktop and tablet, 28.8 px at 320 px), e2e/measure-lab.spec.ts, CHANGELOG.
+Large text: the longest sum for every pair of units on every level fits at 320/200 in 3 languages. With the old designed size the new tests fail on "165 min = ? h ? min", so the earlier split cannot come back unnoticed.
+Tests: lint, typecheck, build OK; vitest 2104/2104 and scripts 91/91 at the default timeout. The first vitest run had one 5 s timeout (fractions property test) while the machine was busy. E2e measure-lab + game-p-rules + layout, 3 projects: 93 passed, 48 skipped (tests that run in one project only), 0 failed, 0 flaky.
+New backlog items: none filed. Proposed task: the property test "every level: 10 different valid questions" in fractions.test.ts runs close to vitest's 5 s limit and times out on a busy machine; give it its own limit or fewer seeds.
+Blockers / needs from human: none.
+Retro note: Running the new test against the old, known-bad size proved that it catches the split.

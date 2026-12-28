@@ -16,6 +16,7 @@ One line per done backlog item, ending with its ID.
 ### Changed
 
 - Match the clock: the digital time you have to find is now big (56 px, it was as small as normal text) and still fits on one line on a small phone with large text. ENH-0059
+- Measuring lab: the sum ("11 cm = ? mm") is now shown big, up to twice the size, and still fits a small phone with large text. ENH-0060
 
 ### Fixed
 

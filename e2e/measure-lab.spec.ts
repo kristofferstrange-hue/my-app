@@ -14,7 +14,15 @@ import {
   type Kind,
   type Question,
 } from '../src/apps/measure-lab/logic/generate';
-import { isDecimal, isMixed, isUnit, type Unit } from '../src/apps/measure-lab/logic/units';
+import {
+  factorOf,
+  isDecimal,
+  isMixed,
+  isUnit,
+  mixedParts,
+  type Amount,
+  type Unit,
+} from '../src/apps/measure-lab/logic/units';
 import { scoreRound } from '../src/shared/game/scoring';
 import { test, expect, type Page } from './fixtures';
 import { errorCode, postJson } from './helpers/api';
@@ -40,6 +48,9 @@ import { expectWholeWords } from './helpers/words';
  * The seeds are picked here, from the game's own generator, so the list of variants can never
  * fall behind the game. At 820 and 1280 px with 100% text the answers sit 2 x 2. Each viewport
  * runs in one project only (320 on mobile, 820 on tablet, 1280 on desktop).
+ *
+ * ENH-0060: the sum ("11 cm = ? mm") is big at normal text, and the longest sum for every pair of
+ * units on every level still fits at 320 px with 200% text.
  */
 
 test.skip(isProductionTarget(), 'plays rounds (writes progress)');
@@ -165,8 +176,8 @@ const toAnswer = (q: AskedQuestion, chosen: Choice, ms = 2000) => ({
 });
 
 /** Perfect rounds through the API (scored as usual) until the kid is on `target`. */
-async function levelUpTo(page: Page, target: number) {
-  let level = 1;
+async function levelUpTo(page: Page, target: number, from = 1) {
+  let level = from;
   for (let i = 0; i < 10 && level < target; i++) {
     const answers = makeRound(level, seededRng(3000 + i)).map((q) =>
       toAnswer(
@@ -410,12 +421,35 @@ async function expectTwoByTwo(page: Page, what: string) {
   expect(new Set(boxes.map((b) => Math.round(b.y))).size, `${what}: answer rows`).toBe(2);
 }
 
+/** ENH-0060: each side of the sum is on one line, inside the card's text area. */
+async function expectSumFits(page: Page, what: string) {
+  const parts = page.locator('.ml-equation .ml-nowrap');
+  await expect(parts).toHaveCount(2);
+  const card = (await page.locator('.ml-question').boundingBox())!;
+  for (let i = 0; i < 2; i++) {
+    // One box per text node, so count the different lines they sit on.
+    const lines = await parts.nth(i).evaluate((el) => {
+      const rects = (
+        el as unknown as { getClientRects(): ArrayLike<{ bottom: number }> }
+      ).getClientRects();
+      return new Set(Array.from(rects, (r) => Math.round(r.bottom))).size;
+    });
+    expect(lines, `${what}: side ${i + 1} of the sum on one line`).toBe(1);
+    const b = (await parts.nth(i).boundingBox())!;
+    expect(b.x, `${what}: side ${i + 1} of the sum, left`).toBeGreaterThanOrEqual(card.x - 0.5);
+    expect(b.x + b.width, `${what}: side ${i + 1} of the sum, right`).toBeLessThanOrEqual(
+      card.x + card.width + 0.5,
+    );
+  }
+}
+
 /** Checks the question and its answers before a pick. */
 async function checkQuestion(page: Page, what: string, q: AskedQuestion, width: number) {
   await expect(page.getByTestId('ml-question')).toHaveAttribute('data-question', questionKey(q));
   await expect(page.locator('.ml-option')).toHaveCount(q.kind === 'compare' ? 3 : 4);
   await expectButtonsFit(page, `${what} before`, '.ml-option', width);
   await expectWholeWords(page, `${what} question`, '.ml-question');
+  if (q.kind !== 'compare') await expectSumFits(page, what);
   await expectWholeWords(page, `${what} options`, '.ml-option');
 }
 
@@ -532,6 +566,75 @@ test.describe('measuring lab: every kind x level x string variant at 320 px / 20
         expect(pageErrors).toEqual([]);
       });
     }
+  }
+});
+
+/** About how long an amount is on screen ("5 h 45 min", "12,5 km"); only used to compare. */
+function lengthOf(a: Amount): number {
+  if (isMixed(a.unit)) return mixedParts(a).join('').length + (a.unit === 'hmin' ? 8 : 9);
+  return `${a.base / factorOf(a.unit)} ${a.unit}`.length;
+}
+
+/** Per pair of units: the first question of a pinned round on `level` with the longest sum. */
+function longestSums(level: number): { seed: number; q: AskedQuestion }[] {
+  const best = new Map<string, { seed: number; q: AskedQuestion }>();
+  for (let seed = SEED_BASE; seed < SEED_BASE + SEED_WINDOW; seed++) {
+    const q = makeRound(level, seededRng(seed))[0]!;
+    if (q.kind === 'compare') continue;
+    const pair = `${q.q.unit}-${q.to}`;
+    const old = best.get(pair);
+    if (!old || lengthOf(q.q) > lengthOf(old.q.q)) best.set(pair, { seed, q });
+  }
+  return [...best.values()];
+}
+
+test.describe('measuring lab: the sum is big (ENH-0060)', () => {
+  test.setTimeout(300_000);
+
+  test('normal text: 36 px, at least 24 px on a 320 px phone, other lines unchanged', async ({
+    page,
+  }, testInfo) => {
+    await newKid(page, 'mlsum', 'en');
+    await page.clock.setFixedTime(SEED_BASE);
+    await page.goto('/apps/measure-lab');
+    const sum = page.getByTestId('ml-equation');
+    const prompt = page.locator('.ml-question__prompt');
+    await expect(sum).toHaveCSS('font-size', '36px');
+    await expect(prompt).toHaveCSS('font-size', '18px');
+    if (testInfo.project.name !== 'mobile-chromium') return;
+    await page.setViewportSize({ width: 320, height: 640 });
+    const size = await sum.evaluate((el) =>
+      parseFloat(
+        (
+          globalThis as unknown as { getComputedStyle(e: unknown): { fontSize: string } }
+        ).getComputedStyle(el).fontSize,
+      ),
+    );
+    expect(size).toBeGreaterThanOrEqual(24);
+    await expect(prompt).toHaveCSS('font-size', '18px');
+    await expectSumFits(page, 'en 320/100%');
+  });
+
+  for (const lang of LANGS) {
+    test(`${lang}: the longest sums fit at 320 px / 200% text`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'mobile-chromium', 'runs once, in mobile-chromium');
+      await page.setViewportSize({ width: 320, height: 640 });
+      await newKid(page, `mlsum${lang}`, lang);
+      let mixed = 0;
+      for (let level = 1; level <= 5; level++) {
+        const sums = longestSums(level);
+        if (level > 1) await levelUpTo(page, level, level - 1);
+        for (const { seed, q } of sums) {
+          if (isMixed(q.to!) || isMixed(q.q.unit)) mixed++;
+          await page.clock.setFixedTime(seed);
+          await page.goto('/apps/measure-lab');
+          await expect(page.getByTestId('ml-question')).toBeVisible();
+          await largeText(page);
+          await checkQuestion(page, `${lang} 320/200 L${level} ${questionKey(q)}`, q, 320);
+        }
+      }
+      expect(mixed, 'sums with "h min" or "min s"').toBeGreaterThan(0);
+    });
   }
 });
 

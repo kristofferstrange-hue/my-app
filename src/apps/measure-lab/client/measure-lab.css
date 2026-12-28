@@ -85,9 +85,8 @@
 .ml-equation {
   margin: 0;
   max-width: 100%;
-  /* ENH-0055: was hidden by the global `.hello p`; kids have always seen 1.125rem (designed: min(2.25rem, calc(1rem + 4vw)),
-     which splits "85 min = ? h ? min" at 320 px with 200% text). */
-  font-size: 1.125rem;
+  /* ENH-0060: big, and capped by the screen so "= ? min ? s" fits one line at 320 px with 200% text. */
+  font-size: min(2.25rem, 9vw);
   font-weight: 800;
   line-height: 1.2;
   color: #134e4a;
